@@ -11,21 +11,12 @@ import { DatabaseSync, backup } from 'node:sqlite';
 import { spawnServer } from './lib/spawn-server.mjs';
 import { snapshot, compare } from './lib/migration-snapshot.mjs';
 import { hashPassword } from '../app/security.mjs';
+import { realDataDir, DB_FILE } from './lib/real-data-dir.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
-const DB = 'stand-logistics.db';
+const DB = DB_FILE;
 const reportFile = path.join(root, 'tests', 'CURRENT-REAL-MIGRATION.json');
-
-function findDataDir() {
-  const i = process.argv.indexOf('--data');
-  if (i > 0) return path.resolve(process.argv[i + 1]);
-  if (process.env.STAND_DATA_DIR) return path.resolve(process.env.STAND_DATA_DIR);
-  const installed = path.join(process.env.LOCALAPPDATA || '', 'Stand Logistics', 'data');
-  if (process.env.LOCALAPPDATA && fs.existsSync(path.join(installed, DB))) return installed;
-  return path.join(root, 'data');
-}
-
-const dataDir = findDataDir();
+const dataDir = realDataDir(root);
 if (!fs.existsSync(path.join(dataDir, DB))) {
   console.log(`AVISO: base de dados real não encontrada — verificação saltada (${dataDir})`);
   process.exit(0);

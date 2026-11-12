@@ -29,26 +29,54 @@ try {
   if (leaked.length) fail(`O pacote leva ficheiros de desenvolvimento: ${leaked.slice(0, 5).join(', ')}`);
   if (pkg.files.some((p) => p.path.includes('node_modules'))) fail('O pacote leva node_modules');
 
-  // 2. release.mjs com alterações por guardar no git: pára antes de mexer em qualquer ficheiro.
+  // 2. release.mjs num repositório mínimo: cada recusa acontece sem deixar a versão alterada.
   const repo = path.join(tmp, 'repo');
-  fs.mkdirSync(path.join(repo, 'tools'), { recursive: true });
-  fs.mkdirSync(path.join(repo, 'release-notes'));
-  fs.copyFileSync(path.join(root, 'tools', 'release.mjs'), path.join(repo, 'tools', 'release.mjs'));
+  const VERSION_FILES = ['package.json', 'VERSION.txt', 'app/version.mjs', 'public/index.html'];
+  for (const d of ['tools/lib', 'release-notes', 'app', 'public'])
+    fs.mkdirSync(path.join(repo, d), { recursive: true });
+  for (const f of ['tools/release.mjs', 'tools/lib/real-data-dir.mjs']) {
+    fs.copyFileSync(path.join(root, f), path.join(repo, f));
+  }
   fs.writeFileSync(path.join(repo, 'package.json'), JSON.stringify({ version: '1.0.0' }));
+  fs.writeFileSync(path.join(repo, 'VERSION.txt'), '1.0.0');
+  fs.writeFileSync(path.join(repo, 'app/version.mjs'), "export const VERSION='1.0.0';");
+  fs.writeFileSync(path.join(repo, 'public/index.html'), '<p>v1.0.0</p>');
   fs.writeFileSync(path.join(repo, 'release-notes', 'v9.9.9.txt'), 'Teste\n');
   const git = (...a) => execFileSync('git', a, { cwd: repo, encoding: 'utf8' });
   git('init', '-q');
   git('add', '-A');
   git('-c', 'user.name=Teste', '-c', 'user.email=teste@stand.local', 'commit', '-q', '-m', 'base');
+  const noData = path.join(tmp, 'sem-dados');
+  fs.mkdirSync(noData);
+  const release = (...args) =>
+    node(['tools/release.mjs', '9.9.9', ...args], {
+      cwd: repo,
+      env: { ...process.env, STAND_DATA_DIR: noData, STAND_RELEASE_OUTPUTS: path.join(tmp, 'outputs') },
+    });
+  const expectRefusal = (r, message, what) => {
+    if (r.status === 0) fail(`release.mjs avançou: ${what}`);
+    if (!`${r.stdout}${r.stderr}`.includes(message))
+      fail(`${what} — mensagem errada:\n${r.stdout}\n${r.stderr}`);
+    for (const f of VERSION_FILES) {
+      if (!fs.readFileSync(path.join(repo, f), 'utf8').includes('1.0.0'))
+        fail(`${what}: ${f} ficou com a versão alterada`);
+    }
+    if (fs.existsSync(path.join(tmp, 'outputs'))) fail(`${what}: escreveu em outputs`);
+  };
+
   fs.writeFileSync(path.join(repo, 'por-guardar.txt'), 'alteração');
-  const r = node(['tools/release.mjs', '9.9.9'], { cwd: repo });
-  if (r.status === 0) fail('release.mjs avançou com alterações por guardar');
-  if (!`${r.stdout}${r.stderr}`.includes('Há alterações por guardar no git')) {
-    fail(`Mensagem errada:\n${r.stdout}\n${r.stderr}`);
-  }
-  if (JSON.parse(fs.readFileSync(path.join(repo, 'package.json'), 'utf8')).version !== '1.0.0') {
-    fail('release.mjs mudou a versão antes de recusar');
-  }
+  expectRefusal(release(), 'Há alterações por guardar no git', 'git por guardar');
+  fs.rmSync(path.join(repo, 'por-guardar.txt'));
+
+  git('tag', 'v9.9.9');
+  expectRefusal(release(), 'A tag v9.9.9 já existe', 'tag repetida');
+  git('tag', '-d', 'v9.9.9');
+
+  expectRefusal(release(), 'Base de dados real não encontrada', 'sem base real');
+
+  // A suite falha (não existe tools/run-suite.mjs aqui): a subida de versão é desfeita.
+  expectRefusal(release('--skip-migration'), 'A suite falhou', 'suite a falhar');
+  if (git('status', '--porcelain').trim()) fail('Depois da falha o git ficou com alterações por guardar');
   console.log('PASS release-guards-smoke');
 } finally {
   if (process.env.STAND_KEEP_TEST_DATA !== '1') fs.rmSync(tmp, { recursive: true, force: true });

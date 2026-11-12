@@ -50,6 +50,9 @@ O código novo ou partido é formatado com `npx prettier --write <ficheiros>`. O
 abre cada feira pela API da ficha e compara registos e totais de custos. O relatório
 `tests/CURRENT-REAL-MIGRATION.json` só tem contagens e totais.
 
+No `release.mjs`, não encontrar a base real é um erro: para lançar sem esta verificação é preciso
+passar `--skip-migration` de propósito.
+
 Se uma alteração funde ou remove dados de propósito, declara-o em `tools/migration-expectations.json`:
 
 ```json
