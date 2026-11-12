@@ -1,0 +1,2 @@
+Melhorias internas de fiabilidade: testes automáticos dos fluxos principais e verificação dos dados antes de cada atualização.
+Textos com plural corrigido na ficha da Feira ("tarefa/requisito"), em Compras & Faturas ("RFQ aberto") e na Rooming List ("quarto", "hóspede").

@@ -3,7 +3,11 @@ import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 const root=path.resolve(import.meta.dirname,'..');
 const results=[];
-for(const name of fs.readdirSync(path.join(root,'tests')).filter(n=>n.endsWith('.mjs')).sort()){
+const fast=process.argv.includes('--fast');
+const e2eDir=path.join(root,'tests','e2e');
+const e2eTests=fast||!fs.existsSync(e2eDir)?[]:fs.readdirSync(e2eDir).filter(n=>n.endsWith('.e2e.mjs')).sort().map(n=>path.join('e2e',n));
+// Testes antigos primeiro; depois os e2e (servidor + browser), em série. --fast salta os e2e.
+for(const name of [...fs.readdirSync(path.join(root,'tests')).filter(n=>n.endsWith('.mjs')).sort(),...e2eTests]){
   const started=Date.now();
   const r=spawnSync(process.execPath,[path.join(root,'tests',name)],{cwd:root,encoding:'utf8',timeout:180000,env:{...process.env,NODE_NO_WARNINGS:'1'},maxBuffer:8*1024*1024});
   const result={name,passed:r.status===0,status:r.status,durationMs:Date.now()-started,stdout:r.stdout,stderr:r.stderr,error:r.error?.message};

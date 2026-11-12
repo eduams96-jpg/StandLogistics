@@ -108,7 +108,7 @@ export function analyticsReport({year=''}={}){
     if(missingDoc)add(d<=14?'high':'medium',`${f.name} · documentação a tratar`,`${__pl(missingDoc,'alerta','alertas')} documental(is) antes da operação.`,f.id);
     if(unavailable)add('high',`${f.name} · conflito de disponibilidade`,`${__pl(unavailable,'pessoa atribuída tem','pessoas atribuídas têm')} indisponibilidade sobreposta à operação.`,f.id);
     if(rfqAlerts)add(d<=14?'medium':'low',`${f.name} · compras / propostas por fechar`,`${__pl(rfqAlerts,'alerta','alertas')} de RFQ ou proposta antes da operação.`,f.id);
-    if(points)add(d<=7?'high':'medium',`${f.name} · pontos operacionais abertos`,`${__pl(points,'tarefa','tarefas')}/requisito(s) com atenção requerida.`,f.id);
+    if(points)add(d<=7?'high':'medium',`${f.name} · pontos operacionais abertos`,`${__pl(points,'tarefa/requisito','tarefas/requisitos')} com atenção requerida.`,f.id);
   }
   for(const x of forecasts.filter(x=>x.budget&&x.estimate>x.budget*1.05))add('medium',`${x.name} · estimativa acima do orçamento`,`Estimativa indicativa ${Math.round((x.estimate/x.budget-1)*100)}% acima do orçamento, com confiança ${x.confidence}.`,x.fairId);
   const categoryGrowth=categories[0];if(categoryGrowth&&categoryGrowth.total>0)add('low',`Maior categoria de custo · ${categoryGrowth.name}`,`${categoryGrowth.total.toLocaleString('pt-PT',{style:'currency',currency:'EUR'})} comprometidos no período.`);
