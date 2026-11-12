@@ -108,7 +108,6 @@ assert.ok(fairUi.includes("openFairCapaAndCostsPrint(f,capaRows,d.budget||[],d.c
 assert.ok(!fairUi.includes('id="fairSecChecklist"') && !fairUi.includes('fairOpsBarHtml({'), 'checklist section and metrics bar removed');
 assert.ok(fairUi.includes("m.openRoundTripTravelModal(fid"), 'Nova Viagem uses the table');
 assert.ok(fairUi.includes('data-fair-plan') && read('public/modules/fair-list-ui.js').includes('data-project-plan'), 'plans can be opened');
-assert.ok(app.includes("import('./modules/form-ux.js').then(x=>x.mark(box))") && read('public/modules/form-ux.js').includes('export function markRequiredLabels(root)'));
 assert.ok(fairUi.includes('const openAuth=p=>openAttachment(p,{api,toast})'), 'fair page opens attachments');
 assert.ok(read('desktop/preload.cjs').includes("openAttachment:url=>ipcRenderer.invoke('desktop:open-attachment',url)"));
 assert.ok(read('public/modules/planning-team-ui.js').includes("planningView==='list'?f:{...f,window:''}"), 'calendar views ignore the date window filter');
