@@ -1,4 +1,15 @@
-// Registo das regras por área. Cada regra: (data, ctx) → Pendencia[].
+// Registo das regras por área. Cada regra: (data, ctx) → Pendencia[], com ctx = { today, fase, d: derive(data) }.
+import equipa from './equipa.js';
+import transportes from './transportes.js';
+import credenciacao from './credenciacao.js';
+import viagens from './viagens.js';
+import alojamento from './alojamento.js';
+import capa from './capa.js';
+import orcamento from './orcamento.js';
+import documentos from './documentos.js';
+import presencas from './presencas.js';
+import encerramento from './encerramento.js';
+
 export const AREAS = [
   'equipa',
   'transportes',
@@ -25,7 +36,18 @@ export const AREA_LABELS = {
   encerramento: 'Encerramento',
 };
 
-export const RULES = {};
+export const RULES = {
+  equipa,
+  transportes,
+  credenciacao,
+  viagens,
+  alojamento,
+  capa,
+  orcamento,
+  documentos,
+  presencas,
+  encerramento,
+};
 
 // Só para testes: enquanto houver regras de teste, substituem as regras reais.
 const testRules = {};

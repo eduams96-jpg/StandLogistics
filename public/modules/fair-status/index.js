@@ -3,6 +3,7 @@
 import { AREAS, rulesFor } from './areas/index.js';
 import { currentPhase } from './phase.js';
 import { active } from './text.js';
+import { derive } from './derive.js';
 
 export { currentPhase } from './phase.js';
 export { AREAS, AREA_LABELS } from './areas/index.js';
@@ -30,7 +31,8 @@ export function fairStatus(data = {}, { today = new Date().toISOString().slice(0
   const fair = data.fair || {};
   const hasAwardedCost = active(data.cost).some((c) => c.costStage === 'Adjudicado');
   const fase = currentPhase(fair, today, { hasAwardedCost });
-  const ctx = { today, fase, ...(extras ? extras(data, { today, fase }) : {}) };
+  const d = derive(data);
+  const ctx = { today, fase, d, ...(extras ? extras(data, { today, fase, d }) : {}) };
 
   const raw = [];
   for (const area of AREAS) for (const rule of rulesFor(area)) raw.push(...(rule(data, ctx) || []));
