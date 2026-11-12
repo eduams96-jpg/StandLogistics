@@ -22,8 +22,8 @@ export const createFair = (api, overrides = {}) =>
       city: 'Lisboa',
       country: 'Portugal',
       state: 'Em preparação',
-      start: isoInDays(30),
-      end: isoInDays(33),
+      eventStart: isoInDays(30),
+      eventEnd: isoInDays(33),
     },
     overrides,
   );
