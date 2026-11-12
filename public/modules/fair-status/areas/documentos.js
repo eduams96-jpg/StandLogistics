@@ -1,7 +1,7 @@
 import { maker } from './_make.js';
 import { pl } from '../text.js';
 
-const P = maker('documentos', 'preparar', { seccao: 'fairSecDocs' });
+const P = maker('documentos', 'preparar', { seccao: 'fairSecDocs', acao: 'fairAddFile' });
 
 export default function documentos(data, { d }) {
   const out = [];

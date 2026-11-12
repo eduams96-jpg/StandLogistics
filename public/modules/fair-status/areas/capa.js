@@ -1,7 +1,7 @@
 import { maker } from './_make.js';
 import { day } from '../text.js';
 
-const P = maker('capa', 'preparar', { seccao: 'fairSecTasks', acao: 'fairCapaBtn' });
+const P = maker('capa', 'preparar', { seccao: 'fairSecTasks', acao: 'fairOpenCapaSection' });
 
 // Cada alínea da Capa e cada tarefa/requisito por concluir é uma pendência; atrasada → crítico.
 export default function capa(data, { d, today }) {
