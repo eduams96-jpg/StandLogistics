@@ -1,5 +1,5 @@
-export const APP_VERSION='0.52.0';
-export const APP_VERSION_TAG='0.52.0-desktop';
-export const APP_DISPLAY_VERSION='Stand Logistics v0.52.0 Desktop';
+export const APP_VERSION='0.53.0';
+export const APP_VERSION_TAG='0.53.0-desktop';
+export const APP_DISPLAY_VERSION='Stand Logistics v0.53.0 Desktop';
 export const APP_SCHEMA_VERSION=3;
 export const UPDATE_FORMAT='stand-logistics-update-v1';
