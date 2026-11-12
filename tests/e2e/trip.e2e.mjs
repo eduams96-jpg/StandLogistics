@@ -1,0 +1,71 @@
+// Fluxo 4: Nova Deslocação com voo de ida e volta, hotel e rent-a-car, adjudicada →
+// custos nas rubricas Viagens / Hotel / Despesas de Mobilidade e passageiros "Emitida".
+import { e2e, goPage, assert } from './helpers/session.mjs';
+import { createFair, createWorker, assignToFair, isoInDays } from './helpers/fixtures.mjs';
+
+await e2e('Nova Deslocação adjudicada', async ({ api, open }) => {
+  const fair = await createFair(api);
+  for (const name of ['João Conceição', 'Ana Simões']) {
+    const w = await createWorker(api, { name });
+    await assignToFair(api, fair.id, w.id);
+  }
+  const { page, consoleErrors } = await open();
+  await goPage(page, 'fairs');
+  await page.locator(`#view [data-open-fair="${fair.id}"]`).click();
+  await page.getByRole('button', { name: 'Adicionar viagem' }).click();
+  const form = page.locator('#rtForm');
+  await form.waitFor();
+
+  // A primeira linha ("Aplicar a todos") copia os valores para todas as pessoas.
+  const all = form.locator('tr.rt-all');
+  const fill = async (key, value) => {
+    await all.locator(`[data-rt="${key}"]`).fill(value);
+    await all.locator(`[data-rt="${key}"]`).dispatchEvent('change');
+  };
+  await fill('out.flight', 'TP432');
+  await fill('out.date', isoInDays(28));
+  await fill('out.from', 'OPO');
+  await fill('out.to', 'CDG');
+  await fill('ret.flight', 'TP433');
+  await fill('ret.date', isoInDays(34));
+  await fill('ret.from', 'CDG');
+  await fill('ret.to', 'OPO');
+  const rows = form.locator('tr[data-rt-worker]');
+  assert((await rows.count()) === 2, 'O quadro não tem uma linha por pessoa da equipa');
+  for (let i = 0; i < 2; i++) {
+    const v = await rows.nth(i).locator('[data-rt="out.flight"]').inputValue();
+    assert(v === 'TP432', `"Aplicar a todos" não copiou o voo (linha ${i + 1}: "${v}")`);
+  }
+
+  await form.locator('#rtCost').fill('400');
+  await form.locator('#rtStatus').selectOption('Adjudicado');
+  await form.locator('#rtHotel').fill('Hôtel Ibis Roissy');
+  await form.locator('#rtHotelCost').fill('600');
+  await form.locator('#rtCarCo').fill('Europcar');
+  await form.locator('#rtCarCost').fill('150');
+  await form.getByRole('button', { name: 'Guardar deslocação' }).click();
+  await form.waitFor({ state: 'detached' });
+
+  const byCategory = {};
+  for (let i = 0; i < 50; i++) {
+    const costs = (await api.call(`/records/cost?fairId=${fair.id}`)).items;
+    for (const k of Object.keys(byCategory)) delete byCategory[k];
+    for (const c of costs) byCategory[c.category] = (byCategory[c.category] || 0) + Number(c.amount);
+    if (Object.keys(byCategory).length >= 3) break;
+    await page.waitForTimeout(100);
+  }
+  const got = JSON.stringify(byCategory);
+  assert(byCategory['Viagens'] === 400, `Custo de Viagens errado: ${got}`);
+  assert(byCategory['Hotel'] === 600, `Custo de Hotel errado: ${got}`);
+  assert(byCategory['Despesas de Mobilidade'] === 150, `Custo de Mobilidade errado: ${got}`);
+
+  const travel = (await api.call(`/records/travel?fairId=${fair.id}`)).items;
+  assert(travel.length === 2, `Voos gravados: ${travel.length}`);
+  const states = travel.flatMap((t) => (t.workerIds || []).map((w) => t.passengerStatus?.[w]));
+  assert(states.length === 4, `Passageiros nos voos: ${states.length}`);
+  assert(
+    states.every((s) => s === 'Emitida'),
+    `Estados dos passageiros: ${states.join(', ')}`,
+  );
+  assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
+});

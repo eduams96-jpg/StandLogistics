@@ -38,3 +38,6 @@ export const createSupplier = (api, overrides = {}) =>
     { name: 'Transportes Ribeirão', categories: ['Transporte'], email: 'reservas@exemplo.pt' },
     overrides,
   );
+
+export const assignToFair = (api, fairId, workerId, role = 'Montador') =>
+  create(api, 'fair_team', { fairId, workerId, role }, {});
