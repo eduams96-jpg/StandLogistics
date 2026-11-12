@@ -182,3 +182,37 @@ await e2e('Painel lateral: alterações por gravar', async ({ api, open }) => {
   await page.locator('.ask-dialog [data-ask-cancel]').click();
   assert((await page.locator('#modal').count()) === 1, 'O painel fechou com a pergunta de texto');
 });
+
+await e2e('Painel lateral: interruptor nas Definições', async ({ api, open }) => {
+  const { fairId } = await seedDemoFair(api);
+  const { page } = await open({ width: 1366, height: 768 });
+  const toggle = page.locator('#panelModeToggle');
+
+  // (k) desligar nas Definições → janelas centradas, também depois de recarregar; voltar a ligar.
+  await goPage(page, 'settings');
+  await toggle.waitFor();
+  assert(await toggle.isChecked(), 'O painel lateral devia estar ligado por omissão');
+  await toggle.uncheck();
+  await openFair(page, fairId);
+  await page.locator('#fairAddTruck').click();
+  await page.locator('#modal').waitFor();
+  assert(
+    !(await page.locator('#modal').getAttribute('class')).includes('side'),
+    'Desligado mas abriu ao lado',
+  );
+  await page.keyboard.press('Escape');
+  await page.reload();
+  await openFair(page, fairId);
+  await page.locator('#fairAddTruck').click();
+  await page.locator('#modal').waitFor();
+  assert(
+    !(await page.locator('#modal').getAttribute('class')).includes('side'),
+    'A preferência não ficou guardada',
+  );
+  await page.keyboard.press('Escape');
+  await goPage(page, 'settings');
+  await toggle.check();
+  await openFair(page, fairId);
+  await page.locator('#fairAddTruck').click();
+  await page.locator('#modal.side').waitFor();
+});

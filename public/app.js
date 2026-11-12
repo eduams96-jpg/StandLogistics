@@ -302,7 +302,7 @@ async function renderImports(scope=activePageScope){return (await importsPage())
 function setupPage(){return getUiPage('setupPage','createSetupPage',()=>({$,api,records,getAppConfig,toast,go,esc,editWorker,editSupplier,chooseTemplateForFair,editFair}))}
 async function renderSetup(scope=activePageScope){const page=await setupPage();if(scope&&!scope.active())return;return page.renderSetup(scope)}
 function settingsPage(){return getUiPage('settingsPage','createSettingsPage',()=>({$,$$,api,bytes,esc,fmtDate,modal,closeModal,toast,go,file64,logout,getUser:()=>user,getDesktopLocalMode:()=>desktopLocalMode}))}
-async function renderSettings(scope=activePageScope){const page=await settingsPage();if(scope&&!scope.active())return;return page.renderSettings(scope)}
+async function renderSettings(scope=activePageScope){const page=await settingsPage();if(scope&&!scope.active())return;const r=await page.renderSettings(scope);(await import('./modules/side-panel.js')).mountPanelModeSetting($('#view'),modalHost,toast);return r}
 
 const modalHost=createModalHost({$,enhanceView,markForm:b=>import('./modules/form-ux.js').then(x=>x.mark(b))});function modal(h,o){return modalHost.modal(h,o)}function closeModal(r){return modalHost.closeModal(r)}
 boot();

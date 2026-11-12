@@ -95,3 +95,20 @@ export function createSideExtension({ $ = (s) => document.querySelector(s) } = {
     },
   };
 }
+
+// Cartão "Janelas" na página Definições: liga/desliga o painel lateral (preferência deste computador).
+export function mountPanelModeSetting(root, host, toast = () => {}) {
+  if (!root || root.querySelector('#panelModeSetting')) return;
+  root.insertAdjacentHTML(
+    'afterbegin',
+    '<section class="card" id="panelModeSetting"><h4>Janelas</h4>' +
+      '<label><input type="checkbox" id="panelModeToggle"> Janelas em painel lateral</label>' +
+      '<small>Desligado: as janelas abrem ao centro, como antes. Fica guardado neste computador.</small></section>',
+  );
+  const box = root.querySelector('#panelModeToggle');
+  box.checked = host.mode() === 'lateral';
+  box.addEventListener('change', () => {
+    host.setMode(box.checked ? 'lateral' : 'janela');
+    toast('Preferência guardada');
+  });
+}
