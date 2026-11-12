@@ -10,3 +10,5 @@ tests/.tmp-*
 *.log
 tests/CURRENT-*.json
 .superpowers/
+tests/FULL-FAIR-SIMULATION-v0.31.7.json
+tests/STRESS-3-YEARS-v0.31.7-Lite.json
