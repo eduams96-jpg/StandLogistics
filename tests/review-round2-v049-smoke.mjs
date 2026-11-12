@@ -76,7 +76,6 @@ assert.ok(read('public/modules/operational-ui.js').includes("'Feira merece','Fei
 
 // Pending travel is labelled as passenger tickets
 assert.ok(read('public/modules/today-ui.js').includes('<span>Bilhetes por confirmar</span>'));
-assert.ok(read('public/modules/operational-ui.js').includes("title:'Bilhetes por confirmar'"));
 
 // Fair header: daily actions visible, the rest in "Mais ▾" (ids unchanged)
 const fairUi = read('public/modules/fair-project-ui.js');

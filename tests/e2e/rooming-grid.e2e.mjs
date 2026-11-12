@@ -1,5 +1,5 @@
 // Fluxo 5: quadro de quartos na ficha da Feira — valores por quarto gravam sozinhos e somam em costAmount.
-import { e2e, goPage, assert } from './helpers/session.mjs';
+import { e2e, goPage, assert, openFromStatusPanel } from './helpers/session.mjs';
 import { createFair, createWorker, assignToFair } from './helpers/fixtures.mjs';
 
 async function accommodation(api, fairId) {
@@ -23,7 +23,7 @@ await e2e('Quadro de quartos', async ({ api, open }) => {
   const { page, consoleErrors } = await open();
   await goPage(page, 'fairs');
   await page.locator(`#view [data-open-fair="${fair.id}"]`).click();
-  await page.getByRole('button', { name: 'Adicionar alojamento' }).click();
+  await openFromStatusPanel(page, 'Sem alojamento');
   await page.locator('#qsHotel').fill('Hôtel Ibis Roissy');
   await page.getByRole('button', { name: 'Guardar e distribuir quartos' }).click();
   await page.locator('#modal').waitFor({ state: 'detached' });

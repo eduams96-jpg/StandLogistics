@@ -4,7 +4,8 @@ import { pl, addDays, day } from '../text.js';
 const P = maker('transportes', 'preparar', { seccao: 'fairSecTransport', acao: 'fairFreightQuotesBtn' });
 
 export default function transportes(data, { d }) {
-  if (!d.trucks.length) return [P('Sem camiões')];
+  if (!d.trucks.length)
+    return [P('Sem camiões', 'atencao', '', { abrir: { seccao: 'fairSecTransport', acao: 'fairAddTruck' } })];
   const out = [];
   const open = d.trucks.filter((t) => t.status !== 'Adjudicado');
   if (open.length) out.push(P(`${pl(open.length, 'camião', 'camiões')} por adjudicar`));

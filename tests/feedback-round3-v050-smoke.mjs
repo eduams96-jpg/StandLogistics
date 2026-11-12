@@ -116,13 +116,5 @@ assert.ok(!read('public/modules/planning-team-ui.js').includes('id="teamSubcontr
 assert.ok(!read('public/modules/capacity-ui.js').includes('data-capacity-tab'), 'capacity tabs removed');
 assert.ok(!read('public/modules/fair-quality-impact.js').includes('id="qiAdjudicationEmailBtn"'), 'no Minuta button in the Capa window');
 
-// v0.50.1: Preparação — datas valem pouco; equipa sem plano conta metade
-{
-  const { fairPreparation } = await import('../public/modules/fair-preparation.js');
-  const fair = { id: 'f', eventStart: '2027-05-03', eventEnd: '2027-05-05', buildStart: '2027-05-01', buildEnd: '2027-05-02' };
-  const onlyDates = fairPreparation({ fair, configured: true });
-  assert.equal(onlyDates.score, 10, 'a fair with only dates is 10% prepared');
-  const almostEmpty = fairPreparation({ fair, configured: true, projects: 1, evidence: 1, workers: 1, team: [{ fairId: 'f', workerId: 'w' }], workerRecords: [{ id: 'w', name: 'Ana' }], fairs: [fair] });
-  assert.equal(almostEmpty.score, 39, 'dates + 1 stand + plan file + 1 person without staffing plan');
-}
+// v0.50.1: pesos da Preparação — agora em tests/fair-status-preparation-rules-smoke.mjs
 console.log('PASS feedback-round3-v050-smoke');

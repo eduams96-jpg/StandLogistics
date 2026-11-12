@@ -1,8 +1,7 @@
 import {openAttachment} from './form-ux.js';
-import {fairPreparation} from './fair-preparation.js';
 import {renderFairViewSwitch} from './operational-ui.js';
 import {roomingGridHtml,bindRoomingGrid,suggestRooms} from './rooming-grid.js';
-import {fairStatus} from './fair-status/index.js';import {statusPanelHtml,bindStatusPanel} from './fair-status-panel.js';
+import {fairStatus} from './fair-status/index.js';import {statusPanelHtml,bindStatusPanel,dossierStatus} from './fair-status-panel.js';
 import {buildUnifiedCapaModel,saveDirectRubricAmount,syncEntityAdjudicationCost,exportFairCapaAndCostsCsv,openFairCapaAndCostsPrint,openFairDossierImpl,openRoomPlannerImpl} from './fair-quality-impact.js';
 const __pl=(n,s,p)=>`${n} ${Number(n)===1?s:p}`;
 export function createFairProjectPage(ctx){
@@ -39,8 +38,7 @@ function fairReadiness(d,staffingPlan=null){
   const budget=d.budget.reduce((n,x)=>n+Number(x.amount||0),0),committed=d.cost.reduce((n,x)=>n+Number(x.amount||0),0),issues=[staffingIssue,pendingTravel?`${__pl(pendingTravel,'bilhete','bilhetes')} por confirmar`:'',missingStay.length?`${__pl(missingStay.length,'pessoa','pessoas')} sem alojamento`:'',roomUnassigned.length?`${__pl(roomUnassigned.length,'pessoa','pessoas')} sem quarto`:'',docMissing.length?`${__pl(docMissing.length,'documento obrigatório','documentos obrigatórios')} em falta`:'',openTasks?`${__pl(openTasks,'ponto','pontos')} por concluir`:'',budget&&committed>budget?'Orçamento ultrapassado':''].filter(Boolean);
   const pointTotal=d.task.length+d.requirement.filter(x=>x.state!=='Não aplicável').length,pointDone=d.task.filter(x=>x.state==='Concluído').length+d.requirement.filter(x=>x.state==='Concluído').length,travelPeople=d.travel.reduce((n,t)=>n+(t.workerIds||[t.workerId]).filter(Boolean).length,0),travelDone=Math.max(0,travelPeople-pendingTravel),stayCovered=teamIds.filter(id=>d.accommodation.some(a=>accommodationRooms(a).some(room=>room.workerIds.includes(String(id))))).length;
   const configured=!!(d.project.length||teamIds.length||pointDone||travelDone||stayCovered||d.budget.length||d.cost.length||d.files.length);
-  const preparation=fairPreparation({fair:f,projects:d.project.length,workers:teamIds.length,points:pointTotal,pointsDone:pointDone,travelPeople,travelDone,stayCovered,hasStay:!!d.accommodation.length,budget,evidence:d.files.length+d.cost.length+(d.rfq||[]).length+(d.invoice||[]).length,configured,team:d.allTeam||d.fair_team,workerRecords:d.workers,fairs:d.allFairs||[],availability:d.availability||[],documents:d.documents||[],documentRules:d.fair_doc_rule||[]});
-  const applicable=preparation.criteria.find(c=>c.key==='accommodation').applicable;const visibleIssues=issues.filter(x=>applicable||(!x.includes('alojamento')&&!x.includes('quarto')));return {teamIds,pendingTravel,openTasks,missingStay:applicable?missingStay:[],roomUnassigned:applicable?roomUnassigned:[],docMissing,budget,committed,issues:unique([...visibleIssues,...preparation.blockers.map(x=>x.label)]),score:preparation.score,configured:preparation.configured,preparation};
+  const applicable=(f.preparationApplicability||{}).accommodation!==false||!!d.accommodation.length;return {teamIds,pendingTravel,openTasks,missingStay:applicable?missingStay:[],roomUnassigned:applicable?roomUnassigned:[],docMissing,budget,committed};
 }
 async function openFairDetail(fid,scope=null){
   const ticket=++renderSerial;if(detailCleanup){detailCleanup();detailCleanup=null}if(scope&&scope!==activeScope){activeScope=scope;scope.onCleanup?.(()=>{if(activeScope===scope){if(detailCleanup){detailCleanup();detailCleanup=null}activeScope=null;renderSerial++}})}
@@ -433,7 +431,7 @@ async function exportOperationalData(){
   $('#exportForm').onsubmit=async e=>{e.preventDefault();const type=$('#exportType').value,items=await records(type,{archived:'all'}),defs={fair:[['ID','Nome','Cidade','País','Recinto','Estado','Início Feira','Fim Feira'],x=>[x.id,x.name,x.city,x.country,x.venue,x.state,x.eventStart,x.eventEnd]],project:[['ID','Feira ID','Projeto','Cliente','Hall','Stand'],x=>[x.id,x.fairId,x.projectName||x.name,x.client,x.hall,x.stand]],worker:[['ID','Nome','Função','Vínculo','Empresa','Telefone','Email','CC','Validade CC','Passaporte','Validade Passaporte'],x=>[x.id,x.name,x.role,x.workerType,x.company,x.phone,x.email,x.ccNumber,x.ccExpiry,x.passportNumber,x.passportExpiry]],supplier:[['ID','Nome','Categorias','NIF','Contacto','Telefone','Email'],x=>[x.id,x.name,(x.categories||[]).join(', '),x.vat,x.contact,x.phone,x.email]],travel:[['ID','Feira ID','Tipo','Data','Hora','Empresa','Passageiros'],x=>[x.id,x.fairId,x.type,x.date,x.time,x.company,(x.workerIds||[x.workerId]).filter(Boolean).join(',')]],cost:[['ID','Feira ID','Projeto ID','Fase','Categoria','Descrição','Fornecedor','Valor'],x=>[x.id,x.fairId,x.projectId,x.costStage,x.category,x.description,x.vendor,x.amount]],invoice:[['ID','Feira ID','Custo ID','Número','Data','Vencimento','Estado','Valor'],x=>[x.id,x.fairId,x.costId,x.number,x.date,x.dueDate,x.state,x.amount]]},[headers,rowFn]=defs[type],rows=items.map(rowFn),base=`stand-logistics-${type}-${new Date().toISOString().slice(0,10)}`;if($('#exportFormat').value==='xls')downloadXls(base+'.xls',headers,rows);else downloadText(base+'.csv','\uFEFF'+[headers,...rows].map(r=>r.map(csvCell).join(';')).join('\n'),'text/csv;charset=utf-8');closeModal();toast(`${__pl(items.length,'registo exportado','registos exportados')}`)};
 }
 async function openFairDossier(fid,targetWindow=null){
-  const d=await fairData(fid),r=fairReadiness(d);
+  const d=await fairData(fid),r={...fairReadiness(d),...dossierStatus(fairStatus(d))};
   return openFairDossierImpl(d,r,ctx,targetWindow);
 }
 async function openFairMissionSheet(fid,targetWindow=null){

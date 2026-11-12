@@ -91,3 +91,12 @@ export async function e2e(name, fn) {
 export function assert(cond, message) {
   if (!cond) throw Error(message);
 }
+
+// Abre, a partir do painel "O que falta" da ficha, a pendência com este texto (pelo "→").
+export async function openFromStatusPanel(page, texto) {
+  const panel = page.locator('#fairStatusPanel');
+  await panel.waitFor();
+  const all = panel.locator('details.fs-all');
+  if (!(await all.evaluate((d) => d.open))) await panel.locator('[data-status-all]').click();
+  await panel.locator('.fs-all .fs-item', { hasText: texto }).first().locator('[data-status-go]').click();
+}

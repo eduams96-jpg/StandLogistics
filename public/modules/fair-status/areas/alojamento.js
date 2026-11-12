@@ -5,7 +5,8 @@ const P = maker('alojamento', 'preparar', { seccao: 'fairSecStay' });
 
 export default function alojamento(data, { d }) {
   if (!d.accommodationApplicable) return [];
-  if (!d.stays.length) return d.teamIds.length ? [P('Sem alojamento')] : [];
+  const add = { abrir: { seccao: 'fairSecStay', acao: 'fairAddStay' } };
+  if (!d.stays.length) return d.teamIds.length ? [P('Sem alojamento', 'atencao', '', add)] : [];
   const out = [];
   if (d.missingStay.length) out.push(P(`${pl(d.missingStay.length, 'pessoa', 'pessoas')} sem alojamento`));
   if (d.roomUnassigned.length) out.push(P(`${pl(d.roomUnassigned.length, 'pessoa', 'pessoas')} sem quarto`));

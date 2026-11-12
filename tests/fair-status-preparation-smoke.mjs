@@ -2,8 +2,6 @@
 // coerência área ↔ critério, e prazos dos próximos 14 dias.
 import assert from 'node:assert/strict';
 import { fairStatus } from '../public/modules/fair-status/index.js';
-import { derive } from '../public/modules/fair-status/derive.js';
-import { fairPreparation } from '../public/modules/fair-preparation.js';
 import { QI_CAPA_ITEMS } from '../public/modules/fair-quality-impact.js';
 
 const today = '2026-11-12';
@@ -81,40 +79,16 @@ const scenarios = {
   }),
 };
 
-// Mesmos argumentos que a ficha antiga passava a fairPreparation.
-function legacyScore(data) {
-  const d = derive(data);
-  const configured = !!(
-    data.project.length ||
-    d.teamIds.length ||
-    d.pointsDone ||
-    d.travelDone ||
-    d.stayCovered ||
-    data.budget.length ||
-    data.cost.length ||
-    data.files.length
-  );
-  return fairPreparation({
-    fair: data.fair,
-    projects: data.project.length,
-    workers: d.teamIds.length,
-    points: d.points,
-    pointsDone: d.pointsDone,
-    travelPeople: d.travelPeople,
-    travelDone: d.travelDone,
-    stayCovered: d.stayCovered,
-    hasStay: !!data.accommodation.length,
-    budget: d.budget,
-    evidence: d.evidence,
-    configured,
-    team: data.allTeam,
-    workerRecords: data.workers,
-    fairs: data.allFairs,
-    availability: data.availability,
-    documents: data.documents,
-    documentRules: data.fair_doc_rule,
-  }).score;
-}
+// Valores da preparação antiga (fairPreparation, v0.52) para estes cenários, fixados antes de a remover.
+const LEGACY = {
+  'só datas': 0,
+  'datas + stand + 1 pessoa sem plano': 30,
+  'equipa com plano coberto': 33,
+  'viagens meio emitidas': 26,
+  'alojamento com quartos e orçamento': 48,
+  'alojamento não aplicável + tarefas meio feitas': 31,
+};
+const legacyScore = (data) => LEGACY[Object.keys(scenarios).find((k) => scenarios[k] === data)];
 
 const AREA_OF = {
   team: 'equipa',

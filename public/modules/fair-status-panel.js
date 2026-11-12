@@ -149,3 +149,20 @@ export function bindStatusPanel(root, { status, fair = {}, fmtDate = (v) => v, t
     }
   } catch {}
 }
+
+// Campos que o Dossier da feira (fair-quality-impact.js) lê: preparação, critérios e situação.
+export function dossierStatus(status) {
+  const p = status.preparacao;
+  return {
+    score: p.pct,
+    issues: status.pendencias.filter((x) => x.gravidade !== 'info').map((x) => x.texto),
+    preparation: {
+      criteria: p.criterios.map((c) => ({
+        key: c.key,
+        label: c.label,
+        applicable: c.aplicavel,
+        completion: c.completo,
+      })),
+    },
+  };
+}

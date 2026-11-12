@@ -20,7 +20,7 @@ const base = (patch = {}) => ({
   availability: [],
   documents: [],
   fair_doc_rule: [],
-  project: [],
+  project: [{ id: 'p1', fairId: FID }],
   travel: [],
   accommodation: [],
   truck: [],
@@ -181,6 +181,8 @@ assert.deepEqual(texts(base(), 'transportes'), ['Sem camiões']);
 // Orçamento
 {
   assert.deepEqual(texts(base({ budget: [] }), 'orcamento'), ['Sem orçamento']);
+  const noProjects = one(base({ project: [] }), 'orcamento', 'Sem projetos / stands');
+  assert.deepEqual(noProjects?.abrir, { seccao: '', acao: 'fairAddProject' });
   const over = base({
     budget: [{ id: 'b', fairId: FID, amount: 1000 }],
     cost: [{ id: 'c', fairId: FID, amount: 1500 }],

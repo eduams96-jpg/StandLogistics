@@ -4,7 +4,8 @@ import { pl, day } from '../text.js';
 const P = maker('viagens', 'preparar', { seccao: 'fairSecTravel', acao: 'fairTripAdjMap' });
 
 export default function viagens(data, { d }) {
-  if (!d.travelPeople) return d.teamIds.length ? [P('Sem viagens registadas')] : [];
+  const add = { abrir: { seccao: 'fairSecTravel', acao: 'fairAddTravel' } };
+  if (!d.travelPeople) return d.teamIds.length ? [P('Sem viagens registadas', 'atencao', '', add)] : [];
   if (!d.pendingTravel) return [];
   const first =
     d.pendingFlights

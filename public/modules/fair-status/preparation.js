@@ -1,6 +1,6 @@
 // Preparação % — mesmos critérios, pesos (v0.50.1) e aplicabilidades da preparação antiga,
 // calculada a partir de derive(data) para nunca contradizer o estado das áreas.
-const CRITERIA = [
+export const CRITERIA = [
   { key: 'eventStart', label: 'Início da Feira', peso: 3 },
   { key: 'eventEnd', label: 'Fim da Feira', peso: 2 },
   { key: 'build', label: 'Montagem', peso: 5 },

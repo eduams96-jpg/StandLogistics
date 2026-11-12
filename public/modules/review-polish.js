@@ -15,23 +15,6 @@ export function selectTodayFairCards(fairs=[],limit=6){
   return {selected,hiddenCount:hidden.length,hiddenReady,hiddenAttention,total:rows.length};
 }
 
-export function fairSetupMissingModel({projects=0,team=0,points=0,documents=0,stay=0,travel=0}={}){
-  const source=[
-    ['project','Projetos / Stands',projects,'Criar projeto'],
-    ['team','Equipa',team,'Gerir equipa'],
-    ['point','Tarefas / requisitos',points,'Criar ponto'],
-    ['file','Documentos',documents,'Adicionar ficheiro'],
-    ['stay','Alojamento',stay,'Adicionar alojamento'],
-    ['travel','Viagens',travel,'Adicionar viagem']
-  ];
-  return source.filter(([, ,count])=>!Number(count||0)).map(([key,label,,action])=>({key,label,action}));
-}
-
-export function fairSetupMissingHtml(items=[],{esc=str,canEdit=true}={}){
-  if(!items.length)return '';
-  return `<section class="card fair-span2 fair-setup-queue"><div class="card-head"><div><h4>Ainda por configurar</h4><small>${__pl(items.length,'área','áreas')} sem dados. Mantemos os cartões vazios fora da vista operacional para reduzir ruído.</small></div><span class="tag">${items.length}</span></div><div class="fair-setup-grid">${items.map(x=>`<div><span>${esc(x.label)}</span>${canEdit?`<button type="button" class="btn" data-fair-setup-action="${esc(x.key)}">${esc(x.action)}</button>`:'<small>Sem informação</small>'}</div>`).join('')}</div></section>`;
-}
-
 const planTypeLabels={fair:'Feira',travel:'Viagem',stay:'Alojamento',truck:'Camião',task:'Tarefa',requirement:'Requisito',document:'Documento',availability:'Indisponibilidade'};
 const windowLabels={overdue:'Atrasados',today:'Hoje','7':'Próx. 7 dias','30':'Próx. 30 dias'};
 export function planningFilterContext({filters={},visible=0,total=0,fairMap=new Map()}={}){

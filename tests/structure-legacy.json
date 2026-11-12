@@ -31,7 +31,7 @@
     },
     "app/operations.mjs": {
       "lines": 134,
-      "bytes": 23251
+      "bytes": 22553
     },
     "app/preflight-recovery.mjs": {
       "lines": 22,
@@ -189,17 +189,13 @@
       "lines": 7,
       "bytes": 1613
     },
-    "public/modules/fair-preparation.js": {
-      "lines": 27,
-      "bytes": 5240
-    },
     "public/modules/fair-printables.js": {
       "lines": 482,
       "bytes": 26660
     },
     "public/modules/fair-project-ui.js": {
       "lines": 471,
-      "bytes": 117666
+      "bytes": 116966
     },
     "public/modules/fair-quality-impact.js": {
       "lines": 1284,
@@ -251,7 +247,7 @@
     },
     "public/modules/operational-ui.js": {
       "lines": 51,
-      "bytes": 7650
+      "bytes": 4462
     },
     "public/modules/planning-team-ui.js": {
       "lines": 77,
@@ -283,7 +279,7 @@
     },
     "public/modules/review-polish.js": {
       "lines": 49,
-      "bytes": 3407
+      "bytes": 2173
     },
     "public/modules/rooming-grid.js": {
       "lines": 186,
