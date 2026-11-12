@@ -1,0 +1,26 @@
+{
+  "ok": true,
+  "workers": 12,
+  "suppliers": 8,
+  "fairs": 3,
+  "events": 46,
+  "types": [
+    "accommodation",
+    "availability",
+    "budget",
+    "document",
+    "invoice",
+    "requirement",
+    "rfq",
+    "task",
+    "travel"
+  ],
+  "roomGap": true,
+  "availabilityConflict": true,
+  "rfqResponses": true,
+  "categoryBudget": true,
+  "analyticsInsights": 12,
+  "dataHealthIssues": 13,
+  "diagnostics": true,
+  "created": 46
+}

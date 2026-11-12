@@ -1,0 +1,17 @@
+{
+  "autoRollbackResult": {
+    "at": "2026-10-06T13:38:23Z",
+    "message": "Atualização revertida automaticamente; programa anterior saudável: novo arranque não ficou saudável",
+    "ok": false,
+    "status": "failed",
+    "to": "0.41.0",
+    "version": "0.41.0"
+  },
+  "failedHealthPriorBoot": true,
+  "autoRollbackProgramByteExact": true,
+  "realHelperKilled": true,
+  "applicationStoppedAfterHelperCrash": true,
+  "interruptedPreparedRecovery": true,
+  "noStaleUpdateLock": true,
+  "userDataPreserved": true
+}

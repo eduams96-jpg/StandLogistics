@@ -1,0 +1,92 @@
+{
+  "version": "0.39.15",
+  "schema": 3,
+  "baselineVersion": "0.39.14",
+  "regression": {
+    "scripts": 42,
+    "passed": 42,
+    "failed": 0
+  },
+  "extremeDataset": {
+    "records": 103440,
+    "auditRows": 128440,
+    "workers": 1200,
+    "fairs": 720,
+    "projects": 2880,
+    "team": 15840,
+    "tasks": 25920,
+    "requirements": 12960,
+    "costs": 17280,
+    "rfq": 4320,
+    "invoices": 4320,
+    "documents": 4800,
+    "attachments": 300,
+    "attachmentBytes": 78644290
+  },
+  "crashRecovery": {
+    "kills": 30,
+    "before": {
+      "records": 2376,
+      "audits": 2363,
+      "missingAudit": 13,
+      "integrity": "ok"
+    },
+    "after": {
+      "records": 2206,
+      "audits": 2206,
+      "missingAudit": 0,
+      "integrity": "ok"
+    }
+  },
+  "restoreSingle": {
+    "before": {
+      "ms": 3527.9,
+      "peakRssKB": 356568
+    },
+    "after": {
+      "ms": 1387.9,
+      "peakRssKB": 140192
+    },
+    "improvement": {
+      "timePct": 60.7,
+      "peakRssPct": 60.7
+    }
+  },
+  "restoreRepeated3x": {
+    "timesMs": [
+      3603.3,
+      2082.3,
+      1599.1
+    ],
+    "peakRssKB": 289924,
+    "finalRssMB": 277.8
+  },
+  "commandCenterExtreme": {
+    "isolated": {
+      "beforeMs": 977.8,
+      "afterMs": 245.8
+    },
+    "httpConcurrent6": {
+      "beforeP95Ms": 5645.3,
+      "afterP95Ms": 1308.2
+    },
+    "improvement": {
+      "isolatedPct": 74.9,
+      "p95ConcurrentPct": 76.8
+    }
+  },
+  "dataHealthExtreme": {
+    "isolated": {
+      "beforeMs": 1047.6,
+      "afterMs": 449.6
+    },
+    "httpConcurrent2": {
+      "beforeP95Ms": 2294.2,
+      "afterP95Ms": 888.9
+    },
+    "improvement": {
+      "isolatedPct": 57.1,
+      "p95ConcurrentPct": 61.3
+    }
+  }
+}

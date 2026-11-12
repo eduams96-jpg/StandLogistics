@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "stand-logistics-review",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "C:\\Users\\WinNAS\\AppData\\Local\\Temp\\claude\\9cc54a02bdabe2dc\\c35cd963-f51c-4f36-bdc9-4b2bf7d3130f\\scratchpad\\review-server.cmd"],
+      "port": 3190
+    }
+  ]
+}

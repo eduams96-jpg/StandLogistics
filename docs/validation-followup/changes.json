@@ -1,0 +1,72 @@
+[
+  {
+    "path": "app/update.mjs",
+    "new": false,
+    "sha256": "aa6f8a1b96daaef879c6feb671777ff2f0700ba8aa94cc101b035a4e7fa219e5"
+  },
+  {
+    "path": "public/modules/settings-ui.js",
+    "new": false,
+    "sha256": "1513d2e0c61c1a771cdccf5795e9a17953a8d3cf6f28b200ab2bba3efbd105e4"
+  },
+  {
+    "path": "desktop/bin/StandLogisticsDesktopUpdater.exe",
+    "new": false,
+    "sha256": "dce02c2a412c93294f46a34ff784310e2af4ed9ddcf2e03b475464d0c5d66775"
+  },
+  {
+    "path": "desktop/updater/content_validation_test.go",
+    "new": true,
+    "sha256": "d469caace3843c19f080ea24a8fe3e983f41e9a421366bae29ae00d28c221bae"
+  },
+  {
+    "path": "desktop/updater/main.go",
+    "new": false,
+    "sha256": "ddb92fc61f6af8e71d2b5b8cf79b8a9ff2beee1405c65eb8fd8dd50059829e12"
+  },
+  {
+    "path": "build/StandLogisticsDesktopUpdater-linux",
+    "new": false,
+    "sha256": "4bd00d11a1fdd6781da4871a7cd0d0e6b961a30f6fb71bf0e71b56549acb02b3"
+  },
+  {
+    "path": "tests/CURRENT-SOURCE-AUDIT.json",
+    "new": false,
+    "sha256": "871cd4981b797832c176eef3df6da705cd3821961b4946799de59b92b538ff00"
+  },
+  {
+    "path": "tests/CURRENT-SUITE.json",
+    "new": false,
+    "sha256": "66e11185da1c438890e5ada9b27cc6c06cfff4d916c5fcbecf96e1b26cc5ae8d"
+  },
+  {
+    "path": "tests/FULL-FAIR-SIMULATION-v0.31.7.json",
+    "new": false,
+    "sha256": "c432d0aec2abe63fafe79df07affba19e096159d1b3815b7e7e961e05e8a7e3f"
+  },
+  {
+    "path": "tests/STRESS-3-YEARS-v0.31.7-Lite.json",
+    "new": false,
+    "sha256": "d0d7780fbe43aa802c4b814e29c03e244b4a19a7a4e0db93e0fefb09c7d63591"
+  },
+  {
+    "path": "tests/update-content-validation-smoke.mjs",
+    "new": true,
+    "sha256": "de3e2a76ab1f14175f46ba45281060a3a823cbadb6e121008640b2f91b8293e9"
+  },
+  {
+    "path": "tools/e2e-browser.mjs",
+    "new": false,
+    "sha256": "dec5fa545e30029bd7f30e8ba2c39374a3e7bd9daed3839393e1e95978638421"
+  },
+  {
+    "path": "tools/e2e-installer-download-failures.mjs",
+    "new": true,
+    "sha256": "36e3f0e6f60cf820263fcf9e84b9a96c4057829a9eb845b4735245eefb5d7e93"
+  },
+  {
+    "path": "tools/e2e-settings-save-failures.mjs",
+    "new": true,
+    "sha256": "02b8d59e4cf97c36088f89d960f6795ed20aa839d84157c4113a9d35ed9f3d2f"
+  }
+]

@@ -1,0 +1,4 @@
+Revisão Geral & UX Operacional (v0.47.0): sincronização da Capa da Feira (requisitos, tarefas, quem trata Nós/Cliente e prazos) com Alertas e Hoje; eliminação de duplicação no Apuramento de Custos e adjudicação direta (1 clique) em Camiões, Alojamento e Viagens.
+Exportação & Comparativo Multi-Feira: exportação Excel (.csv) e Impressão A4 unificada da Capa da Feira + 8 Rubricas Oficiais de Custo; novo Comparativo Multi-Feira & Rubricas no Financeiro.
+Bloco de Notas (Sticky Notes): notas rápidas globais no cabeçalho e notas por Feira com gravação automática.
+Transportes & Plano LDM: simplificação para 1 FTL (13.6 LDM) e Grupagem, seletor de Feira nos módulos de menu lateral, cores distintas por fase no calendário e atualização automática do ícone oficial da aplicação nos atalhos do Windows.

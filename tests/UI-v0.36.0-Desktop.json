@@ -1,0 +1,19 @@
+{
+  "page_errors": [],
+  "console_errors": [],
+  "overflow": {
+    "today": false,
+    "settings": false,
+    "communications": false,
+    "activity": false,
+    "datahealth": false,
+    "reports": false
+  },
+  "version_label": true,
+  "settings_electron": true,
+  "settings_external_paths": true,
+  "smtp_button": true,
+  "update_ui": true,
+  "smtp_modal": true,
+  "smtp_saved": true
+}

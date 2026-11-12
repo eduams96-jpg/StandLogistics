@@ -1,0 +1,17 @@
+{
+  "version": "0.39.34",
+  "schema": 3,
+  "goals": 10,
+  "settings_requests_before": 6,
+  "settings_requests_after": 1,
+  "file_render_initial_rows": 100,
+  "single_attachment_download": "one-time-ticket-stream",
+  "long_session_workspace_requests": 900,
+  "app_js_budget_bytes": 42000,
+  "initial_js_budget_bytes": 50000,
+  "notes": [
+    "Fair detail repeated actions use delegated handlers.",
+    "Fair/document coverage uses precomputed indexes.",
+    "Page render durations are recorded lazily in the bounded UI performance store."
+  ]
+}

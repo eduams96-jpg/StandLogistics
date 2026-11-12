@@ -1,0 +1,102 @@
+{
+  "activity-api-smoke.mjs": {
+    "rc": 0,
+    "sec": 0.7,
+    "out": "PASS {\"auditRows\":2,\"userName\":true,\"beforeAfter\":true,\"filters\":true}\n"
+  },
+  "attachment-bundle-smoke.mjs": {
+    "rc": 0,
+    "sec": 0.55,
+    "out": "PASS {\"fairBundle\":2,\"selectedBundle\":1,\"paths\":true,\"data\":true}\n"
+  },
+  "automation-smoke.mjs": {
+    "rc": 0,
+    "sec": 0.64,
+    "out": "PASS {\"types\":[\"accommodation\",\"budget\",\"document\",\"invoice\",\"requirement\",\"rfq\",\"task\",\"travel\"],\"created\":8,\"open\":7,\"snooze\":true,\"resolve\":true,\"smtpOptional\":true}\n"
+  },
+  "backup-health-smoke.mjs": {
+    "rc": 0,
+    "sec": 0.59,
+    "out": "PASS {\"healthy\":true,\"corruptionDetected\":true,\"issues\":[\"hash_mismatch\"]}\n"
+  },
+  "bulk-import-smoke.mjs": {
+    "rc": 0,
+    "sec": 0.6,
+    "out": "PASS {\"csv\":true,\"xlsx\":true,\"entities\":5,\"duplicateSkip\":true,\"projectFairResolve\":true,\"documentWorkerResolve\":true}\n"
+  },
+  "complete-backup-smoke.mjs": {
+    "rc": 0,
+    "sec": 0.48,
+    "out": "PASS {\"binaryFiles\":2,\"attachments\":2}\n"
+  },
+  "control-shutdown-smoke.mjs": {
+    "rc": 0,
+    "sec": 0.47,
+    "out": "PASS {\"gracefulShutdown\":true,\"controlFileRemoved\":true}\n"
+  },
+  "fair-archive-smoke.mjs": {
+    "rc": 0,
+    "sec": 0.46,
+    "out": "PASS {\"snapshot\":true,\"close\":true,\"reopen\":true,\"summary\":{\"projects\":1,\"budget\":1000,\"committed\":800,\"spent\":800}}\n"
+  },
+  "full-fair-simulation.mjs": {
+    "rc": 0,
+    "sec": 0.7,
+    "out": "PASS {\"ok\":true,\"fair\":\"Expo Europa Teste 2027\",\"workers\":6,\"suppliers\":4,\"projects\":2,\"team\":5,\"tasks\":3,\"costs\":3,\"files\":4,\"budget\":16500,\"spent\":7950,\"adjudicated\":6900,\"rfq\":\"rfq_4038b49d-b68f-40d5-9323-77c8348d2ae8\",\"zipBytes\":593,\"diagnostics\":true,\"closeReopen\":true,\"archive\":true}\n"
+  },
+  "health-api-smoke.mjs": {
+    "rc": 0,
+    "sec": 0.52,
+    "out": "PASS {\"diagnostics\":true,\"backupList\":true,\"restoreEndpoint\":true,\"relogin\":true}\n"
+  },
+  "intelligence-smoke.mjs": {
+    "rc": 0,
+    "sec": 0.66,
+    "out": "PASS {\"healthScore\":82,\"healthIssues\":8,\"analyticsYear\":\"2026\",\"spent\":1500,\"schema\":3,\"forecasts\":1}\n"
+  },
+  "migration-audit-smoke.mjs": {
+    "rc": 0,
+    "sec": 0.56,
+    "out": "PASS {\"initial\":true,\"detectedMismatch\":1,\"finance\":{\"budget\":0,\"cost\":0,\"invoice\":0,\"awarded\":0}}\n"
+  },
+  "migration-smoke.mjs": {
+    "rc": 0,
+    "sec": 0.49,
+    "out": "PASS {\"preview\":17,\"imported\":{\"fair\":1,\"project\":1,\"worker\":1,\"fair_team\":1,\"travel\":1,\"accommodation\":1,\"truck\":1,\"requirement\":1,\"task\":1,\"budget\":1,\"cost\":1,\"contact\":1,\"occurrence\":1,\"supplier\":1,\"document\":1,\"fair_archive\":0,\"rfq\":1,\"invoice\":1,\"attachments\":0,\"attachmentsSkipped\":0}}\n"
+  },
+  "operations-smoke.mjs": {
+    "rc": 0,
+    "sec": 0.48,
+    "out": "PASS {\"dashboard\":true,\"team\":true,\"travel\":true,\"planningData\":true,\"finance\":true,\"quickTask\":true}\n"
+  },
+  "permissions-smoke.mjs": {
+    "rc": 0,
+    "sec": 0.89,
+    "out": "PASS {\"admin\":true,\"editorWrite\":true,\"viewerRead\":true,\"viewerReadOnly\":true,\"userAdmin\":true,\"backupAdminOnly\":true}\n"
+  },
+  "preflight-recovery-smoke.mjs": {
+    "rc": 0,
+    "sec": 0.9,
+    "out": "PASS {\"autoRecovery\":true,\"recordRestored\":true,\"recoveryCopy\":true,\"windowsSafeShutdown\":true}\n"
+  },
+  "real-life-stress.mjs": {
+    "rc": 0,
+    "sec": 1.79,
+    "out": "PASS {\"workers\":150,\"fairs\":108,\"projects\":324,\"team\":1512,\"travels\":648,\"tasks\":3024,\"requirements\":1512,\"budgets\":648,\"costs\":2160,\"documents\":450,\"attachments\":30,\"seedMs\":928,\"backupMs\":58,\"restoreMs\":314,\"totalMs\":1577,\"dirtyIssues\":4,\"dirtyWarnings\":1,\"finalDiagnostics\":true,\"backupRestoreCounts\":true,\"fileHashRestored\":true,\"closeReopen\":true}\n(node:9056) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n"
+  },
+  "recovery-smoke.mjs": {
+    "rc": 0,
+    "sec": 0.26,
+    "out": "PASS {\"backup\":\"2026-09-20T11-24-57-171Z\",\"records\":true,\"file\":true,\"diagnostics\":true}\n(node:9067) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n"
+  },
+  "smoke.mjs": {
+    "rc": 0,
+    "sec": 0.57,
+    "out": "PASS {\"health\":true,\"login\":true,\"fair\":true,\"project\":true,\"dashboard\":true,\"attachment\":true,\"migrationPreview\":true,\"backup\":true}\n"
+  },
+  "upgrade-framework-smoke.mjs": {
+    "rc": 0,
+    "sec": 0.04,
+    "out": "PASS {\"installer\":true,\"updater\":true,\"rollback\":true,\"dataPreserve\":true,\"internalMigrations\":true,\"dataHealth\":true,\"analytics\":true}\n"
+  }
+}

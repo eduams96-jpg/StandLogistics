@@ -1,0 +1,12 @@
+node_modules/
+build/
+data/
+backups/
+updates/
+tests/.tmp-*
+*.db
+*.db-wal
+*.db-shm
+*.log
+tests/CURRENT-*.json
+.superpowers/

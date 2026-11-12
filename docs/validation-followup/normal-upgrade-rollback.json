@@ -1,0 +1,527 @@
+{
+  "target": "0.41.1",
+  "baseline": "0.41.0",
+  "payloadFiles": [
+    {
+      "path": "app/automation-digest.mjs",
+      "size": 2134,
+      "sha256": "6c40acd0b8999eb2ab9bfdd6c85c24ff5b07a7df68eb9ea2ea84471272e0be45"
+    },
+    {
+      "path": "app/automations.mjs",
+      "size": 16012,
+      "sha256": "bbddac3993dad7ff9d3bbaebcd83f9de7bc152832b9cdfb08f5dd6fa379e71b5"
+    },
+    {
+      "path": "app/bulk-import.mjs",
+      "size": 16744,
+      "sha256": "15b16d023a96a39e650e580eb76968381cfc8d2d44185511a53b5003ebb8a716"
+    },
+    {
+      "path": "app/db.mjs",
+      "size": 24439,
+      "sha256": "954110217030c5cd6d9b91f2265ddcf3c6b41f111250bee252be9e20b83a5a73"
+    },
+    {
+      "path": "app/intelligence.mjs",
+      "size": 22119,
+      "sha256": "cbda87ff30aca85a6b3a249e7a3be9f72094b37e0aa23c90598e2108a713a40c"
+    },
+    {
+      "path": "app/migration.mjs",
+      "size": 12270,
+      "sha256": "9174e2c3a9839320f3cf7e27788b374eaafb3fec8398b53664a7f1eb3d9c1e9b"
+    },
+    {
+      "path": "app/operations.mjs",
+      "size": 23059,
+      "sha256": "213ebd70968238033a8cf60a07af763c030713586bc0b9a43398dcee5d021ec3"
+    },
+    {
+      "path": "app/preflight.mjs",
+      "size": 3227,
+      "sha256": "1f6d232300a790ac5f78516de902a3e211c024b2a81d0e56178ac13848481a36"
+    },
+    {
+      "path": "app/security.mjs",
+      "size": 914,
+      "sha256": "f0042e534603c80b4c55c1e6ead04585230d63fecba2f68a17a024298b21ca6e"
+    },
+    {
+      "path": "app/server.mjs",
+      "size": 56574,
+      "sha256": "c850be5e296dadbb65e613d9ef52a2f34bd242fa834345250d381b8b5d663cae"
+    },
+    {
+      "path": "app/smtp.mjs",
+      "size": 8275,
+      "sha256": "805597bfa16cca28e36c1d7918ecdd83b94626394a958a1e0d40a882b22860ef"
+    },
+    {
+      "path": "app/update-recovery.cjs",
+      "size": 1291,
+      "sha256": "e6ecdc6f7e70e8b23dd398069643d3536ba47a458aa725287e1466e0c470b13d"
+    },
+    {
+      "path": "app/update.mjs",
+      "size": 8132,
+      "sha256": "aa6f8a1b96daaef879c6feb671777ff2f0700ba8aa94cc101b035a4e7fa219e5"
+    },
+    {
+      "path": "app/version.mjs",
+      "size": 241,
+      "sha256": "12a4095926e32f945e4b4f276e862af58fa8107f18a5ac50f36ff7771eb06122"
+    },
+    {
+      "path": "app/workspaces.mjs",
+      "size": 7625,
+      "sha256": "456ec82c7daf2d387609a48ba6343a32d9bf7d59b9a66c086444403c3fc77113"
+    },
+    {
+      "path": "assets/StandLogistics.ico",
+      "size": 14391,
+      "sha256": "8a40134e5e590d10f87353318e04141abff741608fdbe598a9cb1f7f7d468dd8"
+    },
+    {
+      "path": "desktop/bin/StandLogisticsDesktopUpdater.exe",
+      "size": 5268992,
+      "sha256": "dce02c2a412c93294f46a34ff784310e2af4ed9ddcf2e03b475464d0c5d66775"
+    },
+    {
+      "path": "desktop/main.cjs",
+      "size": 10686,
+      "sha256": "0ba33bbf176d7396112b06eb92fed75b132d8928458b16a769400606a708bb3a"
+    },
+    {
+      "path": "desktop/preload.cjs",
+      "size": 365,
+      "sha256": "318c1e4719629e97ec520178e987ca4139190e7e894f8249fabea1de775793f3"
+    },
+    {
+      "path": "package.json",
+      "size": 296,
+      "sha256": "e14bebca324aa44b8bd1ac6af2d9032ffa800a4cb678fa34d325ca43c0fea4e6"
+    },
+    {
+      "path": "public/app.js",
+      "size": 39986,
+      "sha256": "9a7df790efd6fc4ee54d12a82b9accffa56ddac86926a2e642f8442e47dae256"
+    },
+    {
+      "path": "public/index.html",
+      "size": 6503,
+      "sha256": "58c59d81f8b3e3eecdc9c31f2fa558e3dbd4d562b1e17cfa09fb062d5dd04cdb"
+    },
+    {
+      "path": "public/modules/activity-ui.js",
+      "size": 6555,
+      "sha256": "aeaa3e474dbf56b9319b224180536d488203c153ebedaf28c6d6cd3513a366a6"
+    },
+    {
+      "path": "public/modules/alerts-ui.js",
+      "size": 11377,
+      "sha256": "c8212e7162eaf9e1607486f691e508aa100d8d744210e7ef1242125663c11367"
+    },
+    {
+      "path": "public/modules/archive-ui.js",
+      "size": 9346,
+      "sha256": "95656e5259b467c799dfc8b2d2ac694dd009259906585763fe683443aa4b1781"
+    },
+    {
+      "path": "public/modules/attachment-upload.js",
+      "size": 757,
+      "sha256": "a222b85ddf53db74f96d2e276d0d7c5ad019342e564be45219a809248b521aa5"
+    },
+    {
+      "path": "public/modules/bulk-operations-ui.js",
+      "size": 6041,
+      "sha256": "1e79537e716dfafce73e4419454da55ab6f1a916c344ce2e57e7e2d415319453"
+    },
+    {
+      "path": "public/modules/bulk-table.js",
+      "size": 2470,
+      "sha256": "5338dfbc6b8702525f71c5f26aa353862fdf8ac757f2dc0b9efaaf180cf6d50b"
+    },
+    {
+      "path": "public/modules/capacity-planning.js",
+      "size": 14037,
+      "sha256": "3b04d276024ea0d3476b50bb69c074a8f92dc2e44ae3abaca6c04ebb158ec238"
+    },
+    {
+      "path": "public/modules/capacity-ui.js",
+      "size": 13288,
+      "sha256": "03b8dc91abed18a5775df493792f9ac3a0053e1a93fe68f2bc95e4d35d6c8625"
+    },
+    {
+      "path": "public/modules/command-ui.js",
+      "size": 15132,
+      "sha256": "8691c15c34745af1351674b62415ece869afd39958f2ba66466f563c2731cead"
+    },
+    {
+      "path": "public/modules/communications-ui.js",
+      "size": 13404,
+      "sha256": "4c11a319ed9cb986051460ca39e03feff1992b7b622759baf24f37b93a5c76f4"
+    },
+    {
+      "path": "public/modules/core-ui.js",
+      "size": 2394,
+      "sha256": "d5c2e2623685e0da7c9e82a7e33dbd707400faa5414f2766108ecfae420557aa"
+    },
+    {
+      "path": "public/modules/daily-ux.js",
+      "size": 5872,
+      "sha256": "ed11d9885a862d6a993c6d53811e792e878a93720f6a6a3897a56635ca0a752b"
+    },
+    {
+      "path": "public/modules/data-area.js",
+      "size": 1595,
+      "sha256": "18dd9ff098aee3efbb69514e8b94f0941bf0cc629a1dbb97dd3a7c767817ad27"
+    },
+    {
+      "path": "public/modules/data-reports-ui.js",
+      "size": 18130,
+      "sha256": "b4ea992f489d0da87f600cd37750d10763418671a0738c98027581a402d253ef"
+    },
+    {
+      "path": "public/modules/data-tools-ui.js",
+      "size": 21622,
+      "sha256": "423fcef94afe49f0ad22df3efb4d7c083481d435d1340405ed7b08d9b4c27776"
+    },
+    {
+      "path": "public/modules/documents-ui.js",
+      "size": 7983,
+      "sha256": "5529dbe3884cd0fbd904e53a4233cf4501bea9094fcf148cdad98bf31b688e70"
+    },
+    {
+      "path": "public/modules/execution-polish.js",
+      "size": 6439,
+      "sha256": "64444254cadf29e3ea0335d3de2350b35c5f9d3c35d50a98bc8d4011a4a75bd7"
+    },
+    {
+      "path": "public/modules/fair-list-ui.js",
+      "size": 19071,
+      "sha256": "3f424f01ce4486fb19136758c6ee4a89e6e011cbca2b40c56e4b7d450abae3e1"
+    },
+    {
+      "path": "public/modules/fair-preparation-ui.js",
+      "size": 1613,
+      "sha256": "865ba106605ac470ffe35404934bed0475e3ae18e733688d9b4cf743d4f338fd"
+    },
+    {
+      "path": "public/modules/fair-preparation.js",
+      "size": 4857,
+      "sha256": "fcc27d5e46f9c23364e84aeeacbbab0b1bc12432cc6a2e5be957cbdfa46a9a88"
+    },
+    {
+      "path": "public/modules/fair-project-ui.js",
+      "size": 77101,
+      "sha256": "1ff8d4d162b1b23011e186d511d75738b80a042b2291317de822808e5d61f8cb"
+    },
+    {
+      "path": "public/modules/finance-ui.js",
+      "size": 19111,
+      "sha256": "81d7d9f89c9cd179d35389e51b4d93b1b5b47329321881c1d50352a154671462"
+    },
+    {
+      "path": "public/modules/flow-polish.js",
+      "size": 3582,
+      "sha256": "c6c137dc4bff5331f887877d0be786cd4175c7836b5aee2021fc25e00134685e"
+    },
+    {
+      "path": "public/modules/form-save.js",
+      "size": 591,
+      "sha256": "9f497e0b9165ff0b40a1ebc46c001e7432111798cbc1c04d044cf94e57e0cd6e"
+    },
+    {
+      "path": "public/modules/imports-ui.js",
+      "size": 6383,
+      "sha256": "cc85e7c03dab9d03f8d45b56dc4dec07258981f59bb4dd37bc34ebd185c067b4"
+    },
+    {
+      "path": "public/modules/lazy-ui.js",
+      "size": 2400,
+      "sha256": "e0d7be179b6d75a6e493821b4e01c949b8f1f51fdd88579b4735f9883802e977"
+    },
+    {
+      "path": "public/modules/list-tables.js",
+      "size": 5899,
+      "sha256": "c39a583fbe9ad3922ecaa26fe0e975301f88b8f48bd63bd36e0bcc50f737417d"
+    },
+    {
+      "path": "public/modules/logistics-tables.js",
+      "size": 7714,
+      "sha256": "b4bc94896c06946e2c07e42c698dcc821467957a24bfa0fe8fe52c25e8a499e0"
+    },
+    {
+      "path": "public/modules/operational-runtime.js",
+      "size": 10388,
+      "sha256": "6b0ac6f870addc80ae38188700652551ff514cfc35e6b27652b310a4806949d2"
+    },
+    {
+      "path": "public/modules/operational-ui.js",
+      "size": 7366,
+      "sha256": "4e3fce86499e8a344d18dfc00375c100f04d7ef33c4cae116ae0b17ae7a28f97"
+    },
+    {
+      "path": "public/modules/planning-team-ui.js",
+      "size": 20028,
+      "sha256": "ba8011944e42b4abab2414eb842475536ff678c92c8afbc4be26e89f9d29f98d"
+    },
+    {
+      "path": "public/modules/planning-team.js",
+      "size": 9570,
+      "sha256": "f546f8b709bbbebe2cba0f2a4ca6de9768eafa05f65e363de0b8e2300e64ec53"
+    },
+    {
+      "path": "public/modules/procurement-ops.js",
+      "size": 2223,
+      "sha256": "b796ebaa149f21c6813c3fd6f8ef585627381c3634945d8bc6ebc64ea767ffb9"
+    },
+    {
+      "path": "public/modules/procurement-tables.js",
+      "size": 6518,
+      "sha256": "60aae910d7734549dc3913d09501448b02199b1a76e11e8409e38cf5bbdd8a40"
+    },
+    {
+      "path": "public/modules/procurement-ui.js",
+      "size": 32426,
+      "sha256": "cbade16fca19143a28fcc848c21f94ebbb083a77c7fe15867974abeef5d267fd"
+    },
+    {
+      "path": "public/modules/qualification-forecast.js",
+      "size": 12682,
+      "sha256": "13a92b8b9a67d2de73d36d41ecda817c48c0605f7311873dbfd842acb3dc88c6"
+    },
+    {
+      "path": "public/modules/render-window.js",
+      "size": 1793,
+      "sha256": "694daf8e4ac5632a9899b09b7c87986136765e93cbfedab59179da482ff4d7e6"
+    },
+    {
+      "path": "public/modules/review-polish.js",
+      "size": 3344,
+      "sha256": "8ff9d445140c10cfb6b6adb8a4ce961a2ae653d26064bd32fcb823f2d58c5a9b"
+    },
+    {
+      "path": "public/modules/runtime-polish.js",
+      "size": 3537,
+      "sha256": "20a5b925cc5dc02bac2809c814329daeb6bb5f29fff6dd2fad825fb4901b988f"
+    },
+    {
+      "path": "public/modules/search-index.js",
+      "size": 457,
+      "sha256": "41dc4852b7ea4ea560d1f28211cd90599f9b6fd8da15e7a8bd3d2f831eb11508"
+    },
+    {
+      "path": "public/modules/search-ui.js",
+      "size": 1782,
+      "sha256": "6a4fcf40d7e14717f6a5a26af9b95cd940ab5734249b9d8f05d89f7d4de9f62e"
+    },
+    {
+      "path": "public/modules/settings-ui.js",
+      "size": 22573,
+      "sha256": "1513d2e0c61c1a771cdccf5795e9a17953a8d3cf6f28b200ab2bba3efbd105e4"
+    },
+    {
+      "path": "public/modules/setup-ui.js",
+      "size": 8914,
+      "sha256": "c4e73a9f6db79edd83dc152636f09de0ad995cf0090dfb879ec66ab2cf109017"
+    },
+    {
+      "path": "public/modules/staffing-planning.js",
+      "size": 12036,
+      "sha256": "17885ea60e3347c3a9c35590132c5fb82ccbac71dc8feec74e2877a5f286304a"
+    },
+    {
+      "path": "public/modules/supplier-ui.js",
+      "size": 10704,
+      "sha256": "5f2aad46afe69653751d8cdfc5e2ec14a1107725d9699bb774e4bbee4e4f79dd"
+    },
+    {
+      "path": "public/modules/table-export.js",
+      "size": 2437,
+      "sha256": "56465070d45e364d7a67a2f01164dad6f99550d871dbd296cd2eb84d8cb22e6c"
+    },
+    {
+      "path": "public/modules/table-tools.js",
+      "size": 7869,
+      "sha256": "510134939c032e2ec255db2df0de30b88bc41972667cd028c2fd7e53bef7186f"
+    },
+    {
+      "path": "public/modules/templates-ui.js",
+      "size": 12320,
+      "sha256": "839423f50ac3ba3088f72141b746ddd28ce3aaecc35b997180d095d94f93feb4"
+    },
+    {
+      "path": "public/modules/today-ui.js",
+      "size": 14336,
+      "sha256": "7a4043627e0a1a0d76403501dc50b48c0e6aa266ef1627f1722f049eca2e59d2"
+    },
+    {
+      "path": "public/modules/travel-ui.js",
+      "size": 10192,
+      "sha256": "21a7e39b329737a2e9ec8cc2ee05a874f28a62f1ae022c49314d7197c6111034"
+    },
+    {
+      "path": "public/modules/ui-performance.js",
+      "size": 1157,
+      "sha256": "587350b5bdd68bd468fd68a2f65a8094718fc226b777c02e9890a87a4ca803f4"
+    },
+    {
+      "path": "public/modules/worker-ui.js",
+      "size": 14810,
+      "sha256": "c8c1c0e4f3bfa32c12069b87a043f7c7794801dabd6b5e5aeed50e5a84edcd41"
+    },
+    {
+      "path": "public/modules/workflow-polish.js",
+      "size": 1755,
+      "sha256": "a5f5f634e0387fcd769a11ff12e1ac75e3d780df734e6238368c900a26dbd930"
+    },
+    {
+      "path": "public/modules/workforce-qualifications.js",
+      "size": 8444,
+      "sha256": "1025a725574b2123e3700f0292fd82f9f63d77d35f507f093fab20c01d535a3d"
+    },
+    {
+      "path": "public/styles/bulk-table.css",
+      "size": 1427,
+      "sha256": "28dcf90dc3734f07eb85b838a82534e6b28686d51265b21e0915553add912e62"
+    },
+    {
+      "path": "public/styles/capacity-planning.css",
+      "size": 6621,
+      "sha256": "82b65d5bcb2561b86cbe5195c6d72161bb8181e70064a076b7c49833d7a264b9"
+    },
+    {
+      "path": "public/styles/daily-ux.css",
+      "size": 3856,
+      "sha256": "a76897ce8820739d41fb0778b704f42e472e98ec3341e8528f099e848c3cac33"
+    },
+    {
+      "path": "public/styles/data-area.css",
+      "size": 5832,
+      "sha256": "552ca0706f59d17c9935387b9aebd41af7bb9d2be0d0f19940870e22e07d317b"
+    },
+    {
+      "path": "public/styles/execution-polish.css",
+      "size": 3184,
+      "sha256": "bb3bbcf24f13523b672f17fc4b2525b99a0bce410e8db263cd56a31200e995f6"
+    },
+    {
+      "path": "public/styles/flow-polish.css",
+      "size": 2290,
+      "sha256": "9ad2190dbdc6ad4c8f5506a134c87766a025aad25dde0937468818d0b1467cf7"
+    },
+    {
+      "path": "public/styles/operational-ui.css",
+      "size": 9991,
+      "sha256": "c53c984ab18b4b457c577d50ff180651c7423806572d7170898488ba07a819a0"
+    },
+    {
+      "path": "public/styles/planning-team.css",
+      "size": 3210,
+      "sha256": "5cd8b9e7ec444ce1f27d3d8222ad68ab5a9b7a12ba95f4addb74569fc360b686"
+    },
+    {
+      "path": "public/styles/qualification-forecast.css",
+      "size": 6799,
+      "sha256": "f941090388c425e7ebbb2d14f6dd33104709b05ac50568d605a07981a490631f"
+    },
+    {
+      "path": "public/styles/review-polish.css",
+      "size": 1734,
+      "sha256": "7a2f5de9018635511ff70a0763d91acc067fcfa8dddb1a4577973537ade9a4cd"
+    },
+    {
+      "path": "public/styles/runtime-polish.css",
+      "size": 5086,
+      "sha256": "4e79bff5ba3312d03feaff67a3e65d24fcaf2ddd0198864a87abb3afc87a2a31"
+    },
+    {
+      "path": "public/styles/search-ui.css",
+      "size": 660,
+      "sha256": "54c03b3c25eeed4eeb8fa8b8348ce7929bb1596a3220410a022db131336076d6"
+    },
+    {
+      "path": "public/styles/staffing-planning.css",
+      "size": 2829,
+      "sha256": "15c018c7518699eb83fea5942f8bdc0e28bc708114665c2c33bdba98df83b844"
+    },
+    {
+      "path": "public/styles/table-tools.css",
+      "size": 4756,
+      "sha256": "81808c8f6bb377261e5e4e25d16f4b44f4218d35737aef2030a70dd245f01240"
+    },
+    {
+      "path": "public/styles/workflow-polish.css",
+      "size": 2567,
+      "sha256": "806bf98db6ae8462fc984b812cc727067566e1e10e181e4346f2b22df097c8ad"
+    },
+    {
+      "path": "public/styles/workforce-qualifications.css",
+      "size": 2551,
+      "sha256": "71d884af8db18f099fe9d05efbfd4e15c8772770e06e98387e6853be2daea2a2"
+    },
+    {
+      "path": "public/styles.bundle.css",
+      "size": 168746,
+      "sha256": "0854b03de52d86743874578921fa3c7a150f8b8c79abe206a832a53800af1ffa"
+    },
+    {
+      "path": "public/styles.css",
+      "size": 104567,
+      "sha256": "3cb9011ba9c4817cafd4e1282b7938d470c6d4957571e3db51d838e41b8be33a"
+    },
+    {
+      "path": "VERSION.txt",
+      "size": 32,
+      "sha256": "b1c670b218e89dc45ddfa99033cfc3a6534ad9310bc31a86c8c522513ca16111"
+    }
+  ],
+  "updaterHash": "dce02c2a412c93294f46a34ff784310e2af4ed9ddcf2e03b475464d0c5d66775",
+  "result": {
+    "at": "2026-10-06T13:39:07Z",
+    "message": "Atualização concluída e aplicação saudável.",
+    "ok": true,
+    "status": "success",
+    "to": "0.41.1",
+    "version": "0.41.1"
+  },
+  "installedVersion": "0.41.1",
+  "history": [
+    {
+      "id": "upd-1791293940973171800",
+      "type": "update",
+      "from": "0.41.0",
+      "to": "0.41.1",
+      "rollback": "C:\\Users\\WinNAS\\Documents\\Codex\\2026-10-03\\referenced-chatgpt-conversation-this-is-an\\work\\followup-normal-upgrade-proof\\updates\\rollback\\20261006-143854.947414400-v0.41.0",
+      "schemaBefore": 3,
+      "schemaAfter": 3,
+      "updatedAt": "2026-10-06T13:39:00Z",
+      "desktop": true,
+      "success": true
+    }
+  ],
+  "ready": {
+    "ok": true,
+    "version": "0.41.1",
+    "pid": 8,
+    "port": 3030,
+    "at": "2026-10-06T13:39:06.738Z"
+  },
+  "passed": true,
+  "byteExact": true,
+  "completeInstalledFileSet": true,
+  "dataPreserved": true,
+  "attachmentByteExact": true,
+  "rollbackReady": {
+    "ok": true,
+    "version": "0.41.0",
+    "pid": 24988,
+    "port": 3030,
+    "at": "2026-10-06T13:39:19.391Z"
+  },
+  "rollbackByteExact": true,
+  "completeRollbackFileSet": true,
+  "rollbackDataPreserved": true
+}

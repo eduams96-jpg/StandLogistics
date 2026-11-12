@@ -1,0 +1,25 @@
+{
+  "version": "0.39.29",
+  "schemaVersion": 3,
+  "appJsBytes": 42224,
+  "staticImports": 3,
+  "staticModuleBytes": 8209,
+  "initialJsBytes": 50433,
+  "initialStaticRequests": 5,
+  "todayPrimaryRequests": 1,
+  "dataInboxRequests": 1,
+  "projectDeleteDependencyRequests": 1,
+  "fairListModuleBytes": 16434,
+  "fairDetailModuleBytes": 72027,
+  "v03928FairCombinedModuleBytes": 87028,
+  "operationalSnapshotTtlMs": 30000,
+  "notes": [
+    "initialStaticRequests follows prior metric: app.js + static JS imports + CSS bundle/index request baseline",
+    "RAM MB not claimed without Windows Electron runtime measurement"
+  ],
+  "todayRendererJsBytesV03928": 90695,
+  "todayRendererJsBytesV03929": 81420,
+  "todayRendererJsReductionBytes": 9275,
+  "todayRendererJsReductionPercent": 10.2,
+  "fairListDirectModuleReductionPercent": 81.1
+}

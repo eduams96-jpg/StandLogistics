@@ -1,0 +1,7 @@
+Apuramento de Custos (v0.49.0): os botões Imprimir e Exportar Excel da ficha da Feira e o Comparativo Multi-Feira do Financeiro voltaram a funcionar — falhavam sem aviso desde a v0.47.0.
+Proposta de Orçamento ao cliente em português ou inglês, à escolha na altura de gerar; nomes com caracteres especiais (&, <, ") já não estragam a impressão.
+Ficha da Feira mais limpa: Capa, Notas, Painel de Terreno, Mala Offline e Editar ficam à vista; as restantes ações (Entrega Processo, Conflitos, Duplicar, Ficha de Missão, Dossier, Pós-Feira, Encerrar…) passam para o menu "Mais ▾".
+Viagens: o número de pendentes passa a chamar-se "bilhetes por confirmar" (cada passageiro em cada viagem), em vez de parecer número de viagens.
+Hoje: o cartão de cada Feira mostra o progresso da Capa (ex.: "Capa 1/19").
+Pesquisa global (Ctrl+K) encontra Notas e identifica Danos de Carga e Cotações de Frete pelo nome.
+Textos com singular e plural certos em toda a aplicação ("1 pessoa", "3 pessoas", "1 Feira merece acompanhamento") em vez de "pessoa(s)".

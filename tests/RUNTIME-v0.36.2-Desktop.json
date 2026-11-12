@@ -1,0 +1,113 @@
+{
+  "version": "0.36.2-desktop",
+  "generatedAt": "2026-09-21T08:13:15.779734+00:00",
+  "passed": 26,
+  "failed": 0,
+  "total": 26,
+  "tests": [
+    {
+      "name": "smoke.mjs",
+      "status": "PASS"
+    },
+    {
+      "name": "migration-smoke.mjs",
+      "status": "PASS"
+    },
+    {
+      "name": "complete-backup-smoke.mjs",
+      "status": "PASS"
+    },
+    {
+      "name": "operations-smoke.mjs",
+      "status": "PASS"
+    },
+    {
+      "name": "fair-archive-smoke.mjs",
+      "status": "PASS"
+    },
+    {
+      "name": "recovery-smoke.mjs",
+      "status": "PASS"
+    },
+    {
+      "name": "health-api-smoke.mjs",
+      "status": "PASS"
+    },
+    {
+      "name": "migration-audit-smoke.mjs",
+      "status": "PASS"
+    },
+    {
+      "name": "backup-health-smoke.mjs",
+      "status": "PASS"
+    },
+    {
+      "name": "preflight-recovery-smoke.mjs",
+      "status": "PASS"
+    },
+    {
+      "name": "control-shutdown-smoke.mjs",
+      "status": "PASS"
+    },
+    {
+      "name": "bulk-import-smoke.mjs",
+      "status": "PASS"
+    },
+    {
+      "name": "full-fair-simulation.mjs",
+      "status": "PASS"
+    },
+    {
+      "name": "attachment-bundle-smoke.mjs",
+      "status": "PASS"
+    },
+    {
+      "name": "automation-smoke.mjs",
+      "status": "PASS"
+    },
+    {
+      "name": "permissions-smoke.mjs",
+      "status": "PASS"
+    },
+    {
+      "name": "activity-api-smoke.mjs",
+      "status": "PASS"
+    },
+    {
+      "name": "intelligence-smoke.mjs",
+      "status": "PASS"
+    },
+    {
+      "name": "desktop-local-auth-smoke.mjs",
+      "status": "PASS"
+    },
+    {
+      "name": "desktop-backend-smoke.mjs",
+      "status": "PASS"
+    },
+    {
+      "name": "upgrade-framework-smoke.mjs",
+      "status": "PASS"
+    },
+    {
+      "name": "update-api-smoke.mjs",
+      "status": "PASS"
+    },
+    {
+      "name": "update-helper-smoke.mjs",
+      "status": "PASS"
+    },
+    {
+      "name": "first-run-smoke.mjs",
+      "status": "PASS"
+    },
+    {
+      "name": "legacy-first-login-recovery-smoke.mjs",
+      "status": "PASS"
+    },
+    {
+      "name": "real-life-stress.mjs",
+      "status": "PASS"
+    }
+  ]
+}

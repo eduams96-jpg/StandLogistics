@@ -1,0 +1,67 @@
+{
+  "tests/smoke.mjs": {
+    "rc": 0,
+    "seconds": 0.45,
+    "out": "PASS {\"health\":true,\"login\":true,\"fair\":true,\"project\":true,\"dashboard\":true,\"attachment\":true,\"migrationPreview\":true,\"backup\":true}\n"
+  },
+  "tests/migration-smoke.mjs": {
+    "rc": 0,
+    "seconds": 0.45,
+    "out": "PASS {\"preview\":17,\"imported\":{\"fair\":1,\"project\":1,\"worker\":1,\"fair_team\":1,\"travel\":1,\"accommodation\":1,\"truck\":1,\"requirement\":1,\"task\":1,\"budget\":1,\"cost\":1,\"contact\":1,\"occurrence\":1,\"supplier\":1,\"document\":1,\"fair_archive\":0,\"rfq\":1,\"invoice\":1,\"attachments\":0,\"attachmentsSkipped\":0}}\n"
+  },
+  "tests/complete-backup-smoke.mjs": {
+    "rc": 0,
+    "seconds": 0.44,
+    "out": "PASS {\"binaryFiles\":2,\"attachments\":2}\n"
+  },
+  "tests/operations-smoke.mjs": {
+    "rc": 0,
+    "seconds": 0.45,
+    "out": "PASS {\"dashboard\":true,\"team\":true,\"travel\":true,\"planningData\":true,\"finance\":true,\"quickTask\":true}\n"
+  },
+  "tests/fair-archive-smoke.mjs": {
+    "rc": 0,
+    "seconds": 0.44,
+    "out": "PASS {\"snapshot\":true,\"close\":true,\"reopen\":true,\"summary\":{\"projects\":1,\"budget\":1000,\"committed\":800,\"spent\":800}}\n"
+  },
+  "tests/recovery-smoke.mjs": {
+    "rc": 0,
+    "seconds": 0.19,
+    "out": "PASS {\"backup\":\"2026-09-19T19-30-43-428Z\",\"records\":true,\"file\":true,\"diagnostics\":true}\n(node:49220) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n"
+  },
+  "tests/health-api-smoke.mjs": {
+    "rc": 0,
+    "seconds": 0.5,
+    "out": "PASS {\"diagnostics\":true,\"backupList\":true,\"restoreEndpoint\":true,\"relogin\":true}\n"
+  },
+  "tests/migration-audit-smoke.mjs": {
+    "rc": 0,
+    "seconds": 0.54,
+    "out": "PASS {\"initial\":true,\"detectedMismatch\":1,\"finance\":{\"budget\":0,\"cost\":0,\"invoice\":0,\"awarded\":0}}\n"
+  },
+  "tests/backup-health-smoke.mjs": {
+    "rc": 0,
+    "seconds": 0.54,
+    "out": "PASS {\"healthy\":true,\"corruptionDetected\":true,\"issues\":[\"hash_mismatch\"]}\n"
+  },
+  "tests/preflight-recovery-smoke.mjs": {
+    "rc": 0,
+    "seconds": 0.84,
+    "out": "PASS {\"autoRecovery\":true,\"recordRestored\":true,\"recoveryCopy\":true,\"windowsSafeShutdown\":true}\n"
+  },
+  "tests/control-shutdown-smoke.mjs": {
+    "rc": 0,
+    "seconds": 0.47,
+    "out": "PASS {\"gracefulShutdown\":true,\"controlFileRemoved\":true}\n"
+  },
+  "tests/bulk-import-smoke.mjs": {
+    "rc": 0,
+    "seconds": 0.55,
+    "out": "PASS {\"csv\":true,\"xlsx\":true,\"entities\":5,\"duplicateSkip\":true,\"projectFairResolve\":true,\"documentWorkerResolve\":true}\n"
+  },
+  "tests/real-life-stress.mjs": {
+    "rc": 0,
+    "seconds": 1.4,
+    "out": "PASS {\"workers\":150,\"fairs\":108,\"projects\":324,\"team\":1512,\"travels\":648,\"tasks\":3024,\"requirements\":1512,\"budgets\":648,\"costs\":2160,\"documents\":450,\"attachments\":30,\"seedMs\":695,\"backupMs\":42,\"restoreMs\":237,\"totalMs\":1214,\"dirtyIssues\":4,\"dirtyWarnings\":1,\"finalDiagnostics\":true,\"backupRestoreCounts\":true,\"fileHashRestored\":true,\"closeReopen\":true}\n(node:49412) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n"
+  }
+}

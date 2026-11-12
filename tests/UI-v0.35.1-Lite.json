@@ -1,0 +1,10 @@
+{
+  "boot_today": true,
+  "sidebar_update_visible": true,
+  "settings_integrated_update": true,
+  "stage_preview": true,
+  "release_notes": true,
+  "mobile_overflow": false,
+  "page_errors": [],
+  "console_errors": []
+}

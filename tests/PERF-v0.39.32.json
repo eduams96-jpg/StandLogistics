@@ -1,0 +1,30 @@
+{
+  "version": "0.39.32",
+  "appBytes": 42790,
+  "initialJsBytes": 50999,
+  "staticImports": 3,
+  "progressiveRender": {
+    "defaultRows": 80,
+    "documentsRows": 100,
+    "syntheticRows": 2000,
+    "initialMarkupReductionPct": 96.0
+  },
+  "lazyPageLru": 6,
+  "windowedViews": [
+    "workers",
+    "suppliers",
+    "fairs",
+    "projects",
+    "travel",
+    "documents",
+    "finance-budget",
+    "finance-cost"
+  ],
+  "eventDelegation": [
+    "finance-cost-status",
+    "procurement-row-actions",
+    "procurement-rfq-status",
+    "procurement-invoice-status"
+  ],
+  "schemaVersion": 3
+}

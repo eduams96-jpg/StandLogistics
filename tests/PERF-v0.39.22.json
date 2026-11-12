@@ -1,0 +1,28 @@
+{
+  "baseline": {
+    "version": "0.39.21",
+    "app_js_bytes": 387991,
+    "static_imports": 7,
+    "static_module_bytes": 24719,
+    "css_links": 1,
+    "initial_js_requests_including_app": 8,
+    "initial_static_asset_requests": 9,
+    "initial_js_bytes": 412710,
+    "runtime_css_bytes": 149940,
+    "lazy_loader_bytes": 1326
+  },
+  "current": {
+    "version": "0.39.22",
+    "app_js_bytes": 285979,
+    "static_imports": 7,
+    "static_module_bytes": 25071,
+    "css_links": 1,
+    "initial_js_requests_including_app": 8,
+    "initial_static_asset_requests": 9,
+    "initial_js_bytes": 311050,
+    "runtime_css_bytes": 149940,
+    "lazy_loader_bytes": 1678,
+    "lazy_domain_modules": 8,
+    "extracted_domain_module_bytes": 111043
+  }
+}

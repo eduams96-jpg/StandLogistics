@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "bytes": 20971520,
+  "rawUploadThroughUI": true,
+  "backupThroughUI": true,
+  "corruptCurrentAttachmentRestored": true,
+  "sha256": "af2e6026dc0450c9fb71d93c542a7baa3ef5f682bd30d8702085074dda54276d",
+  "byteExact": true,
+  "durationMs": 2366,
+  "errors": []
+}

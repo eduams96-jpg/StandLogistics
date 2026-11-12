@@ -1,0 +1,302 @@
+[
+  {
+    "test": "activity-api-smoke.mjs",
+    "ok": true,
+    "seconds": 0.596,
+    "output": "PASS {\"auditRows\":2,\"userName\":true,\"beforeAfter\":true,\"filters\":true}"
+  },
+  {
+    "test": "attachment-bundle-smoke.mjs",
+    "ok": true,
+    "seconds": 0.559,
+    "output": "PASS {\"fairBundle\":2,\"selectedBundle\":1,\"paths\":true,\"data\":true}"
+  },
+  {
+    "test": "attachment-bundle-ticket-v03920-smoke.mjs",
+    "ok": true,
+    "seconds": 0.551,
+    "output": "PASS {\"ticketedDownload\":true,\"oneUse\":true,\"streamZip\":true}"
+  },
+  {
+    "test": "automation-smoke.mjs",
+    "ok": true,
+    "seconds": 0.629,
+    "output": "PASS {\"types\":[\"accommodation\",\"budget\",\"document\",\"invoice\",\"requirement\",\"rfq\",\"task\",\"travel\"],\"created\":8,\"open\":7,\"snooze\":true,\"resolve\":true,\"smtpOptional\":true}"
+  },
+  {
+    "test": "backend-resilience-v03915-smoke.mjs",
+    "ok": true,
+    "seconds": 0.101,
+    "output": "PASS {\"atomicAudit\":true,\"nestedSavepoint\":true,\"streamRestore\":true,\"quickHealth\":true,\"deepIntegrity\":true,\"rows\":600}\n(node:2896) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
+  },
+  {
+    "test": "backup-health-smoke.mjs",
+    "ok": true,
+    "seconds": 0.552,
+    "output": "PASS {\"healthy\":true,\"corruptionDetected\":true,\"issues\":[\"hash_mismatch\"]}"
+  },
+  {
+    "test": "bulk-import-advanced-smoke.mjs",
+    "ok": true,
+    "seconds": 0.599,
+    "output": "PASS {\"manualMapping\":true,\"travel\":true,\"accommodation\":true,\"budget\":true,\"cost\":true,\"fieldsExposed\":true}"
+  },
+  {
+    "test": "bulk-import-smoke.mjs",
+    "ok": true,
+    "seconds": 0.551,
+    "output": "PASS {\"csv\":true,\"xlsx\":true,\"entities\":5,\"duplicateSkip\":true,\"projectFairResolve\":true,\"documentWorkerResolve\":true}"
+  },
+  {
+    "test": "complete-backup-smoke.mjs",
+    "ok": true,
+    "seconds": 0.451,
+    "output": "PASS {\"binaryFiles\":2,\"attachments\":2}"
+  },
+  {
+    "test": "control-shutdown-smoke.mjs",
+    "ok": true,
+    "seconds": 0.465,
+    "output": "PASS {\"gracefulShutdown\":true,\"controlFileRemoved\":true}"
+  },
+  {
+    "test": "deep-real-world-simulation.mjs",
+    "ok": true,
+    "seconds": 0.79,
+    "output": "PASS {\"ok\":true,\"workers\":12,\"suppliers\":8,\"fairs\":3,\"events\":46,\"types\":[\"accommodation\",\"availability\",\"budget\",\"document\",\"invoice\",\"requirement\",\"rfq\",\"task\",\"travel\"],\"roomGap\":true,\"availabilityConflict\":true,\"rfqResponses\":true,\"categoryBudget\":true,\"analyticsInsights\":12,\"dataHealthIssues\":13,\"diagnostics\":true,\"created\":46}"
+  },
+  {
+    "test": "desktop-backend-smoke.mjs",
+    "ok": true,
+    "seconds": 0.53,
+    "output": "PASS {\"electronBackend\":true,\"externalData\":true,\"externalUpdates\":true,\"smtpInApp\":true,\"desktopHealth\":true,\"noLogin\":true,\"localAdminSession\":true}"
+  },
+  {
+    "test": "desktop-local-auth-smoke.mjs",
+    "ok": true,
+    "seconds": 0.591,
+    "output": "PASS {\"noLogin\":true,\"apiStillProtected\":true,\"loopbackSession\":true,\"adminCapabilities\":true,\"onboardingCompany\":true,\"noHiddenPasswordFile\":true}"
+  },
+  {
+    "test": "fair-archive-smoke.mjs",
+    "ok": true,
+    "seconds": 0.451,
+    "output": "PASS {\"snapshot\":true,\"close\":true,\"reopen\":true,\"summary\":{\"projects\":1,\"budget\":1000,\"committed\":800,\"spent\":800}}"
+  },
+  {
+    "test": "first-run-smoke.mjs",
+    "ok": true,
+    "seconds": 0.591,
+    "output": "PASS {\"noHiddenPassword\":true,\"explicitAdmin\":true,\"companyCreated\":true,\"autoLogin\":true,\"bootstrapLocked\":true}"
+  },
+  {
+    "test": "full-fair-simulation.mjs",
+    "ok": true,
+    "seconds": 0.681,
+    "output": "PASS {\"ok\":true,\"fair\":\"Expo Europa Teste 2027\",\"workers\":6,\"suppliers\":4,\"projects\":2,\"team\":5,\"tasks\":3,\"costs\":3,\"files\":4,\"budget\":16500,\"spent\":7950,\"adjudicated\":6900,\"rfq\":\"rfq_9d68e3d1-79c8-4ffe-a265-2907e4e11310\",\"zipBytes\":593,\"diagnostics\":true,\"closeReopen\":true,\"archive\":true}"
+  },
+  {
+    "test": "health-api-smoke.mjs",
+    "ok": true,
+    "seconds": 0.493,
+    "output": "PASS {\"diagnostics\":true,\"backupList\":true,\"restoreEndpoint\":true,\"relogin\":true}"
+  },
+  {
+    "test": "intelligence-smoke.mjs",
+    "ok": true,
+    "seconds": 0.659,
+    "output": "PASS {\"healthScore\":82,\"healthIssues\":8,\"analyticsYear\":\"2026\",\"spent\":1500,\"schema\":3,\"forecasts\":1}"
+  },
+  {
+    "test": "legacy-first-login-recovery-smoke.mjs",
+    "ok": true,
+    "seconds": 1.672,
+    "output": "PASS {\"legacyVirginAdminReset\":true,\"missingLoginRecovered\":true}"
+  },
+  {
+    "test": "migration-audit-smoke.mjs",
+    "ok": true,
+    "seconds": 0.537,
+    "output": "PASS {\"initial\":true,\"detectedMismatch\":1,\"finance\":{\"budget\":0,\"cost\":0,\"invoice\":0,\"awarded\":0}}"
+  },
+  {
+    "test": "migration-smoke.mjs",
+    "ok": true,
+    "seconds": 0.452,
+    "output": "PASS {\"preview\":17,\"imported\":{\"fair\":1,\"project\":1,\"worker\":1,\"fair_team\":1,\"travel\":1,\"accommodation\":1,\"truck\":1,\"requirement\":1,\"task\":1,\"budget\":1,\"cost\":1,\"contact\":1,\"occurrence\":1,\"supplier\":1,\"document\":1,\"fair_archive\":0,\"rfq\":1,\"invoice\":1,\"attachments\":0,\"attachmentsSkipped\":0}}"
+  },
+  {
+    "test": "operations-smoke.mjs",
+    "ok": true,
+    "seconds": 0.453,
+    "output": "PASS {\"dashboard\":true,\"team\":true,\"travel\":true,\"planningData\":true,\"finance\":true,\"quickTask\":true}"
+  },
+  {
+    "test": "permissions-smoke.mjs",
+    "ok": true,
+    "seconds": 0.75,
+    "output": "PASS {\"admin\":true,\"editorWrite\":true,\"viewerRead\":true,\"viewerReadOnly\":true,\"userAdmin\":true,\"backupAdminOnly\":true}"
+  },
+  {
+    "test": "preflight-recovery-smoke.mjs",
+    "ok": true,
+    "seconds": 0.839,
+    "output": "PASS {\"autoRecovery\":true,\"recordRestored\":true,\"recoveryCopy\":true,\"windowsSafeShutdown\":true}"
+  },
+  {
+    "test": "real-life-stress.mjs",
+    "ok": true,
+    "seconds": 1.371,
+    "output": "PASS {\"workers\":150,\"fairs\":108,\"projects\":324,\"team\":1512,\"travels\":648,\"tasks\":3024,\"requirements\":1512,\"budgets\":648,\"costs\":2160,\"documents\":450,\"attachments\":30,\"seedMs\":820,\"backupMs\":46,\"restoreMs\":126,\"totalMs\":1221,\"dirtyIssues\":4,\"dirtyWarnings\":1,\"finalDiagnostics\":true,\"backupRestoreCounts\":true,\"fileHashRestored\":true,\"closeReopen\":true}\n(node:3358) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
+  },
+  {
+    "test": "recovery-smoke.mjs",
+    "ok": true,
+    "seconds": 0.16,
+    "output": "PASS {\"backup\":\"2026-09-23T08-12-02-372Z\",\"records\":true,\"file\":true,\"diagnostics\":true}\n(node:3369) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
+  },
+  {
+    "test": "search-api-v03920-smoke.mjs",
+    "ok": true,
+    "seconds": 0.624,
+    "output": "PASS {\"serverSideSearch\":true,\"archivedExcluded\":true,\"typedSearch\":true,\"latencyMs\":1.2}"
+  },
+  {
+    "test": "smoke.mjs",
+    "ok": true,
+    "seconds": 0.426,
+    "output": "PASS {\"health\":true,\"login\":true,\"fair\":true,\"project\":true,\"dashboard\":true,\"attachment\":true,\"migrationPreview\":true,\"backup\":true}"
+  },
+  {
+    "test": "ui-bulk-table-v0394-smoke.mjs",
+    "ok": true,
+    "seconds": 0.029,
+    "output": "PASS {\"module\":true,\"listModule\":true,\"fairs\":true,\"projects\":true,\"workers\":true,\"viewerGuard\":true}"
+  },
+  {
+    "test": "ui-capacity-v0399-smoke.mjs",
+    "ok": true,
+    "seconds": 0.05,
+    "output": "PASS {\"predictiveCapacity\":true,\"overloadDetection\":true,\"fairReinforcement\":true,\"calendarCandidates\":true,\"persistentFilters\":true,\"moduleSplit\":true}"
+  },
+  {
+    "test": "ui-daily-ux-v03913-smoke.mjs",
+    "ok": true,
+    "seconds": 0.033,
+    "output": "PASS {\"focus\":true,\"fairOps\":true,\"paletteKeyboard\":true,\"viewerSafe\":true,\"schemaChanged\":false}"
+  },
+  {
+    "test": "ui-execution-polish-v03917-smoke.mjs",
+    "ok": true,
+    "seconds": 0.033,
+    "output": "PASS {\"todayProgressive\":true,\"procurementFocus\":true,\"financeAttention\":true,\"fairScopedNavigation\":true,\"schemaChanged\":false}"
+  },
+  {
+    "test": "ui-flow-polish-v03918-smoke.mjs",
+    "ok": true,
+    "seconds": 0.041,
+    "output": "PASS {\"todayKpiShortcuts\":true,\"fairReviewNavigation\":true,\"filteredFinanceContext\":true,\"procurementFilterChips\":true,\"schemaChanged\":false}"
+  },
+  {
+    "test": "ui-operational-v0393-smoke.mjs",
+    "ok": true,
+    "seconds": 0.029,
+    "output": "PASS {\"fairPriorities\":7,\"viewerReadOnly\":true,\"focus\":true,\"headline\":\"critical\"}"
+  },
+  {
+    "test": "ui-planning-team-v0398-smoke.mjs",
+    "ok": true,
+    "seconds": 0.048,
+    "output": "PASS {\"planningPriorities\":true,\"quickActions\":true,\"teamCoverage\":true,\"persistentFilters\":true,\"viewerSafe\":true,\"moduleSplit\":true}"
+  },
+  {
+    "test": "ui-procurement-v0397-smoke.mjs",
+    "ok": true,
+    "seconds": 0.046,
+    "output": "PASS {\"bulkProcurement\":true,\"advancedFilters\":true,\"viewExport\":true,\"costSync\":true}"
+  },
+  {
+    "test": "ui-qualification-forecast-v03912-smoke.mjs",
+    "ok": true,
+    "seconds": 0.05,
+    "output": "PASS {\"matrix\":true,\"structuralScarcity\":true,\"peakDemand\":4,\"qualifiedPool\":2,\"blockingExpiries\":1,\"capacityTabs\":true,\"schemaChanged\":false}"
+  },
+  {
+    "test": "ui-qualifications-v03911-smoke.mjs",
+    "ok": true,
+    "seconds": 0.036,
+    "output": "PASS {\"gap\":1,\"qualifiedCandidates\":2,\"qualificationImpacted\":1,\"workerCertExpired\":1}"
+  },
+  {
+    "test": "ui-review-polish-v03919-smoke.mjs",
+    "ok": true,
+    "seconds": 0.033,
+    "output": "PASS {\"todayRiskFirst\":true,\"fairEmptyCardsCondensed\":true,\"planningFilterChips\":true,\"schemaChanged\":false}"
+  },
+  {
+    "test": "ui-runtime-polish-v03914-smoke.mjs",
+    "ok": true,
+    "seconds": 0.052,
+    "output": "ui runtime polish v0.39.14 smoke ok"
+  },
+  {
+    "test": "ui-search-v03920-smoke.mjs",
+    "ok": true,
+    "seconds": 0.062,
+    "output": "PASS {\"serverSideSearch\":true,\"lazyQuickCreate\":true,\"navSimplified\":true,\"coreUtilities\":true,\"cssTokens\":true,\"schemaChanged\":false}"
+  },
+  {
+    "test": "ui-staffing-v03910-smoke.mjs",
+    "ok": true,
+    "seconds": 0.033,
+    "output": "PASS {\"planned\":3,\"gap\":1,\"impacted\":1,\"elecCandidates\":1,\"overrideRole\":true}"
+  },
+  {
+    "test": "ui-table-tools-v0395-smoke.mjs",
+    "ok": true,
+    "seconds": 0.033,
+    "output": "PASS {\"tableViews\":true,\"documents\":true,\"travel\":true,\"finance\":true,\"bulk\":true}"
+  },
+  {
+    "test": "ui-table-tools-v0396-smoke.mjs",
+    "ok": true,
+    "seconds": 0.04,
+    "output": "PASS {\"coreTables\":true,\"suppliers\":true,\"procurement\":true,\"savedViews\":true,\"bulkSuppliers\":true}"
+  },
+  {
+    "test": "ui-workflow-polish-v03916-smoke.mjs",
+    "ok": true,
+    "seconds": 0.037,
+    "output": "PASS {\"inlineStatus\":true,\"planningSnooze\":true,\"fairDedup\":true,\"viewerSafe\":true,\"schemaChanged\":false}"
+  },
+  {
+    "test": "update-api-smoke.mjs",
+    "ok": true,
+    "seconds": 0.609,
+    "output": "PASS {\"status\":true,\"stage\":true,\"hashValidation\":true,\"versionValidation\":true,\"adminOnly\":true}"
+  },
+  {
+    "test": "update-helper-smoke.mjs",
+    "ok": true,
+    "seconds": 0.04,
+    "output": "PASS {\"apply\":true,\"rollback\":true,\"dataPreserved\":true,\"snapshot\":true,\"externalData\":true}"
+  },
+  {
+    "test": "updater-fallback-v03919-smoke.mjs",
+    "ok": true,
+    "seconds": 0.028,
+    "output": "PASS {\"bundledUpdaterFallback\":true,\"legacyFallbackPreserved\":true}"
+  },
+  {
+    "test": "upgrade-framework-smoke.mjs",
+    "ok": true,
+    "seconds": 0.031,
+    "output": "PASS {\"electronDesktop\":true,\"bootstrapInstaller\":true,\"inAppUpdates\":true,\"automaticRollback\":true,\"dataSeparated\":true,\"internalMigrations\":true,\"dataHealth\":true,\"analytics\":true,\"smtpInApp\":true}"
+  },
+  {
+    "test": "v039-operational-flow-smoke.mjs",
+    "ok": true,
+    "seconds": 0.709,
+    "output": "PASS {\"ok\":true,\"readinessBefore\":54,\"readinessAfter\":27,\"openActions\":7,\"procurement\":{\"planned\":5000,\"awarded\":2500,\"spent\":0,\"invoiced\":2550,\"paid\":2550,\"committed\":2500,\"remaining\":2500},\"editions\":2,\"aggressiveChanges\":true,\"loginOnHold\":true}"
+  }
+]

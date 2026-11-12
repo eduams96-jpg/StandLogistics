@@ -1,0 +1,10 @@
+{
+  "app_visible": true,
+  "health_rendered": true,
+  "backup_listed": true,
+  "warnings_rendered": true,
+  "restore_button": true,
+  "mobile_overflow": false,
+  "page_errors": [],
+  "console_errors": []
+}

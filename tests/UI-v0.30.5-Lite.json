@@ -1,0 +1,45 @@
+{
+  "pages": {
+    "workers": {
+      "title": "Trabalhadores",
+      "height": 364
+    },
+    "documents": {
+      "title": "Documentação",
+      "height": 517
+    },
+    "travel": {
+      "title": "Viagens",
+      "height": 243
+    },
+    "suppliers": {
+      "title": "Fornecedores",
+      "height": 345
+    },
+    "finance": {
+      "title": "Financeiro",
+      "height": 320
+    },
+    "procurement": {
+      "title": "Compras & Faturas",
+      "height": 398
+    }
+  },
+  "worker_created": true,
+  "supplier_created": true,
+  "finance": true,
+  "travel": true,
+  "documents": true,
+  "rfq": true,
+  "invoice": true,
+  "mobile_overflow": {
+    "workers": false,
+    "documents": false,
+    "travel": false,
+    "suppliers": false,
+    "finance": false,
+    "procurement": false
+  },
+  "page_errors": [],
+  "console_errors": []
+}

@@ -1,0 +1,1 @@
+Preparação mais realista (v0.50.1): as datas da Feira passam a valer 10% no total (antes 25%), e a Equipa só conta por inteiro quando as necessidades por função estão definidas — sem plano conta metade. O peso libertado passa para Equipa, Tarefas, Viagens e Alojamento. Uma Feira só com datas fica a 10%; com datas, um stand, a planta e uma pessoa sem plano fica a 39% (antes 60%).

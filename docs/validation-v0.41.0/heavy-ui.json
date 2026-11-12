@@ -1,0 +1,326 @@
+{
+  "passed": true,
+  "pages": [
+    {
+      "name": "today",
+      "timeMs": 3526,
+      "tableRows": 0
+    },
+    {
+      "name": "fairs",
+      "timeMs": 469,
+      "tableRows": 0
+    },
+    {
+      "name": "projects",
+      "timeMs": 249,
+      "tableRows": 0
+    },
+    {
+      "name": "planning",
+      "timeMs": 1297,
+      "tableRows": 0
+    },
+    {
+      "name": "team",
+      "timeMs": 271,
+      "tableRows": 0
+    },
+    {
+      "name": "capacity",
+      "timeMs": 1337,
+      "tableRows": 290
+    },
+    {
+      "name": "workers",
+      "timeMs": 296,
+      "tableRows": 0
+    },
+    {
+      "name": "documents",
+      "timeMs": 373,
+      "tableRows": 0
+    },
+    {
+      "name": "travel",
+      "timeMs": 460,
+      "tableRows": 0
+    },
+    {
+      "name": "suppliers",
+      "timeMs": 263,
+      "tableRows": 0
+    },
+    {
+      "name": "finance",
+      "timeMs": 729,
+      "tableRows": 0
+    },
+    {
+      "name": "procurement",
+      "timeMs": 490,
+      "tableRows": 0
+    },
+    {
+      "name": "alerts",
+      "timeMs": 950,
+      "tableRows": 0
+    },
+    {
+      "name": "communications",
+      "timeMs": 330,
+      "tableRows": 0
+    },
+    {
+      "name": "activity",
+      "timeMs": 335,
+      "tableRows": 0
+    },
+    {
+      "name": "data",
+      "timeMs": 2440,
+      "tableRows": 0
+    },
+    {
+      "name": "reports",
+      "timeMs": 851,
+      "tableRows": 0
+    },
+    {
+      "name": "archive",
+      "timeMs": 196,
+      "tableRows": 0
+    },
+    {
+      "name": "settings",
+      "timeMs": 952,
+      "tableRows": 0
+    },
+    {
+      "name": "today",
+      "timeMs": 3895,
+      "tableRows": 0
+    },
+    {
+      "name": "fairs",
+      "timeMs": 230,
+      "tableRows": 0
+    },
+    {
+      "name": "projects",
+      "timeMs": 207,
+      "tableRows": 0
+    },
+    {
+      "name": "planning",
+      "timeMs": 1096,
+      "tableRows": 0
+    },
+    {
+      "name": "team",
+      "timeMs": 331,
+      "tableRows": 0
+    },
+    {
+      "name": "capacity",
+      "timeMs": 1467,
+      "tableRows": 290
+    },
+    {
+      "name": "workers",
+      "timeMs": 445,
+      "tableRows": 0
+    },
+    {
+      "name": "documents",
+      "timeMs": 377,
+      "tableRows": 0
+    },
+    {
+      "name": "travel",
+      "timeMs": 365,
+      "tableRows": 0
+    },
+    {
+      "name": "suppliers",
+      "timeMs": 403,
+      "tableRows": 0
+    },
+    {
+      "name": "finance",
+      "timeMs": 1039,
+      "tableRows": 0
+    },
+    {
+      "name": "procurement",
+      "timeMs": 643,
+      "tableRows": 0
+    },
+    {
+      "name": "alerts",
+      "timeMs": 920,
+      "tableRows": 0
+    },
+    {
+      "name": "communications",
+      "timeMs": 334,
+      "tableRows": 0
+    },
+    {
+      "name": "activity",
+      "timeMs": 567,
+      "tableRows": 0
+    },
+    {
+      "name": "data",
+      "timeMs": 700,
+      "tableRows": 0
+    },
+    {
+      "name": "reports",
+      "timeMs": 750,
+      "tableRows": 0
+    },
+    {
+      "name": "archive",
+      "timeMs": 375,
+      "tableRows": 0
+    },
+    {
+      "name": "settings",
+      "timeMs": 920,
+      "tableRows": 0
+    },
+    {
+      "name": "today",
+      "timeMs": 3810,
+      "tableRows": 0
+    },
+    {
+      "name": "fairs",
+      "timeMs": 1653,
+      "tableRows": 0
+    },
+    {
+      "name": "projects",
+      "timeMs": 298,
+      "tableRows": 0
+    },
+    {
+      "name": "planning",
+      "timeMs": 1340,
+      "tableRows": 0
+    },
+    {
+      "name": "team",
+      "timeMs": 340,
+      "tableRows": 0
+    },
+    {
+      "name": "capacity",
+      "timeMs": 1093,
+      "tableRows": 290
+    },
+    {
+      "name": "workers",
+      "timeMs": 342,
+      "tableRows": 0
+    },
+    {
+      "name": "documents",
+      "timeMs": 372,
+      "tableRows": 0
+    },
+    {
+      "name": "travel",
+      "timeMs": 572,
+      "tableRows": 0
+    },
+    {
+      "name": "suppliers",
+      "timeMs": 426,
+      "tableRows": 0
+    },
+    {
+      "name": "finance",
+      "timeMs": 500,
+      "tableRows": 0
+    },
+    {
+      "name": "procurement",
+      "timeMs": 357,
+      "tableRows": 0
+    },
+    {
+      "name": "alerts",
+      "timeMs": 822,
+      "tableRows": 0
+    },
+    {
+      "name": "communications",
+      "timeMs": 277,
+      "tableRows": 0
+    },
+    {
+      "name": "activity",
+      "timeMs": 241,
+      "tableRows": 0
+    },
+    {
+      "name": "data",
+      "timeMs": 638,
+      "tableRows": 0
+    },
+    {
+      "name": "reports",
+      "timeMs": 372,
+      "tableRows": 0
+    },
+    {
+      "name": "archive",
+      "timeMs": 136,
+      "tableRows": 0
+    },
+    {
+      "name": "settings",
+      "timeMs": 650,
+      "tableRows": 0
+    },
+    {
+      "name": "fairs",
+      "timeMs": 224,
+      "tableRows": 0
+    }
+  ],
+  "seed": {
+    "workers": 150,
+    "fairs": 108,
+    "projects": 324,
+    "team": 1512,
+    "travels": 648,
+    "tasks": 3024,
+    "requirements": 1512,
+    "budgets": 648,
+    "costs": 2160,
+    "documents": 450,
+    "attachments": 30,
+    "seedMs": 30469,
+    "backupMs": 646,
+    "restoreMs": 1516,
+    "totalMs": 34720,
+    "dirtyIssues": 4,
+    "dirtyWarnings": 1,
+    "finalDiagnostics": true,
+    "backupRestoreCounts": true,
+    "fileHashRestored": true,
+    "closeReopen": true
+  },
+  "heavyDossier": true,
+  "uiSaveAndReload": true,
+  "commandPalette": true,
+  "errors": [],
+  "heapBefore": 1506244,
+  "heapAfter": 2615348,
+  "maxPageMs": 3895,
+  "navigations": 58
+}

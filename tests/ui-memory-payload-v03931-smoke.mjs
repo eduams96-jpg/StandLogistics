@@ -1,0 +1,16 @@
+import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';
+const root=path.resolve(import.meta.dirname,'..'),read=p=>fs.readFileSync(path.join(root,p),'utf8'),app=read('public/app.js'),ws=read('app/workspaces.mjs');
+assert.ok(app.includes('while(uiPageInstances.size>6)'), 'lazy page instance LRU cap missing');
+assert.ok(app.includes("clearUiModuleCache(e[0])"), 'evicted page module cache is not released');
+assert.ok(app.includes("page=>page?.dispose?.()")||app.includes("x=>x?.dispose?.()"), 'page disposal hook missing');
+for(const file of ['public/modules/worker-ui.js','public/modules/supplier-ui.js','public/modules/fair-list-ui.js','public/modules/travel-ui.js'])assert.ok(read(file).includes('table.onclick='),`${file}: row event delegation missing`);
+assert.ok(!read('public/modules/worker-ui.js').includes("json:{...old,archived}"),'worker bulk patch still sends full record');
+assert.ok(!read('public/modules/supplier-ui.js').includes("{...old,preferred:true}"),'supplier bulk patch still sends full record');
+assert.ok(!read('public/modules/travel-ui.js').includes("json:{...old,passengerStatus}"),'travel bulk patch still sends full record');
+assert.ok(!read('public/modules/finance-ui.js').includes("json:{...old,costStage}"),'finance bulk patch still sends full record');
+assert.ok(ws.includes("stats={}")&&ws.includes('recentCosts:'),'supplier workspace is not pre-aggregated');
+assert.ok(ws.includes("templatesWorkspace(){return {templates:all('template')}}"),'templates workspace still carries unused workers');
+assert.ok(ws.includes("all('travel').map(travelRef)"),'travel workspace is not projected');
+const appBytes=fs.statSync(path.join(root,'public/app.js')).size,staticImports=[...app.matchAll(/^import .*? from ['\"](.+?)['\"];$/gm)].map(x=>x[1]),initialJsBytes=appBytes+staticImports.reduce((n,ref)=>n+fs.statSync(path.resolve(path.join(root,'public'),ref)).size,0);
+assert.ok(appBytes<43000,`app.js exceeded 43 KB: ${appBytes}`);assert.ok(initialJsBytes<51000,`initial JS exceeded 51 KB: ${initialJsBytes}`);
+console.log('PASS',JSON.stringify({pageInstanceCap:6,delegatedTables:4,compactPatches:4,appBytes,initialJsBytes}));

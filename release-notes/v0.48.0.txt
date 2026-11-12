@@ -1,0 +1,4 @@
+Adjudicação com valor obrigatório (v0.48.0): Camiões, Alojamento e Viagens já não podem ser adjudicados a 0 € — antes ficavam marcados como Adjudicados sem lançar nada em Custos.
+Capa da Feira ligada às adjudicações: adjudicar um camião (ou uma cotação de frete) conclui automaticamente a alínea "Contratação e adjudicação de Camião efetuada"; o contador de alíneas concluídas passa a contar corretamente e o Mapa de Controlo mostra "Capa & Tarefas" com as alíneas por concluir.
+Mapa de Controlo: Alojamento só aparece "Completo" quando todas as reservas estão adjudicadas; caso contrário indica quantas faltam adjudicar.
+Ecrãs de portátil (1024–1440 px): o cabeçalho deixa de sair do ecrã e o botão "+ Novo" fica sempre visível; na ficha da Feira os botões do topo organizam-se em linhas, os títulos dos cartões não se partem e o botão "✓ Adjudicar" volta a ficar legível.

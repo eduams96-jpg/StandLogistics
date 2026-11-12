@@ -1,0 +1,38 @@
+{
+  "today": {
+    "title": "Hoje",
+    "text": "Centro Operacional · Hoje\n\nsábado, 19 de setembro de 2026 · tudo o que precisa de atenção agora.\n\nHoje\n3 dias\n7 dias\nFEIRAS HOJE\n1\nMOVIMENTOS\n10\n7 dia(s)\nALERTAS CRÍTICOS\n7\nVIAGENS"
+  },
+  "planning": {
+    "title": "Planeamento",
+    "text": "Planeamento\n\nFeiras, viagens, alojamentos, camiões, tarefas e validade documental numa única agenda.\n\n←\nHoje\n→\nMês\nSemana\nLista\nTodas as Feiras\nExpo Porto 2026\nExpo Lisboa 2026\nTod"
+  },
+  "team": {
+    "title": "Equipa & Disponibilidade",
+    "text": "Equipa & Disponibilidade\n\nDisponibilidade operacional, ocupação futura, documentos e conflitos.\n\nATIVOS\n3\nDISPONÍVEIS\n2\nATENÇÃO\n0\nCRÍTICOS\n1\nPessoas\nMapa de ocupação\nConflitos (4)\n"
+  },
+  "alerts": {
+    "title": "Alertas",
+    "text": "Centro de Alertas\n\nAlertas derivados automaticamente dos dados da base SQLite.\n\nAtualizar\nABERTOS\n11\nCRÍTICOS/ALTOS\n7\nMÉDIOS\n4\nRESOLVIDOS\n0\nTodas as severidades\nCrítico\nAlto\nMédio\n"
+  },
+  "today_rich": true,
+  "today_active_task_kpi": true,
+  "task_quick_complete": true,
+  "planning_month": true,
+  "planning_week": true,
+  "planning_list": true,
+  "team_overlap": false,
+  "team_occupancy": true,
+  "team_conflicts": true,
+  "alerts_budget": true,
+  "alert_resolved": true,
+  "resolved_visible": true,
+  "mobile_overflow": {
+    "today": false,
+    "planning": false,
+    "team": false,
+    "alerts": false
+  },
+  "page_errors": [],
+  "console_errors": []
+}

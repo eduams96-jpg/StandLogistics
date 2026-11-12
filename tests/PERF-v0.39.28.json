@@ -1,0 +1,40 @@
+{
+  "version": "0.39.28",
+  "appBytes": 41471,
+  "staticImports": 3,
+  "staticModuleBytes": 8165,
+  "initialJsBytes": 49636,
+  "initialStaticRequests": 5,
+  "baseline": {
+    "version": "0.39.27",
+    "appBytes": 41470,
+    "initialJsBytes": 49635,
+    "staticImports": 3,
+    "initialStaticRequests": 5
+  },
+  "schemaVersion": 3,
+  "requests": {
+    "operationalSnapshot": {
+      "before": 14,
+      "after": 1
+    },
+    "procurementCold": {
+      "before": 7,
+      "after": 1
+    },
+    "fairDetailCold": {
+      "before": 22,
+      "after": 1
+    },
+    "fairDetailWarm": {
+      "before": 7,
+      "after": 1
+    }
+  },
+  "runtime": {
+    "recordCacheTtlMs": 10000,
+    "recordCacheMaxEntries": 24,
+    "operationalSnapshotTtlMs": 30000,
+    "workspaceAggregation": true
+  }
+}

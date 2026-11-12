@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "saveFailureRetryForWorkerSupplierCost": true,
+  "inactiveFairsExcluded": true,
+  "archivedRowsPreserved": true,
+  "financeTotals": true,
+  "procurementTotals": true,
+  "supplierTotals": true,
+  "errors": []
+}

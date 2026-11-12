@@ -1,0 +1,11 @@
+{
+  "concurrentInstances": true,
+  "distinctPorts": true,
+  "healthProcessIdentity": true,
+  "uiDataIsolation": true,
+  "errors": [],
+  "ports": [
+    3030,
+    3031
+  ]
+}

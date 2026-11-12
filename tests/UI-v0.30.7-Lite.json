@@ -1,0 +1,17 @@
+{
+  "detail_blocks": true,
+  "bulk_team_add": true,
+  "bulk_travel": true,
+  "bulk_complete": true,
+  "archive_created": true,
+  "archive_page": true,
+  "archive_read_mode": true,
+  "reports": true,
+  "overflow": {
+    "fairs": false,
+    "reports": false,
+    "archive": false
+  },
+  "page_errors": [],
+  "console_errors": []
+}

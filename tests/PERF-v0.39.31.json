@@ -1,0 +1,28 @@
+{
+  "version": "0.39.31",
+  "schema": 3,
+  "focus": "workspace payloads, lazy-page retention and DOM handler reduction",
+  "initialRenderer": {
+    "appJsBytes": 42790,
+    "staticImports": 3,
+    "initialJsGraphBytes": 50999
+  },
+  "lazyPageLifecycle": {
+    "instanceCacheMax": 8,
+    "evictsOldPages": true,
+    "disposeHook": true
+  },
+  "dom": {
+    "delegatedTables": 4,
+    "compactBulkPatchDomains": 4
+  },
+  "syntheticPayloadBenchmark": {
+    "workersLegacyBytes": 30435,
+    "workersWorkspaceBytes": 362,
+    "workersReductionPct": 98.8,
+    "suppliersLegacyBytes": 36562,
+    "suppliersWorkspaceBytes": 189,
+    "suppliersReductionPct": 99.5,
+    "note": "Synthetic stress payload with 6 KB unused fields per entity; not representative of every real dataset."
+  }
+}

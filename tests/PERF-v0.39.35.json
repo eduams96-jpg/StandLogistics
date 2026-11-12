@@ -1,0 +1,15 @@
+{
+  "version": "0.39.35",
+  "app_js_bytes": 41546,
+  "static_imports": 3,
+  "static_module_bytes": 8246,
+  "initial_js_bytes": 49792,
+  "css_bundle_bytes": 160921,
+  "stylesheet_requests": 1,
+  "smoke_tests": 70,
+  "heavy_simulations": 3,
+  "update_files": 8,
+  "setup_checks": "10/10",
+  "schema": 3,
+  "focus": "general UX/interface polish"
+}

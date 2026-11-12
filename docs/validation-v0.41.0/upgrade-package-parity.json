@@ -1,0 +1,8 @@
+{
+  "passed": true,
+  "files": 95,
+  "baseline": "0.40.2",
+  "target": "0.41.0",
+  "originalHelperSha256": "85c1a018d72c9bcf81f2d43b1e1712df0b713d905d374b6f0f4094536543c6d5",
+  "allPayloadFilesMatchActualUpgrade": true
+}

@@ -1,0 +1,122 @@
+{
+  "tests/activity-api-smoke.mjs": {
+    "status": "PASS",
+    "seconds": 0.59,
+    "output": "PASS {\"auditRows\":2,\"userName\":true,\"beforeAfter\":true,\"filters\":true}"
+  },
+  "tests/attachment-bundle-smoke.mjs": {
+    "status": "PASS",
+    "seconds": 0.54,
+    "output": "PASS {\"fairBundle\":2,\"selectedBundle\":1,\"paths\":true,\"data\":true}"
+  },
+  "tests/automation-smoke.mjs": {
+    "status": "PASS",
+    "seconds": 0.63,
+    "output": "PASS {\"types\":[\"accommodation\",\"budget\",\"document\",\"invoice\",\"requirement\",\"rfq\",\"task\",\"travel\"],\"created\":8,\"open\":7,\"snooze\":true,\"resolve\":true,\"smtpOptional\":true}"
+  },
+  "tests/backup-health-smoke.mjs": {
+    "status": "PASS",
+    "seconds": 0.57,
+    "output": "PASS {\"healthy\":true,\"corruptionDetected\":true,\"issues\":[\"hash_mismatch\"]}"
+  },
+  "tests/bulk-import-smoke.mjs": {
+    "status": "PASS",
+    "seconds": 0.56,
+    "output": "PASS {\"csv\":true,\"xlsx\":true,\"entities\":5,\"duplicateSkip\":true,\"projectFairResolve\":true,\"documentWorkerResolve\":true}"
+  },
+  "tests/complete-backup-smoke.mjs": {
+    "status": "PASS",
+    "seconds": 0.43,
+    "output": "PASS {\"binaryFiles\":2,\"attachments\":2}"
+  },
+  "tests/control-shutdown-smoke.mjs": {
+    "status": "PASS",
+    "seconds": 0.47,
+    "output": "PASS {\"gracefulShutdown\":true,\"controlFileRemoved\":true}"
+  },
+  "tests/desktop-backend-smoke.mjs": {
+    "status": "PASS",
+    "seconds": 0.54,
+    "output": "PASS {\"electronBackend\":true,\"externalData\":true,\"externalUpdates\":true,\"smtpInApp\":true,\"desktopHealth\":true}"
+  },
+  "tests/fair-archive-smoke.mjs": {
+    "status": "PASS",
+    "seconds": 0.46,
+    "output": "PASS {\"snapshot\":true,\"close\":true,\"reopen\":true,\"summary\":{\"projects\":1,\"budget\":1000,\"committed\":800,\"spent\":800}}"
+  },
+  "tests/first-run-smoke.mjs": {
+    "status": "PASS",
+    "seconds": 0.59,
+    "output": "PASS {\"noHiddenPassword\":true,\"explicitAdmin\":true,\"companyCreated\":true,\"autoLogin\":true,\"bootstrapLocked\":true}"
+  },
+  "tests/health-api-smoke.mjs": {
+    "status": "PASS",
+    "seconds": 0.5,
+    "output": "PASS {\"diagnostics\":true,\"backupList\":true,\"restoreEndpoint\":true,\"relogin\":true}"
+  },
+  "tests/intelligence-smoke.mjs": {
+    "status": "PASS",
+    "seconds": 0.6,
+    "output": "PASS {\"healthScore\":82,\"healthIssues\":8,\"analyticsYear\":\"2026\",\"spent\":1500,\"schema\":4,\"forecasts\":1}"
+  },
+  "tests/legacy-first-login-recovery-smoke.mjs": {
+    "status": "PASS",
+    "seconds": 1.68,
+    "output": "PASS {\"legacyVirginAdminReset\":true,\"missingLoginRecovered\":true}"
+  },
+  "tests/migration-audit-smoke.mjs": {
+    "status": "PASS",
+    "seconds": 0.56,
+    "output": "PASS {\"initial\":true,\"detectedMismatch\":1,\"finance\":{\"budget\":0,\"cost\":0,\"invoice\":0,\"awarded\":0}}"
+  },
+  "tests/migration-smoke.mjs": {
+    "status": "PASS",
+    "seconds": 0.46,
+    "output": "PASS {\"preview\":17,\"imported\":{\"fair\":1,\"project\":1,\"worker\":1,\"fair_team\":1,\"travel\":1,\"accommodation\":1,\"truck\":1,\"requirement\":1,\"task\":1,\"budget\":1,\"cost\":1,\"contact\":1,\"occurrence\":1,\"supplier\":1,\"document\":1,\"fair_archive\":0,\"rfq\":1,\"invoice\":1,\"attachments\":0,\"attachmentsSkipped\":0}}"
+  },
+  "tests/operations-smoke.mjs": {
+    "status": "PASS",
+    "seconds": 0.46,
+    "output": "PASS {\"dashboard\":true,\"team\":true,\"travel\":true,\"planningData\":true,\"finance\":true,\"quickTask\":true}"
+  },
+  "tests/permissions-smoke.mjs": {
+    "status": "PASS",
+    "seconds": 0.75,
+    "output": "PASS {\"admin\":true,\"editorWrite\":true,\"viewerRead\":true,\"viewerReadOnly\":true,\"userAdmin\":true,\"backupAdminOnly\":true}"
+  },
+  "tests/preflight-recovery-smoke.mjs": {
+    "status": "PASS",
+    "seconds": 0.86,
+    "output": "PASS {\"autoRecovery\":true,\"recordRestored\":true,\"recoveryCopy\":true,\"windowsSafeShutdown\":true}"
+  },
+  "tests/recovery-smoke.mjs": {
+    "status": "PASS",
+    "seconds": 0.15,
+    "output": "PASS {\"backup\":\"2026-09-21T07-49-27-994Z\",\"records\":true,\"file\":true,\"diagnostics\":true}\n(node:10687) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
+  },
+  "tests/update-api-smoke.mjs": {
+    "status": "PASS",
+    "seconds": 0.63,
+    "output": "PASS {\"status\":true,\"stage\":true,\"hashValidation\":true,\"versionValidation\":true,\"adminOnly\":true}"
+  },
+  "tests/update-helper-smoke.mjs": {
+    "status": "PASS",
+    "seconds": 0.04,
+    "output": "PASS {\"apply\":true,\"rollback\":true,\"dataPreserved\":true,\"snapshot\":true,\"externalData\":true}"
+  },
+  "tests/upgrade-framework-smoke.mjs": {
+    "status": "PASS",
+    "seconds": 0.04,
+    "output": "PASS {\"electronDesktop\":true,\"bootstrapInstaller\":true,\"inAppUpdates\":true,\"automaticRollback\":true,\"dataSeparated\":true,\"internalMigrations\":true,\"dataHealth\":true,\"analytics\":true,\"smtpInApp\":true}"
+  },
+  "tests/full-fair-simulation.mjs": {
+    "status": "PASS",
+    "seconds": 0.67,
+    "output": "PASS {\"ok\":true,\"fair\":\"Expo Europa Teste 2027\",\"workers\":6,\"suppliers\":4,\"projects\":2,\"team\":5,\"tasks\":3,\"costs\":3,\"files\":4,\"budget\":16500,\"spent\":7950,\"adjudicated\":6900,\"rfq\":\"rfq_31efa2f1-5cef-4678-b900-ec70d97819ed\",\"zipBytes\":593,\"diagnostics\":true,\"closeReopen\":true,\"archive\":true}"
+  },
+  "tests/real-life-stress.mjs": {
+    "status": "PASS",
+    "seconds": 1.48,
+    "output": "PASS {\"workers\":150,\"fairs\":108,\"projects\":324,\"team\":1512,\"travels\":648,\"tasks\":3024,\"requirements\":1512,\"budgets\":648,\"costs\":2160,\"documents\":450,\"attachments\":30,\"seedMs\":797,\"backupMs\":51,\"restoreMs\":225,\"totalMs\":1336,\"dirtyIssues\":4,\"dirtyWarnings\":1,\"finalDiagnostics\":true,\"backupRestoreCounts\":true,\"fileHashRestored\":true,\"closeReopen\":true}\n(node:10774) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
+  }
+}

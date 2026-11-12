@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "version": "0.41.0",
+  "schema": 3,
+  "runtimeFiles": 95,
+  "sourceRuntimeMatchesTestedUpdate": true,
+  "setupContainsExactTestedPayloadZip": true,
+  "setupPayloadRuntimeMatchesUpdate": true,
+  "originalHelperInstalledFileSetMatchesUpdate": true,
+  "slupdateSha256": "f798d83b4270bd7d5c75293e5c15c9f8d0c86de43d2342bbb032f81f25c14e68",
+  "setupSha256": "8bfcc0a07f7c68a382a975d52b491897e83f59918b99ff4595cdb6f83e2e8a71",
+  "payloadZipSha256": "1a87d3ea6c1b4b433712c21ae0a29c86ac7344c81ad81e10bde1ecd1747d3d0f",
+  "sourceZipVerification": "ZIP entries and hashes compared against source-files.json; source-files.json itself is excluded from its own manifest."
+}

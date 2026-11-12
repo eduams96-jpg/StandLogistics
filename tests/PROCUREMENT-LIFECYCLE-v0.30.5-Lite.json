@@ -1,0 +1,6 @@
+{
+  "rfq_cost_created": true,
+  "invoice_to_spent": true,
+  "rollback_to_adjudicated": true,
+  "errors": []
+}

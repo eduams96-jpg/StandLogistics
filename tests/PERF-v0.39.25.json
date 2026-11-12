@@ -1,0 +1,22 @@
+{
+  "version": "0.39.25",
+  "appBytes": 114074,
+  "staticImports": 3,
+  "staticModuleBytes": 7872,
+  "initialJsBytes": 121946,
+  "initialStaticRequests": 5,
+  "baseline": {
+    "version": "0.39.24",
+    "appBytes": 153341,
+    "initialJsBytes": 161778,
+    "staticImports": 4,
+    "initialStaticRequests": 6
+  },
+  "schemaVersion": 3,
+  "delta": {
+    "appBytes": -39267,
+    "appPct": -25.6,
+    "initialJsBytes": -39832,
+    "initialJsPct": -24.6
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "today_unified": true,
+  "today_snooze": true,
+  "activity_page": true,
+  "activity_diff": true,
+  "communication_history": true,
+  "automation_preset": true,
+  "mobile_overflow": {
+    "today": false,
+    "alerts": false,
+    "communications": false,
+    "activity": false
+  },
+  "page_errors": [],
+  "console_errors": []
+}

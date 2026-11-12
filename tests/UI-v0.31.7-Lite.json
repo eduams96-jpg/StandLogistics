@@ -1,0 +1,18 @@
+{
+  "today_loaded": true,
+  "recent_activity": true,
+  "quick_create": true,
+  "fair_duplicate_button": true,
+  "dossier_button": true,
+  "inline_state": true,
+  "inline_state_saved": true,
+  "template_version_category": true,
+  "template_duplicate": true,
+  "file_center": true,
+  "file_coverage": true,
+  "zip_fair_button": true,
+  "dropzone": true,
+  "mobile_overflow": false,
+  "page_errors": [],
+  "console_errors": []
+}

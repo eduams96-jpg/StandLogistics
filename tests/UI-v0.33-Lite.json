@@ -1,0 +1,18 @@
+{
+  "boot_today": true,
+  "badge": true,
+  "automation_page": true,
+  "resolve_action": true,
+  "communications_page": true,
+  "message_personalized": true,
+  "copy_message": true,
+  "users_ui": true,
+  "tailscale_ui": true,
+  "mobile_overflow": {
+    "alerts": false,
+    "communications": false,
+    "settings": false
+  },
+  "page_errors": [],
+  "console_errors": []
+}

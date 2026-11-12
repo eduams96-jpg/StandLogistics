@@ -1,0 +1,17 @@
+{
+  "version": "0.41.0",
+  "at": "2026-10-06T13:18:31.313Z",
+  "suite": 85,
+  "soakMs": 1800417,
+  "releaseRuntimeFilesByteExact": 95,
+  "checks": [
+    "work/setup-final-proof/installer-result.json",
+    "work/setup-0400-final-proof/installer-result.json",
+    "work/native-final-proof-clean/native-failures-result.json",
+    "work/upgrade-final-proof/original-upgrade-result.json",
+    "work/modern-helper-final-proof/original-upgrade-result.json",
+    "work/isolation-final-proof/isolation-result.json",
+    "C:\\Users\\WinNAS\\Documents\\Codex\\2026-10-03\\referenced-chatgpt-conversation-this-is-an\\work\\revision\\StandLogistics_v0.41.0_Desktop\\tests\\.tmp-heavy-ui\\result.json",
+    "C:\\Users\\WinNAS\\Documents\\Codex\\2026-10-03\\referenced-chatgpt-conversation-this-is-an\\work\\revision\\StandLogistics_v0.41.0_Desktop\\tests\\.tmp-archived-ui\\result.json"
+  ]
+}

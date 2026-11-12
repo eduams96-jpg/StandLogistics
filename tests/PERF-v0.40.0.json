@@ -1,0 +1,20 @@
+{
+  "version": "0.40.0",
+  "app_js_bytes": 41158,
+  "static_imports": 3,
+  "static_module_bytes": 8331,
+  "initial_js_bytes": 49489,
+  "css_bundle_bytes": 165615,
+  "stylesheet_requests": 1,
+  "smoke_tests": 72,
+  "heavy_simulations": 3,
+  "render_window_initial_rows": 80,
+  "render_window_fixture_rows": 2000,
+  "render_html_reduction_pct": 96,
+  "long_session_900_heap_growth_bytes": 1168104,
+  "long_session_900_rss_growth_bytes": 6553600,
+  "schema": 3,
+  "notes": [
+    "Foundation freeze: readability/accessibility/security without exceeding renderer budgets."
+  ]
+}

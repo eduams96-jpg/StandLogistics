@@ -1,0 +1,29 @@
+{
+  "version": "0.39.30",
+  "schema": 3,
+  "focus": "data request consolidation and page lifecycle",
+  "initialRenderer": {
+    "appJsBytes": 42778,
+    "staticImports": 3,
+    "initialJsGraphBytes": 50987
+  },
+  "initialDataRequests": {
+    "workers": {"before": 3, "after": 1},
+    "workerProfile": {"before": 6, "after": 1},
+    "suppliers": {"before": 5, "after": 1},
+    "supplierProfile": {"before": 7, "after": 1},
+    "capacity": {"before": 4, "after": 1},
+    "finance": {"before": 5, "after": 1},
+    "travel": {"before": 4, "after": 1},
+    "communications": {"before": 8, "after": 1},
+    "setup": {"before": 5, "after": 1},
+    "documents": {"before": 2, "after": 1},
+    "templates": {"before": 2, "after": 1}
+  },
+  "lifecycle": {
+    "abortSignalOnConsolidatedPages": true,
+    "staleRenderGuard": true,
+    "setupScopeReleased": true,
+    "settingsScopeReleased": true
+  }
+}

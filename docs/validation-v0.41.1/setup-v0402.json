@@ -1,0 +1,19 @@
+{
+  "version": "0.41.1",
+  "setupSha256": "ff33b92f0f80c468ff745a1ad1fbc90b73d9ae4d377e817889b6ba46114f4121",
+  "completeApplicationFileSet": true,
+  "cleanSetup": true,
+  "cleanByteExact": true,
+  "cleanAutomaticBoot": true,
+  "shortcutsAndRegistry": true,
+  "originalBaselineBoot": "0.40.2",
+  "installationWhileStoppedDataByteExact": true,
+  "overInstallFrom": "0.40.2",
+  "overInstallByteExact": true,
+  "overInstallAutomaticBoot": true,
+  "userRecordsPreserved": true,
+  "bootstrapMissingRootRecovery": true,
+  "nativeUninstall": true,
+  "uninstallPreservesDataByteExact": true,
+  "uninstallRemovesRegistration": true
+}

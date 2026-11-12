@@ -1,0 +1,31 @@
+{
+  "version": "0.39.27",
+  "appBytes": 41470,
+  "staticImports": 3,
+  "staticModuleBytes": 8165,
+  "initialJsBytes": 49635,
+  "initialStaticRequests": 5,
+  "baseline": {
+    "version": "0.39.26",
+    "appBytes": 54208,
+    "initialJsBytes": 62312,
+    "staticImports": 3,
+    "initialStaticRequests": 5
+  },
+  "schemaVersion": 3,
+  "delta": {
+    "appBytes": -12738,
+    "appPct": -23.5,
+    "initialJsBytes": -12677,
+    "initialJsPct": -20.3
+  },
+  "since03921": {
+    "appReductionPct": 89.3,
+    "initialJsReductionPct": 88.0
+  },
+  "runtime": {
+    "operationalRuntimeLazy": true,
+    "recordCacheTtlMs": 10000,
+    "recordCacheMaxEntries": 24
+  }
+}

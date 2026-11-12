@@ -1,0 +1,165 @@
+{
+  "version": "0.37.0-desktop",
+  "generatedAt": "2026-09-21T14:55:55.547375+00:00",
+  "passed": 26,
+  "total": 26,
+  "allPassed": true,
+  "tests": [
+    {
+      "test": "smoke.mjs",
+      "ok": true,
+      "ms": 460,
+      "output": "PASS {\"health\":true,\"login\":true,\"fair\":true,\"project\":true,\"dashboard\":true,\"attachment\":true,\"migrationPreview\":true,\"backup\":true}"
+    },
+    {
+      "test": "migration-smoke.mjs",
+      "ok": true,
+      "ms": 458,
+      "output": "PASS {\"preview\":17,\"imported\":{\"fair\":1,\"project\":1,\"worker\":1,\"fair_team\":1,\"travel\":1,\"accommodation\":1,\"truck\":1,\"requirement\":1,\"task\":1,\"budget\":1,\"cost\":1,\"contact\":1,\"occurrence\":1,\"supplier\":1,\"document\":1,\"fair_archive\":0,\"rfq\":1,\"invoice\":1,\"attachments\":0,\"attachmentsSkipped\":0}}"
+    },
+    {
+      "test": "complete-backup-smoke.mjs",
+      "ok": true,
+      "ms": 478,
+      "output": "PASS {\"binaryFiles\":2,\"attachments\":2}"
+    },
+    {
+      "test": "operations-smoke.mjs",
+      "ok": true,
+      "ms": 465,
+      "output": "PASS {\"dashboard\":true,\"team\":true,\"travel\":true,\"planningData\":true,\"finance\":true,\"quickTask\":true}"
+    },
+    {
+      "test": "fair-archive-smoke.mjs",
+      "ok": true,
+      "ms": 457,
+      "output": "PASS {\"snapshot\":true,\"close\":true,\"reopen\":true,\"summary\":{\"projects\":1,\"budget\":1000,\"committed\":800,\"spent\":800}}"
+    },
+    {
+      "test": "recovery-smoke.mjs",
+      "ok": true,
+      "ms": 156,
+      "output": "PASS {\"backup\":\"2026-09-21T14-55-42-821Z\",\"records\":true,\"file\":true,\"diagnostics\":true}"
+    },
+    {
+      "test": "health-api-smoke.mjs",
+      "ok": true,
+      "ms": 532,
+      "output": "PASS {\"diagnostics\":true,\"backupList\":true,\"restoreEndpoint\":true,\"relogin\":true}"
+    },
+    {
+      "test": "migration-audit-smoke.mjs",
+      "ok": true,
+      "ms": 668,
+      "output": "PASS {\"initial\":true,\"detectedMismatch\":1,\"finance\":{\"budget\":0,\"cost\":0,\"invoice\":0,\"awarded\":0}}"
+    },
+    {
+      "test": "backup-health-smoke.mjs",
+      "ok": true,
+      "ms": 573,
+      "output": "PASS {\"healthy\":true,\"corruptionDetected\":true,\"issues\":[\"hash_mismatch\"]}"
+    },
+    {
+      "test": "preflight-recovery-smoke.mjs",
+      "ok": true,
+      "ms": 867,
+      "output": "PASS {\"autoRecovery\":true,\"recordRestored\":true,\"recoveryCopy\":true,\"windowsSafeShutdown\":true}"
+    },
+    {
+      "test": "control-shutdown-smoke.mjs",
+      "ok": true,
+      "ms": 460,
+      "output": "PASS {\"gracefulShutdown\":true,\"controlFileRemoved\":true}"
+    },
+    {
+      "test": "bulk-import-smoke.mjs",
+      "ok": true,
+      "ms": 582,
+      "output": "PASS {\"csv\":true,\"xlsx\":true,\"entities\":5,\"duplicateSkip\":true,\"projectFairResolve\":true,\"documentWorkerResolve\":true}"
+    },
+    {
+      "test": "full-fair-simulation.mjs",
+      "ok": true,
+      "ms": 698,
+      "output": "PASS {\"ok\":true,\"fair\":\"Expo Europa Teste 2027\",\"workers\":6,\"suppliers\":4,\"projects\":2,\"team\":5,\"tasks\":3,\"costs\":3,\"files\":4,\"budget\":16500,\"spent\":7950,\"adjudicated\":6900,\"rfq\":\"rfq_292f2103-f2a0-478d-8e29-1d85f82bc286\",\"zipBytes\":593,\"diagnostics\":true,\"closeReopen\":true,\"archive\":true}"
+    },
+    {
+      "test": "attachment-bundle-smoke.mjs",
+      "ok": true,
+      "ms": 584,
+      "output": "PASS {\"fairBundle\":2,\"selectedBundle\":1,\"paths\":true,\"data\":true}"
+    },
+    {
+      "test": "automation-smoke.mjs",
+      "ok": true,
+      "ms": 630,
+      "output": "PASS {\"types\":[\"accommodation\",\"budget\",\"document\",\"invoice\",\"requirement\",\"rfq\",\"task\",\"travel\"],\"created\":8,\"open\":7,\"snooze\":true,\"resolve\":true,\"smtpOptional\":true}"
+    },
+    {
+      "test": "permissions-smoke.mjs",
+      "ok": true,
+      "ms": 747,
+      "output": "PASS {\"admin\":true,\"editorWrite\":true,\"viewerRead\":true,\"viewerReadOnly\":true,\"userAdmin\":true,\"backupAdminOnly\":true}"
+    },
+    {
+      "test": "activity-api-smoke.mjs",
+      "ok": true,
+      "ms": 646,
+      "output": "PASS {\"auditRows\":2,\"userName\":true,\"beforeAfter\":true,\"filters\":true}"
+    },
+    {
+      "test": "intelligence-smoke.mjs",
+      "ok": true,
+      "ms": 637,
+      "output": "PASS {\"healthScore\":82,\"healthIssues\":8,\"analyticsYear\":\"2026\",\"spent\":1500,\"schema\":3,\"forecasts\":1}"
+    },
+    {
+      "test": "desktop-local-auth-smoke.mjs",
+      "ok": true,
+      "ms": 630,
+      "output": "PASS {\"noLogin\":true,\"apiStillProtected\":true,\"loopbackSession\":true,\"adminCapabilities\":true,\"onboardingCompany\":true,\"noHiddenPasswordFile\":true}"
+    },
+    {
+      "test": "desktop-backend-smoke.mjs",
+      "ok": true,
+      "ms": 555,
+      "output": "PASS {\"electronBackend\":true,\"externalData\":true,\"externalUpdates\":true,\"smtpInApp\":true,\"desktopHealth\":true,\"noLogin\":true,\"localAdminSession\":true}"
+    },
+    {
+      "test": "upgrade-framework-smoke.mjs",
+      "ok": true,
+      "ms": 42,
+      "output": "PASS {\"electronDesktop\":true,\"bootstrapInstaller\":true,\"inAppUpdates\":true,\"automaticRollback\":true,\"dataSeparated\":true,\"internalMigrations\":true,\"dataHealth\":true,\"analytics\":true,\"smtpInApp\":true}"
+    },
+    {
+      "test": "update-api-smoke.mjs",
+      "ok": true,
+      "ms": 659,
+      "output": "PASS {\"status\":true,\"stage\":true,\"hashValidation\":true,\"versionValidation\":true,\"adminOnly\":true}"
+    },
+    {
+      "test": "update-helper-smoke.mjs",
+      "ok": true,
+      "ms": 45,
+      "output": "PASS {\"apply\":true,\"rollback\":true,\"dataPreserved\":true,\"snapshot\":true,\"externalData\":true}"
+    },
+    {
+      "test": "bulk-import-advanced-smoke.mjs",
+      "ok": true,
+      "ms": 607,
+      "output": "PASS {\"manualMapping\":true,\"travel\":true,\"accommodation\":true,\"budget\":true,\"cost\":true,\"fieldsExposed\":true}"
+    },
+    {
+      "test": "deep-real-world-simulation.mjs",
+      "ok": true,
+      "ms": 823,
+      "output": "PASS {\"ok\":true,\"workers\":12,\"suppliers\":8,\"fairs\":3,\"events\":46,\"types\":[\"accommodation\",\"availability\",\"budget\",\"document\",\"invoice\",\"requirement\",\"rfq\",\"task\",\"travel\"],\"roomGap\":true,\"availabilityConflict\":true,\"rfqResponses\":true,\"categoryBudget\":true,\"analyticsInsights\":12,\"dataHealthIssues\":13,\"diagnostics\":true,\"created\":46}"
+    },
+    {
+      "test": "real-life-stress.mjs",
+      "ok": true,
+      "ms": 1623,
+      "output": "PASS {\"workers\":150,\"fairs\":108,\"projects\":324,\"team\":1512,\"travels\":648,\"tasks\":3024,\"requirements\":1512,\"budgets\":648,\"costs\":2160,\"documents\":450,\"attachments\":30,\"seedMs\":907,\"backupMs\":48,\"restoreMs\":249,\"totalMs\":1471,\"dirtyIssues\":4,\"dirtyWarnings\":1,\"finalDiagnostics\":true,\"backupRestoreCounts\":true,\"fileHashRestored\":true,\"closeReopen\":true}"
+    }
+  ]
+}

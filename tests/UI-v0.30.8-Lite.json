@@ -1,0 +1,15 @@
+{
+  "action_rows": true,
+  "point_edit": true,
+  "contact_edit": true,
+  "date_validation": true,
+  "finance_link": true,
+  "global_search": true,
+  "search_navigation": true,
+  "drop_upload": true,
+  "project_edit": true,
+  "delete_occurrence": true,
+  "mobile_overflow": false,
+  "page_errors": [],
+  "console_errors": []
+}

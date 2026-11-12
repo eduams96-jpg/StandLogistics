@@ -1,0 +1,20 @@
+{
+  "onboarding_route": true,
+  "config_saved": true,
+  "setup_finished": true,
+  "template_created": true,
+  "template_applied": true,
+  "capacity_rendered": true,
+  "density_compact": true,
+  "favorite_shortcut": true,
+  "import_preview": true,
+  "import_done": true,
+  "overflow": {
+    "setup": false,
+    "templates": false,
+    "capacity": false,
+    "imports": false
+  },
+  "page_errors": [],
+  "console_errors": []
+}

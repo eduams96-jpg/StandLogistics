@@ -1,0 +1,19 @@
+{
+  "ok": true,
+  "fair": "Expo Europa Teste 2027",
+  "workers": 6,
+  "suppliers": 4,
+  "projects": 2,
+  "team": 5,
+  "tasks": 3,
+  "costs": 3,
+  "files": 4,
+  "budget": 16500,
+  "spent": 7950,
+  "adjudicated": 6900,
+  "rfq": "rfq_91f45703-3589-4c2c-9096-823825f1e69c",
+  "zipBytes": 593,
+  "diagnostics": true,
+  "closeReopen": true,
+  "archive": true
+}

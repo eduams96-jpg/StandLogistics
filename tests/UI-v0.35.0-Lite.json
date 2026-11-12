@@ -1,0 +1,17 @@
+{
+  "boot_today": true,
+  "health_rendered": true,
+  "analytics_rendered": true,
+  "shortcuts": true,
+  "nav_collapsed": true,
+  "command_palette": true,
+  "settings_update": true,
+  "overflow": {
+    "today": false,
+    "datahealth": false,
+    "reports": false,
+    "settings": false
+  },
+  "page_errors": [],
+  "console_errors": []
+}

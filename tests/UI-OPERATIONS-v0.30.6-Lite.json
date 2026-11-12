@@ -1,0 +1,18 @@
+{
+  "today": "Hoje",
+  "planning": "Planeamento",
+  "team": "Equipa & Disponibilidade",
+  "alerts": "Alertas",
+  "overlap_conflict": true,
+  "budget_alert": true,
+  "travel_alert": true,
+  "week": true,
+  "overflow": {
+    "today": false,
+    "planning": false,
+    "team": false,
+    "alerts": false
+  },
+  "page_errors": [],
+  "console_errors": []
+}
