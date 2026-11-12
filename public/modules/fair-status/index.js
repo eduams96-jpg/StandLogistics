@@ -2,7 +2,7 @@
 // fase, pendências, estado por área, semáforo, preparação e prazos. Sem DOM nem fetch.
 import { AREAS, rulesFor } from './areas/index.js';
 import { currentPhase } from './phase.js';
-import { active } from './text.js';
+import { active, localDay } from './text.js';
 import { derive } from './derive.js';
 import { preparation } from './preparation.js';
 import { deadlines } from './deadlines.js';
@@ -29,7 +29,7 @@ function sortPendencias(list, { today, fase }) {
     .map((x) => x.p);
 }
 
-export function fairStatus(data = {}, { today = new Date().toISOString().slice(0, 10) } = {}) {
+export function fairStatus(data = {}, { today = localDay() } = {}) {
   const fair = data.fair || {};
   const hasAwardedCost = active(data.cost).some((c) => c.costStage === 'Adjudicado');
   const fase = currentPhase(fair, today, { hasAwardedCost });

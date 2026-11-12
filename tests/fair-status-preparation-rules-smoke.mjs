@@ -123,3 +123,29 @@ const pct = (data) => fairStatus(data, { today }).preparacao.pct;
 }
 
 console.log('PASS fair-status-preparation-rules-smoke');
+
+// Revisão final v0.53 — (1) feira só com tarefas em aberto (ou só voos/cotações) conta como configurada.
+{
+  const fair = { id: 'f', eventStart: '2027-05-01', eventEnd: '2027-05-02' };
+  const onlyTasks = base(fair, {
+    task: [{ id: 't', fairId: 'f', title: 'Pedir planta', state: 'Por fazer', due: '2026-11-01' }],
+  });
+  assert.equal(fairStatus(onlyTasks, { today }).preparacao.configurada, true, 'tarefas em aberto');
+  const onlyFlights = base(fair, {
+    travel: [{ id: 'v', fairId: 'f', workerIds: ['w'], passengerStatus: {} }],
+  });
+  assert.equal(fairStatus(onlyFlights, { today }).preparacao.configurada, true, 'voos por confirmar');
+  const onlyRfq = base(fair, { rfq: [{ id: 'q', fairId: 'f' }] });
+  assert.equal(fairStatus(onlyRfq, { today }).preparacao.configurada, true, 'cotações');
+}
+
+// (2) "Hoje" é o dia local, não o dia UTC.
+{
+  const { localDay } = await import('../public/modules/fair-status/text.js');
+  assert.equal(localDay(new Date(2026, 5, 1, 0, 30)), '2026-06-01');
+  const d = new Date();
+  const local = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const ended = base({ id: 'f', eventStart: local, eventEnd: local });
+  assert.equal(fairStatus(ended).fase, 'feira', 'sem today explícito usa o dia local');
+}
+console.log('PASS revisão v0.53');

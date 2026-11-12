@@ -7,6 +7,7 @@ import { startServer } from './e2e/helpers/server.mjs';
 import { apiClient } from './e2e/helpers/session.mjs';
 import { seedScenarios } from '../tools/capture-legacy-indicators.mjs';
 import { fairStatus } from '../public/modules/fair-status/index.js';
+import { localDay } from '../public/modules/fair-status/text.js';
 
 const root = path.resolve(import.meta.dirname, '..');
 const legacy = JSON.parse(
@@ -37,7 +38,7 @@ const ACCEPTED = [
 const fail = (m) => {
   throw Error(m);
 };
-const today = new Date().toISOString().slice(0, 10);
+const today = localDay();
 const server = await startServer({ name: 'fair-status-coverage' });
 try {
   const api = await apiClient(server);

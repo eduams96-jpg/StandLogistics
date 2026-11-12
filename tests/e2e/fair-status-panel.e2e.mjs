@@ -4,8 +4,9 @@ import { e2e, goPage, assert } from './helpers/session.mjs';
 import { seedDemoFair } from './helpers/demo-fair.mjs';
 import { createFair } from './helpers/fixtures.mjs';
 import { fairStatus } from '../../public/modules/fair-status/index.js';
+import { localDay } from '../../public/modules/fair-status/text.js';
 
-const today = new Date().toISOString().slice(0, 10);
+const today = localDay();
 
 async function openFair(page, fairId) {
   await goPage(page, 'fairs');

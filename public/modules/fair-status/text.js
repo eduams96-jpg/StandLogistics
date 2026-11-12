@@ -14,3 +14,7 @@ export const euro = (n) =>
   `${(Math.round(Number(n || 0) * 100) / 100).toLocaleString('pt-PT', { minimumFractionDigits: 2 })} €`;
 
 export const active = (list) => (Array.isArray(list) ? list.filter((x) => x && !x.archived) : []);
+
+// Dia local (AAAA-MM-DD). Não usar toISOString: em Portugal, entre as 00:00 e a 01:00 dá o dia anterior.
+export const localDay = (d = new Date()) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

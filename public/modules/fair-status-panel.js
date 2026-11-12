@@ -1,6 +1,7 @@
 // Painel "O que falta" no topo da ficha da Feira, ligado ao modelo único (fair-status/).
 // Substitui a caixa da Preparação, a lista "Ainda por configurar" e o Mapa de Controlo.
 import { AREAS, AREA_LABELS } from './fair-status/index.js';
+import { localDay } from './fair-status/text.js';
 import { openQuickAdd, bindQuickAdd } from './control-map.js';
 
 const ICON = { ok: '🟢', warn: '🟡', bad: '🔴' };
@@ -47,10 +48,7 @@ function criteriaHtml(prep, esc) {
   );
 }
 
-export function statusPanelHtml(
-  status,
-  { esc = String, fmtDate = (v) => v, today = new Date().toISOString().slice(0, 10) } = {},
-) {
+export function statusPanelHtml(status, { esc = String, fmtDate = (v) => v, today = localDay() } = {}) {
   const { semaforo: s, preparacao: prep, pendencias } = status;
   const opts = { esc, fmtDate, today };
   const top = pendencias

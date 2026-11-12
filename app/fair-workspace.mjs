@@ -2,6 +2,27 @@
 // da ficha e pelo modelo "O que falta" no servidor (Hoje e resumo semanal), para os dois verem o mesmo.
 import { db, listRecords, listFairRecordsByTypes } from './db.mjs';
 import { fairStatus } from '../public/modules/fair-status/index.js';
+import { localDay } from '../public/modules/fair-status/text.js';
+import { derive } from '../public/modules/fair-status/derive.js';
+import { QI_CAPA_ITEMS } from '../public/modules/fair-quality-impact.js';
+
+const CAPA_IDS = new Set(QI_CAPA_ITEMS.map((c) => c.id));
+
+// Contagens que o cartão do Hoje mostra, a partir do modelo (sem tarefas "Não aplicável").
+function todayCounts(d) {
+  const capa = d.capa.filter((r) => CAPA_IDS.has(r.qiCapaId) && r.state !== 'Não aplicável');
+  const missing = new Set(d.missingStay);
+  return {
+    openPoints: d.points - d.pointsDone,
+    pendingTravel: d.pendingTravel,
+    missingStay: d.missingStay.length,
+    missingRoom: d.accommodationApplicable
+      ? d.teamIds.filter((id) => !missing.has(id) && !d.roomed.has(id)).length
+      : 0,
+    capaTotal: capa.length,
+    capaDone: capa.filter((r) => r.completed).length,
+  };
+}
 
 const REMOTE_TYPES = [
   'contact',
@@ -62,11 +83,13 @@ export function fairStatusFor(fairId, { today, shared } = {}) {
 }
 
 // Linhas do Hoje (operationalCommandCenter): preparação, prontidão e pendências do modelo único.
-export function applyFairStatus(rows, { today = new Date().toISOString().slice(0, 10) } = {}) {
+export function applyFairStatus(rows, { today = localDay() } = {}) {
   const shared = sharedWorkspaceLists();
   for (const row of rows) {
-    const st = fairStatusFor(row.fairId, { today, shared });
-    if (!st) continue;
+    const ws = fairWorkspace(row.fairId, { shared });
+    if (!ws) continue;
+    const st = fairStatus(ws, { today });
+    Object.assign(row, todayCounts(derive(ws)));
     const open = st.pendencias.filter((p) => p.gravidade !== 'info');
     row.score = st.preparacao.pct;
     row.configured = st.preparacao.configurada;

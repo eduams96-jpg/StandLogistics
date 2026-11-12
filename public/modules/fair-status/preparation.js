@@ -57,9 +57,12 @@ export function preparation(data, d) {
   const configured =
     projects > 0 ||
     workers > 0 ||
-    d.pointsDone > 0 ||
-    d.travelDone > 0 ||
-    d.stayCovered > 0 ||
+    // Qualquer trabalho registado (como o Hoje antigo): tarefas, viagens, alojamento, cotações, faturas.
+    d.points > 0 ||
+    d.travelPeople > 0 ||
+    d.stays.length > 0 ||
+    (data.rfq || []).some((x) => !x.archived) ||
+    (data.invoice || []).some((x) => !x.archived) ||
     (data.budget || []).some((x) => !x.archived) ||
     (data.cost || []).some((x) => !x.archived) ||
     (data.files || []).length > 0 ||
