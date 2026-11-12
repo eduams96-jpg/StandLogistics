@@ -44,7 +44,8 @@ export function createModalHost({
       m.className = lateral ? 'modal side' : 'modal';
       m.id = 'modal';
       m.setAttribute('role', 'presentation');
-      m.addEventListener('side-close', () => requestClose());
+      m.addEventListener('side-close', () => requestClose({ all: true }));
+      m.addEventListener('side-back', () => requestClose());
       if (!lateral) m.addEventListener('mousedown', (e) => e.target === m && closeModal());
     }
     m.insertAdjacentHTML(
@@ -80,9 +81,16 @@ export function createModalHost({
   }
 
   // Fecho pedido pelo utilizador (Esc, ×, Cancelar, Voltar à ficha). Devolve false se preferir não fechar.
-  function requestClose() {
+  // Numa janela aberta a partir de outra, fechar volta à anterior; "all" fecha tudo (Voltar à ficha, mudar de página).
+  function requestClose({ all = false } = {}) {
     const box = $('#modalContainer');
-    if (box?.dataset.dirty && !confirm('Há alterações por gravar. Fechar mesmo assim?')) return false;
+    const ask = () => confirm('Há alterações por gravar. Fechar mesmo assim?');
+    if (!all && side?.depth()) {
+      if (box?.dataset.dirty && !ask()) return false;
+      side.back();
+      return true;
+    }
+    if ((box?.dataset.dirty || side?.anyDirty()) && !ask()) return false;
     closeModal();
     return true;
   }
@@ -99,5 +107,7 @@ export function createModalHost({
     },
     isOpen: () => !!$('#modal'),
     requestClose,
+    // Antes de mudar de página: false se o utilizador quiser ficar (alterações por gravar).
+    leave: () => !$('#modal') || requestClose({ all: true }),
   };
 }

@@ -216,3 +216,63 @@ await e2e('Painel lateral: interruptor nas Definições', async ({ api, open }) 
   await page.locator('#fairAddTruck').click();
   await page.locator('#modal.side').waitFor();
 });
+
+await e2e('Painel lateral: não perder alterações (revisão final)', async ({ api, open }) => {
+  const { fairId } = await seedDemoFair(api);
+  await api.call('/records/fair_transport_doc', {
+    method: 'POST',
+    json: {
+      fairId,
+      docType: 'freight_quote',
+      carrier: 'Transportes Ribeirão',
+      price: 1000,
+      surcharge: 10,
+      vehicle: '1 FTL (13.6 LDM)',
+    },
+  });
+  const { page } = await open({ width: 1366, height: 768 });
+  const dialogs = [];
+  page.on('dialog', (d) => (dialogs.push(d.message()), d.dismiss()));
+  await openFair(page, fairId);
+
+  // (1) Janela "mãe" com alterações → abrir uma "filha" → Esc volta à mãe (não fecha tudo).
+  await page.locator('#fairFreightQuotesBtn').click();
+  await page.locator('#addQuoteBtn').waitFor();
+  await page.evaluate(() =>
+    document.getElementById('modalContainer').dispatchEvent(new Event('input', { bubbles: true })),
+  );
+  await page.locator('[data-award-quote]').first().click();
+  await page.locator('[data-side-back]').waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator('#addQuoteBtn').waitFor();
+  // "Voltar à ficha" com a mãe alterada pergunta; recusar mantém tudo.
+  await page.locator('[data-award-quote]').first().click();
+  await page.locator('[data-side-back]').waitFor();
+  await page.locator('[data-side-back-main]').first().click();
+  await page.waitForTimeout(200);
+  assert(
+    dialogs.some((m) => m.includes('alterações por gravar')),
+    `Sem pergunta: ${JSON.stringify(dialogs)}`,
+  );
+  assert((await page.locator('#modal').count()) === 1, 'Fechou apesar de recusar');
+
+  // (2) Formulário a meio + clicar noutra página do menu → pergunta; recusar fica na ficha com o formulário.
+  await page.locator('[data-side-back]').click();
+  await page
+    .locator('[data-side-back-main]')
+    .first()
+    .evaluate((b) => b.closest('#modal').remove());
+  dialogs.length = 0;
+  await page.locator('#fairAddTruck').click();
+  await page.locator('#qtRef').fill('REF-2');
+  await page.locator('#nav [data-page="today"]').click();
+  await page.waitForTimeout(300);
+  assert(
+    dialogs.some((m) => m.includes('alterações por gravar')),
+    'Mudar de página não perguntou',
+  );
+  assert(
+    (await page.locator('#qtRef').inputValue()) === 'REF-2',
+    'O formulário perdeu-se ao mudar de página',
+  );
+});

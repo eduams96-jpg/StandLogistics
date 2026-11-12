@@ -126,9 +126,9 @@ async function boot(){
   desktopLocalMode=false;try{const b=await api('/bootstrap/status');if(b.requiresSetup){token='';user=null;localStorage.removeItem('slLiteToken');return showFirstRun()}}catch{}if(!token)return showLogin();try{const b=await api('/auth/me');user=b.user;showApp();applyDensity();applyNavState();await ensureOnboarding()}catch{showLogin()}
 }
 async function go(page){
-  if(page==='dashboard')page='today';
+  if(!modalHost.leave())return;if(page==='dashboard')page='today';
   const dataTab=dataTabFromRoute(page);if(dataTab){pendingDataTab=dataTab;setUiFilter('dataTab',dataTab);page='data'}else if(page==='data')pendingDataTab=uiFilter('dataTab',pendingDataTab)
-  const focusContent=!!document.activeElement?.closest?.('#nav'),scope=pageLifecycle.begin(page);activePageScope=scope;closeModal(false);current=page;rememberPage(page);
+  const focusContent=!!document.activeElement?.closest?.('#nav'),scope=pageLifecycle.begin(page);activePageScope=scope;current=page;rememberPage(page);
   $$('#nav button').forEach(x=>{const active=x.dataset.page===page;x.classList.toggle('active',active);if(active){x.setAttribute('aria-current','page');x.scrollIntoView?.({block:'nearest'})}else x.removeAttribute('aria-current')});
   const label=titles[page]||page;document.body.dataset.page=page;$('#pageTitle').textContent=label;$('#crumb').textContent=`Stand Logistics › ${label}`;document.title=`${label} · Stand Logistics`;refreshHeaderPrefs();
   const view=$('#view');view.classList.remove('data-area-view');view.setAttribute('aria-busy','true');document.body.classList.add('page-loading');

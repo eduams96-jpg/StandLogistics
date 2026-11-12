@@ -64,6 +64,8 @@ export function createSideExtension({ $ = (s) => document.querySelector(s) } = {
   return {
     back,
     reset: () => (stack.length = 0),
+    depth: () => stack.length,
+    anyDirty: () => stack.some((x) => x.box.dataset.dirty),
     // Antes de mostrar uma janela com um painel já aberto: o atual vai para a pilha ("← <título>").
     // Redesenhar a mesma janela (mesmo título) substitui-a; o título de uma janela anterior volta a ela.
     push(m, html) {
@@ -89,7 +91,7 @@ export function createSideExtension({ $ = (s) => document.querySelector(s) } = {
         );
         const b = box.querySelector('[data-side-back]');
         b.textContent = `← ${previous}`;
-        b.addEventListener('click', back);
+        b.addEventListener('click', () => m.dispatchEvent(new Event('side-back')));
       }
       place(m);
     },
