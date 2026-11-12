@@ -47,7 +47,7 @@
     },
     "app/server.mjs": {
       "lines": 308,
-      "bytes": 58562
+      "bytes": 57118
     },
     "app/smtp.mjs": {
       "lines": 53,
@@ -63,7 +63,7 @@
     },
     "app/weekly-summary.mjs": {
       "lines": 72,
-      "bytes": 6191
+      "bytes": 5542
     },
     "app/workspaces.mjs": {
       "lines": 80,

@@ -8,8 +8,7 @@ const fairUiCode = fs.readFileSync(fairUiFile, 'utf8');
 const serverFile = path.join(root, 'app', 'server.mjs');
 const serverCode = fs.readFileSync(serverFile, 'utf8');
 
-// 1. Backend: fair_attendance está nos remoteTypes de /api/fairs/:id/workspace
-assert.ok(serverCode.includes("'fair_attendance'"), "fair_attendance deve constar nos remoteTypes em app/server.mjs");
+// 1. Backend: coberto pela API em tests/e2e/same-numbers.e2e.mjs (workspace traz o tipo).
 
 // 2. UI: fairData mapeia fair_attendance
 assert.ok(fairUiCode.includes("'fair_attendance'"), "fairData deve suportar fair_attendance");

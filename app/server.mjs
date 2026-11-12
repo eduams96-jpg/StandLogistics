@@ -1,6 +1,8 @@
 import http from 'node:http';
 import {createAutomationDigest} from './automation-digest.mjs';
 import {createWeeklySummary,weeklySummaryContent} from './weekly-summary.mjs';
+import {fairWorkspace,sharedWorkspaceLists,withFairStatus} from './fair-workspace.mjs';
+const todayWithStatus=r=>(withFairStatus(r.command||{fairs:[]}),r);
 import fs from 'node:fs';import fsp from 'node:fs/promises';import path from 'node:path';import os from 'node:os';import { spawn } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import { db, ROOT, DATA_DIR, BACKUP_DIR, FILES_DIR, now, parse, listRecords, listFairRecordsByTypes, searchRecords, getRecord, upsertRecord, deleteRecord, audit, atomicMutation, backupNow, ensureDailyBackup, listBackups, restoreBackup, diagnostics, verifyBackup, verifyLatestBackup, ensureWeeklyBackupVerification, runAppMigrations, appMigrationStatus } from './db.mjs';
@@ -57,9 +59,8 @@ function desktopLocalUser(){
 function issueSession(row,{days=30}={}){const token=newToken(),id=newId('ses'),t=now(),expires=new Date(Date.now()+Number(days||30)*864e5).toISOString();db.prepare('INSERT INTO sessions(id,user_id,token_hash,expires_at,created_at,last_seen_at) VALUES(?,?,?,?,?,?)').run(id,row.id,tokenHash(token),expires,t,t);return {token,expires}}
 const maybeSendAutomationDigest=createAutomationDigest({readRules:automationRules,saveRules:patch=>saveAutomationRules(patch,null),smtpStatus,summary:automationSummary,digestText:automationDigestText,sendMail});
 function weeklyContent({today}={}){
-  const by=new Map(),add=(type,key)=>{for(const x of listRecords(type)){if(x.archived)continue;const fid=String(x.fairId||'');if(!fid)continue;const d=by.get(fid)||{task:[],requirement:[],travel:[],accommodation:[],truck:[],fair_team:[]};d[key].push(x);by.set(fid,d)}};
-  [['task','task'],['requirement','requirement'],['travel','travel'],['accommodation','accommodation'],['truck','truck'],['fair_team','fair_team']].forEach(([t,k])=>add(t,k));
-  return weeklySummaryContent(operationalCommandCenter().fairs,fid=>({...(by.get(String(fid))||{}),fair:getRecord('fair',fid)||{}}),today?{today}:{});
+  const shared=sharedWorkspaceLists();
+  return weeklySummaryContent(withFairStatus(operationalCommandCenter()).fairs,fid=>fairWorkspace(fid,{shared})||{},today?{today}:{});
 }
 const maybeSendWeeklySummary=createWeeklySummary({readRules:automationRules,saveRules:patch=>saveAutomationRules(patch,null),smtpStatus,content:weeklyContent,sendMail});
 function localUrls(){const out=[];for(const list of Object.values(os.networkInterfaces()))for(const n of list||[])if(n.family==='IPv4'&&!n.internal)out.push(`http://${n.address}:${PORT}`);return out}
@@ -237,8 +238,8 @@ async function api(req,res,url){
   if(p==='/api/ui/workspace/templates'&&method==='GET'){const u=auth(req,res);if(!u)return;try{return jsonRes(res,200,{ok:true,...templatesWorkspace()})}catch(e){return bad(res,400,e.message)}}
   if(p==='/api/ui/workspace/settings'&&method==='GET'){const u=auth(req,res);if(!u)return;try{const users=String(u.role||'')==='admin'?db.prepare('SELECT id,email,display_name,role,active,created_at,updated_at FROM users ORDER BY display_name').all().map(publicUser):[];return jsonRes(res,200,{ok:true,network:networkInfo(),diagnostics:diagnostics(),backups:{items:listBackups()},smtp:smtpStatus(),system:systemStatus(),users})}catch(e){return bad(res,400,e.message)}}
   if(p==='/api/operations/snapshot'&&method==='GET'){const u=auth(req,res);if(!u)return;try{return jsonRes(res,200,{ok:true,...operationalSnapshot()})}catch(e){return bad(res,400,e.message)}}
-  if(p==='/api/operations/today'&&method==='GET'){const u=auth(req,res);if(!u)return;try{return jsonRes(res,200,{ok:true,...operationalTodayWorkspace({limit:Number(url.searchParams.get('limit')||50),days:Number(url.searchParams.get('days')||7)})})}catch(e){return bad(res,400,e.message)}}
-  if(p==='/api/operations/command-center'&&method==='GET'){const u=auth(req,res);if(!u)return;try{return jsonRes(res,200,{ok:true,...operationalCommandCenter({limit:Number(url.searchParams.get('limit')||60)})})}catch(e){return bad(res,400,e.message)}}
+  if(p==='/api/operations/today'&&method==='GET'){const u=auth(req,res);if(!u)return;try{return jsonRes(res,200,{ok:true,...todayWithStatus(operationalTodayWorkspace({limit:Number(url.searchParams.get('limit')||50),days:Number(url.searchParams.get('days')||7)}))})}catch(e){return bad(res,400,e.message)}}
+  if(p==='/api/operations/command-center'&&method==='GET'){const u=auth(req,res);if(!u)return;try{return jsonRes(res,200,{ok:true,...withFairStatus(operationalCommandCenter({limit:Number(url.searchParams.get('limit')||60)}))})}catch(e){return bad(res,400,e.message)}}
   if(p==='/api/operations/action'&&method==='POST'){const u=auth(req,res);if(!u)return;if(!requireWrite(u,res))return;try{return jsonRes(res,200,{ok:true,item:performOperationalAction(await readJson(req),u.id)})}catch(e){return bad(res,400,e.message)}}
   if(p==='/api/projects/bulk-delete-safe'&&method==='POST'){const u=auth(req,res);if(!u)return;if(!requireWrite(u,res))return;try{const body=await readJson(req);return jsonRes(res,200,{ok:true,...safeDeleteProjects(body.ids||[],u.id)})}catch(e){return bad(res,400,e.message)}}
   if(p==='/api/procurement/workspace'&&method==='GET'){const u=auth(req,res);if(!u)return;try{return jsonRes(res,200,{ok:true,...procurementWorkspace({fairId:url.searchParams.get('fairId')||''})})}catch(e){return bad(res,400,e.message)}}
@@ -249,12 +250,8 @@ async function api(req,res,url){
   if(p==='/api/bulk/import'&&method==='POST'){const u=auth(req,res);if(!u)return;if(!requireWrite(u,res))return;try{const body=await readJson(req),result=importBulk(body,u.id);audit(u.id,'bulk_import',body.entity||'unknown','bulk_import',null,result);return jsonRes(res,200,result)}catch(e){return bad(res,400,e.message)}}
 
   let fairWorkspaceMatch=p.match(/^\/api\/fairs\/([^/]+)\/workspace$/);if(fairWorkspaceMatch&&method==='GET'){
-    const u=auth(req,res);if(!u)return;const fairId=decodeURIComponent(fairWorkspaceMatch[1]),allFairs=listRecords('fair',{archived:'all'}),fair=allFairs.find(x=>String(x.id)===String(fairId));if(!fair)return bad(res,404,'not_found');
-    const baseOps=url.searchParams.get('base')==='ops',suppliers=listRecords('supplier',{archived:'all'}),remoteTypes=['contact','occurrence','rfq','invoice','fair_doc_rule','fair_checklist','fair_attendance','fair_closeout','fair_transport_doc'],out={ok:true,mode:baseOps?'ops':'full',fair,suppliers};
-    const byFair=listFairRecordsByTypes(fairId,remoteTypes,{archived:'all'});for(const type of remoteTypes)out[type]=byFair[type]||[];
-    out.files=db.prepare(`SELECT * FROM attachments WHERE archived=0 AND (fair_id=? OR (entity_type='fair' AND entity_id=?)) ORDER BY created_at DESC`).all(String(fairId),String(fairId)).map(attachmentRow);
-    if(!baseOps){const allTeam=listRecords('fair_team',{archived:'all'}),types=['project','travel','accommodation','truck','requirement','task','budget','cost'],byFull=listFairRecordsByTypes(fairId,types,{archived:'all'});out.allFairs=allFairs;out.allTeam=allTeam;out.availability=listRecords('availability',{archived:'all'});out.workers=listRecords('worker',{archived:'all'});out.documents=listRecords('document',{archived:'all'});out.fair_team=allTeam.filter(x=>String(x.fairId)===String(fairId));for(const type of types)out[type]=byFull[type]||[]}
-    return jsonRes(res,200,out);
+    const u=auth(req,res);if(!u)return;const fairId=decodeURIComponent(fairWorkspaceMatch[1]),out=fairWorkspace(fairId,{baseOps:url.searchParams.get('base')==='ops'});if(!out)return bad(res,404,'not_found');
+    return jsonRes(res,200,{ok:true,...out});
   }
 
   if(p==='/api/attachments/raw'&&method==='POST'){const u=auth(req,res);if(!u)return;if(!requireWrite(u,res))return;return receiveRawAttachment(req,res,url,u)}
