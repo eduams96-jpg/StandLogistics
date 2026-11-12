@@ -8,12 +8,15 @@ import { active, day } from './text.js';
 const TRAVEL_DONE = ['Confirmada', 'Emitida', 'Confirmada / Emitida'];
 const uniq = (list) => [...new Set(list.map(String))];
 
-// Documentos obrigatórios em falta (regra da feira × equipa), como fairDocumentMissing da ficha antiga.
+// Documentos obrigatórios em falta (regras da feira × equipa). Segue a versão da preparação antiga:
+// todas as regras da feira (ou globais) e validade até ao fim da desmontagem.
 function documentMissing(data, teamIds) {
   const fair = data.fair || {};
-  const types = active(data.fair_doc_rule)[0]?.types || [];
+  const fid = String(fair.id ?? '');
+  const rules = active(data.fair_doc_rule).filter((r) => !r.fairId || String(r.fairId) === fid);
+  const types = [...new Set(rules.flatMap((r) => r.types || []))];
   if (!types.length) return [];
-  const end = day(fair.eventEnd || fair.eventStart);
+  const end = day(fair.dismantleEnd || fair.eventEnd || fair.eventStart);
   const valid = (expiry) => !end || (day(expiry) && day(expiry) >= end);
   const docs = new Set();
   for (const doc of active(data.documents)) {
@@ -75,7 +78,7 @@ export function derive(data = {}) {
   const budget = active(data.budget).reduce((n, x) => n + Number(x.amount || 0), 0);
   const committed = active(data.cost).reduce((n, x) => n + Number(x.amount || 0), 0);
   const capa = buildUnifiedCapaModel(fair, active(data.task), active(data.requirement));
-  const tasks = active(data.task);
+  const tasks = active(data.task).filter((x) => x.state !== 'Não aplicável');
   const reqs = active(data.requirement).filter((x) => x.state !== 'Não aplicável');
   const points = tasks.length + reqs.length;
   const pointsDone = [...tasks, ...reqs].filter((x) => x.state === 'Concluído').length;

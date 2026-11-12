@@ -4,6 +4,8 @@ import { AREAS, rulesFor } from './areas/index.js';
 import { currentPhase } from './phase.js';
 import { active } from './text.js';
 import { derive } from './derive.js';
+import { preparation } from './preparation.js';
+import { deadlines } from './deadlines.js';
 
 export { currentPhase } from './phase.js';
 export { AREAS, AREA_LABELS } from './areas/index.js';
@@ -27,12 +29,12 @@ function sortPendencias(list, { today, fase }) {
     .map((x) => x.p);
 }
 
-export function fairStatus(data = {}, { today = new Date().toISOString().slice(0, 10), extras } = {}) {
+export function fairStatus(data = {}, { today = new Date().toISOString().slice(0, 10) } = {}) {
   const fair = data.fair || {};
   const hasAwardedCost = active(data.cost).some((c) => c.costStage === 'Adjudicado');
   const fase = currentPhase(fair, today, { hasAwardedCost });
   const d = derive(data);
-  const ctx = { today, fase, d, ...(extras ? extras(data, { today, fase, d }) : {}) };
+  const ctx = { today, fase, d };
 
   const raw = [];
   for (const area of AREAS) for (const rule of rulesFor(area)) raw.push(...(rule(data, ctx) || []));
@@ -53,5 +55,12 @@ export function fairStatus(data = {}, { today = new Date().toISOString().slice(0
     total: AREAS.length,
   };
 
-  return { fase, pendencias, areas, semaforo, preparacao: ctx.preparacao || null, prazos: ctx.prazos || [] };
+  return {
+    fase,
+    pendencias,
+    areas,
+    semaforo,
+    preparacao: preparation(data, d),
+    prazos: deadlines(data, d, { today }),
+  };
 }
