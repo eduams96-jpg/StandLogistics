@@ -35,6 +35,6 @@ export const createSupplier = (api, overrides = {}) =>
   create(
     api,
     'supplier',
-    { name: 'Transportes Ribeirão', category: 'Transporte', email: 'reservas@exemplo.pt' },
+    { name: 'Transportes Ribeirão', categories: ['Transporte'], email: 'reservas@exemplo.pt' },
     overrides,
   );
