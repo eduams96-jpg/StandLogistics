@@ -44,7 +44,7 @@ export function createModalHost({
       m.className = lateral ? 'modal side' : 'modal';
       m.id = 'modal';
       m.setAttribute('role', 'presentation');
-      m.addEventListener('side-close', () => closeModal());
+      m.addEventListener('side-close', () => requestClose());
       if (!lateral) m.addEventListener('mousedown', (e) => e.target === m && closeModal());
     }
     m.insertAdjacentHTML(
@@ -62,7 +62,11 @@ export function createModalHost({
     }
     enhanceView(box, { page: 'modal', label: heading?.textContent || 'Janela' });
     markForm(box);
-    box.querySelectorAll('[data-close]').forEach((b) => (b.onclick = () => closeModal()));
+    box.querySelectorAll('[data-close]').forEach((b) => (b.onclick = () => requestClose()));
+    // Alterações por gravar: o primeiro input/change marca a janela; fechar pelo utilizador pergunta.
+    const dirty = () => (box.dataset.dirty = '1');
+    box.addEventListener('input', dirty);
+    box.addEventListener('change', dirty);
     requestAnimationFrame(() => {
       if (!m.isConnected || m.contains(document.activeElement)) return;
       const field =
@@ -73,6 +77,14 @@ export function createModalHost({
         m.querySelector('button:not([disabled]):not([data-side-back-main])');
       target?.focus();
     });
+  }
+
+  // Fecho pedido pelo utilizador (Esc, ×, Cancelar, Voltar à ficha). Devolve false se preferir não fechar.
+  function requestClose() {
+    const box = $('#modalContainer');
+    if (box?.dataset.dirty && !confirm('Há alterações por gravar. Fechar mesmo assim?')) return false;
+    closeModal();
+    return true;
   }
 
   return {
@@ -86,10 +98,6 @@ export function createModalHost({
       } catch {}
     },
     isOpen: () => !!$('#modal'),
-    // Fecho pedido pelo utilizador (Esc, ×). Devolve false se o utilizador preferir não fechar.
-    requestClose() {
-      closeModal();
-      return true;
-    },
+    requestClose,
   };
 }

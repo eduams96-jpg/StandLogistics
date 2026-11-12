@@ -127,3 +127,58 @@ await e2e('Painel lateral: redesenhar a mesma janela não cria "voltar"', async 
     `Depois de gravar, o Comparador mostra ${backs} botão(ões) de voltar para cópias antigas`,
   );
 });
+
+await e2e('Painel lateral: alterações por gravar', async ({ api, open }) => {
+  const { fairId } = await seedDemoFair(api);
+  const { page } = await open({ width: 1366, height: 768 });
+  await openFair(page, fairId);
+  const dialogs = [];
+  let answer = false;
+  page.on('dialog', (d) => {
+    dialogs.push(d.message());
+    answer ? d.accept() : d.dismiss();
+  });
+
+  // (g) escrever e carregar em Esc pergunta; recusar mantém; aceitar fecha.
+  await page.locator('#fairAddTruck').click();
+  await page.locator('#qtRef').fill('REF-1');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
+  assert(
+    dialogs.some((m) => m.includes('alterações por gravar')),
+    `Sem pergunta: ${JSON.stringify(dialogs)}`,
+  );
+  assert((await page.locator('#modal').count()) === 1, 'Fechou apesar de recusar');
+  answer = true;
+  await page.locator('#modal [data-close]').first().click();
+  await page.locator('#modal').waitFor({ state: 'detached' });
+
+  // (h) sem escrever, Esc fecha sem perguntar.
+  dialogs.length = 0;
+  await page.locator('#fairAddTruck').click();
+  await page.locator('#modal').waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator('#modal').waitFor({ state: 'detached' });
+  assert(dialogs.length === 0, `Perguntou sem alterações: ${JSON.stringify(dialogs)}`);
+
+  // (i) gravar não pergunta.
+  await page.locator('#fairAddTruck').click();
+  await page.locator('#qtCost').fill('500');
+  await page.locator('#modal button.primary', { hasText: 'Guardar' }).click();
+  await page.locator('#modal').waitFor({ state: 'detached' });
+  assert(dialogs.length === 0, `Perguntou ao gravar: ${JSON.stringify(dialogs)}`);
+
+  // (j) com o painel aberto, a pergunta de texto (askText) aparece por cima e o painel mantém-se.
+  await page.locator('#fairAddTruck').click();
+  await page.locator('#modal').waitFor();
+  await page.evaluate(() => document.getElementById('fairSaveTemplate').click());
+  const ask = page.locator('.ask-dialog');
+  await ask.waitFor();
+  const onTop = await page.evaluate(() => {
+    const r = document.querySelector('.ask-dialog').getBoundingClientRect();
+    return !!document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('.ask-dialog');
+  });
+  assert(onTop, 'A pergunta de texto ficou escondida atrás do painel');
+  await page.locator('.ask-dialog [data-ask-cancel]').click();
+  assert((await page.locator('#modal').count()) === 1, 'O painel fechou com a pergunta de texto');
+});
