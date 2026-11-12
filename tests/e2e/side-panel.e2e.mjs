@@ -57,3 +57,73 @@ await e2e('Painel lateral e janelas largas', async ({ api, open }) => {
   assert(nameLabel.includes('*'), `Campo obrigatório sem asterisco: ${nameLabel}`);
   assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
 });
+
+await e2e('Painel lateral: voltar atrás', async ({ api, open }) => {
+  const { fairId } = await seedDemoFair(api);
+  await api.call('/records/fair_transport_doc', {
+    method: 'POST',
+    json: {
+      fairId,
+      docType: 'freight_quote',
+      carrier: 'Transportes Ribeirão',
+      price: 1000,
+      surcharge: 10,
+      vehicle: '1 FTL (13.6 LDM)',
+    },
+  });
+  const { page, context } = await open({ width: 1366, height: 768 });
+  page.on('dialog', (d) => d.accept());
+  await context.route('mailto:*', (r) => r.abort());
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await openFair(page, fairId);
+
+  // (d) Cotações → Adjudicar → "← Comparador…" volta ao mesmo painel (mesmo nó, com o estado).
+  await page.locator('#fairFreightQuotesBtn').click();
+  await page.locator('#addQuoteBtn').waitFor();
+  await page.evaluate(() => (document.getElementById('modalContainer').__marca = 'comparador'));
+  await page.locator('[data-award-quote]').first().click();
+  const back = page.locator('[data-side-back]');
+  await back.waitFor();
+  assert(
+    (await back.innerText()).includes('Comparador de Cotações'),
+    `Botão voltar: ${await back.innerText()}`,
+  );
+  await back.click();
+  await page.locator('#addQuoteBtn').waitFor();
+  const marca = await page.evaluate(() => document.getElementById('modalContainer').__marca);
+  assert(marca === 'comparador', 'O painel anterior não foi reposto (estado perdido)');
+
+  // (e) Adjudicar e gravar → depois de fechar, a pilha fica vazia.
+  await page.locator('[data-award-quote]').first().click();
+  await page.locator('#adjMailBtn').click();
+  for (
+    let i = 0;
+    i < 30 &&
+    !(await api.call(`/records/cost?fairId=${fairId}`)).items.some((c) => Number(c.amount) === 1100);
+    i++
+  ) {
+    await page.waitForTimeout(100);
+  }
+  if (await page.locator('#modal').count()) await page.locator('[data-side-back-main]').first().click();
+  await page.locator('#modal').waitFor({ state: 'detached' });
+  await page.locator('#fairAddTruck').click();
+  await page.locator('#modal.side').waitFor();
+  assert((await page.locator('[data-side-back]').count()) === 0, 'A pilha não ficou vazia depois de fechar');
+});
+
+await e2e('Painel lateral: redesenhar a mesma janela não cria "voltar"', async ({ api, open }) => {
+  const { fairId } = await seedDemoFair(api);
+  const { page } = await open({ width: 1366, height: 768 });
+  await openFair(page, fairId);
+  await page.locator('#fairFreightQuotesBtn').click();
+  await page.locator('#addQuoteBtn').click();
+  await page.locator('#fqCarrier').fill('Transportes Ribeirão');
+  await page.locator('#fqPrice').fill('900');
+  await page.locator('#modal button', { hasText: 'Guardar Cotação' }).click();
+  await page.locator('[data-award-quote]').first().waitFor();
+  const backs = await page.locator('[data-side-back]').count();
+  assert(
+    backs === 0,
+    `Depois de gravar, o Comparador mostra ${backs} botão(ões) de voltar para cópias antigas`,
+  );
+});

@@ -21,6 +21,18 @@ function readMode() {
   }
 }
 
+// Título de uma janela (h3), a partir do nó ou do HTML ainda por inserir.
+function titleOf(boxOrHtml) {
+  if (!boxOrHtml) return '';
+  let root = boxOrHtml;
+  if (typeof boxOrHtml === 'string') {
+    root = document.createElement('template');
+    root.innerHTML = boxOrHtml;
+    root = root.content;
+  }
+  return root.querySelector('h3')?.textContent?.trim() || '';
+}
+
 const wantsWide = (box) => {
   const px = /(\d{3,4})px/.exec(box.style.width || '');
   return !!px && Number(px[1]) >= 900;
@@ -44,11 +56,13 @@ export function createModalHost({
   markForm = () => {},
 } = {}) {
   let returnFocus = null;
+  const stack = []; // painéis anteriores: { box, wide }
 
   function closeModal(restore = true) {
     const m = $('#modal');
     if (!m) return;
     m.remove();
+    stack.length = 0;
     document.body.classList.remove('modal-open', 'side-open');
     if (restore && returnFocus && document.contains(returnFocus)) returnFocus.focus();
     returnFocus = null;
@@ -62,26 +76,71 @@ export function createModalHost({
     m.style.setProperty('--side-left', `${Math.max(0, main?.getBoundingClientRect().left || 0)}px`);
   }
 
+  // Volta ao painel anterior (o mesmo nó, com os valores e os handlers que tinha).
+  function back() {
+    const m = $('#modal');
+    const prev = stack.pop();
+    if (!m || !prev) return;
+    m.firstElementChild?.remove();
+    m.classList.toggle('wide', prev.wide);
+    m.append(prev.box);
+  }
+
   function modal(html, opts = {}) {
-    closeModal(false);
-    returnFocus = document.activeElement;
     const lateral = readMode() === 'lateral';
-    const m = document.createElement('div');
-    m.className = 'modal';
-    m.id = 'modal';
-    m.setAttribute('role', 'presentation');
-    m.innerHTML = `<div class="modal-box" id="modalContainer" role="dialog" aria-modal="true">${html}</div>`;
-    const box = m.querySelector('.modal-box');
+    const open = $('#modal');
+    let m;
+    let previous = '';
+    if (lateral && open?.classList.contains('side')) {
+      // Um painel de cada vez: o atual vai para a pilha e fica disponível em "← <título>".
+      // Redesenhar a mesma janela (mesmo título) substitui-a; o título de uma janela anterior volta a ela.
+      m = open;
+      const box = m.firstElementChild;
+      const current = titleOf(box);
+      const next = titleOf(html);
+      const earlier = stack.findIndex((x) => titleOf(x.box) === next);
+      if (earlier >= 0) stack.length = earlier;
+      else if (next !== current) stack.push({ box, wide: m.classList.contains('wide') });
+      box?.remove();
+      m.classList.remove('wide');
+      previous = stack.length ? titleOf(stack[stack.length - 1].box) || 'Voltar' : '';
+    } else {
+      closeModal(false);
+      returnFocus = document.activeElement;
+      m = document.createElement('div');
+      m.className = lateral ? 'modal side' : 'modal';
+      m.id = 'modal';
+      m.setAttribute('role', 'presentation');
+      m.addEventListener('side-close', () => closeModal());
+      if (!lateral) {
+        m.addEventListener('mousedown', (e) => {
+          if (e.target === m) closeModal();
+        });
+      }
+    }
+    m.insertAdjacentHTML(
+      'beforeend',
+      `<div class="modal-box" id="modalContainer" role="dialog" aria-modal="true">${html}</div>`,
+    );
+    const box = m.lastElementChild;
     if (lateral) {
-      m.classList.add('side');
       if (opts.wide || WIDE_SELECTORS.some((s) => box.querySelector(s))) makeWide(m, box);
       // Janelas que pedem uma largura grande depois de abrir (style="width:…") passam a largas.
-      new MutationObserver(() => wantsWide(box) && makeWide(m, box)).observe(box, {
+      new MutationObserver(() => m.contains(box) && wantsWide(box) && makeWide(m, box)).observe(box, {
         attributeFilter: ['style'],
       });
+      if (previous) {
+        box.insertAdjacentHTML(
+          'afterbegin',
+          '<button type="button" class="btn side-back" data-side-back></button>',
+        );
+        const b = box.querySelector('[data-side-back]');
+        b.textContent = `← ${previous}`;
+        b.addEventListener('click', back);
+      }
       place(m);
     }
-    document.body.appendChild(m);
+    if (!m.isConnected) document.body.appendChild(m);
     document.body.classList.add(lateral ? 'side-open' : 'modal-open');
     const heading = box?.querySelector('h3');
     if (heading) {
@@ -90,13 +149,7 @@ export function createModalHost({
     }
     enhanceView(box, { page: 'modal', label: heading?.textContent || 'Janela' });
     markForm(box);
-    m.querySelectorAll('[data-close]').forEach((b) => (b.onclick = () => closeModal()));
-    m.addEventListener('side-close', () => closeModal());
-    if (!lateral) {
-      m.addEventListener('mousedown', (e) => {
-        if (e.target === m) closeModal();
-      });
-    }
+    box.querySelectorAll('[data-close]').forEach((b) => (b.onclick = () => closeModal()));
     requestAnimationFrame(() => {
       if (!m.isConnected || m.contains(document.activeElement)) return;
       const target =
@@ -112,7 +165,7 @@ export function createModalHost({
   return {
     modal,
     closeModal,
-    back() {},
+    back,
     mode: readMode,
     setMode(mode) {
       try {
