@@ -1,0 +1,50 @@
+/* Painel lateral (modal-host.js, modo "lateral"): a ficha continua visível e com scroll à esquerda. */
+.modal.side {
+  position: fixed;
+  top: var(--side-top, 0px);
+  right: 0;
+  bottom: 0;
+  left: auto;
+  width: max(480px, 45vw);
+  display: block;
+  padding: 0;
+  background: transparent;
+  backdrop-filter: none;
+  animation: slSideIn 0.14s ease-out;
+  z-index: 90;
+}
+.modal.side .modal-box {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  border-radius: 0;
+  border-left: 1px solid var(--border, #e2e8f0);
+  box-shadow: -12px 0 32px rgba(15, 23, 42, 0.14);
+  overflow: auto;
+}
+/* Grelhas grandes: toda a área de conteúdo (à direita do menu lateral). */
+.modal.side.wide {
+  left: var(--side-left, 0px);
+  width: auto;
+}
+.side-back-main {
+  margin-bottom: 10px;
+}
+@media (max-width: 1024px) {
+  .modal.side {
+    left: 0;
+    width: auto;
+  }
+}
+@keyframes slSideIn {
+  from {
+    transform: translateX(24px);
+    opacity: 0.6;
+  }
+}
+/* Algumas janelas definem a própria largura (style="width:…"): no painel, o conteúdo cabe sempre na largura dele. */
+.modal.side > .modal-box {
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box;
+}

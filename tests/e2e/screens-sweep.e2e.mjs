@@ -32,6 +32,26 @@ function inspect() {
       );
     }
   }
+  // v0.54: janelas em painel lateral; as grelhas grandes em largura total com "Voltar à ficha".
+  const m = document.getElementById('modal');
+  if (m) {
+    if (!m.classList.contains('side')) problems.push('janela não abriu em painel lateral');
+    const wideIds = [
+      '#cpTruckSelect',
+      '#credMatrixHost',
+      '#adjEmailPreview',
+      '#tamHost',
+      '#addQuoteBtn',
+      '#rlModalHost',
+    ];
+    if (wideIds.some((s) => m.querySelector(s))) {
+      if (!m.classList.contains('wide')) problems.push('grelha grande não abriu em largura total');
+      if (!m.querySelector('[data-side-back-main]')) problems.push('grelha grande sem "Voltar à ficha"');
+    }
+    m.getAnimations().forEach((x) => x.finish()); // medir depois da animação de entrada
+    const r = m.getBoundingClientRect();
+    if (r.right > window.innerWidth + 1) problems.push(`painel sai do ecrã (${Math.round(r.right)})`);
+  }
   return problems;
 }
 

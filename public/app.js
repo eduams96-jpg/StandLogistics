@@ -1,9 +1,10 @@
 import {createInflightPool,frameCoalesce,pageErrorHtml,enhanceView,createPageLifecycle} from './modules/runtime-polish.js';
 import {euro,bytes,esc,unique,d0,fmtDate,isoDay,addDays,daysBetween,overlaps,statusExpiry,selectOptions} from './modules/core-ui.js';
 import {loadUiModule,clearUiModuleCache} from './modules/lazy-ui.js';
+import {createModalHost} from './modules/modal-host.js';
 const __pl=(n,s,p)=>`${n} ${Number(n)===1?s:p}`;
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-let token=localStorage.getItem('slLiteToken')||'',user=null,current='today',desktopLocalMode=false,toastTimer=null,modalReturnFocus=null,activePageScope=null;
+let token=localStorage.getItem('slLiteToken')||'',user=null,current='today',desktopLocalMode=false,toastTimer=null,activePageScope=null;
 const jsonLocalCache=new Map();
 function readJsonLocal(key,fallback){if(jsonLocalCache.has(key))return jsonLocalCache.get(key);let value=fallback;try{value=JSON.parse(localStorage.getItem(key)||'')??fallback}catch{}jsonLocalCache.set(key,value);return value}
 function writeJsonLocal(key,value){jsonLocalCache.set(key,value);localStorage.setItem(key,JSON.stringify(value))}
@@ -102,8 +103,8 @@ $('#updateAppBtn').onclick=()=>chooseUpdatePackage();
 $('#updatePackageFile').onchange=e=>stageSelectedUpdate(e.target.files?.[0]);
 document.addEventListener('keydown',e=>{
   const activeModal=$('#modal');
-  if(e.key==='Escape'&&activeModal){e.preventDefault();closeModal();return}
-  if(e.key==='Tab'&&activeModal){const focusable=[...activeModal.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])')].filter(x=>x.offsetParent!==null);if(focusable.length){const first=focusable[0],last=focusable[focusable.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}}
+  if(e.key==='Escape'&&activeModal){e.preventDefault();modalHost.requestClose();return}
+  if(e.key==='Tab'&&activeModal&&modalHost.mode()==='janela'){const focusable=[...activeModal.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])')].filter(x=>x.offsetParent!==null);if(focusable.length){const first=focusable[0],last=focusable[focusable.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}}
   if(typingTarget(e))return;
   const k=e.key.toLowerCase();
   if((e.ctrlKey||e.metaKey)&&k==='k'){e.preventDefault();if(token)openGlobalSearch();return}
@@ -125,9 +126,9 @@ async function boot(){
   desktopLocalMode=false;try{const b=await api('/bootstrap/status');if(b.requiresSetup){token='';user=null;localStorage.removeItem('slLiteToken');return showFirstRun()}}catch{}if(!token)return showLogin();try{const b=await api('/auth/me');user=b.user;showApp();applyDensity();applyNavState();await ensureOnboarding()}catch{showLogin()}
 }
 async function go(page){
-  if(page==='dashboard')page='today';
+  if(!modalHost.leave())return;if(page==='dashboard')page='today';
   const dataTab=dataTabFromRoute(page);if(dataTab){pendingDataTab=dataTab;setUiFilter('dataTab',dataTab);page='data'}else if(page==='data')pendingDataTab=uiFilter('dataTab',pendingDataTab)
-  const focusContent=!!document.activeElement?.closest?.('#nav'),scope=pageLifecycle.begin(page);activePageScope=scope;closeModal(false);current=page;rememberPage(page);
+  const focusContent=!!document.activeElement?.closest?.('#nav'),scope=pageLifecycle.begin(page);activePageScope=scope;current=page;rememberPage(page);
   $$('#nav button').forEach(x=>{const active=x.dataset.page===page;x.classList.toggle('active',active);if(active){x.setAttribute('aria-current','page');x.scrollIntoView?.({block:'nearest'})}else x.removeAttribute('aria-current')});
   const label=titles[page]||page;document.body.dataset.page=page;$('#pageTitle').textContent=label;$('#crumb').textContent=`Stand Logistics › ${label}`;document.title=`${label} · Stand Logistics`;refreshHeaderPrefs();
   const view=$('#view');view.classList.remove('data-area-view');view.setAttribute('aria-busy','true');document.body.classList.add('page-loading');
@@ -301,7 +302,7 @@ async function renderImports(scope=activePageScope){return (await importsPage())
 function setupPage(){return getUiPage('setupPage','createSetupPage',()=>({$,api,records,getAppConfig,toast,go,esc,editWorker,editSupplier,chooseTemplateForFair,editFair}))}
 async function renderSetup(scope=activePageScope){const page=await setupPage();if(scope&&!scope.active())return;return page.renderSetup(scope)}
 function settingsPage(){return getUiPage('settingsPage','createSettingsPage',()=>({$,$$,api,bytes,esc,fmtDate,modal,closeModal,toast,go,file64,logout,getUser:()=>user,getDesktopLocalMode:()=>desktopLocalMode}))}
-async function renderSettings(scope=activePageScope){const page=await settingsPage();if(scope&&!scope.active())return;return page.renderSettings(scope)}
+async function renderSettings(scope=activePageScope){const page=await settingsPage();if(scope&&!scope.active())return;const r=await page.renderSettings(scope);(await import('./modules/side-panel.js')).mountPanelModeSetting($('#view'),modalHost,toast);return r}
 
-function modal(html){closeModal(false);modalReturnFocus=document.activeElement;const m=document.createElement('div');m.className='modal';m.id='modal';m.setAttribute('role','presentation');m.innerHTML=`<div class="modal-box" id="modalContainer" role="dialog" aria-modal="true">${html}</div>`;document.body.appendChild(m);document.body.classList.add('modal-open');const box=m.querySelector('.modal-box'),heading=box?.querySelector('h3');if(heading){heading.id='modalTitle';box.setAttribute('aria-labelledby','modalTitle')}enhanceView(box,{page:'modal',label:heading?.textContent||'Janela'});import('./modules/form-ux.js').then(x=>x.mark(box));m.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closeModal());m.addEventListener('mousedown',e=>{if(e.target===m)closeModal()});requestAnimationFrame(()=>{if(!m.isConnected||m.contains(document.activeElement))return;const target=m.querySelector('[autofocus]:not([disabled])')||m.querySelector('input:not([type=hidden]):not([disabled]),select:not([disabled]),textarea:not([disabled])')||m.querySelector('button:not([disabled])');target?.focus()})}function closeModal(restore=true){const m=$('#modal');if(!m)return;m.remove();document.body.classList.remove('modal-open');if(restore&&modalReturnFocus&&document.contains(modalReturnFocus))modalReturnFocus.focus();modalReturnFocus=null}
+const modalHost=createModalHost({$,enhanceView,markForm:b=>import('./modules/form-ux.js').then(x=>x.mark(b))});function modal(h,o){return modalHost.modal(h,o)}function closeModal(r){return modalHost.closeModal(r)}
 boot();
