@@ -10,6 +10,6 @@ export default function documentos(data, { d }) {
       P(`${pl(d.docMissing.length, 'documento obrigatório', 'documentos obrigatórios')} em falta`, 'critico'),
     );
   }
-  if (!d.evidence) out.push(P('Sem ficheiros nem custos registados'));
+  if (!(data.files || []).length) out.push(P('Sem ficheiros anexados'));
   return out;
 }

@@ -201,9 +201,7 @@ assert.deepEqual(texts(base(), 'transportes'), ['Sem camiões']);
   const p = one(d, 'documentos', '1 documento obrigatório em falta');
   assert.ok(p, JSON.stringify(texts(d, 'documentos')));
   assert.equal(p.gravidade, 'critico');
-  assert.deepEqual(texts(base({ files: [], cost: [] }), 'documentos'), [
-    'Sem ficheiros nem custos registados',
-  ]);
+  assert.deepEqual(texts(base({ files: [], cost: [] }), 'documentos'), ['Sem ficheiros anexados']);
 }
 
 // Presenças e Encerramento dependem da data.
