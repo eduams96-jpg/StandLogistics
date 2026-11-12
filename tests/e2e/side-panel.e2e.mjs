@@ -276,3 +276,13 @@ await e2e('Painel lateral: não perder alterações (revisão final)', async ({ 
     'O formulário perdeu-se ao mudar de página',
   );
 });
+
+await e2e('Painel lateral: mudar de página fecha a janela sem alterações', async ({ api, open }) => {
+  const { fairId } = await seedDemoFair(api);
+  const { page } = await open({ width: 1366, height: 768 });
+  await openFair(page, fairId);
+  await page.locator('#fairAddTruck').click();
+  await page.locator('#modal').waitFor();
+  await page.locator('#nav [data-page="today"]').click();
+  await page.locator('#modal').waitFor({ state: 'detached' });
+});

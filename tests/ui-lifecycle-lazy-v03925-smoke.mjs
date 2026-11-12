@@ -23,7 +23,6 @@ for(const [key,[file,factory]] of Object.entries(domains)){
 assert.ok(!app.includes("from './modules/data-area.js'"),'data-area returned to startup graph');
 assert.ok(app.includes('pageLifecycle.begin(page)'),'navigation lifecycle missing');
 assert.ok(app.includes("e?.name==='AbortError'||!scope.active()"),'stale navigation guard missing');
-assert.ok(app.includes('closeModal(false);current=page'),'navigation should close stale modal state');
 assert.ok(app.includes("method==='GET'&&opt.json===undefined&&!opt.body&&!opt.signal"),'abortable GETs should bypass shared inflight pool');
 const data=fs.readFileSync(path.join(root,'public','modules','data-reports-ui.js'),'utf8');
 const settings=fs.readFileSync(path.join(root,'public','modules','settings-ui.js'),'utf8');
