@@ -1,0 +1,255 @@
+[
+  {
+    "cenario": "só nome",
+    "preparacao": 0,
+    "mapa": [
+      {
+        "area": "EQUIPA",
+        "estado": "warn",
+        "texto": "Necessidades por definir"
+      },
+      {
+        "area": "TRANSPORTES",
+        "estado": "warn",
+        "texto": "Sem camiões"
+      },
+      {
+        "area": "CREDENCIAIS",
+        "estado": "warn",
+        "texto": "Sem equipa"
+      },
+      {
+        "area": "VIAGENS",
+        "estado": "warn",
+        "texto": "Sem viagens registadas"
+      },
+      {
+        "area": "ALOJAMENTO",
+        "estado": "warn",
+        "texto": "Sem alojamento"
+      },
+      {
+        "area": "CAPA & TAREFAS",
+        "estado": "warn",
+        "texto": "19 por concluir"
+      },
+      {
+        "area": "ORÇAMENTO",
+        "estado": "warn",
+        "texto": "Sem orçamento"
+      },
+      {
+        "area": "DOCUMENTAÇÃO",
+        "estado": "warn",
+        "texto": "0 ficheiros"
+      },
+      {
+        "area": "PRESENÇAS",
+        "estado": "warn",
+        "texto": "Sem registos"
+      },
+      {
+        "area": "ENCERRAMENTO",
+        "estado": "warn",
+        "texto": "Relatório em falta"
+      }
+    ],
+    "hoje": {
+      "readiness": "setup",
+      "score": 0
+    },
+    "falta": []
+  },
+  {
+    "cenario": "demonstração",
+    "preparacao": 48,
+    "mapa": [
+      {
+        "area": "EQUIPA",
+        "estado": "warn",
+        "texto": "2 atribuídas · s/ plano"
+      },
+      {
+        "area": "TRANSPORTES",
+        "estado": "ok",
+        "texto": "1/1 adjudicados"
+      },
+      {
+        "area": "CREDENCIAIS",
+        "estado": "warn",
+        "texto": "0/2 passes emitidos"
+      },
+      {
+        "area": "VIAGENS",
+        "estado": "warn",
+        "texto": "2 bilhetes por confirmar"
+      },
+      {
+        "area": "ALOJAMENTO",
+        "estado": "warn",
+        "texto": "1 por adjudicar"
+      },
+      {
+        "area": "CAPA & TAREFAS",
+        "estado": "warn",
+        "texto": "20 por concluir"
+      },
+      {
+        "area": "ORÇAMENTO",
+        "estado": "warn",
+        "texto": "Sem orçamento"
+      },
+      {
+        "area": "DOCUMENTAÇÃO",
+        "estado": "warn",
+        "texto": "0 ficheiros"
+      },
+      {
+        "area": "PRESENÇAS",
+        "estado": "warn",
+        "texto": "Sem registos"
+      },
+      {
+        "area": "ENCERRAMENTO",
+        "estado": "warn",
+        "texto": "Relatório em falta"
+      }
+    ],
+    "hoje": {
+      "readiness": "critical",
+      "score": 48
+    },
+    "falta": [
+      "1 tarefa/requisito por concluir",
+      "2 bilhetes por emitir",
+      "Capa 0/19"
+    ]
+  },
+  {
+    "cenario": "bilhetes por confirmar + orçamento ultrapassado",
+    "preparacao": 58,
+    "mapa": [
+      {
+        "area": "EQUIPA",
+        "estado": "warn",
+        "texto": "2 atribuídas · s/ plano"
+      },
+      {
+        "area": "TRANSPORTES",
+        "estado": "ok",
+        "texto": "1/1 adjudicados"
+      },
+      {
+        "area": "CREDENCIAIS",
+        "estado": "warn",
+        "texto": "0/2 passes emitidos"
+      },
+      {
+        "area": "VIAGENS",
+        "estado": "warn",
+        "texto": "2 bilhetes por confirmar"
+      },
+      {
+        "area": "ALOJAMENTO",
+        "estado": "warn",
+        "texto": "1 por adjudicar"
+      },
+      {
+        "area": "CAPA & TAREFAS",
+        "estado": "warn",
+        "texto": "20 por concluir"
+      },
+      {
+        "area": "ORÇAMENTO",
+        "estado": "bad",
+        "texto": "265% gasto · 0,00 € livres"
+      },
+      {
+        "area": "DOCUMENTAÇÃO",
+        "estado": "warn",
+        "texto": "0 ficheiros"
+      },
+      {
+        "area": "PRESENÇAS",
+        "estado": "warn",
+        "texto": "Sem registos"
+      },
+      {
+        "area": "ENCERRAMENTO",
+        "estado": "warn",
+        "texto": "Relatório em falta"
+      }
+    ],
+    "hoje": {
+      "readiness": "attention",
+      "score": 58
+    },
+    "falta": [
+      "1 tarefa/requisito por concluir",
+      "2 bilhetes por emitir",
+      "Capa 0/19",
+      "orçamento ultrapassado em 1650 €"
+    ]
+  },
+  {
+    "cenario": "terminada sem relatório",
+    "preparacao": 0,
+    "mapa": [
+      {
+        "area": "EQUIPA",
+        "estado": "warn",
+        "texto": "Necessidades por definir"
+      },
+      {
+        "area": "TRANSPORTES",
+        "estado": "warn",
+        "texto": "Sem camiões"
+      },
+      {
+        "area": "CREDENCIAIS",
+        "estado": "warn",
+        "texto": "Sem equipa"
+      },
+      {
+        "area": "VIAGENS",
+        "estado": "warn",
+        "texto": "Sem viagens registadas"
+      },
+      {
+        "area": "ALOJAMENTO",
+        "estado": "warn",
+        "texto": "Sem alojamento"
+      },
+      {
+        "area": "CAPA & TAREFAS",
+        "estado": "warn",
+        "texto": "19 por concluir"
+      },
+      {
+        "area": "ORÇAMENTO",
+        "estado": "warn",
+        "texto": "Sem orçamento"
+      },
+      {
+        "area": "DOCUMENTAÇÃO",
+        "estado": "warn",
+        "texto": "0 ficheiros"
+      },
+      {
+        "area": "PRESENÇAS",
+        "estado": "warn",
+        "texto": "Sem registos"
+      },
+      {
+        "area": "ENCERRAMENTO",
+        "estado": "warn",
+        "texto": "Relatório em falta"
+      }
+    ],
+    "hoje": {
+      "readiness": "setup",
+      "score": 0
+    },
+    "falta": []
+  }
+]

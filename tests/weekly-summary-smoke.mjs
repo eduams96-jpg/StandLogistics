@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import {weeklySummaryContent,createWeeklySummary,isoWeekKey,fairMissing} from '../app/weekly-summary.mjs';
+import {weeklySummaryContent,createWeeklySummary,isoWeekKey} from '../app/weekly-summary.mjs';
+import {fairStatus} from '../public/modules/fair-status/index.js';
 
 // Semana ISO
 assert.equal(isoWeekKey(new Date(2026,10,12)), '2026-W46');
@@ -14,7 +15,7 @@ const rows = [
 ];
 const data = {
   f1: { fair: { buildStart: '2026-11-27' }, task: [{ title: 'Pedir eletricidade', due: '2026-11-15', state: 'Por fazer' }, { title: 'Feita', due: '2026-11-15', state: 'Concluído' }], requirement: [], travel: [{ type: 'Voo Ida', flightNumber: 'TP432', date: '2026-11-20', status: 'Em Cotação' }], accommodation: [], truck: [], fair_team: [{ workerId: 'w1' }] },
-  f0: { fair: {}, task: [], requirement: [], travel: [], accommodation: [], truck: [], fair_team: [] }
+  f0: {}
 };
 const c = weeklySummaryContent(rows, fid => data[fid], { today: '2026-11-12' });
 assert.equal(c.fairs, 2);
@@ -23,14 +24,16 @@ assert.ok(c.text.indexOf('A decorrer') < c.text.indexOf('Batimat 2026'), 'ordena
 assert.ok(!c.text.includes('Feira Longe') && !c.text.includes('Passada'));
 assert.match(c.text, /Batimat 2026 · Paris — 30\/11\/2026 \(em 18 dias\)/);
 assert.match(c.text, /Preparação 62% · Atenção/);
-assert.match(c.text, /3 tarefas\/requisitos por concluir; 2 bilhetes por emitir; 1 pessoa sem quarto; 1 cotação por adjudicar; Capa 5\/9; orçamento ultrapassado em 250 €/);
+// "Falta:" = pendências (não informativas) do modelo único, no máximo 6 e "e mais N".
+const open = fairStatus(data.f1, { today: '2026-11-12' }).pendencias.filter(p => p.gravidade !== 'info').map(p => p.texto);
+assert.ok(open.length > 6, 'o cenário tem mais de 6 pendências');
+assert.ok(c.text.includes(`   Falta: ${[...open.slice(0, 6), `e mais ${open.length - 6}`].join('; ')}`), c.text);
 assert.match(c.text, /15\/11\/2026 — Pedir eletricidade/);
 assert.ok(!c.text.includes('Feita'));
 assert.match(c.text, /20\/11\/2026 — Voo Ida TP432 por adjudicar\/emitir/);
 assert.match(c.text, /24\/11\/2026 — 1 passe de montagem por emitir/);
 assert.match(c.text, /a decorrer até 14\/11\/2026/);
 assert.match(c.text, /Nada em falta\./);
-assert.deepEqual(fairMissing({ workers: 0 }), ['sem equipa']);
 
 // Agendador: dia/hora, uma vez por semana, forçar, falha com nova tentativa
 let rules = { weeklyEmail: true, weeklyDay: 1, digestHour: 8, notificationEmail: 'logistica@example.test' }, sent = [], now = new Date(2026, 10, 9, 7, 0), fail = false;

@@ -61,11 +61,8 @@ assert.ok(travelUi.includes("commStatus" + guard), 'travel form must require an 
   assert.ok(!calls.some(c => c.url.startsWith('/records/task')), 'only truck adjudications touch the Capa');
 }
 assert.ok(fairUi.includes('capaRows.filter(c=>c.completed).length'), 'Capa counter must use the completed flag');
-assert.ok(fairUi.includes("['Capa & Tarefas',capaOpen?'warn':'ok'"), 'Mapa de Controlo must count open Capa items');
 
-// 5. Accommodation is only "Completo" when every stay is adjudicated
-assert.ok(fairUi.includes("stayOpen=d.accommodation.filter(a=>a.status!=='Adjudicado').length"));
-assert.ok(fairUi.includes("stayOpen?`${stayOpen} por adjudicar`:'Completo'"));
+// 5. Alojamento "por adjudicar": coberto pelo modelo fair-status (tests/fair-status-areas-smoke.mjs).
 
 // 2/3. Header and fair page fit laptop widths
 const css = read('public/styles.bundle.css');

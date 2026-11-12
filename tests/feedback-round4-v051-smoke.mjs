@@ -108,25 +108,23 @@ const read = p => fs.readFileSync(path.join(root, p), 'utf8');
 
 // Sugestões implementadas: Mapa de Controlo, lembrete de matrícula, e-mail da Rooming List, alerta a 85%
 {
-  const cm = await import('../public/modules/control-map.js');
-  const items = [['Equipa', 'ok', 'ok'], ['Transportes', 'warn', '0/1 adjudicados'], ['Documentação', 'bad', '1 em falta']];
-  assert.equal(cm.overallHealth(items).state, 'bad');
+  // v0.53: o Mapa de Controlo passou a ser o painel 'O que falta' (fair-status); mesmo cenário, mesmas regras.
+  const { fairStatus } = await import('../public/modules/fair-status/index.js');
+  const { statusSummaryText } = await import('../public/modules/fair-status-panel.js');
   const d = {
-    fair: { name: 'Exporiva', buildStart: '2027-01-20' },
+    fair: { name: 'Exporiva', buildStart: '2027-01-20', eventStart: '2027-01-22' },
     task: [{ title: 'Enviar planta', due: '2027-01-10', state: 'Por fazer' }, { title: 'Feito', due: '2027-01-11', state: 'Concluído' }],
     truck: [{ company: 'Lousada', date: '2027-01-15', status: 'Adjudicado', plate: '' }],
     fair_team: [{ workerId: 'a', badgeStatus: 'Por pedir' }]
   };
-  const dl = cm.upcomingDeadlines(d, { today: '2027-01-08' });
-  assert.deepEqual(dl.map(x => x.text), ['Enviar planta', 'Camião Lousada: sem matrícula', '1 passe de montagem por emitir (3 dias antes)', 'Início Montagem']);
-assert.equal(cm.upcomingDeadlines(d, { today: '2027-01-08', days: 5 }).length, 1);
-  const dl2 = cm.upcomingDeadlines(d, { today: '2027-01-12', days: 14 });
-  assert.ok(dl2.some(x => /passe/.test(x.text)) && dl2.some(x => x.text === 'Início Montagem'));
-  assert.ok(cm.upcomingDeadlines(d, { today: '2027-01-12' }).find(x => x.text === 'Enviar planta').late);
-  const html = cm.controlMapSectionHtml(items, { d });
-  assert.ok(html.includes('data-control-fix="#fairFreightQuotesBtn"') && html.includes('Próximos 14 dias') && html.includes('Crítico'));
-  assert.ok(!html.includes('data-control-fix="#fairStaffingEdit"'), 'no fix button for areas already ok');
-  assert.ok(cm.controlSummaryText(d.fair, items, dl).startsWith('Exporiva — Estado geral: 🔴 Crítico'));
+  const dl = fairStatus(d, { today: '2027-01-08' }).prazos;
+  assert.deepEqual(dl.map(x => x.texto), ['Enviar planta', 'Camião Lousada: sem matrícula', '1 passe de montagem por emitir (3 dias antes)', 'Início Montagem', 'Início Feira']);
+  const dl2 = fairStatus(d, { today: '2027-01-12' }).prazos;
+  assert.ok(dl2.some(x => /passe/.test(x.texto)) && dl2.some(x => x.texto === 'Início Montagem'));
+  assert.ok(dl2.find(x => x.texto === 'Enviar planta').atrasado);
+  const st = fairStatus(d, { today: '2027-01-12' });
+  assert.equal(st.areas.transportes.estado, 'warn');
+  assert.ok(statusSummaryText(st, d.fair).startsWith('Exporiva — Estado geral: '));
 }
 {
   const { ensurePlateReminder, plateReminderTitle } = await import('../public/modules/fair-quality-impact.js');

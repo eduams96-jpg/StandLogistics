@@ -20,7 +20,8 @@ const sources=[
   'public/styles/execution-polish.css',
   'public/styles/flow-polish.css',
   'public/styles/review-polish.css',
-  'public/styles/search-ui.css'
+  'public/styles/search-ui.css',
+  'public/styles/fair-status-panel.css'
 ];
 const chunks=['/* Stand Logistics runtime CSS bundle. Generated; edit source files, not this file. */'];
 for(const rel of sources){

@@ -1,30 +1,6 @@
 const __pl=(n,s,p)=>`${n} ${Number(n)===1?s:p}`;
 const sevLabel=v=>({critical:'Crítico',high:'Alto',medium:'Médio',low:'Baixo'}[String(v||'').toLowerCase()]||'Atenção');
 
-export function fairAttentionItems(r){
-  const out=[];
-  if(!r.teamIds?.length)out.push({severity:'critical',title:'Definir equipa',detail:'A Feira ainda não tem trabalhadores atribuídos.',jump:'fairSecTeam',label:'Gerir equipa'});
-  if(r.docMissing?.length)out.push({severity:'critical',title:'Documentação em falta',detail:`${__pl(r.docMissing.length,'documento obrigatório precisa','documentos obrigatórios precisam')} de ser regularizados.`,jump:'fairSecDocs',label:'Ver documentos'});
-  if(r.missingStay?.length)out.push({severity:'high',title:'Alojamento por atribuir',detail:`${__pl(r.missingStay.length,'pessoa continua','pessoas continuam')} sem alojamento.`,jump:'fairSecStay',label:'Tratar alojamento'});
-  if(r.roomUnassigned?.length)out.push({severity:'high',title:'Quartos por atribuir',detail:`${__pl(r.roomUnassigned.length,'pessoa tem','pessoas têm')} alojamento mas ainda não têm quarto.`,jump:'fairSecStay',label:'Abrir quartos'});
-  if(r.pendingTravel)out.push({severity:'high',title:'Bilhetes por confirmar',detail:`${__pl(r.pendingTravel,'bilhete','bilhetes')} de passageiro ainda por confirmar/emitir.`,jump:'fairSecTravel',label:'Tratar viagens'});
-  if(r.budget&&r.committed>r.budget)out.push({severity:'critical',title:'Orçamento ultrapassado',detail:`Os custos comprometidos já ultrapassam o orçamento definido.`,jump:'fairSecFinance',label:'Rever financeiro'});
-  if(r.openTasks)out.push({severity:'medium',title:'Pontos operacionais abertos',detail:`${__pl(r.openTasks,'tarefa/requisito','tarefas/requisitos')} ainda por concluir.`,jump:'fairSecTasks',label:'Ver pontos'});
-  const rank={critical:0,high:1,medium:2,low:3};
-  return out.sort((a,b)=>(rank[a.severity]??9)-(rank[b.severity]??9));
-}
-
-export function renderFairAttentionPanel(r,{esc}){
-  if(!r?.configured)return `<section class="fair-command-empty"><div><span>◎</span><div><b>Preparação por configurar</b><small>A Feira ainda não tem informação operacional suficiente para calcular uma preparação útil.</small></div></div><strong>0%</strong></section>`;
-  const items=fairAttentionItems(r);
-  if(!items.length)return `<section class="fair-command-clear"><div><span class="check">✓</span><div><b>Operação controlada</b><small>Sem bloqueios principais detetados. Usa a barra abaixo para acompanhar métricas e ações.</small></div></div><strong>${r.score}%</strong></section>`;
-  const readiness=r.score>=85?'ready':r.score>=65?'attention':'critical';
-  return `<section class="fair-command-panel ${readiness}">
-    <div class="fair-command-score"><span>Preparação operacional</span><strong>${r.score}%</strong><div><i style="width:${r.score}%"></i></div><small>${__pl(items.length,'ponto merece','pontos merecem')} atenção</small></div>
-    <div class="fair-command-actions"><div class="fair-command-actions-head"><b>Tratar primeiro</b><span>Ações ordenadas por impacto</span></div>${items.slice(0,4).map((x,i)=>`<button class="fair-priority ${x.severity}" data-fair-attention-jump="${esc(x.jump)}"><span>${i+1}</span><div><b>${esc(x.title)}</b><small>${esc(x.detail)}</small></div><strong>${esc(x.label)} →</strong></button>`).join('')}</div>
-  </section>`;
-}
-
 export function renderFairViewSwitch(mode='operational'){
   return `<div class="fair-view-switch" role="group" aria-label="Densidade do detalhe da Feira"><button type="button" data-fair-view="operational" class="${mode==='operational'?'active':''}">Visão operacional</button><button type="button" data-fair-view="all" class="${mode==='all'?'active':''}">Ver tudo</button></div>`;
 }

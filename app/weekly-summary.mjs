@@ -1,7 +1,7 @@
 // Resumo semanal por e-mail: o que falta em cada feira ativa (próximos 90 dias ou a decorrer)
-// e os prazos dos próximos 14 dias. Reutiliza `upcomingDeadlines` do Mapa de Controlo e as linhas
-// de `operationalCommandCenter` (preparação, pontos abertos, bilhetes, quartos, cotações, Capa).
-import {upcomingDeadlines} from '../public/modules/control-map.js';
+// e os prazos dos próximos 14 dias, ambos do modelo único "O que falta" (fair-status), e a preparação
+// das linhas de `operationalCommandCenter`.
+import {fairStatus} from '../public/modules/fair-status/index.js';
 
 const __pl=(n,s,p)=>`${n} ${Number(n)===1?s:p}`;
 const pad=n=>String(n).padStart(2,'0');
@@ -18,27 +18,18 @@ export function isoWeekKey(date=new Date()){
   return `${y}-W${pad(week)}`;
 }
 
-export function fairMissing(row={}){
-  const out=[];
-  if(row.openPoints)out.push(__pl(row.openPoints,'tarefa/requisito por concluir','tarefas/requisitos por concluir'));
-  if(row.pendingTravel)out.push(__pl(row.pendingTravel,'bilhete por emitir','bilhetes por emitir'));
-  if(row.missingStay)out.push(__pl(row.missingStay,'pessoa sem alojamento','pessoas sem alojamento'));
-  if(row.missingRoom)out.push(__pl(row.missingRoom,'pessoa sem quarto','pessoas sem quarto'));
-  if(row.pendingRfq)out.push(__pl(row.pendingRfq,'cotação por adjudicar','cotações por adjudicar'));
-  if(row.capaTotal&&row.capaDone<row.capaTotal)out.push(`Capa ${row.capaDone}/${row.capaTotal}`);
-  if(!row.workers)out.push('sem equipa');
-  const f=row.finance||{};if(f.budget>0&&f.variance<0)out.push(`orçamento ultrapassado em ${Math.abs(f.variance).toLocaleString('pt-PT',{maximumFractionDigits:0})} €`);
-  return out;
-}
-
-// rows: linhas de operationalCommandCenter().fairs; dataFor(fairId) → {fair,task,requirement,travel,accommodation,truck,fair_team}
+// rows: linhas de operationalCommandCenter().fairs; dataFor(fairId) → workspace da feira (app/fair-workspace.mjs)
 export function weeklySummaryContent(rows=[],dataFor=()=>({}),{today=localDay(new Date()),horizonDays=90,deadlineDays=14}={}){
   const limit=new Date(today+'T12:00:00');limit.setDate(limit.getDate()+horizonDays);const until=localDay(limit);
   const fairs=rows.filter(r=>(r.end||r.start||'')>=today&&(!r.start||r.start<=until)).sort((a,b)=>String(a.start||'9999').localeCompare(String(b.start||'9999')));
   const count={critical:0,attention:0,ready:0,setup:0};fairs.forEach(r=>count[r.readiness]=(count[r.readiness]||0)+1);
   const lines=[`Stand Logistics · Resumo semanal (${fmt(today)})`,'',fairs.length?`${__pl(fairs.length,'feira','feiras')} nos próximos ${horizonDays} dias: ${['critical','attention','ready','setup'].filter(k=>count[k]).map(k=>`${ICON[k]} ${count[k]} ${LABEL[k].toLowerCase()}`).join(' · ')}`:`Sem feiras nos próximos ${horizonDays} dias.`];
   for(const r of fairs){
-    const d=dataFor(r.fairId)||{},missing=fairMissing(r),deadlines=upcomingDeadlines(d,{today,days:deadlineDays});
+    // dataFor devolve o workspace da feira: o que falta e os prazos vêm do modelo único (fair-status).
+    const d=dataFor(r.fairId)||{},st=d.fair?fairStatus(d,{today}):null;
+    const open=st?st.pendencias.filter(p=>p.gravidade!=='info').map(p=>p.texto):[];
+    const missing=open.length>6?[...open.slice(0,6),`e mais ${open.length-6}`]:open;
+    const deadlines=(st?.prazos||[]).map(x=>({date:x.data,late:x.atrasado,text:x.texto}));
     const when=r.start&&r.start>today?`${fmt(r.start)} (em ${__pl(r.days,'dia','dias')})`:`a decorrer até ${fmt(r.end)}`;
     lines.push('',`${ICON[r.readiness]||'•'} ${r.name}${r.city?` · ${r.city}`:''} — ${when}`,`   Preparação ${Math.round(Number(r.score)||0)}% · ${LABEL[r.readiness]||''}`);
     lines.push(missing.length?`   Falta: ${missing.join('; ')}`:'   Nada em falta.');

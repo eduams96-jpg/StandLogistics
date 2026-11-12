@@ -1,26 +1,7 @@
-import {buildFairStaffingPlan,normalizeStaffingNeeds} from './staffing-planning.js';
-const __pl=(n,s,p)=>`${n} ${Number(n)===1?s:p}`;
-// Pesos (v0.50.1): as datas valem pouco (10% no total) porque preenchê-las não é preparar a Feira; o peso está no trabalho feito.
-export const PREPARATION_CRITERIA=[{key:'build',label:'Montagem',weight:5},{key:'projects',label:'Projetos / Stands',weight:10},{key:'team',label:'Equipa',weight:25},{key:'points',label:'Tarefas e requisitos',weight:15},{key:'travel',label:'Viagens',weight:12},{key:'accommodation',label:'Alojamento',weight:12},{key:'budget',label:'Orçamento',weight:10},{key:'evidence',label:'Ficheiros e evidência',weight:6}];
-const clamp=x=>Math.max(0,Math.min(1,Number(x)||0));
-export function fairPreparation({fair={},projects=0,workers=0,points=0,pointsDone=0,travelPeople=0,travelDone=0,stayCovered=0,hasStay=false,budget=0,evidence=0,configured=false,team=[],workerRecords=[],fairs=[],availability=[],documents=[],documentRules=[]}){
- const planned=normalizeStaffingNeeds(fair.staffingNeeds).reduce((n,x)=>n+x.required,0),plan=buildFairStaffingPlan({fair,team,workers:workerRecords,fairs,availability});
- const coverage=planned?plan.availableAgainstNeeds:workers;
- const values={build:(Number(!!fair.buildStart)+Number(!!fair.buildEnd))/2,projects:Number(projects>0),team:workers?(planned?coverage/planned:.5):0,points:points?pointsDone/points:0,travel:travelPeople?travelDone/travelPeople:0,accommodation:workers&&hasStay?stayCovered/workers:0,budget:Number(budget>0),evidence:Number(evidence>0)};
- const existing={build:!!(fair.buildStart||fair.buildEnd),projects:projects>0,team:workers>0||planned>0,points:points>0,travel:travelPeople>0,accommodation:hasStay,budget:budget>0,evidence:evidence>0},settings=fair.preparationApplicability||{};
- const criteria=[{key:'eventStart',label:'Início da Feira',weight:3,applicable:true,completion:Number(!!fair.eventStart)},{key:'eventEnd',label:'Fim da Feira',weight:2,applicable:true,completion:Number(!!fair.eventEnd)},...PREPARATION_CRITERIA.map(c=>({...c,applicable:settings[c.key]!==false||existing[c.key],completion:clamp(values[c.key]),hasData:existing[c.key]}))];
- const applicableWeight=criteria.reduce((n,c)=>n+(c.applicable?c.weight:0),0),earnedWeight=criteria.reduce((n,c)=>n+(c.applicable?c.weight*c.completion:0),0);
- const blockers=[];const add=(code,label)=>blockers.push({code,label});
- if(criteria.find(c=>c.key==='team').applicable&&!workers)add('team_missing','Sem equipa');
- if(planned&&plan.gapTotal)add('team_gap',`${__pl(plan.gapTotal,'vaga','vagas')} de equipa sem cobertura válida`);
- if(plan.impactedIds.length)add('team_conflict',`${__pl(plan.impactedIds.length,'pessoa','pessoas')} com conflito ou requisitos técnicos em falta`);
- const wm=new Map(workerRecords.filter(x=>!x.archived).map(x=>[String(x.id),x])),ids=[...new Set(team.filter(x=>!x.archived&&String(x.fairId)===String(fair.id)).map(x=>String(x.workerId)))],through=String(fair.dismantleEnd||fair.eventEnd||fair.eventStart||'').slice(0,10);
- const rules=documentRules.filter(x=>!x.archived&&(!x.fairId||String(x.fairId)===String(fair.id))).flatMap(x=>x.types||[]);let missingDocuments=0;
- for(const id of ids){const w=wm.get(id);if(!w){add('worker_missing','Pessoa atribuída inexistente ou arquivada');continue}for(const type of new Set(rules)){const validExpiry=value=>!!value&&(!through||String(value).slice(0,10)>=through);const ok=type==='CC ou Passaporte'?!!((w.ccNumber&&validExpiry(w.ccExpiry))||(w.passportNumber&&validExpiry(w.passportExpiry))):documents.some(d=>!d.archived&&String(d.workerId)===id&&String(d.type||'').toLowerCase()===String(type).toLowerCase()&&(!d.expiry||!through||String(d.expiry).slice(0,10)>=through));if(!ok)missingDocuments++}}
- if(missingDocuments)add('documents_missing',`${__pl(missingDocuments,'documento obrigatório','documentos obrigatórios')} em falta ou expirado(s)`);
- const hasExplicit=Object.keys(settings).length>0,isConfigured=!!(configured||hasExplicit),score=isConfigured&&applicableWeight?Math.round(100*earnedWeight/applicableWeight):0;
- return {score,configured:isConfigured,criteria,applicableWeight,earnedWeight,blockers,blocked:blockers.length>0,missingDocuments,ready:isConfigured&&score===100&&blockers.length===0};
-}
-export function preparationExplanationHtml(result,{esc=String}={}){
- return `<details class="preparation-explanation" id="fairPreparationExplanation"><summary>Como é calculada a preparação · ${result.score}%${result.blocked?' · com bloqueios':''}</summary><p>Os critérios não aplicáveis não reduzem a percentagem. Critérios com registos associados continuam a ser avaliados. As datas da Feira valem 10% no total; a Equipa só conta por inteiro quando as necessidades por função estão definidas (sem plano conta metade).</p><div class="detail-list">${result.criteria.map(c=>`<div><span>${esc(c.label)}</span><b>${!c.applicable?'Não aplicável':c.completion===1?'Concluído':c.completion===0?'Por preparar':`${Math.round(c.completion*100)}%`}</b></div>`).join('')}</div>${result.blockers.length?`<p class="bad">Bloqueios críticos: ${result.blockers.map(x=>esc(x.label)).join(' · ')}</p>`:'<p>Sem bloqueios críticos detetados.</p>'}</details>`;
-}
+// Critérios da preparação (editor de aplicabilidade da ficha). O cálculo vive no modelo único
+// "O que falta": public/modules/fair-status/preparation.js.
+import { CRITERIA } from './fair-status/preparation.js';
+
+export const PREPARATION_CRITERIA = CRITERIA.filter((c) => !['eventStart', 'eventEnd'].includes(c.key)).map(
+  ({ key, label, peso }) => ({ key, label, weight: peso }),
+);

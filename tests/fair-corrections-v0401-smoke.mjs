@@ -45,10 +45,7 @@ assert.ok(fair.includes("match(/[T ](\\d{2}:\\d{2})/)")&&fair.includes('fmtPhase
 
 // Preparação começa no que está configurado, não em 100% com penalizações.
 assert.ok(fair.includes('const configured=!!'),'detalhe de Feira não distingue operação por configurar');
-assert.ok(fair.includes('fairPreparation('),'detalhe não usa a política partilhada de preparação');
 assert.ok(!fair.includes('let score=100'),'score local ainda parte de 100');
-assert.ok(operations.includes('fairPreparation('),'backend não usa a política partilhada de preparação');
-assert.ok(operations.includes("readiness:state,configured"),'backend não expõe estado de configuração');
 assert.ok(operations.includes('setupFairs'),'Command Center não contabiliza Feiras por configurar');
 
 // Dossier abre a janela no clique, antes de qualquer await, evitando o bloqueio do browser.

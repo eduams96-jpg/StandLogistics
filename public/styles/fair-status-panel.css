@@ -1,0 +1,97 @@
+/* Painel "O que falta" no topo da ficha da Feira (fair-status-panel.js). Grelha e semáforo reutilizam .cm-*. */
+.fair-status-panel .card-head .actions {
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.fs-prep {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.fs-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.fs-item {
+  display: grid;
+  grid-template-columns: 130px 1fr auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--panel-soft);
+  border-left: 3px solid #94a3b8;
+}
+.fs-item.atencao {
+  border-left-color: #f59e0b;
+}
+.fs-item.critico {
+  border-left-color: #ef4444;
+}
+.fs-area {
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+}
+.fs-text {
+  min-width: 0;
+  color: var(--text);
+}
+.fs-when {
+  color: var(--muted);
+  white-space: nowrap;
+}
+.fs-when.late {
+  color: #b91c1c;
+  font-weight: 700;
+}
+.fs-empty {
+  margin: 8px 0 0;
+  color: #15803d;
+  font-weight: 700;
+}
+.fs-all {
+  margin-top: 10px;
+}
+.fs-all > summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--accent);
+}
+.fs-all h5 {
+  margin: 14px 0 0;
+}
+.fs-all .cm-grid,
+.fs-all .cm-next {
+  margin-top: 10px;
+}
+@media (max-width: 1100px) {
+  .fs-item {
+    grid-template-columns: 1fr auto;
+    row-gap: 2px;
+  }
+  .fs-area {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .fs-text {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .fs-when {
+    grid-column: 1;
+    grid-row: 3;
+  }
+  .fs-item > button {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    align-self: center;
+  }
+}

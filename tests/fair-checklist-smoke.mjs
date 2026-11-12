@@ -8,8 +8,7 @@ const fairUiCode = fs.readFileSync(fairUiFile, 'utf8');
 const serverFile = path.join(root, 'app', 'server.mjs');
 const serverCode = fs.readFileSync(serverFile, 'utf8');
 
-// 1. Backend: fair_checklist está nos remoteTypes de /api/fairs/:id/workspace
-assert.ok(serverCode.includes("'fair_checklist'"), "fair_checklist deve constar nos remoteTypes em app/server.mjs");
+// 1. Backend: coberto pela API em tests/e2e/same-numbers.e2e.mjs (workspace traz o tipo).
 
 // 2. UI: fairData filtra e suporta fair_checklist
 assert.ok(fairUiCode.includes("'fair_checklist'"), "fairData deve mapear e limpar fair_checklist");

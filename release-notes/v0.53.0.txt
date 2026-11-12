@@ -1,0 +1,3 @@
+Painel "O que falta" no topo da ficha da Feira: as pendências mais urgentes da fase atual, cada uma com "→" que abre o sítio certo (inclui "Adicionar viagem/alojamento/equipa/camião/projeto" quando a área está vazia). Em "Ver tudo": as 10 áreas, todas as pendências, os prazos dos próximos 14 dias e como é calculada a preparação.
+Os mesmos números em todo o lado: a ficha, o Hoje e o resumo semanal usam agora o mesmo cálculo (semáforo, pendências, preparação). Substitui o Mapa de Controlo, a caixa de Preparação e a lista "Ainda por configurar".
+Prazos em atraso passam a ser críticos e aparecem primeiro. Presenças só contam a partir da montagem e Encerramento só depois do fim da feira. Tarefas "Não aplicável" deixam de baixar a preparação.
