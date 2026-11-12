@@ -1,0 +1,4 @@
+As janelas abrem agora num painel à direita: a ficha da feira continua visível e com scroll ao lado. As grelhas grandes (Plano LDM, Matriz de credenciação, Adjudicação de transporte, Mapa de adjudicação, Comparador de cotações, Rooming List, Capa) abrem em ecrã largo com "← Voltar à ficha".
+Ao abrir uma janela a partir de outra (ex.: Cotações → Adjudicar) aparece "← <janela anterior>" para voltar, com o que estava escrito. Esc, × ou Cancelar voltam à janela anterior.
+Aviso antes de fechar uma janela ou mudar de página com alterações por gravar.
+Em Definições › Janelas pode desligar o painel lateral e voltar às janelas ao centro (fica guardado neste computador).
