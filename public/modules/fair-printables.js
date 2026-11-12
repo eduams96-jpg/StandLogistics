@@ -250,7 +250,7 @@ export async function openRoomingListModal(fid, stayId = '', fairDataFn, ctx) {
                 <small style="color:#475569">Check-in: <b>${fmtDate(h.checkin)}</b> · Check-out: <b>${fmtDate(h.checkout)}</b>${h.nights ? ` · <b>${__pl(h.nights,'noite','noites')}</b>` : ''}${h.bookingRef ? ` · Reserva: <code>${esc(h.bookingRef)}</code>` : ''}</small>
               </div>
               <div style="font-size:12px;background:#fff;border:1px solid #cbd5e1;padding:4px 10px;border-radius:999px">
-                <b>${h.rooms.length}</b> quarto(s) · <b>${h.totalGuests}</b> hóspede(s)
+                <b>${__pl(h.rooms.length,'quarto','quartos')}</b> · <b>${__pl(h.totalGuests,'hóspede','hóspedes')}</b>
               </div>
             </div>
             ${h.rooms.length ? roomingExcelTableHtml({ hotels: [h] }, { esc, fmtDate }) : '<div class="empty">Ainda sem quartos distribuídos no mapa de quartos.</div>'}

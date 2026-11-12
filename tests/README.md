@@ -40,6 +40,9 @@ Os ficheiros antigos estão em `structure-legacy.json`: ficam isentos das duas p
 podem crescer em bytes. Quando partires um ficheiro antigo e ele passar a cumprir as regras, retira-o da
 lista (o teste avisa). A lista só pode diminuir.
 
+Exceção: uma correção pequena num ficheiro antigo (ex.: um texto) pode subir o limite `bytes` desse ficheiro
+exatamente pela diferença, no mesmo commit da correção. Nunca para acrescentar funcionalidades.
+
 O código novo ou partido é formatado com `npx prettier --write <ficheiros>`. Os ficheiros antigos estão em
 `.prettierignore` e não são reformatados até serem partidos.
 

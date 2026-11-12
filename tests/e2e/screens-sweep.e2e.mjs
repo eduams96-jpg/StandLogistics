@@ -8,7 +8,7 @@ const WIDTHS = [1366, 1024];
 const SKIP = /delete|remove|close|encerr|reopen|clone|bulk|archive|save|template|adjudicat|award|logout/i;
 // Achados reais já conhecidos, à espera de decisão do utilizador (alteram texto visível).
 // Retirar daqui quando corrigidos.
-const KNOWN = [/tarefa\/requisito\(s\)/, /RFQ aberto\(s\)/];
+const KNOWN = [];
 
 // Corre no browser: devolve a lista de problemas do ecrã atual.
 function inspect() {

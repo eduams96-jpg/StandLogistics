@@ -9,7 +9,7 @@ export function fairAttentionItems(r){
   if(r.roomUnassigned?.length)out.push({severity:'high',title:'Quartos por atribuir',detail:`${__pl(r.roomUnassigned.length,'pessoa tem','pessoas têm')} alojamento mas ainda não têm quarto.`,jump:'fairSecStay',label:'Abrir quartos'});
   if(r.pendingTravel)out.push({severity:'high',title:'Bilhetes por confirmar',detail:`${__pl(r.pendingTravel,'bilhete','bilhetes')} de passageiro ainda por confirmar/emitir.`,jump:'fairSecTravel',label:'Tratar viagens'});
   if(r.budget&&r.committed>r.budget)out.push({severity:'critical',title:'Orçamento ultrapassado',detail:`Os custos comprometidos já ultrapassam o orçamento definido.`,jump:'fairSecFinance',label:'Rever financeiro'});
-  if(r.openTasks)out.push({severity:'medium',title:'Pontos operacionais abertos',detail:`${__pl(r.openTasks,'tarefa','tarefas')}/requisito(s) ainda por concluir.`,jump:'fairSecTasks',label:'Ver pontos'});
+  if(r.openTasks)out.push({severity:'medium',title:'Pontos operacionais abertos',detail:`${__pl(r.openTasks,'tarefa/requisito','tarefas/requisitos')} ainda por concluir.`,jump:'fairSecTasks',label:'Ver pontos'});
   const rank={critical:0,high:1,medium:2,low:3};
   return out.sort((a,b)=>(rank[a.severity]??9)-(rank[b.severity]??9));
 }

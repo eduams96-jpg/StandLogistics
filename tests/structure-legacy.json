@@ -23,7 +23,7 @@
     },
     "app/intelligence.mjs": {
       "lines": 118,
-      "bytes": 22312
+      "bytes": 22320
     },
     "app/migration.mjs": {
       "lines": 130,
@@ -199,7 +199,7 @@
     },
     "public/modules/fair-printables.js": {
       "lines": 482,
-      "bytes": 26628
+      "bytes": 26660
     },
     "public/modules/fair-project-ui.js": {
       "lines": 471,
@@ -255,7 +255,7 @@
     },
     "public/modules/operational-ui.js": {
       "lines": 51,
-      "bytes": 7642
+      "bytes": 7650
     },
     "public/modules/planning-team-ui.js": {
       "lines": 77,
@@ -271,7 +271,7 @@
     },
     "public/modules/procurement-ui.js": {
       "lines": 75,
-      "bytes": 33182
+      "bytes": 33201
     },
     "public/modules/qr-share.js": {
       "lines": 500,
