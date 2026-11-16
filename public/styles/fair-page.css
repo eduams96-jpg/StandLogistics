@@ -111,12 +111,15 @@
 .fair-page .fair-detail-grid section.fair-secondary {
   display: block;
 }
-.fair-page[data-tab='orcamentar'] [data-phases]:not([data-phases~='orcamentar']),
-.fair-page[data-tab='preparar'] [data-phases]:not([data-phases~='preparar']),
-.fair-page[data-tab='montar'] [data-phases]:not([data-phases~='montar']),
-.fair-page[data-tab='feira'] [data-phases]:not([data-phases~='feira']),
-.fair-page[data-tab='fechar'] [data-phases]:not([data-phases~='fechar']) {
-  display: none !important;
+/* Só no ecrã: ao imprimir a ficha saem todas as secções e camiões, seja qual for o separador ativo. */
+@media screen {
+  .fair-page[data-tab='orcamentar'] [data-phases]:not([data-phases~='orcamentar']),
+  .fair-page[data-tab='preparar'] [data-phases]:not([data-phases~='preparar']),
+  .fair-page[data-tab='montar'] [data-phases]:not([data-phases~='montar']),
+  .fair-page[data-tab='feira'] [data-phases]:not([data-phases~='feira']),
+  .fair-page[data-tab='fechar'] [data-phases]:not([data-phases~='fechar']) {
+    display: none !important;
+  }
 }
 .fair-page .fair-detail-grid section,
 .fair-page .fair-detail-grid [data-leg],
@@ -166,9 +169,11 @@
 
 /* Transportes: Preparar mostra os camiões de ida (data ≤ fim da feira), Fechar os de volta; "Ver tudo" todos.
    Quando o separador esconde todos os camiões, aparece o aviso dessa perna (data-leg-empty). */
-.fair-page[data-tab='preparar'] [data-leg='volta'],
-.fair-page[data-tab='fechar'] [data-leg='ida'] {
-  display: none;
+@media screen {
+  .fair-page[data-tab='preparar'] [data-leg='volta'],
+  .fair-page[data-tab='fechar'] [data-leg='ida'] {
+    display: none;
+  }
 }
 .fair-page [data-leg-empty] {
   display: none;

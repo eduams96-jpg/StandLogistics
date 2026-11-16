@@ -1,10 +1,6 @@
 const __pl=(n,s,p)=>`${n} ${Number(n)===1?s:p}`;
 const sevLabel=v=>({critical:'Crítico',high:'Alto',medium:'Médio',low:'Baixo'}[String(v||'').toLowerCase()]||'Atenção');
 
-export function renderFairViewSwitch(mode='operational'){
-  return `<div class="fair-view-switch" role="group" aria-label="Densidade do detalhe da Feira"><button type="button" data-fair-view="operational" class="${mode==='operational'?'active':''}">Visão operacional</button><button type="button" data-fair-view="all" class="${mode==='all'?'active':''}">Ver tudo</button></div>`;
-}
-
 export function renderTodayNow(queue,{esc,fmtDate,viewer=false}){
   const items=(queue||[]).slice(0,5);
   return `<section class="card today-now-card"><div class="card-head"><div><span class="eyebrow">Prioridade</span><h4>Faz agora</h4><small>${items.length?'Ações com maior impacto neste momento.':'Não há ações automáticas urgentes.'}</small></div><span class="today-now-count">${items.length}</span></div><div class="today-now-list">${items.length?items.map((x,i)=>`<article class="today-now-item ${esc(x.severity||'medium')}"><span class="today-now-rank">${i+1}</span><div class="today-now-copy"><div><b>${esc(x.title||'Ação')}</b><span class="severity-chip ${esc(x.severity||'medium')}">${sevLabel(x.severity)}</span></div><small>${esc([x.fairName,x.meta].filter(Boolean).join(' · '))}${x.dueDate?` · prazo ${fmtDate(x.dueDate)}`:''}</small></div><div class="today-now-actions"><button class="btn" data-now-open="${esc(x.id)}">Abrir</button>${!viewer&&x.quickAction==='complete'?`<button class="btn primary" data-now-complete="${esc(x.id)}">${esc(x.quickLabel||'Concluir')}</button>`:''}${!viewer?`<button class="icon-btn" title="Adiar 1 dia" data-now-snooze="${esc(x.id)}">+1d</button>`:''}</div></article>`).join(''):'<div class="today-clear"><span>✓</span><div><b>Sem urgências automáticas</b><small>Usa a agenda e o estado das Feiras para antecipar o próximo passo.</small></div></div>'}</div></section>`;

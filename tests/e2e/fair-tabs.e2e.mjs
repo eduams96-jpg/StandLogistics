@@ -345,6 +345,10 @@ await e2e('Separadores: feira sem datas e feira encerrada', async ({ api, open }
   for (const id of ['fairSecCloseout', 'fairSecFinance', 'fairSecTransport', 'fairCloseoutEdit'])
     assert(await isVisible(page, `#${id}`), `${id} devia estar visível em Fechar`);
   assert(!(await isVisible(page, '#fairSecTeam')), 'Equipa devia estar escondida em Fechar');
+  // Ao imprimir saem todas as secções, seja qual for o separador.
+  await page.emulateMedia({ media: 'print' });
+  assert(await isVisible(page, '#fairSecTeam'), 'Equipa escondida ao imprimir em Fechar');
+  await page.emulateMedia({ media: 'screen' });
 
   // (j) Feira encerrada: Reabrir no Mais, sem proxy "Encerrar Feira" e sem proxies visíveis sem alvo.
   const closed = await createFair(api, { name: 'Feira Já Encerrada', state: 'Concluída', isClosed: true });
