@@ -14,7 +14,6 @@ const serverCode = fs.readFileSync(serverFile, 'utf8');
 assert.ok(fairUiCode.includes('fair_closeout'), "fairData deve suportar fair_closeout");
 
 // 3. UI: Secção e navegação do Closeout / Pós-Feira
-assert.ok(fairUiCode.includes('id="fairCloseoutBtn"'), "Botão fairCloseoutBtn em falta no menu Mais");
 assert.ok(fairUiCode.includes('Encerramento & Pós-Feira'), "Título do bloco pós-feira em falta");
 
 // 4. Funções de suporte

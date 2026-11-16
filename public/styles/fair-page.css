@@ -86,3 +86,43 @@
 .fair-page .fair-detail-grid > section {
   scroll-margin-top: calc(var(--fair-top) + var(--fair-head-h, 64px) + 48px);
 }
+
+/* Fase atual em destaque no cabeçalho da ficha. */
+.fair-phase-tag {
+  background: #dbeafe;
+  color: #1e3a8a;
+  font-weight: 700;
+}
+
+/* Barra de ações da fase (por baixo dos separadores): janelas que não são secções da ficha.
+   Num separador de fase vê-se só a barra dessa fase; em "Ver tudo" as 5, cada uma com a sua etiqueta. */
+.fair-phase-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+.fair-phase-bar:not(:has(.btn:not([hidden]))) {
+  display: none;
+}
+.fair-phase-bar .btn {
+  font-size: 12px;
+}
+.fair-phase-bar [hidden] {
+  display: none;
+}
+.fair-phase-bar-label {
+  min-width: 84px;
+  color: var(--muted, #64748b);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.fair-page:not([data-tab='tudo']) .fair-phase-bar-label {
+  display: none;
+}
+.fair-page[data-tab='tudo'] .fair-phase-bar {
+  margin-bottom: 6px;
+}

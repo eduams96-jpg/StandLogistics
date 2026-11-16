@@ -7,7 +7,6 @@ const fairUiFile = path.join(root, 'public', 'modules', 'fair-project-ui.js');
 const fairUiCode = fs.readFileSync(fairUiFile, 'utf8');
 
 // 1. O botão da Ficha de Missão existe na interface da Feira
-assert.ok(fairUiCode.includes('id="fairMission"'), 'Botão fairMission em falta no HTML da Feira');
 assert.ok(fairUiCode.includes('Ficha de Missão'), 'Texto "Ficha de Missão" em falta no cabeçalho');
 
 // 2. O evento de clique abre a janela de forma síncrona para evitar bloqueio de popup

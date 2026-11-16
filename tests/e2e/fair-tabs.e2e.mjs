@@ -6,12 +6,14 @@ import { seedDemoFair } from './helpers/demo-fair.mjs';
 import { createFair, createWorker, isoInDays } from './helpers/fixtures.mjs';
 import { fairStatus } from '../../public/modules/fair-status/index.js';
 import { localDay } from '../../public/modules/fair-status/text.js';
-import { SECTION_PHASES, TABS } from '../../public/modules/fair-page/phases.js';
+import { PHASE_ACTIONS, SECTION_PHASES, TABS } from '../../public/modules/fair-page/phases.js';
+import { buildUnifiedCapaModel } from '../../public/modules/fair-quality-impact.js';
 
 const today = localDay();
 
-async function openFair(page, fairId) {
+async function openFair(page, fairId, { state } = {}) {
   await goPage(page, 'fairs');
+  if (state) await page.locator('#fairState').selectOption(state);
   await page.locator(`#view [data-open-fair="${fairId}"]`).click();
   await page.locator('.fair-page .fair-tabs').waitFor();
 }
@@ -30,6 +32,25 @@ const sectionVisibility = (page) =>
   }, Object.keys(SECTION_PHASES));
 
 const isVisible = (page, sel) => page.locator(sel).first().isVisible();
+
+const MORE_MENU = ['fairCloneQuick', 'fairSaveTemplate', 'fairBulk', 'fairDossier'];
+const MOVED = Object.entries(PHASE_ACTIONS).flatMap(([fase, list]) =>
+  list.filter((a) => a.kind === 'move').map((a) => [a.id, fase]),
+);
+
+// Ids dos botões do menu "Mais ▾".
+const moreMenuIds = (page) =>
+  page.locator('.fair-more-menu button').evaluateAll((els) => els.map((e) => e.id));
+
+// Proxies visíveis cujo alvo não existe na ficha.
+const brokenProxies = (page) =>
+  page
+    .locator('[data-phase-click]')
+    .evaluateAll((els) =>
+      els
+        .filter((e) => e.getClientRects().length > 0 && !document.getElementById(e.dataset.phaseClick))
+        .map((e) => e.dataset.phaseClick),
+    );
 
 const CATALOG = [
   'fairAddProject',
@@ -109,6 +130,48 @@ await e2e('Separadores de fase na ficha', async ({ api, open }) => {
   for (const id of ['fairSecProjects', 'fairSecContacts'])
     assert(!(await isVisible(page, `#${id}`)), `${id} devia estar escondida em Preparar`);
   assert((await page.locator('#fairSecCloseout').count()) === 0, 'Encerramento sem registo de encerramento');
+
+  // (k) Fase atual em destaque no topo.
+  const phaseTag = await page.locator('.fair-detail-head [data-fair-phase]').innerText();
+  assert(phaseTag.trim() === 'Fase: Preparar', `Etiqueta da fase: ${phaseTag}`);
+
+  // (g) O menu "Mais ▾" fica só com Duplicar, Guardar modelo, Operações em massa, Dossier e Encerrar.
+  const more = await moreMenuIds(page);
+  assert(
+    JSON.stringify(more) === JSON.stringify([...MORE_MENU, 'fairClose']),
+    `Botões do menu Mais: ${more.join(', ')}`,
+  );
+  for (const id of ['fairNotesBtn', 'fairEdit'])
+    assert((await page.locator(`.fair-head-actions > #${id}`).count()) === 1, `${id} devia estar no topo`);
+  for (const id of ['fairCapaBtn', 'fairFieldDashboardBtn', 'fairOfflineBriefcase'])
+    assert((await page.locator(`.fair-head-actions #${id}`).count()) === 0, `${id} ainda no topo`);
+
+  // (h) Cada botão movido existe uma só vez, dentro da barra da sua fase.
+  for (const [id, fase] of MOVED) {
+    assert((await page.locator(`[id="${id}"]`).count()) === 1, `${id} não existe uma só vez`);
+    assert(
+      (await page.locator(`.fair-phase-bar[data-phases="${fase}"] #${id}`).count()) === 1,
+      `${id} fora da barra de ${fase}`,
+    );
+  }
+  assert((await brokenProxies(page)).length === 0, `Proxies sem alvo: ${await brokenProxies(page)}`);
+
+  // (i) Montar: "👷 Painel de Terreno" abre o painel; Orçamentar: o proxy das cotações abre o Comparador.
+  await showFairTab(page, 'montar');
+  await page
+    .locator('.fair-phase-bar[data-phases="montar"] button', { hasText: '👷 Painel de Terreno' })
+    .click();
+  await page.locator('#modal').waitFor({ state: 'visible' });
+  await page.keyboard.press('Escape');
+  await page.locator('#modal').waitFor({ state: 'hidden' });
+  await showFairTab(page, 'orcamentar');
+  await page
+    .locator('.fair-phase-bar[data-phases="orcamentar"] [data-phase-click="fairFreightQuotesBtn"]')
+    .click();
+  await page.locator('#addQuoteBtn').waitFor({ state: 'visible' });
+  assert((await activeTab(page)) === 'orcamentar', `O proxy mudou de separador: ${await activeTab(page)}`);
+  await page.keyboard.press('Escape');
+  await page.locator('#modal').waitFor({ state: 'hidden' });
 
   // (b) Cada separador mostra exatamente as secções da sua fase; "Ver tudo" mostra todas.
   for (const tab of TABS) {
@@ -222,6 +285,14 @@ await e2e('Separadores: feira sem datas e feira encerrada', async ({ api, open }
   const timeline = await page.locator('#fairSecTimeline').innerText();
   assert(timeline.includes('Ainda não existem fases com datas definidas.'), `Timeline: ${timeline}`);
   assert((await page.locator('#fairSecCloseout').count()) === 0, 'Encerramento sem registo');
+  // Sem requisitos nem tarefas, Pontos & Tarefas mostra o contador da Capa.
+  await showFairTab(page, 'preparar');
+  const capaTotal = buildUnifiedCapaModel({}, [], []).length;
+  const tasksText = await page.locator('#fairSecTasks').innerText();
+  assert(
+    capaTotal > 0 && tasksText.includes(`0/${capaTotal} alíneas da Capa concluídas`),
+    `Contador da Capa: ${tasksText}`,
+  );
 
   // eventEnd há 60 dias → Fechar, com o encerramento e os custos à vista.
   await openFair(page, past.id);
@@ -229,5 +300,21 @@ await e2e('Separadores: feira sem datas e feira encerrada', async ({ api, open }
   for (const id of ['fairSecCloseout', 'fairSecFinance', 'fairSecTransport', 'fairCloseoutEdit'])
     assert(await isVisible(page, `#${id}`), `${id} devia estar visível em Fechar`);
   assert(!(await isVisible(page, '#fairSecTeam')), 'Equipa devia estar escondida em Fechar');
+
+  // (j) Feira encerrada: Reabrir no Mais, sem proxy "Encerrar Feira" e sem proxies visíveis sem alvo.
+  const closed = await createFair(api, { name: 'Feira Já Encerrada', state: 'Concluída', isClosed: true });
+  await openFair(page, closed.id, { state: 'closed' });
+  assert((await page.locator('.fair-more-menu #fairReopen').count()) === 1, 'Reabrir Feira não está no Mais');
+  const moreClosed = await moreMenuIds(page);
+  assert(
+    JSON.stringify(moreClosed) === JSON.stringify([...MORE_MENU, 'fairReopen']),
+    `Botões do menu Mais (encerrada): ${moreClosed.join(', ')}`,
+  );
+  assert(
+    (await page.locator('[data-phase-click="fairClose"]').count()) === 0,
+    'Proxy Encerrar numa feira encerrada',
+  );
+  await showFairTab(page, 'tudo');
+  assert((await brokenProxies(page)).length === 0, `Proxies sem alvo: ${await brokenProxies(page)}`);
   assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
 });
