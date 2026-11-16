@@ -44,7 +44,7 @@ Pasta de trabalho: `D:\CODEX\StandLogistics\work\followup\StandLogistics_Develop
 
 ---
 
-### Tarefa 1: Mapa de fases (`fair-page/phases.js`, puro)
+### Task 1 (Tarefa 1): Mapa de fases (`fair-page/phases.js`, puro)
 
 **Ficheiros:** Criar `public/modules/fair-page/phases.js`. Teste: `tests/fair-page-phases-smoke.mjs`.
 
@@ -82,7 +82,7 @@ Pasta de trabalho: `D:\CODEX\StandLogistics\work\followup\StandLogistics_Develop
 
 ---
 
-### Tarefa 2: Secções saem para `fair-page/sections/` (sem mudar o que se vê)
+### Task 2 (Tarefa 2): Secções saem para `fair-page/sections/` (sem mudar o que se vê)
 
 Refactor puro: o HTML gerado fica igual (exceto os 6 ids novos e `data-phases` em cada secção).
 
@@ -103,7 +103,7 @@ Refactor puro: o HTML gerado fica igual (exceto os 6 ids novos e `data-phases` e
 
 ---
 
-### Tarefa 3: Separadores de fase
+### Task 3 (Tarefa 3): Separadores de fase
 
 **Ficheiros:** Criar `public/modules/fair-page/shell.js`, `public/styles/fair-page.css` (+ `tools/build-css-bundle.mjs` e o comentário de fontes em `public/index.html`). Modificar `public/modules/fair-project-ui.js`, `tests/e2e/helpers/session.mjs`, e2e existentes. Teste: `tests/e2e/fair-tabs.e2e.mjs`.
 
@@ -132,7 +132,7 @@ Refactor puro: o HTML gerado fica igual (exceto os 6 ids novos e `data-phases` e
 
 ---
 
-### Tarefa 4: Topo e "Mais ▾" reduzidos; barra de ações da fase
+### Task 4 (Tarefa 4): Topo e "Mais ▾" reduzidos; barra de ações da fase
 
 **Ficheiros:** Modificar `public/modules/fair-page/shell.js`, `public/modules/fair-project-ui.js` (linha 56, topo), `public/styles/fair-page.css`. Teste: acrescentar a `tests/e2e/fair-tabs.e2e.mjs`.
 
@@ -150,7 +150,7 @@ Refactor puro: o HTML gerado fica igual (exceto os 6 ids novos e `data-phases` e
 
 ---
 
-### Tarefa 5: "→" muda de separador; Transportes ida/volta
+### Task 5 (Tarefa 5): "→" muda de separador; Transportes ida/volta
 
 **Ficheiros:** Modificar `public/modules/fair-page/shell.js`, `public/modules/fair-status-panel.js` (`openPendencia`, `bindStatusPanel`), `public/styles/fair-page.css`. Teste: acrescentar a `tests/e2e/fair-tabs.e2e.mjs`.
 
@@ -168,7 +168,7 @@ Refactor puro: o HTML gerado fica igual (exceto os 6 ids novos e `data-phases` e
 
 ---
 
-### Tarefa 6: Varrimento, suite e revisão visual
+### Task 6 (Tarefa 6): Varrimento, suite e revisão visual
 
 **Ficheiros:** Modificar `tests/e2e/screens-sweep.e2e.mjs`.
 
@@ -179,7 +179,7 @@ Refactor puro: o HTML gerado fica igual (exceto os 6 ids novos e `data-phases` e
 
 ---
 
-### Tarefa 7: Lançamento v0.55.0
+### Task 7 (Tarefa 7): Lançamento v0.55.0
 
 - [ ] **Passo 1:** Revisão final do branch (revisor independente) e correções com teste.
 - [ ] **Passo 2:** Se `fair-project-ui.js` já cumprir ≤ 800 linhas e linhas ≤ 200 caracteres, retirá-lo de `structure-legacy.json` e de `.prettierignore` (Prettier); senão, deixar o `bytes` no novo tamanho e anotar o que falta.
