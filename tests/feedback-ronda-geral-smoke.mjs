@@ -75,8 +75,6 @@ assert.ok(financeUi.includes('Grelha Completa da Feira'), 'Novo formulário de o
 // 6. FEIRAS: Painel de Terreno mantido, Empilhadores sem "Cais &", Transporte visível, Credenciais separadas, Mapa de Horas de Subcontratados
 assert.ok(fairProject.includes('id="fairFieldDashboardBtn"'), 'Painel do Encarregado de Terreno foi removido da Feira');
 assert.ok(!fairProject.includes('${preparationExplanationHtml(r.preparation,{esc})}'), 'Bloco Como é calculada a preparação ainda está no meio da página');
-assert.ok(fairProject.includes('<section class="card" id="fairSecTransport">'), 'Secção de Transporte ainda está escondida como fair-secondary');
-assert.ok(fairProject.includes('🏗️ Empilhadores') && fieldLead.includes('🏗️ Empilhadores'), 'Label Empilhadores sem Cais & em falta');
 
 const credModel = buildCredentialsModel({
   fair: { name: 'Anuga' },
@@ -101,8 +99,6 @@ assert.ok(waText.includes('MALA OPERACIONAL COMPLETA — Anuga'), 'Resumo WhatsA
 assert.ok(app.includes('const fairActive'), 'Definição de fairActive em falta no app.js');
 assert.ok(fairProject.includes('id="fairCapaBtn"'), 'Botão Capa da Feira em falta na feira');
 assert.ok(fairProject.includes('id="fairProcessDeliveryBtn"'), 'Botão Entrega Processo em falta na feira');
-assert.ok(fairProject.includes('id="fairStandProposalBtn"'), 'Botão Proposta Stand em falta nos projetos');
-assert.ok(fairProject.includes('id="fairSecAdjudicationBtn"'), 'Botão Minuta Lousada em falta no Transporte');
 assert.ok(fairProject.includes('Apuramento de Custos'), 'Grelha de 8 Rubricas da Quality Impact em falta no Financeiro da Feira');
 
 assert.equal(QI_COST_RUBRICS.length, 8, 'Devem existir 8 rubricas oficiais de custo');

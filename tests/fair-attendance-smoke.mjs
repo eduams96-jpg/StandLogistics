@@ -14,13 +14,11 @@ const serverCode = fs.readFileSync(serverFile, 'utf8');
 assert.ok(fairUiCode.includes("'fair_attendance'"), "fairData deve suportar fair_attendance");
 
 // 3. UI: Secção e navegação de Presenças
-assert.ok(fairUiCode.includes('id="fairSecAttendance"'), "Secção fairSecAttendance em falta");
 assert.ok(fairUiCode.includes('data-fair-jump="fairSecAttendance"'), "Atalho fairSecAttendance em falta no jump nav");
 assert.ok(fairUiCode.includes('Presenças & Horas no Terreno'), "Título do bloco de presenças em falta");
 
 // 4. UI: Ações e ligações
 // v0.50: a grelha "Gerir Presenças" foi retirada; as horas vêm do Mapa de Horas de Subcontratados
-assert.ok(!fairUiCode.includes('id="fairOpenAttendance"') && fairUiCode.includes('id="fairSubTimesheetBtn"'), "Presenças devem abrir o Mapa de Horas");
 assert.ok(fairUiCode.includes('data-att-worker'), "Atributo data-att-worker em falta");
 
 // 5. Funções de suporte

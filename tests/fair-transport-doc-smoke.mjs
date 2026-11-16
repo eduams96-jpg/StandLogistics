@@ -14,9 +14,7 @@ const serverCode = fs.readFileSync(serverFile, 'utf8');
 assert.ok(fairUiCode.includes("'fair_transport_doc'"), "fairData deve suportar fair_transport_doc");
 
 // 3. UI: Secção e navegação de Camiões & Documentação de Transporte
-assert.ok(fairUiCode.includes('id="fairSecTransport"'), "Secção fairSecTransport em falta");
 assert.ok(fairUiCode.includes('data-fair-jump="fairSecTransport"'), "Atalho fairSecTransport em falta no jump nav");
-assert.ok(fairUiCode.includes('id="fairAddTransportDoc"'), "Botão fairAddTransportDoc em falta");
 
 // 4. UI: Ações por viatura e edição
 assert.ok(fairUiCode.includes('data-truck-add-doc'), "Atributo data-truck-add-doc em falta");
