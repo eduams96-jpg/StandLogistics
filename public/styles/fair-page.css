@@ -1,0 +1,88 @@
+/* Ficha da Feira: separadores de fase (fair-page/shell.js). A janela faz scroll; o cabeçalho da app
+   (header, 76px, sticky) fica por cima. Cabeçalho da ficha + separadores fixos; o painel "O que falta" faz scroll.
+   Ficam por baixo de #modal (.modal, z-index 100) e do cabeçalho da app (z-index 20). */
+.fair-page {
+  --fair-top: 76px;
+}
+.fair-page > .fair-detail-head {
+  position: sticky;
+  top: var(--fair-top);
+  z-index: 6;
+  background: var(--bg, #f6f8fb);
+  margin-top: -8px;
+  padding-top: 8px;
+}
+.fair-tabs {
+  position: sticky;
+  top: calc(var(--fair-top) + var(--fair-head-h, 64px));
+  z-index: 5;
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 0 10px;
+  padding: 4px 0 0;
+  background: var(--bg, #f6f8fb);
+  border-bottom: 1px solid var(--line, #e2e8f0);
+}
+.fair-tab {
+  appearance: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--muted, #64748b);
+  font-weight: 700;
+  font-size: 12px;
+  padding: 8px 14px;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: -1px;
+}
+.fair-tab:hover {
+  color: var(--text, #152033);
+}
+.fair-tab[aria-selected='true'] {
+  color: var(--text, #152033);
+  border-bottom-color: #2563eb;
+}
+.fair-tab:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: -2px;
+}
+.fair-tab-count {
+  min-width: 18px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 10px;
+  line-height: 16px;
+  text-align: center;
+}
+.fair-tab[data-fair-tab='tudo'] {
+  margin-left: auto;
+}
+.fair-tab[data-fair-tab='tudo'] .fair-tab-count {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+/* Cada separador de fase mostra só as secções dessa fase (data-phases); em "Ver tudo" nada é escondido.
+   As secções vazias e secundárias ficam sempre visíveis (com os seus botões de criar). */
+.fair-page .fair-detail-grid section.fair-empty-section,
+.fair-page .fair-detail-grid section.fair-secondary {
+  display: block;
+}
+.fair-page[data-tab='orcamentar'] [data-phases]:not([data-phases~='orcamentar']),
+.fair-page[data-tab='preparar'] [data-phases]:not([data-phases~='preparar']),
+.fair-page[data-tab='montar'] [data-phases]:not([data-phases~='montar']),
+.fair-page[data-tab='feira'] [data-phases]:not([data-phases~='feira']),
+.fair-page[data-tab='fechar'] [data-phases]:not([data-phases~='fechar']) {
+  display: none !important;
+}
+.fair-page .fair-detail-grid > section {
+  scroll-margin-top: calc(var(--fair-top) + var(--fair-head-h, 64px) + 48px);
+}

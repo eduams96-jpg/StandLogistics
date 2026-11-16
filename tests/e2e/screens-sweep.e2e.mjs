@@ -1,6 +1,6 @@
 // Varrimento dos ecrãs a 1366 e 1024 px: todas as páginas do menu e as janelas da ficha da Feira.
 // Falha com erro de consola, scroll horizontal, texto "undefined"/"NaN"/"(s)" ou botão com o rótulo cortado.
-import { e2e, goPage } from './helpers/session.mjs';
+import { e2e, goPage, showFairTab } from './helpers/session.mjs';
 import { seedDemoFair } from './helpers/demo-fair.mjs';
 
 const WIDTHS = [1366, 1024];
@@ -101,6 +101,7 @@ await e2e('Varrimento dos ecrãs', async ({ api, open }) => {
       await closeModals();
       await goPage(page, 'fairs');
       await page.locator(`#view [data-open-fair="${fairId}"]`).click();
+      await showFairTab(page, 'tudo');
       await page.locator('#fairSecTransport').waitFor();
     };
     await openFair();

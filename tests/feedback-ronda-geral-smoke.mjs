@@ -75,6 +75,7 @@ assert.ok(financeUi.includes('Grelha Completa da Feira'), 'Novo formulário de o
 // 6. FEIRAS: Painel de Terreno mantido, Empilhadores sem "Cais &", Transporte visível, Credenciais separadas, Mapa de Horas de Subcontratados
 assert.ok(fairProject.includes('id="fairFieldDashboardBtn"'), 'Painel do Encarregado de Terreno foi removido da Feira');
 assert.ok(!fairProject.includes('${preparationExplanationHtml(r.preparation,{esc})}'), 'Bloco Como é calculada a preparação ainda está no meio da página');
+assert.ok(fieldLead.includes('🏗️ Empilhadores'), 'Label Empilhadores sem Cais & em falta');
 
 const credModel = buildCredentialsModel({
   fair: { name: 'Anuga' },

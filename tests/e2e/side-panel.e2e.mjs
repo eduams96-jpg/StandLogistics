@@ -1,11 +1,12 @@
 // v0.54: janelas em painel lateral (ficha visível), grelhas grandes em largura total com "Voltar à ficha".
-import { e2e, goPage, assert } from './helpers/session.mjs';
+import { e2e, goPage, assert, showFairTab } from './helpers/session.mjs';
 import { seedDemoFair } from './helpers/demo-fair.mjs';
 
 async function openFair(page, fairId) {
   await goPage(page, 'fairs');
   await page.locator(`#view [data-open-fair="${fairId}"]`).click();
   await page.locator('#fairStatusPanel').waitFor();
+  await showFairTab(page, 'tudo');
 }
 
 await e2e('Painel lateral e janelas largas', async ({ api, open }) => {

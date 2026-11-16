@@ -1,0 +1,233 @@
+// Separadores de fase na ficha da Feira (Orçamentar · Preparar · Montar · Feira · Fechar · Ver tudo):
+// abre na fase certa, cada separador mostra as secções da sua fase, o separador escolhido sobrevive a
+// gravações e a sair/voltar, e todos os botões continuam na ficha em "Ver tudo".
+import { e2e, goPage, assert, showFairTab } from './helpers/session.mjs';
+import { seedDemoFair } from './helpers/demo-fair.mjs';
+import { createFair, createWorker, isoInDays } from './helpers/fixtures.mjs';
+import { fairStatus } from '../../public/modules/fair-status/index.js';
+import { localDay } from '../../public/modules/fair-status/text.js';
+import { SECTION_PHASES, TABS } from '../../public/modules/fair-page/phases.js';
+
+const today = localDay();
+
+async function openFair(page, fairId) {
+  await goPage(page, 'fairs');
+  await page.locator(`#view [data-open-fair="${fairId}"]`).click();
+  await page.locator('.fair-page .fair-tabs').waitFor();
+}
+
+const activeTab = (page) => page.locator('.fair-page').getAttribute('data-tab');
+
+// { id: visível? } para as secções do mapa que existem no DOM.
+const sectionVisibility = (page) =>
+  page.evaluate((ids) => {
+    const out = {};
+    for (const id of ids) {
+      const el = document.getElementById(id);
+      if (el) out[id] = el.getClientRects().length > 0;
+    }
+    return out;
+  }, Object.keys(SECTION_PHASES));
+
+const isVisible = (page, sel) => page.locator(sel).first().isVisible();
+
+const CATALOG = [
+  'fairAddProject',
+  'fairStandProposalBtn',
+  'fairStaffingEdit',
+  'fairCredMatrixBtn',
+  'fairTeamBulk',
+  'fairOpenCapaSection',
+  'fairAddPoint',
+  'fairCompleteBulk',
+  'fairAddContact',
+  'fairAddFile',
+  'fairAddOccurrence',
+  'fairSecAdjudicationBtn',
+  'fairCargoClaimsBtn',
+  'fairFleetTimelineBtn',
+  'fairFreightQuotesBtn',
+  'fairCargoPlannerBtn',
+  'fairVenueHandlingBtn',
+  'fairAddTruck',
+  'fairAddTransportDoc',
+  'fairSubTimesheetBtn',
+  'fairRoomingList',
+  'fairAddStay',
+  'fairSupportVansBtn',
+  'fairTravelAgencyBtn',
+  'fairTripAdjMap',
+  'fairAddTravel',
+  'fairTravelBulk',
+  'fairPrintCostsBtn',
+  'fairExportCostsBtn',
+  'fairFinanceDetail',
+  'fairOpenFinance',
+  'fairNotesBtn',
+  'fairEdit',
+  // Anotados na Tarefa 2 (deixaram de ter verificação por texto).
+  'fairSecAttendance',
+  'fairSecStaffing',
+  'fairSecTransport',
+  'fairSecContext',
+  'fairSecTimeline',
+  'fairSecData',
+  'fairSecProjects',
+  'fairSecContacts',
+  'fairSecOccurrences',
+];
+
+await e2e('Separadores de fase na ficha', async ({ api, open }) => {
+  const { fairId } = await seedDemoFair(api);
+  const worker = await createWorker(api, { name: 'Rui Sem Horas' });
+  await api.call('/records/fair_attendance', {
+    method: 'POST',
+    json: { fairId, workerId: worker.id, date: isoInDays(27) },
+  });
+  const status = fairStatus(await api.call(`/fairs/${fairId}/workspace`), { today });
+  assert(status.fase === 'preparar', `Fase da feira de demonstração: ${status.fase}`);
+  const { page, consoleErrors } = await open();
+  page.on('dialog', (d) => d.dismiss());
+  await openFair(page, fairId);
+
+  // (a) Abre em Preparar, com o número de pendências dessa fase.
+  assert((await activeTab(page)) === 'preparar', `Separador inicial: ${await activeTab(page)}`);
+  const nPreparar = status.pendencias.filter((p) => p.fase === 'preparar').length;
+  const countText = await page.locator('[data-fair-tab="preparar"] .fair-tab-count').allInnerTexts();
+  assert(
+    nPreparar ? countText.join('') === String(nPreparar) : countText.length === 0,
+    `Número no separador Preparar: ${countText} (modelo ${nPreparar})`,
+  );
+  const nTudo = await page.locator('[data-fair-tab="tudo"] .fair-tab-count').innerText();
+  assert(nTudo === String(status.pendencias.length), `Número em Ver tudo: ${nTudo}`);
+  assert(
+    (await page.locator('[data-fair-tab="preparar"]').getAttribute('aria-selected')) === 'true',
+    'Preparar sem aria-selected',
+  );
+  for (const id of ['fairSecTeam', 'fairSecTravel', 'fairSecTasks'])
+    assert(await isVisible(page, `#${id}`), `${id} devia estar visível em Preparar`);
+  for (const id of ['fairSecProjects', 'fairSecContacts'])
+    assert(!(await isVisible(page, `#${id}`)), `${id} devia estar escondida em Preparar`);
+  assert((await page.locator('#fairSecCloseout').count()) === 0, 'Encerramento sem registo de encerramento');
+
+  // (b) Cada separador mostra exatamente as secções da sua fase; "Ver tudo" mostra todas.
+  for (const tab of TABS) {
+    await showFairTab(page, tab);
+    const vis = await sectionVisibility(page);
+    for (const [id, shown] of Object.entries(vis)) {
+      const want = tab === 'tudo' || SECTION_PHASES[id].includes(tab);
+      assert(shown === want, `${tab}: ${id} ${shown ? 'visível' : 'escondida'}`);
+    }
+    const selected = await page
+      .locator('[aria-selected="true"][data-fair-tab]')
+      .getAttribute('data-fair-tab');
+    assert(selected === tab, `aria-selected em ${selected}, devia ser ${tab}`);
+  }
+
+  // (e) Catálogo: em "Ver tudo" todos os botões e secções continuam na ficha.
+  await showFairTab(page, 'tudo');
+  const missing = await page.evaluate((ids) => ids.filter((id) => !document.getElementById(id)), CATALOG);
+  assert(missing.length === 0, `Ids em falta na ficha: ${missing.join(', ')}`);
+  assert((await page.locator('#fairOpenAttendance').count()) === 0, 'Presenças deviam abrir o Mapa de Horas');
+  assert(
+    (await page.locator('#fairVenueHandlingBtn').innerText()).includes('🏗️ Empilhadores'),
+    'Botão Empilhadores sem rótulo',
+  );
+  assert(
+    !(await page.locator('#fairSecTransport').evaluate((e) => e.classList.contains('fair-secondary'))),
+    'Transportes não é secundária',
+  );
+  for (const id of [
+    'fairStandProposalBtn',
+    'fairSecAdjudicationBtn',
+    'fairExportCostsBtn',
+    'fairPrintCostsBtn',
+  ]) {
+    const where =
+      { fairStandProposalBtn: 'fairSecProjects', fairSecAdjudicationBtn: 'fairSecTransport' }[id] ||
+      'fairSecFinance';
+    assert((await page.locator(`#${where} #${id}`).count()) === 1, `${id} fora de #${where}`);
+  }
+  // Presença sem horas não conta como 8 h.
+  const att = await page.locator('#fairSecAttendance').innerText();
+  assert(att.includes('Rui Sem Horas') && /1 dia · 0h/.test(att), `Presença sem horas: ${att}`);
+  assert(att.includes('Total equipa: 0h trabalhadas'), `Total de horas: ${att}`);
+  assert(!/\b8h\b/.test(att), `Presença sem horas contada como 8 h: ${att}`);
+
+  // (f) Separadores fixos ao fazer scroll até ao fim.
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await page.waitForTimeout(150);
+  const tabsBox = await page.locator('.fair-tabs').evaluate((e) => {
+    const r = e.getBoundingClientRect(),
+      head = document.querySelector('main > header').getBoundingClientRect(),
+      fairHead = document.querySelector('.fair-detail-head').getBoundingClientRect();
+    return {
+      top: r.top,
+      bottom: r.bottom,
+      headerBottom: head.bottom,
+      fairHeadTop: fairHead.top,
+      fairHeadBottom: fairHead.bottom,
+      scrollY: window.scrollY,
+    };
+  });
+  assert(
+    tabsBox.fairHeadTop >= tabsBox.headerBottom - 1 && tabsBox.top >= tabsBox.fairHeadBottom - 1,
+    `Cabeçalho da ficha não fica fixo por cima dos separadores: ${JSON.stringify(tabsBox)}`,
+  );
+  assert(tabsBox.scrollY > 0, 'A ficha não tem scroll');
+  assert(tabsBox.top >= 0 && tabsBox.bottom <= 768, `Separadores fora do ecrã: ${JSON.stringify(tabsBox)}`);
+  assert(
+    tabsBox.top >= tabsBox.headerBottom - 1,
+    `Separadores por baixo do cabeçalho: ${JSON.stringify(tabsBox)}`,
+  );
+  assert(await isVisible(page, '.fair-tabs'), 'Separadores invisíveis depois do scroll');
+  assert(await isVisible(page, '.fair-detail-head'), 'Cabeçalho da ficha invisível depois do scroll');
+
+  // (c) Montar sobrevive a uma gravação que redesenha a ficha, e a sair e voltar.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await showFairTab(page, 'montar');
+  await page.evaluate(() => document.getElementById('fairAddContact').click());
+  await page.locator('#qcName').fill('Organização Exponor');
+  await page.locator('#quickContact button.primary').click();
+  await page.locator('#fairSecContacts', { hasText: 'Organização Exponor' }).waitFor({ state: 'attached' });
+  assert((await activeTab(page)) === 'montar', `Depois de gravar: ${await activeTab(page)}`);
+  await openFair(page, fairId);
+  assert((await activeTab(page)) === 'montar', `Ao voltar à feira: ${await activeTab(page)}`);
+
+  // Outra feira abre na sua própria fase.
+  const other = await createFair(api, { name: 'Feira Sem Datas', eventStart: '', eventEnd: '' });
+  await openFair(page, other.id);
+  assert((await activeTab(page)) === 'orcamentar', `Outra feira: ${await activeTab(page)}`);
+  assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
+});
+
+await e2e('Separadores: feira sem datas e feira encerrada', async ({ api, open }) => {
+  // (d) Sem datas → Orçamentar, com Projetos e "+ Projeto" à vista.
+  const noDates = await createFair(api, { name: 'Feira Sem Datas', eventStart: '', eventEnd: '' });
+  const past = await createFair(api, {
+    name: 'Feira Encerrada',
+    buildStart: isoInDays(-66),
+    eventStart: isoInDays(-63),
+    eventEnd: isoInDays(-60),
+  });
+  await api.call('/records/fair_closeout', {
+    method: 'POST',
+    json: { fairId: past.id, lessonsLearned: 'Chegar mais cedo à descarga.' },
+  });
+  const { page, consoleErrors } = await open();
+  await openFair(page, noDates.id);
+  assert((await activeTab(page)) === 'orcamentar', `Feira sem datas: ${await activeTab(page)}`);
+  assert(await isVisible(page, '#fairSecProjects'), 'Projetos escondido em Orçamentar');
+  assert(await isVisible(page, '#fairAddProject'), '+ Projeto escondido em Orçamentar');
+  const timeline = await page.locator('#fairSecTimeline').innerText();
+  assert(timeline.includes('Ainda não existem fases com datas definidas.'), `Timeline: ${timeline}`);
+  assert((await page.locator('#fairSecCloseout').count()) === 0, 'Encerramento sem registo');
+
+  // eventEnd há 60 dias → Fechar, com o encerramento e os custos à vista.
+  await openFair(page, past.id);
+  assert((await activeTab(page)) === 'fechar', `Feira encerrada: ${await activeTab(page)}`);
+  for (const id of ['fairSecCloseout', 'fairSecFinance', 'fairSecTransport', 'fairCloseoutEdit'])
+    assert(await isVisible(page, `#${id}`), `${id} devia estar visível em Fechar`);
+  assert(!(await isVisible(page, '#fairSecTeam')), 'Equipa devia estar escondida em Fechar');
+  assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
+});

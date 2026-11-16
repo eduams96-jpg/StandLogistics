@@ -30,7 +30,7 @@ if(!elec||elec.availableCount!==0||elec.gap!==1||elec.candidateCount!==1||elec.c
 if(plan.gapTotal!==1||plan.impacted.get('w2')?.includes('Indisponível')!==true)throw new Error('availability gap failed');
 const html=staffingCoverageHtml(plan);if(!html.includes('Eletricista')||!html.includes('−1'))throw new Error('coverage html failed');
 const app=fs.readFileSync(path.join(root,'public','app.js'),'utf8'),fairUi=fs.readFileSync(path.join(root,'public','modules','fair-project-ui.js'),'utf8'),templatesUi=fs.readFileSync(path.join(root,'public','modules','templates-ui.js'),'utf8'),integration=app+'\n'+fairUi+'\n'+templatesUi,index=fs.readFileSync(path.join(root,'public','index.html'),'utf8'),css=fs.readFileSync(path.join(root,'public','styles','staffing-planning.css'),'utf8'),cap=fs.readFileSync(path.join(root,'public','modules','capacity-planning.js'),'utf8');
-for(const token of ['staffingNeedsEditorHtml','editFairStaffingNeeds','buildFairStaffingPlan','fairSecStaffing','data-fair-role','tplStaffing'])if(!integration.includes(token))throw new Error('app integration missing '+token);
+for(const token of ['staffingNeedsEditorHtml','editFairStaffingNeeds','buildFairStaffingPlan','data-fair-role','tplStaffing'])if(!integration.includes(token))throw new Error('app integration missing '+token);
 if(!index.includes('/styles/staffing-planning.css'))throw new Error('staffing stylesheet missing');
 for(const token of ['.staffing-editor','.staffing-summary','.staffing-role','.capacity-role-gaps'])if(!css.includes(token))throw new Error('staffing css missing '+token);
 if(!cap.includes("from './staffing-planning.js'")||!cap.includes('staffingPlan:plan'))throw new Error('capacity staffing integration missing');

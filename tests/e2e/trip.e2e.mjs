@@ -1,6 +1,6 @@
 // Fluxo 4: Nova Deslocação com voo de ida e volta, hotel e rent-a-car, adjudicada →
 // custos nas rubricas Viagens / Hotel / Despesas de Mobilidade e passageiros "Emitida".
-import { e2e, goPage, assert, openFromStatusPanel } from './helpers/session.mjs';
+import { e2e, goPage, assert, openFromStatusPanel, showFairTab } from './helpers/session.mjs';
 import { createFair, createWorker, assignToFair, isoInDays } from './helpers/fixtures.mjs';
 
 await e2e('Nova Deslocação adjudicada', async ({ api, open }) => {
@@ -12,6 +12,7 @@ await e2e('Nova Deslocação adjudicada', async ({ api, open }) => {
   const { page, consoleErrors } = await open();
   await goPage(page, 'fairs');
   await page.locator(`#view [data-open-fair="${fair.id}"]`).click();
+  await showFairTab(page, 'tudo');
   await openFromStatusPanel(page, 'Sem viagens registadas');
   const form = page.locator('#rtForm');
   await form.waitFor();
