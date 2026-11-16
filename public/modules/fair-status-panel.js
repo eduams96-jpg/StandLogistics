@@ -3,6 +3,7 @@
 import { AREAS, AREA_LABELS } from './fair-status/index.js';
 import { localDay } from './fair-status/text.js';
 import { openQuickAdd, bindQuickAdd } from './control-map.js';
+import { revealFairElement } from './fair-page/shell.js';
 
 const ICON = { ok: '🟢', warn: '🟡', bad: '🔴' };
 const FASE = {
@@ -99,9 +100,11 @@ export function statusSummaryText(status, fair = {}, fmtDate = (v) => v) {
   return lines.join('\n');
 }
 
-// Abre o sítio de uma pendência: mostra e faz scroll à secção; se houver ação, abre-a (mesmo no menu "Mais ▾").
-export function openPendencia(abrir = {}, { toast = () => {} } = {}) {
+// Abre o sítio de uma pendência: muda para o separador onde está (de preferência o da `fase` da pendência),
+// mostra e faz scroll à secção; se houver ação, abre-a (mesmo no menu "Mais ▾").
+export function openPendencia(abrir = {}, { toast = () => {}, fase } = {}) {
   const sec = abrir.seccao && document.getElementById(abrir.seccao);
+  revealFairElement(sec || null, fase);
   if (sec) {
     sec.classList.remove('fair-empty-section', 'fair-secondary');
     sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -111,6 +114,7 @@ export function openPendencia(abrir = {}, { toast = () => {} } = {}) {
   if (!btn) return toast('Esta ação não está disponível nesta feira.');
   const menu = btn.closest('details');
   if (menu && !menu.open) menu.open = true;
+  revealFairElement(btn, fase);
   btn.click();
 }
 
@@ -119,11 +123,14 @@ export function bindStatusPanel(root, { status, fair = {}, fmtDate = (v) => v, t
   if (!panel) return;
   panel.addEventListener('click', (e) => {
     const go = e.target.closest('[data-status-go]');
-    if (go) return openPendencia(status.pendencias[Number(go.dataset.statusGo)]?.abrir, { toast });
+    if (go) {
+      const p = status.pendencias[Number(go.dataset.statusGo)];
+      return openPendencia(p?.abrir, { toast, fase: p?.fase });
+    }
     const sq = e.target.closest('[data-status-area]');
     if (sq) {
       const first = status.pendencias.find((p) => p.area === sq.dataset.statusArea);
-      if (first) openPendencia({ seccao: first.abrir.seccao }, { toast });
+      if (first) openPendencia({ seccao: first.abrir.seccao }, { toast, fase: first.fase });
     }
   });
   panel.querySelector('#cmCopySummary')?.addEventListener('click', async () => {
@@ -136,14 +143,17 @@ export function bindStatusPanel(root, { status, fair = {}, fmtDate = (v) => v, t
   });
   bindQuickAdd();
   panel.querySelector('#cmQuickBtn')?.addEventListener('click', openQuickAdd);
-  // Primeira abertura da feira nesta sessão: se houver algo crítico, vai direto à secção.
+  // Primeira abertura da feira nesta sessão: se houver algo crítico, vai direto à secção, mas só se ela estiver
+  // à vista no separador inicial (nunca muda de separador).
   try {
     const key = `slFairOpened:${fair.id || ''}`;
     if (!sessionStorage.getItem(key)) {
       sessionStorage.setItem(key, '1');
       const bad = status.pendencias.find((p) => p.gravidade === 'critico' && p.abrir.seccao);
       const target = bad && document.getElementById(bad.abrir.seccao);
-      if (target) setTimeout(() => target.scrollIntoView({ behavior: 'smooth', block: 'start' }), 250);
+      const visible = () => target?.isConnected && target.getClientRects().length > 0;
+      if (target)
+        setTimeout(() => visible() && target.scrollIntoView({ behavior: 'smooth', block: 'start' }), 250);
     }
   } catch {}
 }

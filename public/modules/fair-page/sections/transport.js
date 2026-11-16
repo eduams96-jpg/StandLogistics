@@ -1,5 +1,5 @@
 // Ficha da Feira: Transportes (camiões e documentos de transporte). Puro: recebe `v`, devolve HTML.
-// Cada linha de camião e as linhas dos seus documentos levam data-leg (ida/volta).
+// Camiões e os seus documentos levam data-leg (ida/volta): Preparar mostra a ida, Fechar a volta.
 import { phaseAttr, truckLeg } from '../phases.js';
 
 const BADGE = 'font-size:11px;background:#e2e8f0;padding:1px 5px;border-radius:4px;margin-left:4px';
@@ -56,10 +56,16 @@ const ACTIONS =
   '<button class="btn" id="fairAddTruck">+ Camião</button>' +
   '<button class="btn" id="fairAddTransportDoc">+ Doc. Transporte</button>';
 
+// Avisos para quando o separador esconde todos os camiões (Preparar: só ida; Fechar: só volta). O CSS
+// mostra-os só nesse separador e só se a secção não tiver camiões dessa perna.
+const LEG_EMPTY =
+  '<div class="empty" data-leg-empty="ida">Sem transportes de ida.</div>' +
+  '<div class="empty" data-leg-empty="volta">Sem transportes de volta.</div>';
+
 export function transportSectionHtml(v) {
-  const rows =
-    v.d.truck.map((x) => truckRow(x, v)).join('') ||
-    '<div class="empty helpful">Sem camiões planeados. Usa "+ Camião" ou "💶 Cotações Frete" para registar e ' +
+  const rows = v.d.truck.length
+    ? v.d.truck.map((x) => truckRow(x, v)).join('') + LEG_EMPTY
+    : '<div class="empty helpful">Sem camiões planeados. Usa "+ Camião" ou "💶 Cotações Frete" para registar e ' +
       'adjudicar transporte.</div>';
   return (
     `<section class="card" id="fairSecTransport" ${phaseAttr('fairSecTransport')}><div class="card-head">` +

@@ -73,6 +73,29 @@ export function showFairTab(page, tab, fairId) {
   } catch {}
 }
 
+// Camiões de volta escondidos em Preparar, de ida em Fechar (styles/fair-page.css): separador que mostra cada perna.
+const LEG_HIDDEN_IN = { volta: 'preparar', ida: 'fechar' };
+const LEG_TAB = { volta: 'fechar', ida: 'preparar' };
+
+// Garante que `el` fica visível na ficha: se o separador ativo o esconde, muda para `prefer` (se o elemento
+// existir nessa fase) ou para a primeira fase do elemento. Sem elemento (secção que esta feira não tem), muda
+// para `prefer`. Em "Ver tudo" não muda nada.
+export function revealFairElement(el, prefer) {
+  const page = el ? el.closest('.fair-page') : document.querySelector('.fair-page');
+  if (!page || page.dataset.tab === 'tudo') return;
+  const show = (tab) => showFairTab(page, tab, page.dataset.fairId);
+  if (!el) {
+    if (PHASES.includes(prefer) && prefer !== page.dataset.tab) show(prefer);
+    return;
+  }
+  const phases = (el.closest('[data-phases]')?.dataset.phases || '')
+    .split(' ')
+    .filter((p) => PHASES.includes(p));
+  if (phases.length && !phases.includes(page.dataset.tab)) show(phases.includes(prefer) ? prefer : phases[0]);
+  const leg = el.closest('[data-leg]')?.dataset.leg;
+  if (leg && LEG_HIDDEN_IN[leg] === page.dataset.tab) show(LEG_TAB[leg]);
+}
+
 // Os separadores ficam fixos logo abaixo do cabeçalho da ficha, cuja altura muda com a largura.
 // Devolve a função que desliga o ResizeObserver (chamada ao redesenhar ou sair da ficha).
 function trackStickyOffsets(page) {
@@ -92,6 +115,7 @@ function trackStickyOffsets(page) {
 
 export function bindFairTabs(page, fairId) {
   if (!page) return () => {};
+  page.dataset.fairId = fairId;
   page.querySelector('.fair-tabs')?.addEventListener('click', (e) => {
     const b = e.target.closest('[data-fair-tab]');
     if (b) showFairTab(page, b.dataset.fairTab, fairId);

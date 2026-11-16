@@ -1,6 +1,6 @@
 // Painel "O que falta" no topo da ficha da Feira: mesmos números do modelo, "→" abre o sítio certo,
 // "Ver tudo" mostra as 10 áreas, e feira sem datas pede as datas primeiro.
-import { e2e, goPage, assert, showFairTab } from './helpers/session.mjs';
+import { e2e, goPage, assert } from './helpers/session.mjs';
 import { seedDemoFair } from './helpers/demo-fair.mjs';
 import { createFair } from './helpers/fixtures.mjs';
 import { fairStatus } from '../../public/modules/fair-status/index.js';
@@ -12,7 +12,6 @@ async function openFair(page, fairId) {
   await goPage(page, 'fairs');
   await page.locator(`#view [data-open-fair="${fairId}"]`).click();
   await page.locator('#fairStatusPanel').waitFor();
-  await showFairTab(page, 'tudo');
 }
 
 await e2e('Painel "O que falta" na ficha', async ({ api, open }) => {

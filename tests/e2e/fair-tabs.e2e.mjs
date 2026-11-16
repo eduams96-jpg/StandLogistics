@@ -1,7 +1,7 @@
 // Separadores de fase na ficha da Feira (Orçamentar · Preparar · Montar · Feira · Fechar · Ver tudo):
 // abre na fase certa, cada separador mostra as secções da sua fase, o separador escolhido sobrevive a
 // gravações e a sair/voltar, e todos os botões continuam na ficha em "Ver tudo".
-import { e2e, goPage, assert, showFairTab } from './helpers/session.mjs';
+import { e2e, goPage, assert, showFairTab, openFromStatusPanel } from './helpers/session.mjs';
 import { seedDemoFair } from './helpers/demo-fair.mjs';
 import { createFair, createWorker, isoInDays } from './helpers/fixtures.mjs';
 import { fairStatus } from '../../public/modules/fair-status/index.js';
@@ -257,6 +257,23 @@ await e2e('Separadores de fase na ficha', async ({ api, open }) => {
   await openFair(page, fairId);
   assert((await activeTab(page)) === 'montar', `Ao voltar à feira: ${await activeTab(page)}`);
 
+  // (l) Separador Feira ativo, "→" numa pendência de Viagens → Preparar, com as Viagens no ecrã.
+  const viagens = status.pendencias.find((p) => p.area === 'viagens');
+  assert(viagens, 'Cenário sem pendência de viagens');
+  await showFairTab(page, 'feira');
+  await openFromStatusPanel(page, viagens.texto);
+  await page.locator('.fair-page[data-tab="preparar"]').waitFor({ state: 'attached' });
+  // A ação da pendência (Quadro de Adjudicação) abre por cima; a secção já está no ecrã por trás.
+  await page.locator('#modal').waitFor({ state: 'visible' });
+  assert(await isVisible(page, '#fairSecTravel'), 'Viagens escondidas depois do "→"');
+  await page.waitForFunction(() => {
+    const r = document.getElementById('fairSecTravel').getBoundingClientRect();
+    return r.top >= 0 && r.top < window.innerHeight;
+  });
+  await page.keyboard.press('Escape');
+  await page.locator('#modal').waitFor({ state: 'hidden' });
+  assert((await activeTab(page)) === 'preparar', `Depois de fechar a janela: ${await activeTab(page)}`);
+
   // Outra feira abre na sua própria fase.
   const other = await createFair(api, { name: 'Feira Sem Datas', eventStart: '', eventEnd: '' });
   await openFair(page, other.id);
@@ -316,5 +333,63 @@ await e2e('Separadores: feira sem datas e feira encerrada', async ({ api, open }
   );
   await showFairTab(page, 'tudo');
   assert((await brokenProxies(page)).length === 0, `Proxies sem alvo: ${await brokenProxies(page)}`);
+  assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
+});
+
+await e2e('Separadores: "→" para outra fase e transportes de ida e de volta', async ({ api, open }) => {
+  // (m) Feira passada sem relatório: com Montar ativo, o "→" do encerramento muda para Fechar.
+  const past = await createFair(api, {
+    name: 'Feira Passada',
+    buildStart: isoInDays(-66),
+    eventStart: isoInDays(-63),
+    eventEnd: isoInDays(-60),
+  });
+  const pastStatus = fairStatus(await api.call(`/fairs/${past.id}/workspace`), { today });
+  const encerramento = pastStatus.pendencias.find((p) => p.area === 'encerramento');
+  assert(encerramento, 'Cenário sem pendência de encerramento');
+  // (n) Um camião de ida (até ao fim da feira) e um de volta (depois); outra feira só com ida.
+  const both = await createFair(api, { name: 'Feira Ida e Volta' });
+  const onlyIda = await createFair(api, { name: 'Feira Só Ida' });
+  const truck = (fairId, company, date) =>
+    api.call('/records/truck', { method: 'POST', json: { fairId, company, date, status: 'Em Cotação' } });
+  await truck(both.id, 'Camião Ida Lda', isoInDays(33));
+  await truck(both.id, 'Camião Volta Lda', isoInDays(34));
+  await truck(onlyIda.id, 'Camião Ida Lda', isoInDays(29));
+  const { page, consoleErrors } = await open();
+  page.on('dialog', (d) => d.dismiss());
+
+  await openFair(page, past.id);
+  await showFairTab(page, 'montar');
+  await openFromStatusPanel(page, encerramento.texto);
+  await page.locator('.fair-page[data-tab="fechar"]').waitFor({ state: 'attached' });
+
+  const transportText = () => page.locator('#fairSecTransport').innerText();
+  await openFair(page, both.id);
+  await showFairTab(page, 'preparar');
+  let text = await transportText();
+  assert(text.includes('Camião Ida Lda') && !text.includes('Camião Volta Lda'), `Preparar: ${text}`);
+  assert(!text.includes('Sem transportes de ida.'), `Preparar com camião de ida: ${text}`);
+  // Um elemento de um camião de volta, aberto em Preparar, leva a Fechar.
+  await page.evaluate(async () => {
+    const { revealFairElement } = await import('/modules/fair-page/shell.js');
+    revealFairElement(document.querySelector('#fairSecTransport [data-leg="volta"] [data-fair-truck]'));
+  });
+  assert((await activeTab(page)) === 'fechar', `Camião de volta em Preparar: ${await activeTab(page)}`);
+  text = await transportText();
+  assert(text.includes('Camião Volta Lda') && !text.includes('Camião Ida Lda'), `Fechar: ${text}`);
+  assert(!text.includes('Sem transportes de volta.'), `Fechar com camião de volta: ${text}`);
+  await showFairTab(page, 'tudo');
+  text = await transportText();
+  assert(text.includes('Camião Ida Lda') && text.includes('Camião Volta Lda'), `Ver tudo: ${text}`);
+  assert(!/Sem transportes de (ida|volta)\./.test(text), `Ver tudo com aviso de perna vazia: ${text}`);
+
+  await openFair(page, onlyIda.id);
+  await showFairTab(page, 'fechar');
+  text = await transportText();
+  assert(
+    text.includes('Sem transportes de volta.') && !text.includes('Camião Ida Lda'),
+    `Fechar só ida: ${text}`,
+  );
+  assert(!text.includes('Sem camiões planeados'), `Fechar só ida com aviso de feira sem camiões: ${text}`);
   assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
 });

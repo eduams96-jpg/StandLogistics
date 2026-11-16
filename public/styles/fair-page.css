@@ -126,3 +126,17 @@
 .fair-page[data-tab='tudo'] .fair-phase-bar {
   margin-bottom: 6px;
 }
+
+/* Transportes: Preparar mostra os camiões de ida (data ≤ fim da feira), Fechar os de volta; "Ver tudo" todos.
+   Quando o separador esconde todos os camiões, aparece o aviso dessa perna (data-leg-empty). */
+.fair-page[data-tab='preparar'] [data-leg='volta'],
+.fair-page[data-tab='fechar'] [data-leg='ida'] {
+  display: none;
+}
+.fair-page [data-leg-empty] {
+  display: none;
+}
+.fair-page[data-tab='preparar'] section:not(:has([data-leg='ida'])) > [data-leg-empty='ida'],
+.fair-page[data-tab='fechar'] section:not(:has([data-leg='volta'])) > [data-leg-empty='volta'] {
+  display: block;
+}
