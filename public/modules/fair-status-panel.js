@@ -104,7 +104,8 @@ export function statusSummaryText(status, fair = {}, fmtDate = (v) => v) {
 // mostra e faz scroll à secção; se houver ação, abre-a (mesmo no menu "Mais ▾").
 export function openPendencia(abrir = {}, { toast = () => {}, fase } = {}) {
   const sec = abrir.seccao && document.getElementById(abrir.seccao);
-  revealFairElement(sec || null, fase);
+  // Só uma secção pedida e inexistente muda de separador aqui; pendências só de ação usam o botão (mais abaixo).
+  if (abrir.seccao) revealFairElement(sec || null, fase);
   if (sec) {
     sec.classList.remove('fair-empty-section', 'fair-secondary');
     sec.scrollIntoView({ behavior: 'smooth', block: 'start' });

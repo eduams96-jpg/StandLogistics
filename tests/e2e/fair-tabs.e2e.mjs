@@ -362,6 +362,10 @@ await e2e('Separadores: "→" para outra fase e transportes de ida e de volta', 
   await showFairTab(page, 'montar');
   await openFromStatusPanel(page, encerramento.texto);
   await page.locator('.fair-page[data-tab="fechar"]').waitFor({ state: 'attached' });
+  // Sem relatório não há secção nem botão de encerramento: fica o aviso.
+  await page
+    .locator('#toast.show', { hasText: 'Esta ação não está disponível nesta feira.' })
+    .waitFor({ state: 'visible', timeout: 5000 });
 
   const transportText = () => page.locator('#fairSecTransport').innerText();
   await openFair(page, both.id);
