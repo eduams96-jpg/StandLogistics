@@ -1,4 +1,4 @@
-const __pl=(n,s,p)=>`${n} ${Number(n)===1?s:p}`;
+import {revealFairElement} from './fair-page/shell.js';const __pl=(n,s,p)=>`${n} ${Number(n)===1?s:p}`;
 export function createCommandUi(ctx){
   const {$,$$,modal,closeModal,editFair,editWorker,editSupplier,records,fairActive,fairData,goScoped,selectOptions,toast,api,esc,openFairDetail,go,loadUiModule,favoritePages,recentPages,recentEntities,titles,fmtDate,euro,rememberEntity,workerProfile,supplierProfile,getUser,getCurrent}=ctx;
 async function openQuickCreate(){
@@ -63,9 +63,9 @@ async function openSearchResult(type,id,cache={}){
     if(fairId){
       await go('fairs');
       await openFairDetail(fairId);
-      const jumpId={fair_transport_doc:'fairSecTransport',truck:'fairSecTransport',fair_checklist:'fairSecChecklist',accommodation:'fairSecStay'}[type];
-      const sec=document.getElementById(jumpId);
-      if(sec){sec.classList.remove('fair-empty-section');sec.scrollIntoView({behavior:'smooth',block:'start'})}
+      const jumpId={fair_transport_doc:'fairSecTransport',truck:'fairSecTransport',accommodation:'fairSecStay'}[type];
+      const sec=document.getElementById(jumpId),el=(type==='truck'&&document.querySelector(`[data-fair-truck="${CSS.escape(id)}"]`)?.closest('[data-leg]'))||sec;
+      if(sec)sec.classList.remove('fair-empty-section');if(el){revealFairElement(el);el.scrollIntoView({behavior:'smooth',block:'start'})}
       return;
     }
   }

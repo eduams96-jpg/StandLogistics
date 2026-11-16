@@ -1443,8 +1443,43 @@ input[readonly][data-rubric-budget]{background:#f1f5f9!important;color:#334155}
   top: var(--fair-top);
   z-index: 6;
   background: var(--bg, #f6f8fb);
-  margin-top: -8px;
-  padding-top: 8px;
+  margin-top: -4px;
+  padding-top: 4px;
+}
+/* Cabeçalho compacto (uma linha de ações ao lado do nome) para o topo fixo caber em ecrãs de 768 px.
+   Mais específico que search-ui.css, que deixa as ações quebrar para uma linha própria. */
+.fair-page > .fair-detail-head {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+  padding-bottom: 4px;
+}
+.fair-page > .fair-detail-head > div:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.fair-page > .fair-detail-head h3 {
+  font-size: 20px;
+  line-height: 1.2;
+  margin: 2px 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fair-page > .fair-detail-head #fairBack {
+  min-height: 26px;
+  padding: 4px 10px;
+}
+.fair-page > .fair-detail-head p {
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fair-page > .fair-detail-head .fair-head-actions {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
 }
 .fair-tabs {
   position: sticky;
@@ -1455,7 +1490,7 @@ input[readonly][data-rubric-budget]{background:#f1f5f9!important;color:#334155}
   overflow-x: auto;
   scrollbar-width: none;
   margin: 0 0 10px;
-  padding: 4px 0 0;
+  padding: 0;
   background: var(--bg, #f6f8fb);
   border-bottom: 1px solid var(--line, #e2e8f0);
 }
@@ -1517,7 +1552,9 @@ input[readonly][data-rubric-budget]{background:#f1f5f9!important;color:#334155}
 .fair-page[data-tab='fechar'] [data-phases]:not([data-phases~='fechar']) {
   display: none !important;
 }
-.fair-page .fair-detail-grid > section {
+.fair-page .fair-detail-grid section,
+.fair-page .fair-detail-grid [data-leg],
+.fair-page #fairStatusPanel {
   scroll-margin-top: calc(var(--fair-top) + var(--fair-head-h, 64px) + 48px);
 }
 

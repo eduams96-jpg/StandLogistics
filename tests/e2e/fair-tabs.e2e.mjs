@@ -33,6 +33,26 @@ const sectionVisibility = (page) =>
 
 const isVisible = (page, sel) => page.locator(sel).first().isVisible();
 
+// Depois do scroll (suave) parar, o elemento `sel` está no ecrã abaixo do topo fixo (cabeçalho + separadores).
+async function belowStickyTop(page, sel, label) {
+  let last = -1;
+  for (let stable = 0, i = 0; stable < 3 && i < 30; i++) {
+    await page.waitForTimeout(200);
+    const y = await page.evaluate(() => window.scrollY);
+    stable = y === last ? stable + 1 : 0;
+    last = y;
+  }
+  const box = await page.evaluate((sel) => {
+    const r = document.querySelector(sel).getBoundingClientRect();
+    const tabs = document.querySelector('.fair-tabs').getBoundingClientRect();
+    return { section: r.top, tabs: tabs.bottom, viewport: window.innerHeight };
+  }, sel);
+  assert(
+    box.section >= box.tabs - 1 && box.section < box.viewport,
+    `${label} por baixo do topo fixo depois do "→": ${JSON.stringify(box)}`,
+  );
+}
+
 const MORE_MENU = ['fairCloneQuick', 'fairSaveTemplate', 'fairBulk', 'fairDossier'];
 const MOVED = Object.entries(PHASE_ACTIONS).flatMap(([fase, list]) =>
   list.filter((a) => a.kind === 'move').map((a) => [a.id, fase]),
@@ -266,13 +286,21 @@ await e2e('Separadores de fase na ficha', async ({ api, open }) => {
   // A ação da pendência (Quadro de Adjudicação) abre por cima; a secção já está no ecrã por trás.
   await page.locator('#modal').waitFor({ state: 'visible' });
   assert(await isVisible(page, '#fairSecTravel'), 'Viagens escondidas depois do "→"');
-  await page.waitForFunction(() => {
-    const r = document.getElementById('fairSecTravel').getBoundingClientRect();
-    return r.top >= 0 && r.top < window.innerHeight;
-  });
+  await belowStickyTop(page, '#fairSecTravel', 'Viagens');
   await page.keyboard.press('Escape');
   await page.locator('#modal').waitFor({ state: 'hidden' });
   assert((await activeTab(page)) === 'preparar', `Depois de fechar a janela: ${await activeTab(page)}`);
+  // Em "Ver tudo" (há secções por baixo), o "→" de Alojamento (dentro de .fair-pair) também fica à vista.
+  const alojamento = status.pendencias.find((p) => p.area === 'alojamento');
+  assert(alojamento, 'Cenário sem pendência de alojamento');
+  await showFairTab(page, 'tudo');
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await openFromStatusPanel(page, alojamento.texto);
+  await belowStickyTop(page, `#${alojamento.abrir.seccao}`, 'Alojamento');
+  if (await page.locator('#modal').count()) {
+    await page.keyboard.press('Escape');
+    await page.locator('#modal').waitFor({ state: 'hidden' });
+  }
 
   // Outra feira abre na sua própria fase.
   const other = await createFair(api, { name: 'Feira Sem Datas', eventStart: '', eventEnd: '' });
@@ -353,7 +381,7 @@ await e2e('Separadores: "→" para outra fase e transportes de ida e de volta', 
   const truck = (fairId, company, date) =>
     api.call('/records/truck', { method: 'POST', json: { fairId, company, date, status: 'Em Cotação' } });
   await truck(both.id, 'Camião Ida Lda', isoInDays(33));
-  await truck(both.id, 'Camião Volta Lda', isoInDays(34));
+  const volta = (await truck(both.id, 'Camião Volta Lda', isoInDays(34))).item;
   await truck(onlyIda.id, 'Camião Ida Lda', isoInDays(29));
   const { page, consoleErrors } = await open();
   page.on('dialog', (d) => d.dismiss());
@@ -362,10 +390,14 @@ await e2e('Separadores: "→" para outra fase e transportes de ida e de volta', 
   await showFairTab(page, 'montar');
   await openFromStatusPanel(page, encerramento.texto);
   await page.locator('.fair-page[data-tab="fechar"]').waitFor({ state: 'attached' });
-  // Sem relatório não há secção nem botão de encerramento: fica o aviso.
-  await page
-    .locator('#toast.show', { hasText: 'Esta ação não está disponível nesta feira.' })
-    .waitFor({ state: 'visible', timeout: 5000 });
+  // Sem relatório, a ação abre a janela do relatório pós-feira (botão "📋 Pós-Feira" da barra de Fechar).
+  await page.locator('#modal').waitFor({ state: 'visible', timeout: 5000 });
+  assert(
+    !(await page.locator('#toast.show', { hasText: 'Esta ação não está disponível' }).count()),
+    'Encerramento: aviso de ação indisponível em vez da janela',
+  );
+  await page.keyboard.press('Escape');
+  await page.locator('#modal').waitFor({ state: 'hidden' });
 
   const transportText = () => page.locator('#fairSecTransport').innerText();
   await openFair(page, both.id);
@@ -386,6 +418,20 @@ await e2e('Separadores: "→" para outra fase e transportes de ida e de volta', 
   text = await transportText();
   assert(text.includes('Camião Ida Lda') && text.includes('Camião Volta Lda'), `Ver tudo: ${text}`);
   assert(!/Sem transportes de (ida|volta)\./.test(text), `Ver tudo com aviso de perna vazia: ${text}`);
+
+  // Pesquisa global (Ctrl+K) com Feira ativo: o camião de volta abre em Fechar, com a linha à vista.
+  await showFairTab(page, 'feira');
+  await page.keyboard.press('Control+k');
+  await page.locator('#globalQ').fill('Camião Volta');
+  await page.locator('#globalResults [data-search-index]', { hasText: 'Camião Volta Lda' }).first().click();
+  await page.locator('.fair-page[data-tab="fechar"]').waitFor({ state: 'attached', timeout: 5000 });
+  const voltaRow = page.locator(`.fair-page [data-fair-truck="${volta.id}"]`);
+  await voltaRow.waitFor({ state: 'visible', timeout: 5000 });
+  await belowStickyTop(
+    page,
+    `.fair-page [data-leg]:has([data-fair-truck="${volta.id}"])`,
+    'Camião de volta (pesquisa)',
+  );
 
   await openFair(page, onlyIda.id);
   await showFairTab(page, 'fechar');

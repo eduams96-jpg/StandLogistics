@@ -77,6 +77,21 @@ function inspectFairTab(tab) {
     if (!el.contains(hit)) problems.push(`${label} tapado por ${name(hit)}`);
   };
   inside(nav, 'separadores');
+  // Cabeçalho compacto: ações na mesma linha do nome; cabeçalho + separadores fixos até 140 px.
+  const head = document.querySelector('.fair-detail-head');
+  const actions = head?.querySelector('.fair-head-actions')?.getBoundingClientRect();
+  const h3 = head?.querySelector('h3')?.getBoundingClientRect();
+  if (actions && h3 && actions.top >= h3.bottom)
+    problems.push(
+      `ações do cabeçalho numa linha própria (${Math.round(actions.top)} ≥ ${Math.round(h3.bottom)})`,
+    );
+  const appBottom = document.querySelector('main > header')?.getBoundingClientRect().bottom || 0;
+  // Separador curto (sem scroll até ao topo): mede pelas alturas do cabeçalho e dos separadores.
+  const pinned = Math.abs(nav.getBoundingClientRect().top - stickyTop) < 2;
+  const stuck = pinned
+    ? nav.getBoundingClientRect().bottom - appBottom
+    : (head?.offsetHeight || 0) + nav.offsetHeight;
+  if (stuck > 140) problems.push(`topo fixo da ficha alto demais (${Math.round(stuck)} px > 140)`);
   if (nav.scrollWidth > nav.clientWidth + 1)
     problems.push(`separadores cortados (${nav.scrollWidth} > ${nav.clientWidth})`);
   const bars = [...document.querySelectorAll('.fair-phase-bar')];
@@ -96,6 +111,13 @@ function inspectSideOverHeader() {
   const m = document.getElementById('modal');
   if (!m?.classList.contains('side')) return ['painel lateral não abriu'];
   m.getAnimations({ subtree: true }).forEach((x) => x.finish());
+  // Pré-condição: o cabeçalho da ficha está mesmo preso no topo (senão o teste não prova nada).
+  const head = document.querySelector('.fair-page > .fair-detail-head');
+  if (!head) return ['sem cabeçalho da ficha'];
+  const headTop = head.getBoundingClientRect().top;
+  const stickyTop = parseFloat(getComputedStyle(head).top) || 0;
+  if (Math.abs(headTop - stickyTop) > 2 || window.scrollY <= 0)
+    return [`cabeçalho da ficha não está preso (top ${Math.round(headTop)}, sticky ${stickyTop})`];
   const x = m.querySelector('.modal-head [data-close]');
   if (!x) return ['painel lateral sem botão Fechar no topo'];
   const r = x.getBoundingClientRect();
