@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { adjudicationEmailSubject, adjudicationEmailHtml, adjudicationTableHtml, generateTransportAdjudicationEmail, rubricStandLines, buildCostRubricsTable, signatureHtml } from '../public/modules/fair-quality-impact.js';
+import { adjudicationEmailSubject, adjudicationEmailHtml, adjudicationTableHtml, generateTransportAdjudicationEmail, buildCostRubricsTable, signatureHtml } from '../public/modules/fair-quality-impact.js';
+import { rubricStandLines } from '../public/modules/money/direct-amount.js';
 import { roomingGridHtml, suggestRooms, roomsTotal, personDates, roomSlots } from '../public/modules/rooming-grid.js';
 import { groupTravelLegs, hotelDatesFromLegs } from '../public/modules/travel-roundtrip.js';
 import { buildTripAdjudicationRows, tripAdjudicationTableHtml } from '../public/modules/trip-adjudication-map.js';
@@ -127,7 +128,7 @@ const read = p => fs.readFileSync(path.join(root, p), 'utf8');
   assert.ok(statusSummaryText(st, d.fair).startsWith('Exporiva — Estado geral: '));
 }
 {
-  const { ensurePlateReminder, plateReminderTitle } = await import('../public/modules/fair-quality-impact.js');
+  const { ensurePlateReminder, plateReminderTitle } = await import('../public/modules/capa-tasks.js');
   const posted = [];
   const api = async (url, o = {}) => { if (o.method === 'POST') { posted.push(o.json); return { item: o.json }; } return { items: posted.map(x => ({ ...x })) }; };
   await ensurePlateReminder({ fairId: 'f1', vendor: 'Lousada', api, today: new Date('2027-01-01T12:00:00Z') });

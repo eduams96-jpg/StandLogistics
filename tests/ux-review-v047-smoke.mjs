@@ -3,12 +3,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   buildUnifiedCapaModel,
-  saveDirectRubricAmount,
-  syncEntityAdjudicationCost,
   exportFairCapaAndCostsCsv,
   openFairCapaAndCostsPrint,
   openFairsCostComparisonModal
 } from '../public/modules/fair-quality-impact.js';
+import { saveDirectRubricAmount } from '../public/modules/money/direct-amount.js';
+import { syncEntityAdjudicationCost } from '../public/modules/money/adjudication.js';
 
 const root = path.resolve(import.meta.dirname, '..');
 const read = p => fs.readFileSync(path.join(root, p), 'utf8');

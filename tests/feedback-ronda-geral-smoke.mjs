@@ -13,13 +13,13 @@ import { buildCredentialsModel } from '../public/modules/fair-credentials-travel
 import { buildSubcontractorTimesheetModel } from '../public/modules/subcontractor-timesheet.js';
 import { formatBriefcaseWhatsAppText } from '../public/modules/fair-offline-briefcase.js';
 import {
-  QI_COST_RUBRICS,
   QI_DEFAULT_ADDRESS,
   QI_CAPA_ITEMS,
   generateTransportAdjudicationEmail,
   generateProcessDeliverySheetHtml,
   generateStandProposalHtml
 } from '../public/modules/fair-quality-impact.js';
+import { RUBRICS } from '../public/modules/money/rubrics.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -99,7 +99,7 @@ assert.ok(waText.includes('MALA OPERACIONAL COMPLETA — Anuga'), 'Resumo WhatsA
 assert.ok(app.includes('const fairActive'), 'Definição de fairActive em falta no app.js');
 assert.ok(fairProject.includes('Apuramento de Custos'), 'Grelha de 8 Rubricas da Quality Impact em falta no Financeiro da Feira');
 
-assert.equal(QI_COST_RUBRICS.length, 8, 'Devem existir 8 rubricas oficiais de custo');
+assert.equal(RUBRICS.length, 8, 'Devem existir 8 rubricas oficiais de custo');
 assert.ok(QI_DEFAULT_ADDRESS.address.includes('Lousada'), 'Morada oficial de Lousada em falta');
 assert.equal(QI_DEFAULT_ADDRESS.loadingCutoffTime, '16:00', 'Horário limite de carga deve ser 16:00');
 assert.equal(QI_CAPA_ITEMS.length, 19, 'Checklist da Capa deve conter 19 itens estruturados');

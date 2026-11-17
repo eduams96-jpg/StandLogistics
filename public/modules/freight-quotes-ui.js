@@ -1,6 +1,6 @@
 // Stand Logistics — Comparador de Cotações de Frete & Controlo de Custos de Transporte
 import { comboInputHtml, bindComboFields, rememberDynamicValue } from './fair-form-helpers.js';
-import { syncEntityAdjudicationCost } from './fair-quality-impact.js';
+import { syncEntityAdjudicationCost } from './money/adjudication.js';
 
 export const FREIGHT_VEHICLE_TYPES = [
   '1 FTL (13.6 LDM)',

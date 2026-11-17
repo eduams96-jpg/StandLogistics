@@ -1,17 +1,11 @@
 const __pl=(n,s,p)=>`${n} ${Number(n)===1?s:p}`;
 // Stand Logistics — Módulo Especial Quality Impact
 // Alinhado a 100% com o Template Oficial da Empresa (Capa Unificada com Tarefas/Alertas, Custos Editáveis nas 8 Rubricas, Adjudicação Direta, Entrega Processo, Propostas)
+import { RUBRICS } from './money/rubrics.js';
+import { rubricStandLines } from './money/direct-amount.js';
+import { QI_CAPA_ITEMS } from './capa-tasks.js';
 
-export const QI_COST_RUBRICS = [
-  { id: 'trucks', label: 'Camiões', hint: 'Frete internacional/nacional, 13.6 LDM ou grupagem' },
-  { id: 'forklift', label: 'Empilhador', hint: 'Carga, descarga e maquinaria de pavilhão' },
-  { id: 'storage', label: 'Armazenamento', hint: 'Armazenamento de embalagens e vazios (empties) no recinto' },
-  { id: 'anticipation', label: 'Antecipações', hint: 'Taxas de antecipação e horários especiais do recinto' },
-  { id: 'pallet_lift', label: 'Porta Paletes Elétrico / Manual Lift', short: 'Porta-Paletes', hint: 'Aluguer e transporte de porta-paletes e manual lift' },
-  { id: 'hotel', label: 'Hotel', hint: 'Estadia da equipa de montagem, gráficos e desmontagem' },
-  { id: 'mobility', label: 'Despesas de Mobilidade', short: 'Mobilidade', hint: 'Rent a Car, Uber, combustíveis, portagens e táxis' },
-  { id: 'flights', label: 'Viagens', hint: 'Voos da equipa e direção' }
-];
+export { QI_CAPA_ITEMS };
 
 export const QI_DEFAULT_ADDRESS = {
   company: 'Quality Impact LDA',
@@ -30,33 +24,6 @@ export const QI_CAPA_GROUPS = [
   'Equipamentos',
   'Passes & Acessos',
   'Outros Pontos Operacionais'
-];
-
-export const QI_CAPA_ITEMS = [
-  // 1. Documentação
-  { id: 'doc_forms', group: 'Documentação', label: 'Formulários da Feira submetidos' },
-  { id: 'doc_anticipation', group: 'Documentação', label: 'Pedido de Antecipação de montagem aprovado' },
-  // 2. Camiões
-  { id: 'truck_contract', group: 'Camiões & Logística', label: 'Contratação e adjudicação de Camião efetuada' },
-  { id: 'truck_load_factory', group: 'Camiões & Logística', label: 'Carga nas instalações de Lousada (até às 16h / Lacrado)' },
-  { id: 'truck_unload_fair', group: 'Camiões & Logística', label: 'Descarga do camião no pavilhão da feira' },
-  { id: 'truck_reload_fair', group: 'Camiões & Logística', label: 'Carregamento do camião no final da desmontagem' },
-  { id: 'truck_unload_factory', group: 'Camiões & Logística', label: 'Descarga de retorno nas instalações de Lousada' },
-  // 3. Requisições de Recinto
-  { id: 'req_forklift', group: 'Requisições do Recinto', label: 'Requisição de Empilhador no pavilhão' },
-  { id: 'req_storage', group: 'Requisições do Recinto', label: 'Requisição de Armazenamento de Vazios / Caixas' },
-  { id: 'req_electric', group: 'Requisições do Recinto', label: 'Requisição de Eletricidade e Quadro elétrico' },
-  { id: 'req_rigging', group: 'Requisições do Recinto', label: 'Requisição de Pontos de Suspensão / Rigging' },
-  // 4. Equipamentos
-  { id: 'eq_rent_lift', group: 'Equipamentos', label: 'Aluguer do manual lift / porta-paletes elétrico' },
-  { id: 'eq_pickup_lift', group: 'Equipamentos', label: 'Levantamento do manual lift no local' },
-  { id: 'eq_return_lift', group: 'Equipamentos', label: 'Devolução do manual lift' },
-  // 5. Passes & Acessos
-  { id: 'pass_truck_build', group: 'Passes & Acessos', label: 'Passe de Camião — Montagem' },
-  { id: 'pass_truck_dis', group: 'Passes & Acessos', label: 'Passe de Camião — Desmontagem' },
-  { id: 'pass_parking', group: 'Passes & Acessos', label: 'Cartões / Passes de Estacionamento' },
-  { id: 'pass_team_build', group: 'Passes & Acessos', label: 'Credenciais de Equipa — Montagem / Desmontagem' },
-  { id: 'pass_team_expo', group: 'Passes & Acessos', label: 'Passes de Expositor — Feira' }
 ];
 
 // Constrói a lista unificada de alíneas da Capa + Tarefas + Requisitos
@@ -118,139 +85,6 @@ export function buildUnifiedCapaModel(fair = {}, tasks = [], requirements = []) 
   }
 
   return rows;
-}
-
-// Guarda diretamente o valor Orçamentado ou Gasto/Adjudicado de uma das 8 Rubricas Oficiais na página da Feira
-// (aceita também rubricLabel / budgets / costs, que é como a ficha da Feira a chama)
-export async function saveDirectRubricAmount({ fairId, rubric, rubricLabel, kind = 'budget', amount = 0, existingRecords, budgets = [], costs = [], api }) {
-  rubric = rubric || rubricLabel;
-  if (!rubric) throw new Error('rubric_required');
-  const num = Math.max(0, Number(amount) || 0);
-  const type = kind === 'budget' ? 'budget' : 'cost';
-  const pool = existingRecords || (kind === 'budget' ? budgets : costs) || [];
-  const matches = pool.filter(x => !x.archived && String(x.fairId ?? fairId) === String(fairId) && String(x.category || x.rubric || '').trim() === rubric);
-  // Só o registo "direto" é editado; custos ligados a camiões/hotéis/viagens e linhas por stand nunca são reescritos.
-  const directRec = matches.find(x => x.isDirectRubricEntry) || null;
-  const othersSum = matches.filter(x => x !== directRec).reduce((s, x) => s + Number(x.amount || 0), 0);
-  const targetVal = Math.max(0, Math.round((num - othersSum) * 100) / 100);
-
-  if (directRec) {
-    await api(`/records/${type}/${encodeURIComponent(directRec.id)}`, {
-      method: 'PATCH',
-      json: { ...directRec, category: rubric, amount: targetVal, isDirectRubricEntry: true }
-    });
-  } else if (targetVal > 0) {
-    await api(`/records/${type}`, {
-      method: 'POST',
-      json: {
-        fairId,
-        category: rubric,
-        description: `${rubric} (Apuramento Direto)`,
-        costStage: kind === 'budget' ? undefined : 'Adjudicado',
-        amount: targetVal,
-        date: new Date().toISOString().slice(0, 10),
-        isDirectRubricEntry: true
-      }
-    });
-  }
-}
-
-// Adjudica diretamente um Transporte (Camião / Cotação), Alojamento (Hotel) ou Viagem sincronizando com o Apuramento de Custos
-export async function syncEntityAdjudicationCost(opts = {}) {
-  const {
-    fairId,
-    rubric,
-    rubricKey,
-    sourceType,
-    entityType,
-    sourceId,
-    entityId,
-    description,
-    supplierId = '',
-    vendor = '',
-    amount = 0,
-    adjudicated,
-    isAdjudicated,
-    costs = [],
-    api
-  } = opts;
-  const RUBRIC_MAP = {
-    trucks: 'Camiões',
-    forklift: 'Empilhador',
-    storage: 'Armazenamento',
-    anticipation: 'Antecipações',
-    pallet_lift: 'Porta Paletes Elétrico / Manual Lift',
-    hotel: 'Hotel',
-    mobility: 'Despesas de Mobilidade',
-    flights: 'Viagens',
-    travel: 'Viagens'
-  };
-  const resolvedRubric = RUBRIC_MAP[rubricKey || rubric] || QI_COST_RUBRICS.find(r => r.id === (rubricKey || rubric))?.label || rubric || rubricKey || 'Camiões';
-  const resolvedType = entityType || sourceType || 'entity';
-  const resolvedId = String(entityId ?? sourceId ?? '');
-  const isAdj = isAdjudicated !== undefined ? !!isAdjudicated : (adjudicated !== undefined ? !!adjudicated : true);
-  const num = Math.max(0, Number(amount) || 0);
-
-  if (resolvedType === 'freight_quote' && isAdj) {
-    const staleQuotes = (costs || []).filter(c => !c.archived && String(c.fairId) === String(fairId) && c.linkedEntityType === 'freight_quote' && String(c.linkedEntityId) !== resolvedId);
-    for (const st of staleQuotes) {
-      await api('/records/cost/' + encodeURIComponent(st.id), { method: 'DELETE' }).catch(() => {});
-    }
-  }
-
-  const existing = (costs || []).find(c => !c.archived && c.linkedEntityType === resolvedType && String(c.linkedEntityId) === resolvedId);
-  if (!isAdj || num <= 0) {
-    if (existing) {
-      await api('/records/cost/' + encodeURIComponent(existing.id), { method: 'DELETE' });
-    }
-    return null;
-  }
-  const payload = {
-    ...(existing || {}),
-    fairId,
-    category: resolvedRubric,
-    costStage: 'Adjudicado',
-    description: description || `${resolvedRubric} Adjudicado`,
-    supplierId: supplierId || '',
-    vendor: vendor || '',
-    amount: num,
-    date: existing?.date || new Date().toISOString().slice(0, 10),
-    linkedEntityType: resolvedType,
-    linkedEntityId: resolvedId
-  };
-  const saved = existing?.id
-    ? await api('/records/cost/' + encodeURIComponent(existing.id), { method: 'PATCH', json: payload })
-    : await api('/records/cost', { method: 'POST', json: payload });
-  if (resolvedType === 'truck' || resolvedType === 'freight_quote') {
-    await completeCapaItem({ fairId, capaId: 'truck_contract', api }).catch(() => {});
-    if (!existing) await ensurePlateReminder({ fairId, vendor, api }).catch(() => {});
-  }
-  return saved;
-}
-
-// Depois de adjudicar um camião: tarefa para pedir matrícula e contacto do motorista (uma por transportador), prazo daqui a 2 dias.
-export function plateReminderTitle(vendor = '') {
-  return `Pedir matrícula do reboque e contacto do motorista${vendor ? ` — ${vendor}` : ''}`;
-}
-export async function ensurePlateReminder({ fairId, vendor = '', api, today = new Date() }) {
-  if (!fairId) return null;
-  const title = plateReminderTitle(vendor);
-  const res = await api('/records/task?fairId=' + encodeURIComponent(fairId));
-  if ((res?.items || []).some(t => !t.archived && t.title === title)) return null;
-  const due = new Date(today.getTime() + 2 * 86400000).toISOString().slice(0, 10);
-  return api('/records/task', { method: 'POST', json: { fairId, group: 'Transportes', title, handledBy: 'Nós', state: 'Por fazer', due, notes: 'Criada automaticamente ao adjudicar o transporte.' } });
-}
-
-// Marca uma alínea-padrão da Capa como Concluída (cria a tarefa se ainda não existir); respeita 'Concluído' e 'Não aplicável'
-export async function completeCapaItem({ fairId, capaId, api }) {
-  const def = QI_CAPA_ITEMS.find(x => x.id === capaId);
-  if (!def || !fairId) return null;
-  const tasks = (await api('/records/task?fairId=' + encodeURIComponent(fairId)))?.items || [];
-  const t = tasks.find(x => !x.archived && (x.qiCapaId === def.id || x.title === def.label));
-  if (t && ['Concluído', 'Não aplicável'].includes(t.state)) return t;
-  const done = { state: 'Concluído', completedAt: new Date().toISOString(), qiCapaId: def.id };
-  if (t) return api('/records/task/' + encodeURIComponent(t.id), { method: 'PATCH', json: { ...t, ...done } });
-  return api('/records/task', { method: 'POST', json: { fairId, group: def.group, title: def.label, handledBy: 'Nós', due: '', notes: '', ...done } });
 }
 
 // Minuta de Adjudicação de Transporte Formal com Regras Irrevogáveis
@@ -989,11 +823,6 @@ export function openStandProposalFlow({ fair = {}, projects = [] } = {}, ctx = {
   });
 }
 
-// Orçamento de uma rubrica em linhas livres (por stand, geral da feira ou outra descrição); o Orçamentado da rubrica passa a ser a soma.
-export function rubricStandLines(budgets = [], fairId, rubric) {
-  return (budgets || []).filter(b => !b.archived && String(b.fairId) === String(fairId) && String(b.category || b.rubric || '').trim() === rubric && b.isStandBudget);
-}
-
 export function openRubricStandBudgetModal({ fairId, rubric, projects = [], budgets = [], ctx = {}, onSaved } = {}) {
   const { $, $$, esc, euro, api, modal, closeModal, toast } = ctx;
   const saved = rubricStandLines(budgets, fairId, rubric);
@@ -1056,7 +885,7 @@ export function openRubricStandBudgetModal({ fairId, rubric, projects = [], budg
 export function buildCostRubricsTable({ budgets = [], costs = [] } = {}) {
   const cat = x => String(x.category || x.rubric || '').trim();
   const sum = (list, pred) => list.filter(x => !x.archived && pred(x)).reduce((s, x) => s + Number(x.amount || 0), 0);
-  return QI_COST_RUBRICS.map(r => {
+  return RUBRICS.map(r => {
     const budgeted = sum(budgets, x => cat(x) === r.label);
     const adjudicated = sum(costs, x => cat(x) === r.label && x.costStage === 'Adjudicado');
     const spent = sum(costs, x => cat(x) === r.label && x.costStage !== 'Adjudicado');
@@ -1200,7 +1029,7 @@ export function openFairsCostComparisonModal({ fairs = [], budgets = [], costs =
       <thead>
         <tr style="background:#f1f5f9;position:sticky;top:0">
           <th style="padding:8px;text-align:left">Feira</th>
-          ${QI_COST_RUBRICS.map(r => `<th style="padding:8px;text-align:right">${esc(r.short || r.label)}</th>`).join('')}
+          ${RUBRICS.map(r => `<th style="padding:8px;text-align:right">${esc(r.short || r.label)}</th>`).join('')}
           <th style="padding:8px;text-align:right">Orçamento</th>
           <th style="padding:8px;text-align:right">Comprometido</th>
           <th style="padding:8px;text-align:right">Saldo</th>
@@ -1224,7 +1053,7 @@ export function openFairsCostComparisonModal({ fairs = [], budgets = [], costs =
   const expBtn = document.getElementById('cmpExportCsvBtn');
   if (expBtn) {
     expBtn.onclick = () => {
-      const headers = ['Feira', 'Cidade', ...QI_COST_RUBRICS.map(r => r.label), 'Orçamento Total (€)', 'Gasto/Adjudicado Total (€)', 'Saldo (€)'];
+      const headers = ['Feira', 'Cidade', ...RUBRICS.map(r => r.label), 'Orçamento Total (€)', 'Gasto/Adjudicado Total (€)', 'Saldo (€)'];
       const lines = [
         headers.map(escCsv).join(';'),
         ...rowsByFair.map(row => [

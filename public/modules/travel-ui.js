@@ -1,7 +1,7 @@
 import {createRenderWindow} from './render-window.js';
 import {measureUi} from './ui-performance.js';
 import {normalizeSearch,withSearch} from './search-index.js';
-import {syncEntityAdjudicationCost} from './fair-quality-impact.js';
+import {syncEntityAdjudicationCost} from './money/adjudication.js';
 const __pl=(n,s,p)=>`${n} ${Number(n)===1?s:p}`;
 export function createTravelPage(ctx){
   const {$,$$,loadUiModule,records,esc,TRAVEL_STATUSES,uiFilter,setUiFilter,paintOnInput,toast,api,fmtDate,travelStatusNormalized,travelStatusClass,selectOptions,modal,validateDateRange,openFairDetail,closeModal,getUser,getCurrent}=ctx;

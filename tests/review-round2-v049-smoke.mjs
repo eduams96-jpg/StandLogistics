@@ -5,9 +5,9 @@ import {
   buildCostRubricsTable,
   exportFairCapaAndCostsCsv,
   generateStandProposalHtml,
-  syncEntityAdjudicationCost,
-  QI_COST_RUBRICS
 } from '../public/modules/fair-quality-impact.js';
+import { syncEntityAdjudicationCost } from '../public/modules/money/adjudication.js';
+import { RUBRICS } from '../public/modules/money/rubrics.js';
 import { searchResultPresentation } from '../public/modules/search-ui.js';
 
 const root = path.resolve(import.meta.dirname, '..');
@@ -18,7 +18,7 @@ const rows = buildCostRubricsTable({
   budgets: [{ category: 'Camiões', amount: 3000 }, { category: 'Hotel', amount: 1200 }, { category: 'Hotel', amount: 99, archived: true }],
   costs: [{ category: 'Camiões', amount: 2650, costStage: 'Adjudicado' }, { category: 'Hotel', amount: 400, costStage: 'Gasto' }]
 });
-assert.equal(rows.length, QI_COST_RUBRICS.length);
+assert.equal(rows.length, RUBRICS.length);
 const trucks = rows.find(r => r.label === 'Camiões'), hotel = rows.find(r => r.label === 'Hotel');
 assert.deepEqual([trucks.budgeted, trucks.adjudicated, trucks.spent, trucks.diff], [3000, 2650, 0, 350]);
 assert.deepEqual([hotel.budgeted, hotel.adjudicated, hotel.spent, hotel.diff], [1200, 0, 400, 800], 'archived budgets must be ignored');

@@ -195,11 +195,11 @@
     },
     "public/modules/fair-project-ui.js": {
       "lines": 471,
-      "bytes": 95168
+      "bytes": 95160
     },
     "public/modules/fair-quality-impact.js": {
-      "lines": 1284,
-      "bytes": 94386
+      "lines": 1113,
+      "bytes": 84658
     },
     "public/modules/field-lead-dashboard.js": {
       "lines": 307,
