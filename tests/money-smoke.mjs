@@ -1,0 +1,400 @@
+// Modelo único do dinheiro de uma feira (public/modules/money/): rubricas, totais, faturas, origens.
+import assert from 'node:assert/strict';
+import { RUBRICS, RUBRIC_BY_KEY, OTHER, rubricOf } from '../public/modules/money/rubrics.js';
+import { fairMoney } from '../public/modules/money/fair-money.js';
+
+const today = '2026-11-17';
+const OFFICIAL = [
+  'Camiões',
+  'Empilhador',
+  'Armazenamento',
+  'Antecipações',
+  'Porta Paletes Elétrico / Manual Lift',
+  'Hotel',
+  'Despesas de Mobilidade',
+  'Viagens',
+];
+const fair = { id: 'f1', name: 'Feira' };
+const sum = (list, k) => list.reduce((s, x) => s + x[k], 0);
+const rub = (fm, label) => fm.rubricas.find((r) => r.rubrica === label);
+
+// Rubricas
+assert.deepEqual(
+  RUBRICS.map((r) => r.label),
+  OFFICIAL,
+);
+assert.equal(RUBRICS[4].short, 'Porta-Paletes');
+assert.ok(RUBRICS.every((r) => r.id && r.hint));
+assert.equal(RUBRIC_BY_KEY.trucks, 'Camiões');
+assert.equal(RUBRIC_BY_KEY.flights, 'Viagens');
+assert.equal(RUBRIC_BY_KEY.travel, 'Viagens');
+assert.equal(RUBRIC_BY_KEY.pallet_lift, 'Porta Paletes Elétrico / Manual Lift');
+assert.equal(OTHER, 'Outras despesas');
+assert.equal(rubricOf({ category: ' Hotel ' }), 'Hotel');
+assert.equal(rubricOf({ rubric: 'Viagens' }), 'Viagens');
+assert.equal(rubricOf({ category: 'Outros' }), OTHER);
+assert.equal(rubricOf({}), OTHER);
+
+// Feira vazia: 8 rubricas pela ordem oficial, tudo a 0, sem "Outras despesas".
+const empty = fairMoney({ fair }, { today });
+assert.deepEqual(
+  empty.rubricas.map((r) => r.rubrica),
+  OFFICIAL,
+);
+for (const r of empty.rubricas) {
+  for (const k of ['orcamentado', 'adjudicado', 'gasto', 'comprometido', 'faturado', 'saldo'])
+    assert.equal(r[k], 0);
+  assert.deepEqual(r.linhas, []);
+  assert.deepEqual(r.linhasOrcamento, []);
+}
+assert.deepEqual(empty.totais, {
+  orcamentado: 0,
+  adjudicado: 0,
+  gasto: 0,
+  comprometido: 0,
+  faturado: 0,
+  pago: 0,
+  porPagar: 0,
+  saldo: 0,
+});
+assert.deepEqual(empty.faturasSemCusto, []);
+assert.deepEqual(empty.vencidas, []);
+assert.deepEqual(empty.semFatura, []);
+assert.deepEqual(fairMoney({}, { today }).totais, empty.totais, 'sem fair não rebenta');
+
+// Categoria fora das 8 → "Outras despesas"; soma das rubricas = total.
+const other = fairMoney(
+  {
+    fair,
+    cost: [
+      { id: 'c0', fairId: 'f1', category: 'Outros', amount: 100 },
+      { id: 'cH', fairId: 'f1', category: 'Hotel', amount: 50 },
+    ],
+  },
+  { today },
+);
+assert.equal(other.rubricas.length, 9);
+assert.equal(other.rubricas[8].rubrica, OTHER);
+assert.equal(other.rubricas[8].gasto, 100);
+assert.equal(other.rubricas[8].comprometido, 100);
+assert.equal(other.totais.comprometido, sum(other.rubricas, 'comprometido'));
+assert.equal(other.totais.comprometido, 150);
+
+// Adjudicado vs gasto.
+const stage = fairMoney(
+  {
+    fair,
+    cost: [
+      { id: 'a', fairId: 'f1', category: 'Camiões', amount: 1000, costStage: 'Adjudicado' },
+      { id: 'b', fairId: 'f1', category: 'Camiões', amount: '200' },
+    ],
+  },
+  { today },
+);
+const cam = rub(stage, 'Camiões');
+assert.equal(cam.adjudicado, 1000);
+assert.equal(cam.gasto, 200);
+assert.equal(cam.comprometido, 1200);
+assert.equal(cam.linhas.find((l) => l.id === 'a').estado, 'Adjudicado');
+assert.equal(cam.linhas.find((l) => l.id === 'b').estado, 'Gasto');
+assert.equal(stage.totais.adjudicado, 1000);
+assert.equal(stage.totais.gasto, 200);
+
+// Origem e nome da origem.
+const orig = fairMoney(
+  {
+    fair,
+    truck: [{ id: 't1', company: 'Transportes Ribeirão' }],
+    accommodation: [{ id: 'h1', hotel: 'Hotel Sol' }],
+    travel: [{ id: 'v1', origin: 'Porto', destination: 'Paris', company: 'TAP' }],
+    fair_transport_doc: [{ id: 'q1', docType: 'freight_quote', carrier: 'Frete Lda' }],
+    supplier: [{ id: 's1', name: 'Fornecedor Um' }],
+    project: [{ id: 'p1', projectName: 'Stand A' }],
+    cost: [
+      {
+        id: 'c1',
+        fairId: 'f1',
+        category: 'Camiões',
+        amount: 10,
+        linkedEntityType: 'truck',
+        linkedEntityId: 't1',
+        supplierId: 's1',
+      },
+      {
+        id: 'c2',
+        fairId: 'f1',
+        category: 'Hotel',
+        amount: 10,
+        linkedEntityType: 'accommodation',
+        linkedEntityId: 'h1',
+      },
+      {
+        id: 'c3',
+        fairId: 'f1',
+        category: 'Viagens',
+        amount: 10,
+        linkedEntityType: 'travel',
+        linkedEntityId: 'v1',
+      },
+      {
+        id: 'c4',
+        fairId: 'f1',
+        category: 'Camiões',
+        amount: 10,
+        linkedEntityType: 'freight_quote',
+        linkedEntityId: 'q1',
+      },
+      { id: 'c5', fairId: 'f1', category: 'Empilhador', amount: 10, isDirectRubricEntry: true },
+      {
+        id: 'c6',
+        fairId: 'f1',
+        category: 'Armazenamento',
+        amount: 10,
+        vendor: 'Armazéns X',
+        projectId: 'p1',
+        description: 'Vazios',
+      },
+      {
+        id: 'c7',
+        fairId: 'f1',
+        category: 'Camiões',
+        amount: 10,
+        linkedEntityType: 'truck',
+        linkedEntityId: 'gone',
+        vendor: 'Antigo',
+      },
+    ],
+  },
+  { today },
+);
+const line = (id) => orig.rubricas.flatMap((r) => r.linhas).find((l) => l.id === id);
+assert.equal(line('c1').origem, 'camiao');
+assert.equal(line('c1').origemNome, 'Transportes Ribeirão');
+assert.equal(line('c1').fornecedor, 'Fornecedor Um');
+assert.equal(line('c2').origem, 'alojamento');
+assert.equal(line('c2').origemNome, 'Hotel Sol');
+assert.equal(line('c3').origem, 'viagem');
+assert.equal(line('c3').origemNome, 'Porto → Paris');
+assert.equal(line('c4').origem, 'cotacao_frete');
+assert.equal(line('c4').origemNome, 'Frete Lda');
+assert.equal(line('c5').origem, 'direto');
+assert.equal(line('c6').origem, 'manual');
+assert.equal(line('c6').fornecedor, 'Armazéns X');
+assert.equal(line('c6').projeto, 'Stand A');
+assert.equal(line('c6').descricao, 'Vazios');
+assert.equal(line('c7').origemNome, 'Antigo', 'sem entidade → vendor');
+// data.suppliers também serve.
+const sup2 = fairMoney(
+  {
+    fair,
+    suppliers: [{ id: 's1', name: 'Via suppliers' }],
+    cost: [{ id: 'x', fairId: 'f1', category: 'Hotel', amount: 1, supplierId: 's1' }],
+  },
+  { today },
+);
+assert.equal(rub(sup2, 'Hotel').linhas[0].fornecedor, 'Via suppliers');
+
+// Várias faturas num custo (sinal + restante): parcial, pago, porPagar, vencida.
+const inv = fairMoney(
+  {
+    fair,
+    cost: [
+      { id: 'k1', fairId: 'f1', category: 'Camiões', amount: 1000, costStage: 'Adjudicado' },
+      { id: 'k2', fairId: 'f1', category: 'Hotel', amount: 500 },
+      { id: 'k3', fairId: 'f1', category: 'Hotel', amount: 0 },
+    ],
+    invoice: [
+      {
+        id: 'i1',
+        fairId: 'f1',
+        costId: 'k1',
+        number: 'FT 1',
+        amount: 400,
+        status: 'Paga',
+        dueDate: '2026-10-01',
+      },
+      {
+        id: 'i2',
+        fairId: 'f1',
+        costId: 'k1',
+        number: 'FT 2',
+        amount: 300,
+        status: 'Recebida',
+        dueDate: '2026-11-16T00:00',
+      },
+      {
+        id: 'i3',
+        fairId: 'f1',
+        costId: 'k2',
+        number: 'FT 3',
+        amount: 500,
+        status: 'Pago',
+        dueDate: '2026-11-01',
+      },
+      {
+        id: 'i4',
+        fairId: 'f1',
+        costId: 'k2',
+        number: 'FT 4',
+        amount: 0,
+        status: 'Aguardando',
+        dueDate: '2026-11-17',
+      },
+    ],
+  },
+  { today },
+);
+const k1 = rub(inv, 'Camiões').linhas[0];
+assert.equal(k1.faturas.length, 2);
+assert.equal(k1.estadoFatura, 'parcial');
+assert.deepEqual(Object.keys(k1.faturas[0]).sort(), [
+  'costId',
+  'estado',
+  'id',
+  'numero',
+  'pago',
+  'valor',
+  'vencida',
+  'vencimento',
+]);
+assert.deepEqual(k1.faturas[0], {
+  id: 'i1',
+  costId: 'k1',
+  numero: 'FT 1',
+  valor: 400,
+  estado: 'Paga',
+  pago: true,
+  vencimento: '2026-10-01',
+  vencida: false,
+});
+assert.equal(k1.faturas[1].vencida, true);
+assert.equal(rub(inv, 'Camiões').faturado, 700);
+assert.equal(rub(inv, 'Camiões').pago, 400);
+assert.equal(rub(inv, 'Hotel').linhas.find((l) => l.id === 'k2').estadoFatura, 'faturado');
+assert.equal(rub(inv, 'Hotel').linhas.find((l) => l.id === 'k3').estadoFatura, 'sem');
+assert.equal(inv.totais.faturado, 1200);
+assert.equal(inv.totais.pago, 900);
+assert.equal(inv.totais.porPagar, 300);
+assert.deepEqual(
+  inv.vencidas.map((f) => f.id),
+  ['i2'],
+  'vence hoje não está vencida; paga não está vencida',
+);
+assert.deepEqual(inv.semFatura, [], 'k3 tem valor 0 → não conta');
+
+const one = fairMoney(
+  {
+    fair,
+    cost: [{ id: 'k1', fairId: 'f1', category: 'Camiões', amount: 1000 }],
+    invoice: [
+      { id: 'i1', fairId: 'f1', costId: 'k1', amount: 400, status: 'Paga' },
+      { id: 'i2', fairId: 'f1', costId: 'k1', amount: 300, status: 'Recebida', dueDate: '2026-11-10' },
+    ],
+  },
+  { today },
+);
+assert.equal(one.totais.faturado, 700);
+assert.equal(one.totais.pago, 400);
+assert.equal(one.totais.porPagar, 300);
+assert.equal(rub(one, 'Camiões').linhas[0].estadoFatura, 'parcial');
+assert.deepEqual(
+  one.vencidas.map((f) => f.id),
+  ['i2'],
+);
+
+// Faturas sem custo e de custos de outra feira.
+const loose = fairMoney(
+  {
+    fair,
+    cost: [
+      { id: 'mine', fairId: 'f1', category: 'Hotel', amount: 100 },
+      { id: 'theirs', fairId: 'f2', category: 'Hotel', amount: 999 },
+    ],
+    invoice: [
+      { id: 'n1', fairId: 'f1', amount: 50, status: 'Paga' },
+      { id: 'n2', fairId: 'f1', costId: 'theirs', amount: 30, status: 'Recebida', dueDate: '2026-01-01' },
+      { id: 'n3', fairId: 'f2', costId: 'mine', amount: 1000, status: 'Paga' },
+      { id: 'n4', fairId: 'f1', costId: 'mine', amount: 20, status: 'Validada', archived: true },
+    ],
+  },
+  { today },
+);
+assert.deepEqual(
+  loose.faturasSemCusto.map((f) => f.id),
+  ['n1', 'n2'],
+);
+assert.equal(loose.totais.faturado, 80);
+assert.equal(loose.totais.pago, 50);
+assert.equal(loose.totais.porPagar, 30);
+assert.equal(loose.totais.comprometido, 100, 'custo de outra feira não conta');
+assert.equal(rub(loose, 'Hotel').faturado, 0);
+assert.deepEqual(
+  loose.vencidas.map((f) => f.id),
+  ['n2'],
+);
+assert.deepEqual(
+  loose.semFatura.map((l) => l.id),
+  ['mine'],
+);
+
+// Arquivados ignorados; semFatura.
+const arch = fairMoney(
+  {
+    fair,
+    cost: [
+      { id: 'z1', fairId: 'f1', category: 'Hotel', amount: 100, archived: true },
+      { id: 'z2', fairId: 'f1', category: 'Viagens', amount: 40 },
+      { id: 'z3', fairId: 'f1', category: 'Camiões', amount: 60 },
+    ],
+    budget: [{ id: 'bz', fairId: 'f1', category: 'Hotel', amount: 300, archived: true }],
+    invoice: [{ id: 'iz', fairId: 'f1', costId: 'z3', amount: 60, status: 'Recebida' }],
+  },
+  { today },
+);
+assert.equal(rub(arch, 'Hotel').comprometido, 0);
+assert.equal(rub(arch, 'Hotel').orcamentado, 0);
+assert.equal(arch.totais.comprometido, 100);
+assert.deepEqual(
+  arch.semFatura.map((l) => l.id),
+  ['z2'],
+);
+
+// Orçamento: linhas por stand e linha direta somam; saldo = orçamentado − comprometido.
+const bud = fairMoney(
+  {
+    fair,
+    project: [{ id: 'p1', projectName: 'Stand A' }],
+    budget: [
+      {
+        id: 'b1',
+        fairId: 'f1',
+        category: 'Hotel',
+        amount: 800,
+        isStandBudget: true,
+        projectId: 'p1',
+        description: 'Stand A',
+      },
+      { id: 'b2', fairId: 'f1', category: 'Hotel', amount: 200, isDirectRubricEntry: true },
+      { id: 'b3', fairId: 'f1', category: 'Diversos', amount: 50 },
+    ],
+    cost: [{ id: 'c', fairId: 'f1', category: 'Hotel', amount: 1300 }],
+  },
+  { today },
+);
+const hotel = rub(bud, 'Hotel');
+assert.equal(hotel.orcamentado, 1000);
+assert.equal(hotel.saldo, -300);
+assert.deepEqual(hotel.linhasOrcamento[0], {
+  id: 'b1',
+  descricao: 'Stand A',
+  projeto: 'Stand A',
+  valor: 800,
+  direto: false,
+});
+assert.equal(hotel.linhasOrcamento[1].direto, true);
+assert.equal(rub(bud, OTHER).orcamentado, 50);
+assert.equal(bud.totais.orcamentado, 1050);
+assert.equal(bud.totais.saldo, 1050 - 1300);
+assert.equal(bud.totais.orcamentado, sum(bud.rubricas, 'orcamentado'));
+
+console.log('money-smoke: OK');
