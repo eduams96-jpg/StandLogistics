@@ -147,6 +147,7 @@ export function fairMoney(data = {}, { today = '' } = {}) {
       origem,
       origemNome: (entity && entityName[type](entity)) || str(c.vendor) || str(c.description),
       fornecedor: str(sup?.name) || str(c.vendor),
+      fornecedorId: str(c.supplierId),
       estado,
       valor,
       faturas,

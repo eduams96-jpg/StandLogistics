@@ -1,7 +1,8 @@
 // Valores escritos diretamente numa rubrica da feira (Orçamentado / Adjudicado-Gasto) e linhas de orçamento por stand.
 
 // Guarda diretamente o valor Orçamentado ou Gasto/Adjudicado de uma das 8 Rubricas Oficiais na página da Feira
-// (aceita também rubricLabel / budgets / costs, que é como a ficha da Feira a chama)
+// (aceita também rubricLabel / budgets / costs, que é como a ficha da Feira a chama).
+// Devolve { direto, ligadas, abaixo }: abaixo = o valor escrito é menor do que as outras linhas (a direta fica a 0).
 export async function saveDirectRubricAmount({
   fairId,
   rubric,
@@ -48,6 +49,7 @@ export async function saveDirectRubricAmount({
       },
     });
   }
+  return { direto: targetVal, ligadas: othersSum, abaixo: num + 0.005 < othersSum };
 }
 
 // Orçamento de uma rubrica em linhas livres (por stand, geral da feira ou outra descrição); o Orçamentado da rubrica passa a ser a soma.

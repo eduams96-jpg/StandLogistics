@@ -5,6 +5,7 @@ import { fairMoney } from '../public/modules/money/fair-money.js';
 import { derive } from '../public/modules/fair-status/derive.js';
 import { financeSectionHtml } from '../public/modules/fair-page/sections/finance.js';
 import { readFileSync } from 'node:fs';
+import { saveDirectRubricAmount } from '../public/modules/money/direct-amount.js';
 
 const today = '2026-11-17';
 const OFFICIAL = [
@@ -174,6 +175,8 @@ const line = (id) => orig.rubricas.flatMap((r) => r.linhas).find((l) => l.id ===
 assert.equal(line('c1').origem, 'camiao');
 assert.equal(line('c1').origemNome, 'Transportes Ribeirão');
 assert.equal(line('c1').fornecedor, 'Fornecedor Um');
+assert.equal(line('c1').fornecedorId, 's1', 'id do fornecedor para abrir o perfil');
+assert.equal(line('c6').fornecedorId, '', 'sem supplierId → sem id');
 assert.equal(line('c2').origem, 'alojamento');
 assert.equal(line('c2').origemNome, 'Hotel Sol');
 assert.equal(line('c3').origem, 'viagem');
@@ -430,11 +433,37 @@ assert.equal(bud.totais.orcamentado, sum(bud.rubricas, 'orcamentado'));
     esc: String,
     euro: (n) => `${n}€`,
   });
-  assert.match(html, /Orçamento Total<\/span><b>1000€/);
-  assert.match(html, /Saldo Operacional<\/span><b class="good">500€/);
+  assert.match(html, /data-money-total="orcamentado" class="">1000€/);
+  assert.match(html, /data-money-total="saldo" class="good">500€/);
+  assert.match(html, /data-money-total="porPagar" class="">100€/);
+  // "Outros" aparece em "Outras despesas", só de leitura (sem campos).
+  const other = html.slice(html.indexOf('data-money-rubric="Outras despesas"'));
+  assert.ok(
+    other.length > 40 && !/<input/.test(other.split('data-money-lines')[0]),
+    'Outras despesas sem inputs',
+  );
   const ui = readFileSync(new URL('../public/modules/fair-project-ui.js', import.meta.url), 'utf8');
   assert.match(ui, /fairMoney\(d,/);
-  assert.match(ui, /accommodationRooms,adj,spent,money,/);
+}
+
+// Adjudicado/Gasto escrito abaixo das linhas ligadas: a direta fica a 0 e o resultado diz quanto somam (§10.8).
+{
+  const calls = [];
+  const api = async (u, o) => calls.push([u, o]);
+  const linked = { id: 'c', fairId: 'f1', category: 'Camiões', amount: 2650, linkedEntityType: 'truck' };
+  const direct = { id: 'd', fairId: 'f1', category: 'Camiões', amount: 50, isDirectRubricEntry: true };
+  const base = { fairId: 'f1', rubricLabel: 'Camiões', kind: 'cost', api };
+  assert.deepEqual(await saveDirectRubricAmount({ ...base, amount: 100, costs: [linked] }), {
+    direto: 0,
+    ligadas: 2650,
+    abaixo: true,
+  });
+  assert.equal(calls.length, 0, 'sem linha direta e alvo 0 → nada a gravar');
+  const r = await saveDirectRubricAmount({ ...base, amount: 100, costs: [linked, direct] });
+  assert.equal(r.abaixo, true);
+  assert.equal(calls[0][1].json.amount, 0);
+  const ok = await saveDirectRubricAmount({ ...base, amount: 3000, costs: [linked, direct] });
+  assert.deepEqual(ok, { direto: 350, ligadas: 2650, abaixo: false });
 }
 
 console.log('money-smoke: OK');
