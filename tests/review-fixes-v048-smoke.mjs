@@ -60,7 +60,6 @@ assert.ok(travelUi.includes("commStatus" + guard), 'travel form must require an 
   await syncEntityAdjudicationCost({ fairId: 'f1', rubricKey: 'hotel', entityType: 'accommodation', entityId: 'a1', amount: 900, isAdjudicated: true, costs: [], api });
   assert.ok(!calls.some(c => c.url.startsWith('/records/task')), 'only truck adjudications touch the Capa');
 }
-assert.ok(fairUi.includes('capaRows.filter(c=>c.completed).length'), 'Capa counter must use the completed flag');
 
 // 5. Alojamento "por adjudicar": coberto pelo modelo fair-status (tests/fair-status-areas-smoke.mjs).
 

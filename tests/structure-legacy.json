@@ -119,7 +119,7 @@
     },
     "public/modules/command-ui.js": {
       "lines": 210,
-      "bytes": 27599
+      "bytes": 27760
     },
     "public/modules/communications-ui.js": {
       "lines": 46,
@@ -195,7 +195,7 @@
     },
     "public/modules/fair-project-ui.js": {
       "lines": 471,
-      "bytes": 116966
+      "bytes": 95168
     },
     "public/modules/fair-quality-impact.js": {
       "lines": 1284,
@@ -247,7 +247,7 @@
     },
     "public/modules/operational-ui.js": {
       "lines": 51,
-      "bytes": 4462
+      "bytes": 4078
     },
     "public/modules/planning-team-ui.js": {
       "lines": 77,

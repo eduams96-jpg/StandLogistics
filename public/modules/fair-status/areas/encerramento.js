@@ -1,7 +1,7 @@
 import { maker } from './_make.js';
 import { day } from '../text.js';
 
-const P = maker('encerramento', 'fechar', { seccao: 'fairSecCloseout', acao: 'fairCloseoutEdit' });
+const P = maker('encerramento', 'fechar', { seccao: 'fairSecCloseout', acao: 'fairCloseoutBtn' });
 
 export default function encerramento(data, { d, today }) {
   const end = day(d.fair.eventEnd || d.fair.eventStart);

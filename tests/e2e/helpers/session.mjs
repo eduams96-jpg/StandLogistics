@@ -100,3 +100,9 @@ export async function openFromStatusPanel(page, texto) {
   if (!(await all.evaluate((d) => d.open))) await panel.locator('[data-status-all]').click();
   await panel.locator('.fs-all .fs-item', { hasText: texto }).first().locator('[data-status-go]').click();
 }
+
+// Na ficha da Feira, muda para o separador de fase `tab` (orcamentar…fechar, tudo).
+export async function showFairTab(page, tab) {
+  await page.locator(`.fair-tabs [data-fair-tab="${tab}"]`).click();
+  await page.locator(`.fair-page[data-tab="${tab}"]`).waitFor({ state: 'attached' });
+}

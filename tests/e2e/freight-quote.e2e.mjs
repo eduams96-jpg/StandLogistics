@@ -1,5 +1,5 @@
 // Fluxo 3: cotação de frete com sobretaxa → "Adjudicar" abre o quadro já preenchido → custo com sobretaxa.
-import { e2e, goPage, assert } from './helpers/session.mjs';
+import { e2e, goPage, assert, showFairTab } from './helpers/session.mjs';
 import { createFair, createSupplier } from './helpers/fixtures.mjs';
 
 await e2e('Cotação de frete com sobretaxa', async ({ api, open }) => {
@@ -18,6 +18,7 @@ await e2e('Cotação de frete com sobretaxa', async ({ api, open }) => {
 
   await goPage(page, 'fairs');
   await page.locator(`#view [data-open-fair="${fair.id}"]`).click();
+  await showFairTab(page, 'tudo');
   await page.locator('#fairFreightQuotesBtn').click();
   await page.locator('#addQuoteBtn').click();
   await page.locator('#fqCarrier').fill('Transportes Ribeirão');

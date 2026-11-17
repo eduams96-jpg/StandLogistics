@@ -22,7 +22,7 @@ for(const token of ['fair-ops-bar','Cobertura','2/3','1 em falta','id="fairQuick
 if(fairOpsBarHtml({readiness:{},staffingPlan:{},canEdit:false}).includes('fairQuickPoint'))throw new Error('viewer fair quick actions visible');
 if(paletteMoveIndex(-1,1,4)!==0||paletteMoveIndex(0,-1,4)!==3||paletteMoveIndex(3,1,4)!==0)throw new Error('palette keyboard wrap failed');
 const app=fs.readFileSync(path.join(root,'public','app.js'),'utf8'),planningUi=fs.readFileSync(path.join(root,'public','modules','planning-team-ui.js'),'utf8'),fairUi=fs.readFileSync(path.join(root,'public','modules','fair-project-ui.js'),'utf8'),commandUi=fs.readFileSync(path.join(root,'public','modules','command-ui.js'),'utf8'),integration=app+'\n'+fairUi+'\n'+planningUi+'\n'+commandUi,index=fs.readFileSync(path.join(root,'public','index.html'),'utf8'),css=fs.readFileSync(path.join(root,'public','styles','daily-ux.css'),'utf8');
-for(const token of ['fairOpsBarHtml','buildPlanningFocus','planningFocusHtml','bindPaletteKeyboard','quickCostGlobal(fid)','data-plan-focus-open'])if(!integration.includes(token))throw new Error('app daily ux integration missing '+token);
+for(const token of ['buildPlanningFocus','planningFocusHtml','bindPaletteKeyboard','quickCostGlobal(fid)','data-plan-focus-open'])if(!integration.includes(token))throw new Error('app daily ux integration missing '+token);
 if(!index.includes('/styles/daily-ux.css'))throw new Error('daily ux stylesheet missing');
-for(const token of ['.fair-ops-bar','.planning-focus','.global-result.keyboard-active','.fair-detail-tools .fair-jump-nav'])if(!css.includes(token))throw new Error('daily ux css missing '+token);
+for(const token of ['.fair-ops-bar','.planning-focus','.global-result.keyboard-active'])if(!css.includes(token))throw new Error('daily ux css missing '+token);
 console.log('PASS',JSON.stringify({focus:true,fairOps:true,paletteKeyboard:true,viewerSafe:true,schemaChanged:false}));

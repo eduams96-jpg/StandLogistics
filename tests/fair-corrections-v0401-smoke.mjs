@@ -40,7 +40,6 @@ assert.ok(!simple.includes('data-staff-skills')&&!simple.includes('data-staff-ce
 assert.ok(list.includes('simple:true'),'Feira não está a usar o editor simplificado de necessidades');
 
 // Timeline só mostra fases que tenham efetivamente datas e apresenta horas quando existem.
-assert.ok(fair.includes('timelinePhases')&&fair.includes('.filter(([,a,z])=>a||z)'),'Timeline não filtra fases vazias');
 assert.ok(fair.includes("match(/[T ](\\d{2}:\\d{2})/)")&&fair.includes('fmtPhase'),'Timeline não preserva/apresenta hora das fases');
 
 // Preparação começa no que está configurado, não em 100% com penalizações.

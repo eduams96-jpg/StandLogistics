@@ -1,0 +1,184 @@
+/* Ficha da Feira: separadores de fase (fair-page/shell.js). A janela faz scroll; o cabeçalho da app
+   (header, 76px, sticky) fica por cima. Cabeçalho da ficha + separadores fixos; o painel "O que falta" faz scroll.
+   Ficam por baixo de #modal (.modal, z-index 100) e do cabeçalho da app (z-index 20). */
+.fair-page {
+  --fair-top: 76px;
+}
+.fair-page > .fair-detail-head {
+  position: sticky;
+  top: var(--fair-top);
+  z-index: 6;
+  background: var(--bg, #f6f8fb);
+  margin-top: -4px;
+  padding-top: 4px;
+}
+/* Cabeçalho compacto (uma linha de ações ao lado do nome) para o topo fixo caber em ecrãs de 768 px.
+   Mais específico que search-ui.css, que deixa as ações quebrar para uma linha própria. */
+.fair-page > .fair-detail-head {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+  padding-bottom: 4px;
+}
+.fair-page > .fair-detail-head > div:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.fair-page > .fair-detail-head h3 {
+  font-size: 20px;
+  line-height: 1.2;
+  margin: 2px 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fair-page > .fair-detail-head #fairBack {
+  min-height: 26px;
+  padding: 4px 10px;
+}
+.fair-page > .fair-detail-head p {
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fair-page > .fair-detail-head .fair-head-actions {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+}
+.fair-tabs {
+  position: sticky;
+  top: calc(var(--fair-top) + var(--fair-head-h, 64px));
+  z-index: 5;
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 0 10px;
+  padding: 0;
+  background: var(--bg, #f6f8fb);
+  border-bottom: 1px solid var(--line, #e2e8f0);
+}
+.fair-tab {
+  appearance: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--muted, #64748b);
+  font-weight: 700;
+  font-size: 12px;
+  padding: 8px 14px;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: -1px;
+}
+.fair-tab:hover {
+  color: var(--text, #152033);
+}
+.fair-tab[aria-selected='true'] {
+  color: var(--text, #152033);
+  border-bottom-color: #2563eb;
+}
+.fair-tab:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: -2px;
+}
+.fair-tab-count {
+  min-width: 18px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 10px;
+  line-height: 16px;
+  text-align: center;
+}
+.fair-tab[data-fair-tab='tudo'] {
+  margin-left: auto;
+}
+.fair-tab[data-fair-tab='tudo'] .fair-tab-count {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+/* Cada separador de fase mostra só as secções dessa fase (data-phases); em "Ver tudo" nada é escondido.
+   As secções vazias e secundárias ficam sempre visíveis (com os seus botões de criar). */
+.fair-page .fair-detail-grid section.fair-empty-section,
+.fair-page .fair-detail-grid section.fair-secondary {
+  display: block;
+}
+/* Só no ecrã: ao imprimir a ficha saem todas as secções e camiões, seja qual for o separador ativo. */
+@media screen {
+  .fair-page[data-tab='orcamentar'] [data-phases]:not([data-phases~='orcamentar']),
+  .fair-page[data-tab='preparar'] [data-phases]:not([data-phases~='preparar']),
+  .fair-page[data-tab='montar'] [data-phases]:not([data-phases~='montar']),
+  .fair-page[data-tab='feira'] [data-phases]:not([data-phases~='feira']),
+  .fair-page[data-tab='fechar'] [data-phases]:not([data-phases~='fechar']) {
+    display: none !important;
+  }
+}
+.fair-page .fair-detail-grid section,
+.fair-page .fair-detail-grid [data-leg],
+.fair-page #fairStatusPanel {
+  scroll-margin-top: calc(var(--fair-top) + var(--fair-head-h, 64px) + 48px);
+}
+
+/* Fase atual em destaque no cabeçalho da ficha. */
+.fair-phase-tag {
+  background: #dbeafe;
+  color: #1e3a8a;
+  font-weight: 700;
+}
+
+/* Barra de ações da fase (por baixo dos separadores): janelas que não são secções da ficha.
+   Num separador de fase vê-se só a barra dessa fase; em "Ver tudo" as 5, cada uma com a sua etiqueta. */
+.fair-phase-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+.fair-phase-bar:not(:has(.btn:not([hidden]))) {
+  display: none;
+}
+.fair-phase-bar .btn {
+  font-size: 12px;
+}
+.fair-phase-bar [hidden] {
+  display: none;
+}
+.fair-phase-bar-label {
+  min-width: 84px;
+  color: var(--muted, #64748b);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.fair-page:not([data-tab='tudo']) .fair-phase-bar-label {
+  display: none;
+}
+.fair-page[data-tab='tudo'] .fair-phase-bar {
+  margin-bottom: 6px;
+}
+
+/* Transportes: Preparar mostra os camiões de ida (data ≤ fim da feira), Fechar os de volta; "Ver tudo" todos.
+   Quando o separador esconde todos os camiões, aparece o aviso dessa perna (data-leg-empty). */
+@media screen {
+  .fair-page[data-tab='preparar'] [data-leg='volta'],
+  .fair-page[data-tab='fechar'] [data-leg='ida'] {
+    display: none;
+  }
+}
+.fair-page [data-leg-empty] {
+  display: none;
+}
+.fair-page[data-tab='preparar'] section:not(:has([data-leg='ida'])) > [data-leg-empty='ida'],
+.fair-page[data-tab='fechar'] section:not(:has([data-leg='volta'])) > [data-leg-empty='volta'] {
+  display: block;
+}

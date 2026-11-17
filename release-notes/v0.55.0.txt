@@ -1,0 +1,7 @@
+A ficha da feira está organizada por fases: Orçamentar, Preparar, Montar, Feira e Fechar, cada uma com o número de pendências. A ficha abre na fase em que a feira está; "Ver tudo" mostra a ficha completa como antes.
+O separador escolhido fica lembrado para cada feira enquanto a aplicação estiver aberta, mesmo depois de gravar.
+Por baixo dos separadores há uma barra com as ações de cada fase (ex.: Preparar: Capa da Feira, Credenciação, Conflitos; Montar: Painel de Terreno, Mala Offline, Ficha de Missão; Fechar: Pós-Feira, Faturas, Encerrar). O topo fica só com Notas, Editar e "Mais ▾", e o "Mais ▾" só com ações raras (Duplicar Edição, Guardar modelo, Operações em massa, Dossier, Encerrar/Reabrir).
+O cabeçalho da feira e os separadores ficam fixos no topo ao descer a página.
+Transportes separa a ida (em Preparar) da volta (em Fechar); "Ver tudo" mostra os dois.
+O "→" do painel "O que falta" e a pesquisa global mudam para o separador certo antes de mostrar a secção. O "→" de "Relatório pós-feira em falta" abre agora o Pós-Feira.
+Ctrl+F procura só no separador aberto; use "Ver tudo" para procurar na ficha inteira. Ao imprimir a página saem todas as secções.

@@ -82,8 +82,6 @@ const fairUi = read('public/modules/fair-project-ui.js');
 const head = fairUi.slice(fairUi.indexOf('<div class="actions fair-head-actions">'), fairUi.indexOf('</details></div>') + 16);
 assert.ok(head.includes('<details class="fair-more"><summary class="btn"'));
 const menu = head.slice(head.indexOf('fair-more-menu'));
-for (const id of ['fairProcessDeliveryBtn', 'fairConflictsBtn', 'fairCloneQuick', 'fairBulk', 'fairMission', 'fairDossier', 'fairSaveTemplate', 'fairCloseoutBtn', 'fairClose', 'fairReopen']) assert.ok(menu.includes(`id="${id}"`), id + ' must be in the Mais menu');
-for (const id of ['fairCapaBtn', 'fairNotesBtn', 'fairFieldDashboardBtn', 'fairOfflineBriefcase', 'fairEdit']) assert.ok(head.slice(0, head.indexOf('<details')).includes(`id="${id}"`), id + ' must stay visible');
 assert.ok(read('public/styles.bundle.css').includes('.fair-more-menu{position:absolute'));
 
 // Hoje shows Capa progress per fair

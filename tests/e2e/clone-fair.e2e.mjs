@@ -1,6 +1,6 @@
 // Fluxo 6: Duplicar Edição com "Viagens & Alojamento" → datas deslocadas pelo novo início,
 // passageiros "Por tratar", sem valores nem adjudicações.
-import { e2e, goPage, assert } from './helpers/session.mjs';
+import { e2e, goPage, assert, showFairTab } from './helpers/session.mjs';
 import { createFair, createWorker, assignToFair, isoInDays } from './helpers/fixtures.mjs';
 
 const plusDays = (iso, n) => isoInDays(n, new Date(`${iso}T12:00:00`));
@@ -49,6 +49,7 @@ await e2e('Duplicar edição com viagens e alojamento', async ({ api, open }) =>
   const { page, consoleErrors } = await open();
   await goPage(page, 'fairs');
   await page.locator(`#view [data-open-fair="${fair.id}"]`).click();
+  await showFairTab(page, 'tudo');
   await page.locator('summary', { hasText: 'Mais' }).click();
   await page.locator('#fairCloneQuick').click();
   const newStart = plusDays(fair.eventStart, 365);

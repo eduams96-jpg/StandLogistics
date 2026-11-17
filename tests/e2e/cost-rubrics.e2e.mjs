@@ -1,7 +1,7 @@
 // Fluxo 7: Apuramento de Custos — Exportar Excel (.csv) e Imprimir funcionam e mostram os totais.
 // (Erro da v0.47–v0.49: buildCostRubricsTable não existia e estes botões falhavam sem aviso.)
 import fs from 'node:fs';
-import { e2e, goPage, assert } from './helpers/session.mjs';
+import { e2e, goPage, assert, showFairTab } from './helpers/session.mjs';
 import { createFair } from './helpers/fixtures.mjs';
 
 await e2e('Apuramento de Custos: exportar e imprimir', async ({ api, open }) => {
@@ -19,6 +19,7 @@ await e2e('Apuramento de Custos: exportar e imprimir', async ({ api, open }) => 
   const { page, context, consoleErrors } = await open();
   await goPage(page, 'fairs');
   await page.locator(`#view [data-open-fair="${fair.id}"]`).click();
+  await showFairTab(page, 'tudo');
 
   const [download] = await Promise.all([
     page.waitForEvent('download'),

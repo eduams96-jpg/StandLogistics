@@ -1,11 +1,12 @@
 // Fluxo 2: adjudicar camião → custo na rubrica Camiões, alínea da Capa concluída, tarefa de matrícula.
 // Adjudicar sem valor é recusado.
-import { e2e, goPage, assert } from './helpers/session.mjs';
+import { e2e, goPage, assert, showFairTab } from './helpers/session.mjs';
 import { createFair, createSupplier, isoInDays } from './helpers/fixtures.mjs';
 
 async function openFair(page, fairId) {
   await goPage(page, 'fairs');
   await page.locator(`#view [data-open-fair="${fairId}"]`).click();
+  await showFairTab(page, 'tudo');
   await page.locator('#fairSecTransport').waitFor();
 }
 

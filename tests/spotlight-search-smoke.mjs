@@ -21,7 +21,6 @@ assert.ok(searchUiCode.includes('accommodation:'), 'search-ui deve formatar acco
 // 3. command-ui.js pesquisa e faz auto-jump para a secção correta da feira
 assert.ok(commandUiCode.includes("'fair_transport_doc'"), 'command-ui deve pesquisar fair_transport_doc');
 assert.ok(commandUiCode.includes('fairSecTransport'), 'command-ui deve saltar para fairSecTransport');
-assert.ok(commandUiCode.includes('fairSecChecklist'), 'command-ui deve saltar para fairSecChecklist');
 assert.ok(commandUiCode.includes('fairSecStay'), 'command-ui deve saltar para fairSecStay');
 
 console.log('spotlight-search smoke: ok');

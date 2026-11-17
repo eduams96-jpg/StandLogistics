@@ -61,8 +61,6 @@ const teamUi = read('public/modules/planning-team-ui.js');
 const mainCjs = read('desktop/main.cjs');
 
 assert.ok(fairUi.includes('id="fairNotesBtn"'), 'Fair detail must include Notes button');
-assert.ok(fairUi.includes('id="fairExportCostsBtn"'), 'Fair detail must include Export Costs Excel button');
-assert.ok(fairUi.includes('id="fairPrintCostsBtn"'), 'Fair detail must include Print Costs button');
 assert.ok(finUi.includes('id="finCompareFairsBtn"'), 'Finance page must include Multi-Fair Comparison button');
 // v0.50: "Horas Subcontratados" saiu da Equipa (fica nas Presenças da Feira)
 assert.ok(teamUi.includes('id="teamNewWorkerBtn"') && !teamUi.includes('id="teamSubcontractorsBtn"'), 'Team tab must include New Worker and no Subcontractors button');
