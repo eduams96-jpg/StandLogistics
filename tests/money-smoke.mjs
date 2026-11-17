@@ -427,8 +427,6 @@ assert.equal(bud.totais.orcamentado, sum(bud.rubricas, 'orcamentado'));
   const html = financeSectionHtml({
     d: data,
     r: { budget: 0 },
-    adj: fm.totais.adjudicado,
-    spent: fm.totais.gasto,
     money: fm,
     esc: String,
     euro: (n) => `${n}€`,
