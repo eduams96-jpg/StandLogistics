@@ -2,7 +2,7 @@
 // de cada rubrica no próprio sítio (abrir/fechar) e lembra as rubricas abertas depois de gravar.
 import { e2e, goPage, assert, showFairTab } from './helpers/session.mjs';
 import { seedDemoFair } from './helpers/demo-fair.mjs';
-import { createFair } from './helpers/fixtures.mjs';
+import { createFair, isoInDays } from './helpers/fixtures.mjs';
 import { fairMoney } from '../../public/modules/money/fair-money.js';
 import { localDay } from '../../public/modules/fair-status/text.js';
 
@@ -144,5 +144,124 @@ await e2e('Apuramento de Custos de uma feira vazia', async ({ api, open }) => {
   const empty = norm(await page.locator('[data-money-lines="Hotel"]').textContent());
   assert(/Sem custos/.test(empty), `Rubrica vazia aberta: ${empty}`);
   assert((await page.locator('#modal').count()) === 0, '#fairFinanceDetail abriu uma janela');
+  assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
+});
+
+// Fatura gravada no formulário aberto (da ficha ou de Compras & Faturas).
+async function fillInvoice(page, { number, status, due, amount } = {}) {
+  const form = page.locator('#invoiceForm');
+  await form.waitFor();
+  if (number !== undefined) await form.locator('#iNumber').fill(number);
+  if (amount !== undefined) await form.locator('#iAmount').fill(String(amount));
+  if (due !== undefined) await form.locator('#iDue').fill(due);
+  if (status !== undefined) await form.locator('#iStatus').selectOption(status);
+  await form.locator('button.primary').click();
+  await form.waitFor({ state: 'detached' });
+}
+const rubricFaturado = (page, rubric) =>
+  page.locator(`[data-money-rubric="${rubric}"] > .money-grid > span:nth-child(4)`).textContent();
+const allLinesOpen = (page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('#fairSecFinance [data-money-lines]')].every((b) => !b.hidden),
+  );
+
+await e2e('Faturas a partir da ficha', async ({ api, open }) => {
+  const { fairId } = await seedDemoFair(api);
+  const [truck] = (await api.call(`/records/truck?fairId=${fairId}`)).items;
+  const truckCost = (await api.call(`/records/cost?fairId=${fairId}`)).items.find(
+    (c) => c.category === 'Camiões',
+  );
+  await api.call(`/records/cost/${encodeURIComponent(truckCost.id)}`, {
+    method: 'PATCH',
+    json: { ...truckCost, linkedEntityType: 'truck', linkedEntityId: truck.id, supplierId: truck.supplierId },
+  });
+  const post = (type, json) => api.call(`/records/${type}`, { method: 'POST', json: { fairId, ...json } });
+  const lift = (await post('cost', { category: 'Empilhador', costStage: 'Adjudicado', amount: 2650 })).item;
+  // Já paga, para "Por pagar" só depender da fatura do camião.
+  await post('invoice', { costId: lift.id, number: 'FT 7/2026', amount: 1000, status: 'Paga' });
+  const yesterday = isoInDays(-1);
+
+  const { page, consoleErrors } = await open();
+  page.on('dialog', (d) => d.dismiss());
+  // A cache "ops" quente: a ficha abre pelo caminho rápido de fairData.
+  let opsHits = 0;
+  page.on('request', (r) => r.url().includes('/workspace?base=ops') && opsHits++);
+  await goPage(page, 'planning');
+  await openFair(page, fairId);
+  assert(opsHits > 0, 'A ficha não abriu pelo caminho "ops"');
+  const sec = page.locator('#fairSecFinance');
+
+  // (h) "+ Fatura" na linha do camião: custo e valor já preenchidos; gravar redesenha a ficha.
+  await sec.locator('[data-money-toggle="Camiões"]').click();
+  await sec.locator(`[data-money-invoice-new="${truckCost.id}"]`).click();
+  await page.locator('#invoiceForm').waitFor();
+  assert((await page.locator('#iCost').inputValue()) === String(truckCost.id), 'Custo não selecionado');
+  assert(Number(await page.locator('#iAmount').inputValue()) === 2650, 'Valor não preenchido');
+  await markSection(page);
+  await fillInvoice(page, { number: 'FT 1/2026', status: 'Recebida', due: yesterday });
+  await waitRedraw(page);
+  const truckText = norm(await lines(page, 'Camiões').innerText());
+  assert(truckText.includes('FT 1/2026'), `Linha do camião sem a fatura: ${truckText}`);
+  assert(norm(await rubricFaturado(page, 'Camiões')) === euro(2650), 'Faturado de Camiões');
+  const panel = () => page.locator('#fairStatusPanel').textContent();
+  assert(norm(await panel()).includes('1 fatura vencida por pagar'), 'Pendência de fatura vencida em falta');
+  const inv = (await api.call(`/records/invoice?fairId=${fairId}`)).items.find(
+    (x) => x.number === 'FT 1/2026',
+  );
+  assert(
+    inv && String(inv.costId) === String(truckCost.id) && inv.amount === 2650,
+    'Fatura gravada sem ligação',
+  );
+
+  // O "→" da pendência abre todas as linhas, e um segundo "→" não as fecha.
+  for (let i = 0; i < 2; i++) {
+    const row = page.locator('#fairStatusPanel .fs-item', { hasText: 'fatura vencida' });
+    await row.locator('[data-status-go]').first().click();
+    assert(await allLinesOpen(page), `"→" (${i + 1}.º) não deixou as linhas abertas`);
+  }
+  // O atalho "Faturas e custos" da barra de fases também só abre.
+  for (let i = 0; i < 2; i++) {
+    await page.evaluate(() => document.querySelector('[data-phase-click="fairFinanceDetail"]').click());
+    assert(await allLinesOpen(page), `Atalho (${i + 1}.º) não deixou as linhas abertas`);
+  }
+  // O clique do utilizador no botão continua a alternar.
+  await sec.locator('#fairFinanceDetail').click();
+  assert(!(await visible(lines(page, 'Camiões'))), '"Ver todas as linhas" deixou de fechar');
+  await sec.locator('[data-money-toggle="Camiões"]').click();
+
+  // (i) Editar a fatura para "Paga": Por pagar volta a 0 e o custo passa a Gasto 2650 (caminho ops incluído).
+  await sec.locator(`[data-money-invoice="${inv.id}"]`).click();
+  assert((await page.locator('#iNumber').inputValue()) === 'FT 1/2026', 'Abriu outra fatura');
+  await markSection(page);
+  await fillInvoice(page, { status: 'Paga' });
+  await waitRedraw(page);
+  assert(
+    norm(await page.locator('[data-money-total="porPagar"]').textContent()) === euro(0),
+    'Por pagar ≠ 0',
+  );
+  const line = page.locator(`[data-money-line="${truckCost.id}"]`);
+  assert(norm(await line.locator('.tag').textContent()) === 'Gasto', 'O custo não passou a Gasto');
+  assert(norm(await line.locator('.money-line-val').textContent()) === euro(2650), 'Valor do custo');
+  assert(!norm(await panel()).includes('fatura vencida'), 'Pendência de fatura vencida continua');
+
+  // (j) Segunda fatura de 1000 num custo de 2650 que já tem uma de 1000 → "faturado parcialmente".
+  await sec.locator('[data-money-toggle="Empilhador"]').click();
+  await sec.locator(`[data-money-invoice-new="${lift.id}"]`).click();
+  await markSection(page);
+  await fillInvoice(page, { number: 'FT 8/2026', amount: 1000 });
+  await waitRedraw(page);
+  const liftText = norm(await lines(page, 'Empilhador').innerText());
+  assert(/faturado parcialmente/.test(liftText) && liftText.includes('FT 8/2026'), `Empilhador: ${liftText}`);
+  assert(norm(await rubricFaturado(page, 'Empilhador')) === euro(2000), 'Faturado de Empilhador ≠ 2000');
+
+  // (k) Compras & Faturas: "+ Fatura" continua a abrir #invoiceForm e grava.
+  await goPage(page, 'procurement');
+  await page.locator('#newInvoice').click();
+  await fillInvoice(page, { number: 'FT 9/2026', amount: 50 });
+  const all = (await api.call('/records/invoice')).items;
+  assert(
+    all.some((x) => x.number === 'FT 9/2026' && x.amount === 50),
+    'Compras & Faturas não gravou a fatura',
+  );
   assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
 });

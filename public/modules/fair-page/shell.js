@@ -41,6 +41,17 @@ export function phaseBarsHtml(fairActive) {
   }).join('');
 }
 
+// Clique programático num botão da ficha (salto): marca data-jump durante o clique, para quem o trata poder
+// distinguir do clique do utilizador (ex.: "Ver todas as linhas" só abre, nunca fecha).
+export function jumpClick(btn) {
+  btn.dataset.jump = '1';
+  try {
+    btn.click();
+  } finally {
+    delete btn.dataset.jump;
+  }
+}
+
 // Esconde os atalhos cujo botão original não existe nesta feira; o clique num atalho clica no original.
 export function bindPhaseBars(page, { toast } = {}) {
   if (!page) return;
@@ -48,7 +59,7 @@ export function bindPhaseBars(page, { toast } = {}) {
     b.hidden = !document.getElementById(b.dataset.phaseClick);
     b.addEventListener('click', () => {
       const target = document.getElementById(b.dataset.phaseClick);
-      if (target) target.click();
+      if (target) jumpClick(target);
       else toast?.('Esta ação não está disponível nesta feira.');
     });
   });

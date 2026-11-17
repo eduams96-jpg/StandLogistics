@@ -1,6 +1,6 @@
 // Apuramento de Custos na ficha: abrir/fechar as linhas de cada rubrica ("Ver todas as linhas" abre/fecha
-// todas) e o fornecedor de uma linha. As rubricas abertas ficam em sessionStorage por feira, para
-// sobreviverem ao redesenho da ficha depois de gravar.
+// todas), o fornecedor de uma linha e as faturas ("+ Fatura" / editar, em money/invoice-form.js). As rubricas
+// abertas ficam em sessionStorage por feira, para sobreviverem ao redesenho da ficha depois de gravar.
 const key = (fairId) => `slMoneyOpen:${fairId}`;
 
 export function openRubrics(fairId) {
@@ -28,7 +28,9 @@ function show(sec, open) {
     box.hidden = !open.includes(box.dataset.moneyLines);
 }
 
-export function bindMoneySection(fairId, { supplierProfile } = {}) {
+// `ctx`: supplierProfile e o que openInvoiceForm usa (api, modal, closeModal, toast, esc, euro, selectOptions);
+// `d`: os dados da ficha (custos, feira, fornecedores); `reopen(fairId)` redesenha a ficha depois de gravar.
+export function bindMoneySection(fairId, ctx = {}, d = {}, reopen) {
   const sec = document.getElementById('fairSecFinance');
   if (!sec) return;
   const rubrics = [...sec.querySelectorAll('[data-money-toggle]')].map((b) => b.dataset.moneyToggle);
@@ -38,15 +40,36 @@ export function bindMoneySection(fairId, { supplierProfile } = {}) {
     saveOpen(fairId, open);
     show(sec, open);
   };
+  const invoice = async (id, costId) => {
+    const { openInvoiceForm } = await import('../../money/invoice-form.js');
+    const cost = (d.cost || []).find((c) => String(c.id) === String(costId));
+    const prefill = cost
+      ? { costId: cost.id, fairId, supplierId: cost.supplierId || '', amount: cost.amount }
+      : { fairId };
+    await openInvoiceForm({
+      id,
+      prefill,
+      costs: d.cost || [],
+      fairs: d.fair ? [d.fair] : [],
+      suppliers: d.suppliers || [],
+      ctx,
+      onSaved: () => reopen?.(fairId),
+    });
+  };
   show(sec, open);
   sec.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-money-toggle],[data-fin-supplier],#fairFinanceDetail');
+    const sel =
+      '[data-money-toggle],[data-fin-supplier],[data-money-invoice],[data-money-invoice-new],#fairFinanceDetail';
+    const t = e.target.closest(sel);
     if (!t || !sec.contains(t)) return;
     if (t.id === 'fairFinanceDetail') {
-      const allOpen = rubrics.every((r) => open.includes(r));
+      // Saltos programáticos (jumpClick: o "→" de O que falta, o atalho da barra de fases) só abrem.
+      const allOpen = !t.dataset.jump && rubrics.every((r) => open.includes(r));
       return set(allOpen ? [] : [...new Set([...open, ...rubrics])]);
     }
-    if (t.dataset.finSupplier) return supplierProfile?.(t.dataset.finSupplier);
+    if (t.dataset.finSupplier) return ctx.supplierProfile?.(t.dataset.finSupplier);
+    if (t.dataset.moneyInvoice) return invoice(t.dataset.moneyInvoice, '');
+    if (t.dataset.moneyInvoiceNew) return invoice('', t.dataset.moneyInvoiceNew);
     const r = t.dataset.moneyToggle;
     set(open.includes(r) ? open.filter((x) => x !== r) : [...open, r]);
   });
