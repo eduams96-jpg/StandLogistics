@@ -135,7 +135,9 @@ await e2e('Varrimento dos ecrãs', async ({ api, open }) => {
 
   for (const width of WIDTHS) {
     const { page, context, consoleErrors } = await open({ width, height: 768 });
-    page.on('dialog', (d) => d.dismiss());
+    // Ao fechar janelas no fim de cada verificação, aceita "Há alterações por gravar…" (senão a janela fica aberta).
+    let closing = false;
+    page.on('dialog', (d) => (closing ? d.accept() : d.dismiss()));
     context.on('page', (p) => p.close().catch(() => {}));
     const check = async (where, extra = null, arg = null) => {
       checked++;
@@ -161,12 +163,15 @@ await e2e('Varrimento dos ecrãs', async ({ api, open }) => {
 
     // Fecha janelas abertas como o utilizador: botão Fechar/Cancelar; Escape como último recurso.
     const closeModals = async () => {
-      for (let i = 0; i < 4 && (await page.locator('#modal').count()); i++) {
+      closing = true;
+      for (let i = 0; i < 8 && (await page.locator('#modal').count()); i++) {
         const close = page.locator('#modal [data-close]:visible').first();
         if (await close.count()) await close.click();
         else await page.keyboard.press('Escape');
         await page.waitForTimeout(150);
       }
+      closing = false;
+      if (await page.locator('#modal').count()) throw Error('Uma janela não fechou com Fechar/Cancelar/Escape');
       // Menu rápido "+ Criar" do Mapa de Controlo (não é uma janela #modal).
       if (await page.locator('#cmQuick:visible').count()) await page.keyboard.press('Escape');
     };
