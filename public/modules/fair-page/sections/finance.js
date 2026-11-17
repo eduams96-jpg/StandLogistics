@@ -22,9 +22,12 @@ const SUMMARY = [
 const pl = (n, s, p) => `${n} ${n === 1 ? s : p}`;
 const tone = (n) => (n < 0 ? 'bad' : n > 0 ? 'good' : '');
 
-function faturaChip(f, { esc, euro }) {
+// Sem permissão de edição (`v.canEdit === false`): o chip é só texto e não há "+ Fatura".
+function faturaChip(f, { esc, euro, canEdit }) {
   const estado = f.pago ? 'paga' : f.vencida ? 'vencida' : 'por pagar';
   const cls = f.pago ? 'good' : f.vencida ? 'bad' : '';
+  const label = `${esc(f.numero || 'Sem número')} · ${euro(f.valor)} · ${estado}`;
+  if (canEdit === false) return `<span class="money-inv ro ${cls}">${label}</span>`;
   return (
     `<button type="button" class="money-inv ${cls}" data-money-invoice="${esc(f.id)}" title="Abrir fatura">` +
     `${esc(f.numero || 'Sem número')} · ${euro(f.valor)} · ${estado}</button>`
@@ -48,7 +51,10 @@ function lineHtml(l, v) {
     `<b>${esc(l.descricao || 'Custo')}</b><small class="money-line-origin">${origem}</small></span>` +
     `<span class="money-line-sup">${sup}</span><span class="tag">${esc(l.estado)}</span>` +
     `<b class="money-line-val">${euro(l.valor)}</b><span class="money-line-inv">${faturas}</span>` +
-    `<button type="button" class="btn money-inv-new" data-money-invoice-new="${esc(l.id)}">+ Fatura</button></div>`
+    (v.canEdit === false
+      ? ''
+      : `<button type="button" class="btn money-inv-new" data-money-invoice-new="${esc(l.id)}">+ Fatura</button>`) +
+    '</div>'
   );
 }
 

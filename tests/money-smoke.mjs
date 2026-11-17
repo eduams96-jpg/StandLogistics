@@ -471,7 +471,20 @@ assert.equal(bud.totais.orcamentado, sum(bud.rubricas, 'orcamentado'));
   );
   assert.match(block, /Faturas sem custo/);
   assert.match(block, /data-money-invoice="iz"[^>]*>FT Z · 45 · por pagar/);
+  // Sem permissão de edição: sem "+ Fatura" e os chips das faturas não abrem o formulário.
+  const ro = financeSectionHtml({
+    d: loose,
+    r: {},
+    money: fairMoney(loose, { today }),
+    esc: String,
+    euro: String,
+    canEdit: false,
+  });
+  assert.ok(!/data-money-invoice/.test(ro), 'só de leitura: sem data-money-invoice(-new)');
+  assert.match(ro, /FT Z · 45 · por pagar/);
+  assert.match(looseHtml, /data-money-invoice-new=/);
   const ui = readFileSync(new URL('../public/modules/fair-project-ui.js', import.meta.url), 'utf8');
+  assert.match(ui, /money,closeout,canEdit/, 'a ficha passa canEdit a v');
   assert.match(ui, /fairMoney\(d,/);
 }
 
@@ -592,10 +605,21 @@ assert.equal(bud.totais.orcamentado, sum(bud.rubricas, 'orcamentado'));
   assert.equal(fin.find((r) => r.id === 'f1').faturado, 1000, 'Financeiro: fatura sem fairId fica de fora');
   const cmpOrphan = comparisonRows([fair], { budgets: data.budget, costs: data.cost, invoices: orphan });
   assert.equal(cmpOrphan[0].faturado, 1000, 'Comparativo: fatura sem fairId fica de fora');
-  // Sem orçamento: Execução 0 (não divide por zero).
+  // Sem orçamento: gastar alguma coisa é Execução 100% (vermelho); sem nada, 0 (não divide por zero).
   const noBudget = financeFairRows({ fairs, budgets: [], costs: [{ id: 'z', fairId: 'f1', amount: 50 }] });
-  assert.equal(noBudget[0].pct, 0);
-  assert.ok(Number.isFinite(noBudget[0].pct));
+  assert.equal(noBudget[0].pct, 100);
+  assert.match(financeFairsHtml(noBudget, { esc: String, euro: String, fmtDate: String }), /fin-bar over/);
+  const zero = financeFairRows({ fairs, budgets: [], costs: [{ id: 'z', fairId: 'f1', amount: 0 }] });
+  assert.equal(zero[0].pct, 0);
+  // Feira só com faturas também tem linha (Faturado), e a "Sem feira" não aparece por causa delas.
+  const invOnly = financeFairRows({
+    fairs,
+    invoices: [{ id: 'q', fairId: 'f2', amount: 70, status: 'Recebida' }],
+  });
+  assert.deepEqual(
+    invOnly.map((r) => [r.id, r.faturado]),
+    [['f2', 70]],
+  );
   assert.deepEqual(financeFairRows({ fairs, budgets: [], costs: [] }), []);
 }
 // Exportação: "Faturas sem custo" (só Faturado) antes do TOTAL GLOBAL → TOTAL Faturado = soma das linhas.
@@ -717,5 +741,11 @@ assert.equal(bud.totais.orcamentado, sum(bud.rubricas, 'orcamentado'));
   assert.deepEqual(pick(costPatchFromInvoices(cost, [dep, { ...bal, archived: true }])), ['Gasto', 1000]);
   assert.deepEqual(pick(costPatchFromInvoices(cost, [dep, { ...bal, costId: 'x' }])), ['Gasto', 1000]);
   assert.equal(costPatchFromInvoices(cost, []), null);
+}
+// Nome do CSV com a data local (não UTC).
+{
+  const src = readFileSync(new URL('../public/modules/money/export.js', import.meta.url), 'utf8');
+  assert.ok(!/toISOString\(\)\.slice\(0, 10\)/.test(src), 'export.js ainda usa a data UTC');
+  assert.match(src, /localDay/);
 }
 console.log('money-smoke: OK');

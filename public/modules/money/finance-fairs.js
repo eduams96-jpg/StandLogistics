@@ -16,15 +16,19 @@ function group(list) {
   return m;
 }
 
-// Execução = comprometido / orçamento, em %; 0 sem orçamento (não divide por zero).
-const pctOf = (used, budget) => (budget > 0 ? Math.round((used / budget) * 100) : 0);
+// Execução = comprometido / orçamento, em %; sem orçamento: 100% se já há gasto, senão 0 (não divide por zero).
+const pctOf = (used, budget) => (budget > 0 ? Math.round((used / budget) * 100) : used > 0 ? 100 : 0);
 
 export function financeFairRows({ fairs = [], budgets = [], costs = [], invoices = [], fairId = '' } = {}) {
   const fm = new Map(fairs.map((f) => [String(f.id), f]));
   const bs = group(budgets);
   const cs = group(costs);
   const is = group(invoices);
-  const ids = [...new Set([...bs.keys(), ...cs.keys()])].filter((k) => !fairId || k === String(fairId));
+  // Feiras com orçamento, custos ou só faturas (as faturas sem feira não criam a linha "Sem feira").
+  const invFairs = [...is.keys()].filter(Boolean);
+  const ids = [...new Set([...bs.keys(), ...cs.keys(), ...invFairs])].filter(
+    (k) => !fairId || k === String(fairId),
+  );
   const rows = ids.map((id) => {
     const fair = fm.get(id);
     const base = { id, name: fair?.name || 'Sem feira', date: fair?.buildStart || fair?.eventStart || '' };
@@ -67,7 +71,9 @@ export function financeFairsHtml(rows, { esc, euro, fmtDate, fairId = '' }) {
   if (!rows.length)
     return `<div class="empty helpful">Sem orçamentos nem custos${fairId ? ' para a feira escolhida' : ''}.</div>`;
   const tr = (r) => {
-    const bar = r.pct > 100 ? 'over' : r.pct > 85 ? 'warn' : '';
+    // Gastar sem orçamento conta como estouro (vermelho), como antes.
+    const over = r.pct > 100 || (!r.orcamentado && r.comprometido > 0);
+    const bar = over ? 'over' : r.pct > 85 ? 'warn' : '';
     const date = r.date ? `<small>${fmtDate(String(r.date).slice(0, 10))}</small>` : '';
     return (
       `<tr data-fin-fair-row="${esc(r.id)}" data-fin-committed="${r.comprometido}"><td><b>${esc(r.name)}</b>${date}</td>` +
