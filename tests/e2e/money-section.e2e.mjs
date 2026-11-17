@@ -265,3 +265,54 @@ await e2e('Faturas a partir da ficha', async ({ api, open }) => {
   );
   assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
 });
+
+await e2e('Sinal e restante no mesmo custo', async ({ api, open }) => {
+  // Custo de 2650 adjudicado: sinal de 1000 pago e restante de 1650, ambos pelo formulário da ficha.
+  const fair = await createFair(api);
+  const post = (type, json) =>
+    api.call(`/records/${type}`, { method: 'POST', json: { fairId: fair.id, ...json } });
+  await post('budget', { category: 'Armazenamento', amount: 4000, description: 'Armazém' });
+  const cost = (await post('cost', { category: 'Armazenamento', costStage: 'Adjudicado', amount: 2650 }))
+    .item;
+  const { page, consoleErrors } = await open();
+  page.on('dialog', (d) => d.dismiss());
+  await openFair(page, fair.id);
+  const sec = page.locator('#fairSecFinance');
+  await sec.locator('[data-money-toggle="Armazenamento"]').click();
+  const line = () => page.locator(`[data-money-line="${cost.id}"]`);
+  const save = async (open, fields) => {
+    await markSection(page);
+    await open();
+    await fillInvoice(page, fields);
+    await waitRedraw(page);
+  };
+  const newInv = () => sec.locator(`[data-money-invoice-new="${cost.id}"]`).click();
+  await save(newInv, { number: 'FT S/1', amount: 1000, status: 'Paga' });
+  await save(newInv, { number: 'FT S/2', amount: 1650, status: 'Aguardando' });
+  const check = async (estado, parcial, step) => {
+    const stored = (await api.call(`/records/cost/${encodeURIComponent(cost.id)}`)).item;
+    assert(
+      stored.costStage === estado && stored.amount === 2650,
+      `${step}: custo ${stored.costStage} ${stored.amount}`,
+    );
+    assert(norm(await line().locator('.tag').textContent()) === estado, `${step}: estado da linha`);
+    assert(
+      norm(await line().locator('.money-line-val').textContent()) === euro(2650),
+      `${step}: valor da linha`,
+    );
+    const text = norm(await line().textContent());
+    assert(/faturado parcialmente/.test(text) === parcial, `${step}: "faturado parcialmente" em ${text}`);
+    const saldo = page.locator('[data-money-rubric="Armazenamento"] [data-money-saldo]');
+    assert(norm(await saldo.textContent()) === euro(4000 - 2650), `${step}: Saldo da rubrica`);
+  };
+  await check('Adjudicado', false, 'sinal pago + restante por pagar');
+  const balance = (await api.call(`/records/invoice?fairId=${fair.id}`)).items.find(
+    (x) => x.number === 'FT S/2',
+  );
+  const edit = () => sec.locator(`[data-money-invoice="${balance.id}"]`).click();
+  await save(edit, { amount: 1000 });
+  await check('Adjudicado', true, 'restante abaixo do custo');
+  await save(edit, { amount: 1650, status: 'Paga' });
+  await check('Gasto', false, 'as duas pagas');
+  assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
+});

@@ -638,4 +638,58 @@ assert.equal(bud.totais.orcamentado, sum(bud.rubricas, 'orcamentado'));
   );
   assert.match(financeFairsOverviewHtml({ fairs: [fair], fairId: 'f1' }, fmt), /para a feira escolhida/);
 }
+// Várias faturas por custo (sinal + restante): o custo vem de TODAS as faturas ligadas, não só da última.
+{
+  const { costPatchFromInvoices } = await import('../public/modules/money/invoice-sync.js');
+  const { invoiceStatusPlan } = await import('../public/modules/procurement-ops.js');
+  const cost = { id: 'c1', fairId: 'f1', amount: 2650, costStage: 'Adjudicado' };
+  const inv = (id, amount, status, extra = {}) => ({
+    id,
+    costId: 'c1',
+    amount,
+    status,
+    number: `FT ${id}`,
+    adjudicatedAmount: 2650,
+    ...extra,
+  });
+  const pick = (p) => p && [p.costStage, p.amount];
+  // Uma só fatura: igual ao invoiceStatusPlan de hoje.
+  for (const status of ['Paga', 'Validada', 'Aguardando', 'Recebida']) {
+    const one = inv('a', 1000, status);
+    const old = invoiceStatusPlan(one, cost, status).cost;
+    const p = costPatchFromInvoices(cost, [one]);
+    assert.deepEqual(pick(p), [old.costStage, old.amount], `uma fatura ${status}`);
+    assert.equal(p.invoiceId, old.invoiceId);
+  }
+  // Sinal Paga + restante Aguardando: Adjudicado 2650 (mesmo com o custo já reescrito para 1000).
+  const dep = inv('a', 1000, 'Paga', { createdAt: '2026-11-01' });
+  const bal = inv('b', 1650, 'Aguardando', { createdAt: '2026-11-02', adjudicatedAmount: 1000 });
+  const rewritten = { ...cost, amount: 1000, costStage: 'Gasto', adjudicatedAmount: 2650 };
+  assert.deepEqual(pick(costPatchFromInvoices(cost, [dep, bal])), ['Adjudicado', 2650]);
+  assert.deepEqual(pick(costPatchFromInvoices(rewritten, [bal, dep])), ['Adjudicado', 2650]);
+  // O custo reescrito sem adjudicatedAmount guardado: a base vem da primeira fatura.
+  const legacy = { ...cost, amount: 1000, costStage: 'Gasto' };
+  assert.deepEqual(pick(costPatchFromInvoices(legacy, [bal, dep])), ['Adjudicado', 2650]);
+  assert.equal(costPatchFromInvoices(cost, [dep, bal]).adjudicatedAmount, 2650);
+  // As duas pagas: Gasto 2650.
+  const both = costPatchFromInvoices(rewritten, [dep, { ...bal, status: 'Paga' }]);
+  assert.deepEqual(pick(both), ['Gasto', 2650]);
+  assert.equal(both.invoiceId, 'b');
+  // Faturas acima do custo: Adjudicado = soma; Gasto = soma.
+  const big = [dep, { ...bal, amount: 2000 }];
+  assert.deepEqual(pick(costPatchFromInvoices(cost, big)), ['Adjudicado', 3000]);
+  assert.deepEqual(
+    pick(
+      costPatchFromInvoices(
+        cost,
+        big.map((x) => ({ ...x, status: 'Paga' })),
+      ),
+    ),
+    ['Gasto', 3000],
+  );
+  // Arquivadas e de outros custos não contam; sem faturas → null.
+  assert.deepEqual(pick(costPatchFromInvoices(cost, [dep, { ...bal, archived: true }])), ['Gasto', 1000]);
+  assert.deepEqual(pick(costPatchFromInvoices(cost, [dep, { ...bal, costId: 'x' }])), ['Gasto', 1000]);
+  assert.equal(costPatchFromInvoices(cost, []), null);
+}
 console.log('money-smoke: OK');

@@ -1,7 +1,7 @@
 // Formulário de fatura (novo / editar), partilhado por Compras & Faturas e pela ficha da feira.
-// Ao gravar aplica invoiceStatusPlan: Validada/Paga passa o custo ligado a Gasto com o valor da fatura,
-// Aguardando/Recebida repõe Adjudicado. `prefill` = { costId, fairId, supplierId, amount } para uma fatura nova.
-import { invoiceStatusPlan } from '../procurement-ops.js';
+// Ao gravar recalcula o custo ligado a partir de TODAS as faturas dele (invoice-sync.js): todas Validada/Paga →
+// Gasto com a soma; senão Adjudicado. `prefill` = { costId, fairId, supplierId, amount } para uma fatura nova.
+import { costPatchFromInvoices } from './invoice-sync.js';
 
 const STATUSES = ['Aguardando', 'Recebida', 'Validada', 'Paga'];
 const byId = (list, id) => list.find((x) => String(x.id) === String(id));
@@ -29,12 +29,37 @@ function formHtml(id, old, costs, { esc, euro, selectOptions }) {
   );
 }
 
+const enc = encodeURIComponent;
+
+// O custo da fatura que não está na lista (ex.: fatura sem custo na ficha, custo de outra feira): junta-o à lista
+// para o costId não se perder ao gravar. Se não for possível lê-lo, fica um marcador que só preserva a ligação.
+async function withOwnCost(costs, costId, api) {
+  if (!costId || byId(costs, costId)) return costs;
+  const item = (await api('/records/cost/' + enc(costId)).catch(() => null))?.item;
+  return [...costs, item || { id: costId, description: 'Custo ligado', missing: true }];
+}
+
+// Recalcula o custo ligado a partir de todas as faturas ativas dele (sinal + restante não se reescrevem).
+async function syncCost(api, cost, item) {
+  const current = (await api('/records/cost/' + enc(cost.id)).catch(() => null))?.item || cost;
+  const all = (await api('/records/invoice')).items || [];
+  const mine = [...all.filter((i) => String(i.id) !== String(item.id)), item];
+  const patch = costPatchFromInvoices(current, mine);
+  if (patch) await api('/records/cost/' + enc(cost.id), { method: 'PATCH', json: { ...current, ...patch } });
+}
+
 // `fairs` e `suppliers` fazem parte da interface (chamadores passam-nos), mas o formulário só lista custos.
-export async function openInvoiceForm({ id = '', prefill = {}, costs = [], ctx, onSaved } = {}) {
+export async function openInvoiceForm({ id = '', prefill = {}, costs: list = [], ctx, onSaved } = {}) {
   const { api, modal, closeModal, toast } = ctx;
-  const old = id
-    ? (await api('/records/invoice/' + encodeURIComponent(id))).item
-    : { status: 'Aguardando', ...prefill };
+  let old, costs;
+  try {
+    old = id ? (await api('/records/invoice/' + enc(id))).item : { status: 'Aguardando', ...prefill };
+    costs = await withOwnCost(list, old?.costId, api);
+  } catch {
+    return toast('Não foi possível abrir a fatura.');
+  }
+  if (!old) return toast('Não foi possível abrir a fatura.');
+  let curId = id; // depois de um POST bem-sucedido, uma nova tentativa (ex.: falhou o custo) faz PATCH
   modal(formHtml(id, old, costs, ctx));
   const el = (x) => document.getElementById(x);
   el('iCost').onchange = () => {
@@ -43,7 +68,9 @@ export async function openInvoiceForm({ id = '', prefill = {}, costs = [], ctx, 
   };
   el('invoiceForm').onsubmit = async (e) => {
     e.preventDefault();
-    const c = byId(costs, el('iCost').value);
+    const btn = el('invoiceForm').querySelector('button.primary');
+    const found = byId(costs, el('iCost').value);
+    const c = found?.missing ? null : found;
     const now = new Date().toISOString();
     const data = {
       ...old,
@@ -51,7 +78,7 @@ export async function openInvoiceForm({ id = '', prefill = {}, costs = [], ctx, 
       fairId: c?.fairId || old.fairId || '',
       projectId: c?.projectId || old.projectId || '',
       supplierId: c?.supplierId || old.supplierId || '',
-      adjudicatedAmount: old.adjudicatedAmount ?? Number(c?.amount || 0),
+      adjudicatedAmount: old.adjudicatedAmount ?? Number(c?.adjudicatedAmount || c?.amount || 0),
       number: el('iNumber').value.trim(),
       date: el('iDate').value,
       dueDate: el('iDue').value,
@@ -61,14 +88,19 @@ export async function openInvoiceForm({ id = '', prefill = {}, costs = [], ctx, 
       updatedAt: now,
       createdAt: old.createdAt || now,
     };
-    const saved = id
-      ? await api('/records/invoice/' + encodeURIComponent(id), { method: 'PATCH', json: data })
-      : await api('/records/invoice', { method: 'POST', json: data });
-    const item = saved.item;
-    if (c) {
-      const plan = invoiceStatusPlan(item, c, item.status);
-      if (plan.cost)
-        await api('/records/cost/' + encodeURIComponent(c.id), { method: 'PATCH', json: plan.cost });
+    btn.disabled = true;
+    let item;
+    try {
+      const saved = curId
+        ? await api('/records/invoice/' + enc(curId), { method: 'PATCH', json: data })
+        : await api('/records/invoice', { method: 'POST', json: data });
+      item = saved.item;
+      curId = item.id;
+      old = item;
+      if (c) await syncCost(api, c, item);
+    } catch (err) {
+      btn.disabled = false;
+      return toast(`Não foi possível gravar a fatura: ${err?.message || err}`);
     }
     closeModal();
     toast('Fatura guardada');
