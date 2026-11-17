@@ -47,7 +47,8 @@ function rubricRow(rubric, { d, esc, euro, budgetByCat, costByCat }) {
 }
 
 export function financeSectionHtml(v) {
-  const { d, r, adj, spent, euro } = v;
+  const { d, adj, spent, euro } = v;
+  const { orcamentado, saldo } = v.money.totais;
   const ctx = { ...v, budgetByCat: byCategory(d.budget), costByCat: byCategory(d.cost) };
   return (
     `<section class="card fair-span2" id="fairSecFinance" ${phaseAttr('fairSecFinance')}><div class="card-head">` +
@@ -57,10 +58,10 @@ export function financeSectionHtml(v) {
     `<button class="btn" id="fairExportCostsBtn" title="Exportar Capa e Custos para Excel (.csv)">📊 Exportar Excel</button>` +
     `<button class="btn" id="fairFinanceDetail">Detalhe</button>` +
     `<button class="btn primary" id="fairOpenFinance">Abrir Financeiro Completo</button></div></div>` +
-    `<div class="finance-summary" style="margin-bottom:12px"><div><span>Orçamento Total</span><b>${euro(r.budget)}</b></div>` +
+    `<div class="finance-summary" style="margin-bottom:12px"><div><span>Orçamento Total</span><b>${euro(orcamentado)}</b></div>` +
     `<div><span>Adjudicado</span><b>${euro(adj)}</b></div><div><span>Gasto Real</span><b>${euro(spent)}</b></div>` +
-    `<div><span>Saldo Operacional</span><b class="${r.budget - adj - spent < 0 ? 'bad' : 'good'}">` +
-    `${euro(r.budget - adj - spent)}</b></div></div>` +
+    `<div><span>Saldo Operacional</span><b class="${saldo < 0 ? 'bad' : 'good'}">` +
+    `${euro(saldo)}</b></div></div>` +
     `<div class="table" style="max-height:310px;overflow:auto"><div class="row head" style="${COLS}">` +
     `<span>Rubrica Oficial</span><span style="text-align:right">Orçamentado (€)</span>` +
     `<span style="text-align:right">Gasto / Adjudicado (€)</span><span style="text-align:right">Saldo</span></div>` +

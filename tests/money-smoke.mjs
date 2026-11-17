@@ -2,6 +2,9 @@
 import assert from 'node:assert/strict';
 import { RUBRICS, RUBRIC_BY_KEY, OTHER, rubricOf } from '../public/modules/money/rubrics.js';
 import { fairMoney } from '../public/modules/money/fair-money.js';
+import { derive } from '../public/modules/fair-status/derive.js';
+import { financeSectionHtml } from '../public/modules/fair-page/sections/finance.js';
+import { readFileSync } from 'node:fs';
 
 const today = '2026-11-17';
 const OFFICIAL = [
@@ -396,5 +399,42 @@ assert.equal(rub(bud, OTHER).orcamentado, 50);
 assert.equal(bud.totais.orcamentado, 1050);
 assert.equal(bud.totais.saldo, 1050 - 1300);
 assert.equal(bud.totais.orcamentado, sum(bud.rubricas, 'orcamentado'));
+
+// "O que falta" e ficha leem os mesmos totais de fairMoney.
+{
+  const data = {
+    fair: { id: 'f1', eventEnd: '2026-11-10' },
+    budget: [{ id: 'b', fairId: 'f1', category: 'Hotel', amount: 1000 }],
+    cost: [
+      { id: 'c1', fairId: 'f1', category: 'Hotel', amount: 400, costStage: 'Adjudicado' },
+      { id: 'c2', fairId: 'f1', category: 'Outros', amount: 100 },
+      { id: 'cx', fairId: 'f2', category: 'Hotel', amount: 999 },
+    ],
+    invoice: [
+      { id: 'i', fairId: 'f1', costId: 'c2', amount: 100, status: 'Pendente', dueDate: '2026-11-01' },
+    ],
+  };
+  const fm = fairMoney(data, { today });
+  const dd = derive(data, { today });
+  assert.deepEqual(dd.money.totais, fm.totais);
+  assert.equal(dd.budget, fm.totais.orcamentado);
+  assert.equal(dd.committed, fm.totais.comprometido);
+  assert.equal(dd.committed, 500);
+  assert.equal(dd.money.vencidas.length, 1);
+  const html = financeSectionHtml({
+    d: data,
+    r: { budget: 0 },
+    adj: fm.totais.adjudicado,
+    spent: fm.totais.gasto,
+    money: fm,
+    esc: String,
+    euro: (n) => `${n}€`,
+  });
+  assert.match(html, /Orçamento Total<\/span><b>1000€/);
+  assert.match(html, /Saldo Operacional<\/span><b class="good">500€/);
+  const ui = readFileSync(new URL('../public/modules/fair-project-ui.js', import.meta.url), 'utf8');
+  assert.match(ui, /fairMoney\(d,/);
+  assert.match(ui, /accommodationRooms,adj,spent,money,/);
+}
 
 console.log('money-smoke: OK');

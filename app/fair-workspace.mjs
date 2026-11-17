@@ -89,7 +89,7 @@ export function applyFairStatus(rows, { today = localDay() } = {}) {
     const ws = fairWorkspace(row.fairId, { shared });
     if (!ws) continue;
     const st = fairStatus(ws, { today });
-    Object.assign(row, todayCounts(derive(ws)));
+    Object.assign(row, todayCounts(derive(ws, { today })));
     const open = st.pendencias.filter((p) => p.gravidade !== 'info');
     row.score = st.preparacao.pct;
     row.configured = st.preparacao.configurada;
