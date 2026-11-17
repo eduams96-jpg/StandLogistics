@@ -1,0 +1,5 @@
+Apuramento de Custos na ficha da feira: cada rubrica abre as suas linhas (camião, hotel, voo, linha direta) com fornecedor, estado e fatura, sem abrir janela; "Ver todas as linhas" abre todas.
+Novas colunas e totais: Faturado e Por pagar ao lado do Orçamento, Comprometido e Saldo. Custos fora das 8 rubricas aparecem em "Outras despesas", e a soma das linhas bate sempre com o total.
+"+ Fatura" em cada linha lança a fatura já ligada ao custo; clicar numa fatura abre-a para editar. Um custo pode ter várias faturas (ex.: sinal + restante) sem perder o valor adjudicado.
+O painel "O que falta" avisa de faturas vencidas por pagar e, depois da feira, de custos adjudicados sem fatura.
+A ficha, o Financeiro "Por feira", a exportação Excel, a impressão e o Comparativo Multi-Feira mostram os mesmos totais. O CSV ganha a coluna Faturado no fim.

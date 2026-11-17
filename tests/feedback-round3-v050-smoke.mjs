@@ -3,7 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { buildCapacityModel } from '../public/modules/capacity-planning.js';
 import { isSubcontractorWorker } from '../public/modules/subcontractor-timesheet.js';
-import { saveDirectRubricAmount, buildCostRubricsTable, rubricStandLines, defaultAdjudicationRows, adjudicationTotal, adjudicationTableHtml, adjudicationTableText } from '../public/modules/fair-quality-impact.js';
+import { saveDirectRubricAmount, rubricStandLines } from '../public/modules/money/direct-amount.js';
+import { defaultAdjudicationRows, adjudicationTotal, adjudicationTableHtml, adjudicationTableText } from '../public/modules/fair-quality-impact.js';
 import { groupTravelLegs } from '../public/modules/travel-roundtrip.js';
 import { buildRoomingListModel, roomingExcelTableHtml } from '../public/modules/fair-printables.js';
 import { buildOfflineBriefcaseHtml, briefcaseSectionsHtml, formatBriefcaseWhatsAppText } from '../public/modules/fair-offline-briefcase.js';
@@ -48,9 +49,6 @@ assert.equal(isSubcontractorWorker({ workerType: 'Interno', company: 'Outra' }, 
 {
   const budgets = [{ fairId: 'f1', category: 'Camiões', amount: 1500, projectId: 'p1', isStandBudget: true, description: 'Camiões · Stand A' }, { fairId: 'f1', category: 'Camiões', amount: 1100, projectId: 'p2', isStandBudget: true, description: 'Camiões · Stand B' }];
   assert.equal(rubricStandLines(budgets, 'f1', 'Camiões').length, 2);
-  const row = buildCostRubricsTable({ budgets, costs: [] }).find(r => r.label === 'Camiões');
-  assert.equal(row.budgeted, 2600);
-  assert.deepEqual(row.stands.map(x => x.label), ['Stand A', 'Stand B']);
 }
 
 // Quadro de adjudicação (Excel layout)
@@ -104,7 +102,6 @@ assert.equal(isSubcontractorWorker({ workerType: 'Interno', company: 'Outra' }, 
 
 // Source-level checks for UI wiring
 const fairUi = read('public/modules/fair-project-ui.js'), app = read('public/app.js');
-assert.ok(fairUi.includes("openFairCapaAndCostsPrint(f,capaRows,d.budget||[],d.cost||[],toast,{showCapa:false})"), 'Apuramento prints only the costs');
 assert.ok(!fairUi.includes('id="fairSecChecklist"') && !fairUi.includes('fairOpsBarHtml({'), 'checklist section and metrics bar removed');
 assert.ok(fairUi.includes("m.openRoundTripTravelModal(fid"), 'Nova Viagem uses the table');
 assert.ok(fairUi.includes('data-fair-plan') && read('public/modules/fair-list-ui.js').includes('data-project-plan'), 'plans can be opened');

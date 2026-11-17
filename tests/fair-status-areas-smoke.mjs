@@ -196,6 +196,56 @@ assert.deepEqual(texts(base(), 'transportes'), ['Sem camiões']);
   assert.deepEqual(first.abrir, { seccao: 'fairStatusPanel', acao: 'fairEdit' });
 }
 
+// Orçamento: faturas vencidas e custos adjudicados sem fatura (lidos de fairMoney).
+{
+  const fin = { seccao: 'fairSecFinance', acao: 'fairFinanceDetail' };
+  const inv = (id, dueDate, status = 'Pendente') => ({
+    id,
+    fairId: FID,
+    costId: 'c1',
+    amount: 50,
+    dueDate,
+    status,
+  });
+  const vencida = base({ invoice: [inv('i1', '2026-11-01')] });
+  const p = one(vencida, 'orcamento', '1 fatura vencida por pagar');
+  assert.ok(p, JSON.stringify(texts(vencida, 'orcamento')));
+  assert.equal(p.gravidade, 'critico');
+  assert.equal(p.fase, 'fechar');
+  assert.equal(p.prazo, '2026-11-01');
+  assert.deepEqual(p.abrir, fin);
+  const duas = base({ invoice: [inv('i1', '2026-11-05'), inv('i2', '2026-10-20'), inv('i3', '2026-12-30')] });
+  assert.equal(one(duas, 'orcamento', '2 faturas vencidas por pagar')?.prazo, '2026-10-20');
+  const paga = base({ invoice: [inv('i1', '2026-11-01', 'Paga')] });
+  assert.deepEqual(texts(paga, 'orcamento'), []);
+  // Custo adjudicado sem fatura: só depois do fim da feira.
+  assert.deepEqual(texts(base(), 'orcamento'), []);
+  const after = '2026-12-10';
+  assert.deepEqual(texts(base(), 'orcamento', after), ['1 custo adjudicado sem fatura']);
+  const q = one(base(), 'orcamento', '1 custo adjudicado sem fatura', after);
+  assert.equal(q.gravidade, 'info');
+  assert.equal(q.fase, 'fechar');
+  assert.deepEqual(q.abrir, fin);
+  const dois = base({
+    cost: [
+      { id: 'c1', fairId: FID, amount: 100, costStage: 'Adjudicado' },
+      { id: 'c2', fairId: FID, amount: 200, costStage: 'Adjudicado' },
+      { id: 'c3', fairId: FID, amount: 300 },
+    ],
+  });
+  assert.deepEqual(texts(dois, 'orcamento', after), ['2 custos adjudicados sem fatura']);
+  assert.deepEqual(texts(base({ invoice: [inv('i1', '2027-01-30')] }), 'orcamento', after), []);
+  // Custo de categoria fora das rubricas ("Outros") conta para o orçamento ultrapassado.
+  const outros = base({
+    budget: [{ id: 'b', fairId: FID, category: 'Hotel', amount: 1000 }],
+    cost: [
+      { id: 'c', fairId: FID, category: 'Hotel', amount: 900 },
+      { id: 'o', fairId: FID, category: 'Outros', amount: 300 },
+    ],
+  });
+  assert.deepEqual(texts(outros, 'orcamento'), ['Orçamento ultrapassado em 200,00 €']);
+}
+
 // Documentos
 {
   const t = team(1);

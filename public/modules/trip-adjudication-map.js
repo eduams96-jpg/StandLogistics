@@ -1,6 +1,6 @@
 // Mapa de Adjudicação de Deslocações: voos, hotel e rent-a-car da feira num só quadro, com valor e estado por linha.
 // Adjudicar aqui lança/atualiza o custo na rubrica certa (Viagens, Hotel, Despesas de Mobilidade).
-import { syncEntityAdjudicationCost } from './fair-quality-impact.js';
+import { syncEntityAdjudicationCost } from './money/adjudication.js';
 
 const fmtD = d => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '—');
 const eur = n => (Number(n) || 0).toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';

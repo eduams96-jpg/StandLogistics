@@ -3,7 +3,7 @@
 import { AREAS, AREA_LABELS } from './fair-status/index.js';
 import { localDay } from './fair-status/text.js';
 import { openQuickAdd, bindQuickAdd } from './control-map.js';
-import { revealFairElement } from './fair-page/shell.js';
+import { revealFairElement, jumpClick } from './fair-page/shell.js';
 
 const ICON = { ok: '🟢', warn: '🟡', bad: '🔴' };
 const FASE = {
@@ -116,7 +116,7 @@ export function openPendencia(abrir = {}, { toast = () => {}, fase } = {}) {
   const menu = btn.closest('details');
   if (menu && !menu.open) menu.open = true;
   revealFairElement(btn, fase);
-  btn.click();
+  jumpClick(btn);
 }
 
 export function bindStatusPanel(root, { status, fair = {}, fmtDate = (v) => v, toast = () => {} } = {}) {

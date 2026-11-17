@@ -3,6 +3,7 @@
 import { buildFairStaffingPlan } from '../staffing-planning.js';
 import { accommodationIds, accommodationRooms, accommodationRoomStats } from '../operational-runtime.js';
 import { buildUnifiedCapaModel } from '../fair-quality-impact.js';
+import { fairMoney } from '../money/fair-money.js';
 import { active, day } from './text.js';
 
 const TRAVEL_DONE = ['Confirmada', 'Emitida', 'Confirmada / Emitida'];
@@ -39,7 +40,8 @@ function documentMissing(data, teamIds) {
   return missing;
 }
 
-export function derive(data = {}) {
+// opts.today (AAAA-MM-DD) marca as faturas vencidas no modelo do dinheiro (`money`).
+export function derive(data = {}, { today = '' } = {}) {
   const fair = data.fair || {};
   const fid = String(fair.id ?? '');
   const team = active(data.fair_team).filter((t) => !fid || !t.fairId || String(t.fairId) === fid);
@@ -75,8 +77,8 @@ export function derive(data = {}) {
   const roomUnassigned = uniq(stays.flatMap((a) => accommodationRoomStats(a).unassigned));
   const stayOpen = stays.filter((a) => a.status !== 'Adjudicado').length;
 
-  const budget = active(data.budget).reduce((n, x) => n + Number(x.amount || 0), 0);
-  const committed = active(data.cost).reduce((n, x) => n + Number(x.amount || 0), 0);
+  const money = fairMoney(data, { today });
+  const { orcamentado: budget, comprometido: committed } = money.totais;
   const capa = buildUnifiedCapaModel(fair, active(data.task), active(data.requirement));
   const tasks = active(data.task).filter((x) => x.state !== 'Não aplicável');
   const reqs = active(data.requirement).filter((x) => x.state !== 'Não aplicável');
@@ -107,6 +109,7 @@ export function derive(data = {}) {
     docMissing: documentMissing(data, teamIds),
     budget,
     committed,
+    money,
     capa,
     points,
     pointsDone,

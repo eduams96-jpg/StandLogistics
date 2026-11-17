@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { syncEntityAdjudicationCost, completeCapaItem } from '../public/modules/fair-quality-impact.js';
+import { syncEntityAdjudicationCost } from '../public/modules/money/adjudication.js';
+import { completeCapaItem } from '../public/modules/capa-tasks.js';
 
 const root = path.resolve(import.meta.dirname, '..');
 const read = p => fs.readFileSync(path.join(root, p), 'utf8');

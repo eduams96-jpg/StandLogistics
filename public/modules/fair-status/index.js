@@ -33,7 +33,7 @@ export function fairStatus(data = {}, { today = localDay() } = {}) {
   const fair = data.fair || {};
   const hasAwardedCost = active(data.cost).some((c) => c.costStage === 'Adjudicado');
   const fase = currentPhase(fair, today, { hasAwardedCost });
-  const d = derive(data);
+  const d = derive(data, { today });
   const ctx = { today, fase, d };
 
   const raw = [];

@@ -1,7 +1,7 @@
 // Nova Deslocação (formato da folha Excel): uma linha por pessoa com Voo de Ida (verde) e Voo de Volta (rosa),
 // com escala opcional, e no mesmo formulário o Hotel e o Rent-a-car da equipa.
 // Cada grupo de pessoas com o mesmo voo dá um registo de viagem (Voo Ida / Voo Volta), com a mala por passageiro.
-import { syncEntityAdjudicationCost } from './fair-quality-impact.js';
+import { syncEntityAdjudicationCost } from './money/adjudication.js';
 import { suggestRooms } from './rooming-grid.js';
 
 const LEGS = [

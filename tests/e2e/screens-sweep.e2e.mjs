@@ -127,6 +127,27 @@ function inspectSideOverHeader() {
   return [`Fechar do painel lateral tapado por ${what ? what.id || what.className : 'nada'}`];
 }
 
+// Corre no browser: "Ver todas as linhas" do dinheiro abre todas as rubricas, sem scroll horizontal dentro delas.
+function inspectMoneyLines() {
+  const sec = document.getElementById('fairSecFinance');
+  if (!sec) return ['sem secção do dinheiro (#fairSecFinance)'];
+  const problems = [];
+  const all = [...sec.querySelectorAll('[data-money-lines]')];
+  const shut = all.filter((el) => !el.getBoundingClientRect().height);
+  if (!all.length || shut.length)
+    problems.push(`linhas fechadas depois de "Ver todas": ${shut.length}/${all.length}`);
+  const r = sec.getBoundingClientRect();
+  if (r.left < -1 || r.right > window.innerWidth + 1)
+    problems.push('secção do dinheiro sai do ecrã na horizontal');
+  for (const el of [sec, ...sec.querySelectorAll('.money-table, [data-money-lines]')]) {
+    if (el.scrollWidth > el.clientWidth + 1)
+      problems.push(
+        `scroll horizontal no dinheiro (${el.className || el.id}: ${el.scrollWidth} > ${el.clientWidth})`,
+      );
+  }
+  return problems;
+}
+
 await e2e('Varrimento dos ecrãs', async ({ api, open }) => {
   const { fairId } = await seedDemoFair(api);
   const failures = [];
@@ -198,6 +219,18 @@ await e2e('Varrimento dos ecrãs', async ({ api, open }) => {
     await page.locator('#modal.side').waitFor();
     await check('ficha › Preparar › #fairAddTruck (painel por cima do cabeçalho)', inspectSideOverHeader);
     await closeModals();
+    // v0.56: no "Ver tudo", "Ver todas as linhas" do dinheiro e "+ Fatura" de uma linha (janela no painel lateral).
+    await openFair();
+    const money = page.locator('#fairSecFinance');
+    await money.locator('#fairFinanceDetail').click();
+    await money.locator('[data-money-lines]').first().waitFor();
+    await check('ficha › Ver tudo › Ver todas as linhas', inspectMoneyLines);
+    const newInvoice = money.locator('[data-money-invoice-new]:visible').first();
+    if (!(await newInvoice.count())) throw Error('"Ver todas as linhas" sem nenhum "+ Fatura" visível');
+    await newInvoice.click();
+    await page.locator('#modal #invoiceForm').waitFor();
+    await check('ficha › Dinheiro › + Fatura de uma linha');
+    await closeModals();
     const buttons = await page.locator('#view button[id]').evaluateAll((els) => els.map((e) => e.id));
     for (const id of buttons.filter((id) => !SKIP.test(id))) {
       await openFair();
@@ -208,6 +241,12 @@ await e2e('Varrimento dos ecrãs', async ({ api, open }) => {
         if (!(await btn.isVisible())) continue;
       }
       await btn.click();
+      // Janelas que carregam dados antes de abrir (ex.: Mapa de Adjudicação) chegam tarde com a máquina carregada:
+      // espera por elas, senão abrem depois de closeModals e tapam o "Abrir" da Feira seguinte.
+      await page
+        .locator('#modal')
+        .waitFor({ timeout: 3000 })
+        .catch(() => {});
       await check(`ficha › #${id}`);
       await closeModals();
     }
