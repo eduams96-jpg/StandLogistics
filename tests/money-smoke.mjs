@@ -451,6 +451,26 @@ assert.equal(bud.totais.orcamentado, sum(bud.rubricas, 'orcamentado'));
     other.length > 40 && !/<input/.test(other.split('data-money-lines')[0]),
     'Outras despesas sem inputs',
   );
+  // Faturas sem custo: bloco próprio depois das rubricas, com o chip editável de cada uma.
+  assert.ok(!html.includes('data-money-loose'), 'sem faturas sem custo → sem bloco');
+  const loose = {
+    ...data,
+    invoice: [...data.invoice, { id: 'iz', fairId: 'f1', amount: 45, number: 'FT Z' }],
+  };
+  const looseHtml = financeSectionHtml({
+    d: loose,
+    r: {},
+    money: fairMoney(loose, { today }),
+    esc: String,
+    euro: String,
+  });
+  const block = looseHtml.slice(looseHtml.indexOf('data-money-loose'));
+  assert.ok(
+    looseHtml.indexOf('data-money-loose') > looseHtml.lastIndexOf('data-money-rubric='),
+    'depois das rubricas',
+  );
+  assert.match(block, /Faturas sem custo/);
+  assert.match(block, /data-money-invoice="iz"[^>]*>FT Z · 45 · por pagar/);
   const ui = readFileSync(new URL('../public/modules/fair-project-ui.js', import.meta.url), 'utf8');
   assert.match(ui, /fairMoney\(d,/);
 }
@@ -566,6 +586,12 @@ assert.equal(bud.totais.orcamentado, sum(bud.rubricas, 'orcamentado'));
     only.map((r) => r.id),
     ['f1'],
   );
+  // Faturas sem fairId não contam em nenhuma feira (como a ficha, que só carrega as faturas com fair_id), §10.3.
+  const orphan = [...data.invoice, { id: 'i9', costId: 'k1', amount: 500, status: 'Recebida' }];
+  const fin = financeFairRows({ fairs, budgets: data.budget, costs: data.cost, invoices: orphan });
+  assert.equal(fin.find((r) => r.id === 'f1').faturado, 1000, 'Financeiro: fatura sem fairId fica de fora');
+  const cmpOrphan = comparisonRows([fair], { budgets: data.budget, costs: data.cost, invoices: orphan });
+  assert.equal(cmpOrphan[0].faturado, 1000, 'Comparativo: fatura sem fairId fica de fora');
   // Sem orçamento: Execução 0 (não divide por zero).
   const noBudget = financeFairRows({ fairs, budgets: [], costs: [{ id: 'z', fairId: 'f1', amount: 50 }] });
   assert.equal(noBudget[0].pct, 0);

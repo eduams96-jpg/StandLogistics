@@ -1744,6 +1744,23 @@ input[readonly][data-rubric-budget]{background:#f1f5f9!important;color:#334155}
   padding: 8px;
   color: var(--muted-2, #94a3b8);
 }
+.money-loose {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 1px dashed var(--line, #e2e8f0);
+  border-radius: 10px;
+}
+.money-loose-head {
+  display: flex;
+  flex-direction: column;
+}
+.money-loose-head small {
+  color: var(--muted, #64748b);
+}
 @media (max-width: 1100px) {
   .money-section .money-summary {
     grid-template-columns: repeat(3, minmax(0, 1fr));

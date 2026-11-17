@@ -265,7 +265,7 @@ export function comparisonRows(fairs = [], { budgets = [], costs = [], invoices 
         fair,
         budget: budgets.filter(own),
         cost: costs.filter(own),
-        invoice: invoices.filter((i) => own(i) || (!i.archived && (i.fairId == null || i.fairId === ''))),
+        invoice: invoices.filter(own), // só as do fairId da feira, como a ficha (§10.3)
       });
       const porRubrica = Object.fromEntries(RUBRICS.map((r) => [r.label, 0]));
       let outras = 0;

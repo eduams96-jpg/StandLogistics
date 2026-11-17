@@ -316,3 +316,90 @@ await e2e('Sinal e restante no mesmo custo', async ({ api, open }) => {
   await check('Gasto', false, 'as duas pagas');
   assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
 });
+
+const toastIs = (page, text) =>
+  page.waitForFunction(
+    (m) =>
+      document
+        .getElementById('toast')
+        ?.textContent.replace(/[\s  ]+/g, ' ')
+        .trim() === m,
+    text,
+  );
+
+await e2e('Faturas sem custo e erros ao gravar', async ({ api, open }) => {
+  const fair = await createFair(api);
+  const other = await createFair(api, { name: 'Outra feira' });
+  const post = (type, json) =>
+    api.call(`/records/${type}`, { method: 'POST', json: { fairId: fair.id, ...json } });
+  const loose = (
+    await post('invoice', { number: 'FT L/1', amount: 300, status: 'Recebida', dueDate: isoInDays(-1) })
+  ).item;
+  const otherCost = (
+    await post('cost', { fairId: other.id, category: 'Hotel', costStage: 'Adjudicado', amount: 800 })
+  ).item;
+  const cross = (
+    await post('invoice', { number: 'FT L/2', amount: 80, status: 'Paga', costId: otherCost.id })
+  ).item;
+  const { page, consoleErrors } = await open();
+  page.on('dialog', (d) => d.dismiss());
+  await openFair(page, fair.id);
+  const sec = page.locator('#fairSecFinance');
+
+  // O "→" da pendência leva à secção e a fatura sem custo está à vista, no bloco "Faturas sem custo".
+  const row = page.locator('#fairStatusPanel .fs-item', { hasText: 'fatura vencida' });
+  await row.locator('[data-status-go]').first().click();
+  const chip = sec.locator(`[data-money-loose] [data-money-invoice="${loose.id}"]`);
+  assert(await chip.isVisible(), 'Fatura sem custo invisível na ficha');
+
+  // Erro ao abrir: aviso e nenhuma janela.
+  const one = `**/api/records/invoice/${encodeURIComponent(loose.id)}`;
+  const fail = (method) => (route) =>
+    route.request().method() === method
+      ? route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"falha de teste"}' })
+      : route.continue();
+  await page.route(one, fail('GET'));
+  await chip.click();
+  await toastIs(page, 'Não foi possível abrir a fatura.');
+  assert((await page.locator('#invoiceForm').count()) === 0, 'Abriu o formulário apesar do erro');
+  await page.unroute(one);
+
+  // Erro ao gravar: aviso com a mensagem, botão de novo ativo; à segunda grava e o costId continua vazio.
+  await chip.click();
+  const form = page.locator('#invoiceForm');
+  await form.waitFor();
+  assert((await page.locator('#iCost').inputValue()) === '', 'Fatura sem custo abriu com custo');
+  await page.route(one, fail('PATCH'));
+  await form.locator('#iStatus').selectOption('Paga');
+  await form.locator('button.primary').click();
+  await toastIs(page, 'Não foi possível gravar a fatura: falha de teste');
+  assert(await form.locator('button.primary').isEnabled(), 'Guardar ficou desativado depois do erro');
+  await page.unroute(one);
+  await markSection(page);
+  await form.locator('button.primary').click();
+  await form.waitFor({ state: 'detached' });
+  await waitRedraw(page);
+  const saved = (await api.call(`/records/invoice/${encodeURIComponent(loose.id)}`)).item;
+  assert(
+    saved.status === 'Paga' && !saved.costId,
+    `Fatura sem custo gravada: ${saved.status} / ${saved.costId}`,
+  );
+
+  // Fatura desta feira ligada a um custo de outra feira: o custo continua escolhido e a feira não muda.
+  await sec.locator(`[data-money-loose] [data-money-invoice="${cross.id}"]`).click();
+  await form.waitFor();
+  assert(
+    (await page.locator('#iCost').inputValue()) === String(otherCost.id),
+    'Perdeu o custo de outra feira',
+  );
+  await markSection(page);
+  await fillInvoice(page, { number: 'FT L/2b' });
+  await waitRedraw(page);
+  const kept = (await api.call(`/records/invoice/${encodeURIComponent(cross.id)}`)).item;
+  assert(
+    kept.costId === otherCost.id && kept.fairId === fair.id,
+    `Ligação perdida: ${kept.costId} / ${kept.fairId}`,
+  );
+  const errors = consoleErrors.filter((x) => !/status of 500/.test(x));
+  assert(errors.length === 0, `Erros de consola: ${errors.join(' | ')}`);
+});

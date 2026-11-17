@@ -40,7 +40,7 @@ export function bindMoneySection(fairId, ctx = {}, d = {}, reopen) {
     saveOpen(fairId, open);
     show(sec, open);
   };
-  const invoice = async (id, costId) => {
+  const openForm = async (id, costId) => {
     const { openInvoiceForm } = await import('../../money/invoice-form.js');
     const cost = (d.cost || []).find((c) => String(c.id) === String(costId));
     const prefill = cost
@@ -56,6 +56,9 @@ export function bindMoneySection(fairId, ctx = {}, d = {}, reopen) {
       onSaved: () => reopen?.(fairId),
     });
   };
+  // O formulário trata os erros de ler/gravar; aqui só o que falhar antes (ex.: carregar o módulo).
+  const invoice = (id, costId) =>
+    openForm(id, costId).catch(() => ctx.toast?.('Não foi possível abrir a fatura.'));
   show(sec, open);
   sec.addEventListener('click', (e) => {
     const sel =

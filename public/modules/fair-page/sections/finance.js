@@ -98,6 +98,17 @@ function rubricHtml(r, v) {
   );
 }
 
+// Faturas que não estão ligadas a nenhum custo desta feira: contam no Faturado/Por pagar, por isso aparecem aqui.
+function semCustoHtml(money, v) {
+  const list = money.faturasSemCusto || [];
+  if (!list.length) return '';
+  return (
+    `<div class="money-loose" data-money-loose><span class="money-loose-head"><b>Faturas sem custo</b>` +
+    `<small>${pl(list.length, 'fatura', 'faturas')} não ligadas a um custo</small></span>` +
+    `<span class="money-line-inv">${list.map((f) => faturaChip(f, v)).join('')}</span></div>`
+  );
+}
+
 export function financeSectionHtml(v) {
   const { euro, money } = v;
   const T = money.totais;
@@ -120,6 +131,6 @@ export function financeSectionHtml(v) {
     `<div class="table money-table"><div class="row head money-grid"><span>Rubrica</span>` +
     `<span class="money-num">Orçamentado (€)</span><span class="money-num">Adjudicado / Gasto (€)</span>` +
     `<span class="money-num">Faturado</span><span class="money-num">Saldo</span></div>` +
-    `${money.rubricas.map((r) => rubricHtml(r, v)).join('')}</div></section>`
+    `${money.rubricas.map((r) => rubricHtml(r, v)).join('')}</div>${semCustoHtml(money, v)}</section>`
   );
 }

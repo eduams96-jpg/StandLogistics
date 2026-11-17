@@ -32,9 +32,8 @@ export function financeFairRows({ fairs = [], budgets = [], costs = [], invoices
     const c = cs.get(id) || [];
     let t;
     if (id) {
-      // Faturas: as desta feira e as sem feira (contam se o costId for um custo desta feira).
-      const invoice = [...(is.get(id) || []), ...(is.get('') || [])];
-      t = fairMoney({ fair: fair || { id }, budget: b, cost: c, invoice }).totais;
+      // Faturas: só as do fairId desta feira, como a ficha (o workspace só carrega essas), §10.3.
+      t = fairMoney({ fair: fair || { id }, budget: b, cost: c, invoice: is.get(id) || [] }).totais;
     } else {
       const sum = (list) => list.reduce((n, x) => n + num(x.amount), 0);
       const adjudicado = sum(c.filter((x) => x.costStage === 'Adjudicado'));
