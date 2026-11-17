@@ -171,7 +171,8 @@ await e2e('Varrimento dos ecrãs', async ({ api, open }) => {
         await page.waitForTimeout(150);
       }
       closing = false;
-      if (await page.locator('#modal').count()) throw Error('Uma janela não fechou com Fechar/Cancelar/Escape');
+      if (await page.locator('#modal').count())
+        throw Error('Uma janela não fechou com Fechar/Cancelar/Escape');
       // Menu rápido "+ Criar" do Mapa de Controlo (não é uma janela #modal).
       if (await page.locator('#cmQuick:visible').count()) await page.keyboard.press('Escape');
     };
