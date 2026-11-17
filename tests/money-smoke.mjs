@@ -6,6 +6,8 @@ import { derive } from '../public/modules/fair-status/derive.js';
 import { financeSectionHtml } from '../public/modules/fair-page/sections/finance.js';
 import { readFileSync } from 'node:fs';
 import { saveDirectRubricAmount } from '../public/modules/money/direct-amount.js';
+import { moneyRowsForExport, costCsvRows, comparisonRows } from '../public/modules/money/export.js';
+import { financeFairRows } from '../public/modules/money/finance-fairs.js';
 
 const today = '2026-11-17';
 const OFFICIAL = [
@@ -464,4 +466,101 @@ assert.equal(bud.totais.orcamentado, sum(bud.rubricas, 'orcamentado'));
   assert.deepEqual(ok, { direto: 350, ligadas: 2650, abaixo: false });
 }
 
+// Exportação (CSV/impressão da ficha) e Comparativo Multi-Feira leem fairMoney.
+{
+  const data = {
+    fair,
+    budget: [
+      { id: 'b1', fairId: 'f1', category: 'Camiões', amount: 3000 },
+      { id: 'b2', fairId: 'f2', category: 'Camiões', amount: 999 },
+    ],
+    cost: [
+      { id: 'k1', fairId: 'f1', category: 'Camiões', amount: 2650, costStage: 'Adjudicado' },
+      { id: 'k2', fairId: 'f1', category: 'Outros', amount: 120 },
+      { id: 'k3', fairId: 'f2', category: 'Outros', amount: 40 },
+      { id: 'k4', category: 'Hotel', amount: 77 },
+    ],
+    invoice: [{ id: 'i1', fairId: 'f1', costId: 'k1', amount: 1000, status: 'Recebida' }],
+  };
+  const rows = moneyRowsForExport(fairMoney(data));
+  assert.equal(rows.length, 9);
+  assert.equal(rows[8].rubrica, OTHER);
+  assert.equal(rows[8].comprometido, 120);
+  const cam = rows.find((r) => r.rubrica === 'Camiões');
+  assert.deepEqual(
+    [cam.orcamentado, cam.adjudicado, cam.gasto, cam.comprometido, cam.faturado, cam.saldo],
+    [3000, 2650, 0, 2650, 1000, 350],
+  );
+  assert.equal(moneyRowsForExport(fairMoney({ fair })).length, 8, 'sem "Outras despesas" quando vazia');
+
+  const csv = costCsvRows(fairMoney({ ...data, cost: data.cost.filter((c) => c.fairId === 'f1') }));
+  assert.equal(csv[0].at(-1), 'Faturado (€)');
+  assert.deepEqual(csv[0].slice(0, 6), [
+    'Rubrica Oficial',
+    'Orçamentado (€)',
+    'Adjudicado (€)',
+    'Gasto Real (€)',
+    'Total Comprometido (€)',
+    'Saldo (€)',
+  ]);
+  assert.ok(csv.some((r) => r[0] === OTHER && r[4] === '120.00'));
+  const tot = csv.at(-1);
+  assert.deepEqual(
+    [tot[0], tot[1], tot[4], tot[5], tot[6]],
+    ['TOTAL GLOBAL', '3000.00', '2770.00', '230.00', '1000.00'],
+  );
+
+  // Comparativo: "Outros" fica em `outras`; registos sem fairId não contam em nenhuma feira.
+  const cmp = comparisonRows([fair, { id: 'f2', name: 'B' }, { id: 'f3', archived: true }], {
+    budgets: data.budget,
+    costs: data.cost,
+    invoices: data.invoice,
+  });
+  assert.equal(cmp.length, 2, 'feiras arquivadas ficam de fora');
+  assert.equal(cmp[0].porRubrica['Camiões'], 2650);
+  assert.equal(cmp[0].porRubrica.Hotel, 0);
+  assert.equal(cmp[0].outras, 120);
+  assert.equal(cmp[0].total, 2770);
+  assert.equal(cmp[0].orcamentado, 3000);
+  assert.equal(cmp[0].saldo, 230);
+  assert.equal(cmp[1].outras, 40);
+  assert.equal(cmp[1].total, 40);
+
+  // Financeiro › Por feira: totais de fairMoney por feira; só o filtro de feira conta; "Sem feira" soma simples.
+  const fairs = [
+    { id: 'f1', name: 'A', buildStart: '2026-12-01' },
+    { id: 'f2', name: 'B', buildStart: '2026-12-09' },
+  ];
+  const over = financeFairRows({ fairs, budgets: data.budget, costs: data.cost, invoices: data.invoice });
+  assert.deepEqual(
+    over.map((r) => r.id),
+    ['f2', 'f1', ''],
+  );
+  const a = over.find((r) => r.id === 'f1');
+  assert.deepEqual(
+    [a.orcamentado, a.adjudicado, a.gasto, a.comprometido, a.faturado, a.saldo, a.pct],
+    [3000, 2650, 120, 2770, 1000, 230, 92],
+  );
+  const none = over.find((r) => r.id === '');
+  assert.equal(none.name, 'Sem feira');
+  assert.equal(none.gasto, 77);
+  const b = over.find((r) => r.id === 'f2');
+  assert.equal(b.pct, 4, '40 / 999');
+  const only = financeFairRows({
+    fairs,
+    budgets: data.budget,
+    costs: data.cost,
+    invoices: data.invoice,
+    fairId: 'f1',
+  });
+  assert.deepEqual(
+    only.map((r) => r.id),
+    ['f1'],
+  );
+  // Sem orçamento: Execução 0 (não divide por zero).
+  const noBudget = financeFairRows({ fairs, budgets: [], costs: [{ id: 'z', fairId: 'f1', amount: 50 }] });
+  assert.equal(noBudget[0].pct, 0);
+  assert.ok(Number.isFinite(noBudget[0].pct));
+  assert.deepEqual(financeFairRows({ fairs, budgets: [], costs: [] }), []);
+}
 console.log('money-smoke: OK');

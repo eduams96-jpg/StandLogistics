@@ -195,11 +195,11 @@
     },
     "public/modules/fair-project-ui.js": {
       "lines": 438,
-      "bytes": 93639
+      "bytes": 93595
     },
     "public/modules/fair-quality-impact.js": {
       "lines": 1113,
-      "bytes": 84658
+      "bytes": 71059
     },
     "public/modules/field-lead-dashboard.js": {
       "lines": 307,
@@ -207,7 +207,7 @@
     },
     "public/modules/finance-ui.js": {
       "lines": 138,
-      "bytes": 29634
+      "bytes": 28378
     },
     "public/modules/fleet-timeline-ui.js": {
       "lines": 187,

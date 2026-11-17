@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { adjudicationEmailSubject, adjudicationEmailHtml, adjudicationTableHtml, generateTransportAdjudicationEmail, buildCostRubricsTable, signatureHtml } from '../public/modules/fair-quality-impact.js';
+import { adjudicationEmailSubject, adjudicationEmailHtml, adjudicationTableHtml, generateTransportAdjudicationEmail, signatureHtml } from '../public/modules/fair-quality-impact.js';
 import { rubricStandLines } from '../public/modules/money/direct-amount.js';
 import { roomingGridHtml, suggestRooms, roomsTotal, personDates, roomSlots } from '../public/modules/rooming-grid.js';
 import { groupTravelLegs, hotelDatesFromLegs } from '../public/modules/travel-roundtrip.js';
@@ -47,9 +47,6 @@ const read = p => fs.readFileSync(path.join(root, p), 'utf8');
     { fairId: 'f1', category: 'Camiões', amount: 400, projectId: '', isStandBudget: true, description: 'Camiões · Geral da feira' }
   ];
   assert.equal(rubricStandLines(budgets, 'f1', 'Camiões').length, 3);
-  const row = buildCostRubricsTable({ budgets, costs: [] }).find(r => r.label === 'Camiões');
-  assert.equal(row.budgeted, 3000);
-  assert.deepEqual(row.stands.map(s => s.label), ['Stand A', 'Stand B', 'Geral da feira']);
 }
 
 // Quadro de quartos na ficha da Feira

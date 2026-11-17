@@ -2,8 +2,6 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  buildCostRubricsTable,
-  exportFairCapaAndCostsCsv,
   generateStandProposalHtml,
 } from '../public/modules/fair-quality-impact.js';
 import { syncEntityAdjudicationCost } from '../public/modules/money/adjudication.js';
@@ -12,26 +10,6 @@ import { searchResultPresentation } from '../public/modules/search-ui.js';
 
 const root = path.resolve(import.meta.dirname, '..');
 const read = p => fs.readFileSync(path.join(root, p), 'utf8');
-
-// Apuramento de Custos: print/CSV/comparison used a function that did not exist (v0.47–v0.48)
-const rows = buildCostRubricsTable({
-  budgets: [{ category: 'Camiões', amount: 3000 }, { category: 'Hotel', amount: 1200 }, { category: 'Hotel', amount: 99, archived: true }],
-  costs: [{ category: 'Camiões', amount: 2650, costStage: 'Adjudicado' }, { category: 'Hotel', amount: 400, costStage: 'Gasto' }]
-});
-assert.equal(rows.length, RUBRICS.length);
-const trucks = rows.find(r => r.label === 'Camiões'), hotel = rows.find(r => r.label === 'Hotel');
-assert.deepEqual([trucks.budgeted, trucks.adjudicated, trucks.spent, trucks.diff], [3000, 2650, 0, 350]);
-assert.deepEqual([hotel.budgeted, hotel.adjudicated, hotel.spent, hotel.diff], [1200, 0, 400, 800], 'archived budgets must be ignored');
-{
-  const saved = {};
-  globalThis.document = { createElement: () => ({ click() {}, set href(v) { saved.href = v; }, set download(v) { saved.name = v; } }), body: { appendChild() {}, removeChild() {} } };
-  globalThis.URL.createObjectURL = b => { saved.blob = b; return 'blob:x'; };
-  globalThis.URL.revokeObjectURL = () => {};
-  exportFairCapaAndCostsCsv({ name: 'Feira X' }, [], [{ category: 'Camiões', amount: 3000 }], [{ category: 'Camiões', amount: 2650, costStage: 'Adjudicado' }], () => {});
-  const csv = await saved.blob.text();
-  assert.ok(csv.includes('"Camiões";"3000.00";"2650.00";"0.00";"2650.00";"350.00"'), 'CSV export must list the rubric totals');
-  delete globalThis.document;
-}
 
 // Proposal: Portuguese by default, English on request, names escaped
 const pt = generateStandProposalHtml({ fair: { name: 'Feira <A&B>' }, project: { projectName: 'Stand "X"', client: 'Cliente & Filhos' } });
