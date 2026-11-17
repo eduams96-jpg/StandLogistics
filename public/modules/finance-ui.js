@@ -3,7 +3,7 @@ import {financeAttentionModel,financeAttentionHtml} from './execution-polish.js'
 import {createRenderWindow} from './render-window.js';
 import {measureUi} from './ui-performance.js';
 import {normalizeSearch,withSearch} from './search-index.js';
-import {financeFairRows,financeFairsHtml} from './money/finance-fairs.js';
+import {financeFairsOverviewHtml} from './money/finance-fairs.js';
 const __pl=(n,s,p)=>`${n} ${Number(n)===1?s:p}`;
 export function createFinancePage(ctx){
   const {$,$$,loadUiModule,records,euro,esc,uiFilter,setUiFilter,paintOnInput,toast,api,fmtDate,selectOptions,modal,closeModal,getUser}=ctx;
@@ -20,7 +20,7 @@ export function createFinancePage(ctx){
     let paint=()=>{};
     const applyFinTab=t=>{setUiFilter('finTab',t);$$('[data-fin-tab]').forEach(b=>b.classList.toggle('active',b.dataset.finTab===t));$('#finGrid').dataset.tab=t;$('#finFairsOverview').classList.toggle('hidden',t!=='fairs');$('#finVisibleSummary').classList.toggle('hidden',t==='fairs')};
     $$('[data-fin-tab]').forEach(b=>b.onclick=()=>applyFinTab(b.dataset.finTab));applyFinTab(['fairs','budget','cost'].includes(uiFilter('finTab','fairs'))?uiFilter('finTab','fairs'):'fairs');
-    const fairsOverviewHtml=fid=>financeFairsHtml(financeFairRows({fairs:fs,budgets,costs,invoices,fairId:fid}),{esc,euro,fmtDate});
+    const fairsOverviewHtml=fid=>financeFairsOverviewHtml({fairs:fs,budgets,costs,invoices,fairId:fid},{esc,euro,fmtDate});
     $('#finFairsOverview').onclick=e=>{const tr=e.target.closest('[data-fin-fair-row]');if(!tr)return;$('#finFair').value=tr.dataset.finFairRow;applyFinTab('cost');paint()};
     const refreshOverallKpis=()=>{const a=costs.filter(x=>x.costStage==='Adjudicado').reduce((n,x)=>n+Number(x.amount||0),0),g=costs.filter(x=>x.costStage!=='Adjudicado').reduce((n,x)=>n+Number(x.amount||0),0),d=totalBudget-a-g;if($('#finKpiAwarded'))$('#finKpiAwarded').textContent=euro(a);if($('#finKpiSpent'))$('#finKpiSpent').textContent=euro(g);if($('#finKpiCommitted'))$('#finKpiCommitted').textContent=euro(a+g);const diffEl=$('#finKpiDiff');if(diffEl){diffEl.textContent=euro(d);diffEl.className=d<0?'bad':'good'}};
     const renderTools=()=>{for(const [hostId,key,columns,state,exportRoot,exportName] of [['budgetTableTools','finance-budget',BUDGET_COLUMNS,budgetState,'#budgetTable','stand-logistics-orcamento'],['costTableTools','finance-cost',COST_COLUMNS,costState,'#costTable','stand-logistics-custos']]){const host=$('#'+hostId);if(!host)continue;host.innerHTML=tableToolsHtml({tableKey:key,columns,state});bindTableTools(host,{tableKey:key,columns,state,getFilters:filters,setFilters,exportRoot,exportHtml:()=>key==='finance-budget'?budgetTable(lastBudgets,{esc,euro,fairMap:fm,projectMap:pm,state:budgetState,canEdit,selected:selectedBudgets}):costTable(lastCosts,{esc,euro,fmtDate,fairMap:fm,projectMap:pm,supplierMap:sm,state:costState,canEdit,selected:selectedCosts}),exportName,onExport:r=>toast(`${__pl(r.count,'linha exportada','linhas exportadas')}`),onChange:()=>{paint();renderTools()}})}};

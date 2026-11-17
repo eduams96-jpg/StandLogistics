@@ -6,8 +6,17 @@ import { derive } from '../public/modules/fair-status/derive.js';
 import { financeSectionHtml } from '../public/modules/fair-page/sections/finance.js';
 import { readFileSync } from 'node:fs';
 import { saveDirectRubricAmount } from '../public/modules/money/direct-amount.js';
-import { moneyRowsForExport, costCsvRows, comparisonRows } from '../public/modules/money/export.js';
-import { financeFairRows } from '../public/modules/money/finance-fairs.js';
+import {
+  moneyRowsForExport,
+  costCsvRows,
+  comparisonRows,
+  fairCapaAndCostsPrintHtml,
+} from '../public/modules/money/export.js';
+import {
+  financeFairRows,
+  financeFairsHtml,
+  financeFairsOverviewHtml,
+} from '../public/modules/money/finance-fairs.js';
 
 const today = '2026-11-17';
 const OFFICIAL = [
@@ -562,5 +571,71 @@ assert.equal(bud.totais.orcamentado, sum(bud.rubricas, 'orcamentado'));
   assert.equal(noBudget[0].pct, 0);
   assert.ok(Number.isFinite(noBudget[0].pct));
   assert.deepEqual(financeFairRows({ fairs, budgets: [], costs: [] }), []);
+}
+// Exportação: "Faturas sem custo" (só Faturado) antes do TOTAL GLOBAL → TOTAL Faturado = soma das linhas.
+{
+  const fair = { id: 'f1', name: 'A' };
+  const data = {
+    budget: [
+      {
+        id: 'b1',
+        fairId: 'f1',
+        category: 'Camiões',
+        amount: 1000,
+        isStandBudget: true,
+        description: 'Camiões · Stand A',
+      },
+      {
+        id: 'b2',
+        fairId: 'f1',
+        category: 'Camiões',
+        amount: 500,
+        isStandBudget: true,
+        description: 'Camiões',
+      },
+      { id: 'b3', fairId: 'f1', category: 'Hotel', amount: 200 },
+    ],
+    cost: [{ id: 'k1', fairId: 'f1', category: 'Camiões', amount: 800 }],
+    invoice: [
+      { id: 'i1', fairId: 'f1', costId: 'k1', amount: 300, status: 'Recebida' },
+      { id: 'i2', fairId: 'f1', amount: 45.5, status: 'Recebida' },
+    ],
+  };
+  const fm = fairMoney({ ...data, fair });
+  const csv = costCsvRows(fm);
+  const sc = csv.at(-2);
+  assert.deepEqual(sc, ['Faturas sem custo', '', '', '', '', '', '45.50']);
+  assert.equal(csv.at(-1)[6], '345.50');
+  const sumFat = csv.slice(1, -1).reduce((s, r) => s + Number(r[6] || 0), 0);
+  assert.equal(sumFat.toFixed(2), csv.at(-1)[6], 'TOTAL Faturado = soma das linhas');
+  assert.ok(
+    !costCsvRows(fairMoney({ fair, ...data, invoice: [data.invoice[0]] })).some(
+      (r) => r[0] === 'Faturas sem custo',
+    ),
+  );
+
+  // Folha de impressão: sub-linhas por stand ("Stand A", "Geral da feira") e "Faturas sem custo" antes do TOTAL.
+  const html = fairCapaAndCostsPrintHtml(fair, [], data, { showCapa: false });
+  assert.ok(html.includes('↳ Stand A'));
+  assert.ok(html.includes('↳ Geral da feira'));
+  assert.ok(!html.includes('2. '), 'só custos: sem numeração');
+  const iCam = html.indexOf('<b>Camiões</b>');
+  const iHotel = html.indexOf('<b>Hotel</b>');
+  assert.ok(
+    iCam < html.indexOf('↳ Stand A') && html.indexOf('↳ Geral da feira') < iHotel,
+    'sub-linhas debaixo da rubrica',
+  );
+  const iSem = html.indexOf('<b>Faturas sem custo</b>');
+  assert.ok(iSem > 0 && iSem < html.indexOf('TOTAL GLOBAL'));
+  assert.ok(!fairCapaAndCostsPrintHtml(fair, [], { ...data, invoice: [] }).includes('Faturas sem custo'));
+
+  // Financeiro › Por feira vazio: o texto diz se há feira escolhida.
+  const fmt = { esc: String, euro: String, fmtDate: String };
+  assert.match(financeFairsHtml([], fmt), /Sem orçamentos nem custos\.</);
+  assert.match(
+    financeFairsHtml([], { ...fmt, fairId: 'f1' }),
+    /Sem orçamentos nem custos para a feira escolhida\./,
+  );
+  assert.match(financeFairsOverviewHtml({ fairs: [fair], fairId: 'f1' }, fmt), /para a feira escolhida/);
 }
 console.log('money-smoke: OK');

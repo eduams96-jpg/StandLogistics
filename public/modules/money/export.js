@@ -29,9 +29,16 @@ export function moneyRowsForExport(fm) {
   }));
 }
 
-/** Tabela de custos do CSV (cabeçalho, uma linha por rubrica, TOTAL GLOBAL), já em texto. */
+// Faturas sem custo (não ligadas a nenhuma linha): só contam no Faturado; 0 quando não há.
+const semCustoTotal = (fm) => (fm?.faturasSemCusto || []).reduce((s, f) => s + num(f.valor), 0);
+const SEM_CUSTO = 'Faturas sem custo';
+
+/** Tabela de custos do CSV (cabeçalho, uma linha por rubrica, Faturas sem custo, TOTAL GLOBAL), já em texto. */
 export function costCsvRows(fm) {
   const T = fm.totais;
+  const semCusto = fm.faturasSemCusto?.length
+    ? [[SEM_CUSTO, '', '', '', '', '', fix(semCustoTotal(fm))]]
+    : [];
   return [
     [
       'Rubrica Oficial',
@@ -51,6 +58,7 @@ export function costCsvRows(fm) {
       fix(r.saldo),
       fix(r.faturado),
     ]),
+    ...semCusto,
     ['TOTAL GLOBAL', fix(T.orcamentado), '', '', fix(T.comprometido), fix(T.saldo), fix(T.faturado)],
   ];
 }
@@ -142,10 +150,13 @@ function costsTableHtml(fm, budgets) {
     `<td class="num">${fmtEur(r.comprometido)}</td><td class="num ${tone(r.saldo)}">${fmtEur(r.saldo)}</td>` +
     `<td class="num">${fmtEur(r.faturado)}</td></tr>` +
     standLines(budgets, r.rubrica).map(sub).join('');
+  const semCusto = fm.faturasSemCusto?.length
+    ? `<tr><td><b>${SEM_CUSTO}</b></td><td></td><td></td><td></td><td class="num">${fmtEur(semCustoTotal(fm))}</td></tr>`
+    : '';
   return `<table>
       <thead><tr><th>Rubrica Oficial</th><th class="num">Orçamentado</th><th class="num">Gasto / Adjudicado</th><th class="num">Saldo</th><th class="num">Faturado</th></tr></thead>
       <tbody>
-        ${moneyRowsForExport(fm).map(row).join('')}
+        ${moneyRowsForExport(fm).map(row).join('')}${semCusto}
         <tr class="tot"><td>TOTAL GLOBAL</td><td class="num">${fmtEur(T.orcamentado)}</td>
         <td class="num">${fmtEur(T.comprometido)}</td><td class="num ${tone(T.saldo)}">${fmtEur(T.saldo)}</td>
         <td class="num">${fmtEur(T.faturado)}</td></tr>
@@ -210,12 +221,11 @@ const PRINT_CSS = `body{font:12px "Segoe UI",Arial,sans-serif;color:#0f172a;marg
     .btn-print{background:#2563eb;color:#fff;border:none;padding:7px 14px;border-radius:5px;font-weight:700;cursor:pointer}
     @media print{body{background:#fff;padding:0}.sheet{box-shadow:none;padding:0}.no-print{display:none!important}@page{size:A4;margin:10mm}}`;
 
-/** Folha para imprimir: Apuramento de Custos e/ou Capa da Feira. */
-export function openFairCapaAndCostsPrint(
+/** HTML da folha para imprimir: Apuramento de Custos e/ou Capa da Feira. */
+export function fairCapaAndCostsPrintHtml(
   fair = {},
   capaRows = [],
   data = {},
-  toast,
   { showCosts = true, showCapa = true } = {},
 ) {
   const title =
@@ -228,7 +238,7 @@ export function openFairCapaAndCostsPrint(
   const capa = showCapa
     ? `<h2>${showCosts ? '2. ' : ''}Capa Operacional da Feira (${done}/${capaRows.length} Concluídas)</h2>${capaTableHtml(capaRows)}`
     : '';
-  const html = `<!doctype html><html><head><meta charset="utf-8"><title>${title} - ${escHtml(fair.name || 'Feira')}</title>
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${title} - ${escHtml(fair.name || 'Feira')}</title>
   <style>${PRINT_CSS}</style></head><body><div class="sheet">
     <div class="no-print"><b>${bar}</b><button class="btn-print">🖨️ Imprimir / Guardar PDF</button></div>
     <div class="head">
@@ -238,7 +248,11 @@ export function openFairCapaAndCostsPrint(
     ${costs}
     ${capa}
   </div></body></html>`;
-  return openPrintableHtmlWindow(html, toast);
+}
+
+/** Abre a folha para imprimir numa janela nova. */
+export function openFairCapaAndCostsPrint(fair = {}, capaRows = [], data = {}, toast, opts = {}) {
+  return openPrintableHtmlWindow(fairCapaAndCostsPrintHtml(fair, capaRows, data, opts), toast);
 }
 
 /** Comparativo Multi-Feira: Comprometido por rubrica, "Outras despesas", Orçamento, total e Saldo de cada feira. */

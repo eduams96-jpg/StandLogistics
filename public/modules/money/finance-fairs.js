@@ -64,9 +64,9 @@ export function financeFairRows({ fairs = [], budgets = [], costs = [], invoices
   return rows.sort((a, b) => String(b.date).localeCompare(String(a.date)));
 }
 
-export function financeFairsHtml(rows, { esc, euro, fmtDate }) {
+export function financeFairsHtml(rows, { esc, euro, fmtDate, fairId = '' }) {
   if (!rows.length)
-    return '<div class="empty helpful">Sem orçamentos nem custos para os filtros atuais.</div>';
+    return `<div class="empty helpful">Sem orçamentos nem custos${fairId ? ' para a feira escolhida' : ''}.</div>`;
   const tr = (r) => {
     const bar = r.pct > 100 ? 'over' : r.pct > 85 ? 'warn' : '';
     const date = r.date ? `<small>${fmtDate(String(r.date).slice(0, 10))}</small>` : '';
@@ -84,4 +84,9 @@ export function financeFairsHtml(rows, { esc, euro, fmtDate }) {
     `<th>Faturado</th><th>Saldo</th><th>Execução</th></tr></thead><tbody>${rows.map(tr).join('')}</tbody></table>` +
     '<p class="fin-hint">Clica numa feira para ver os custos dela.</p>'
   );
+}
+
+/** "Por feira" já montado: linhas de financeFairRows + HTML (a mensagem vazia sabe se há feira escolhida). */
+export function financeFairsOverviewHtml(q, fmt) {
+  return financeFairsHtml(financeFairRows(q), { ...fmt, fairId: q.fairId });
 }
