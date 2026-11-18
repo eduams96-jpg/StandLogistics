@@ -14,7 +14,7 @@ O utilizador pediu para avançar sem paragens e rever no fim. As decisões marca
 
 ### Problema (hoje, v0.58.0)
 
-- **O menu lateral tem 20 entradas em 5 grupos** ("Operação", "Pessoas & logística", "Financeiro", "Controlo", "Sistema") que não seguem as fases da ficha (Orçamentar → Preparar → Montar → Feira → Fechar). "Hoje" e "Feiras" estão misturados com Planeamento e Capacidade.
+- **O menu lateral tem 19 entradas em 5 grupos** ("Operação", "Pessoas & logística", "Financeiro", "Controlo", "Sistema") que não seguem as fases da ficha (Orçamentar → Preparar → Montar → Feira → Fechar). "Hoje" e "Feiras" estão misturados com Planeamento e Capacidade.
 - **O dinheiro está em duas páginas** com números diferentes:
   - **Financeiro** (`finance-ui.js`): KPIs Orçamento / Adjudicado / Gasto somados à mão, separadores Por feira (já com `fairMoney`, via `money/finance-fairs.js`), Orçamentos e Custos.
   - **Compras & Faturas** (`procurement-ui.js`): KPIs Previsto / Adjudicado / Faturado / Pago / Saldo do servidor (`procurementLifecycleReport` em `app/operations.mjs`, com contas próprias), separadores Fluxo (outra tabela "Por Feira", com contas próprias), Pedidos & Propostas, Faturas, Histórico de preços.
@@ -31,7 +31,7 @@ O utilizador pediu para avançar sem paragens e rever no fim. As decisões marca
 - **Menu lateral pelas fases**, com menos entradas (Financeiro + Compras passam a uma).
 - **Uma página "💶 Dinheiro"** com os separadores das duas páginas antigas e **KPIs e "Por feira" tirados de `fairMoney`** — os mesmos números da ficha (somados por feira). As contas por feira do servidor (`procurementLifecycleReport`) passam a usar `fairMoney`.
 - **Viagens e Transportes ganham um bloco "Por feira"** no topo: uma linha por feira ativa com o estado tirado de `fairPeople`/`fairTransport` (os mesmos números do "O que falta"); cada célula com falta abre o sítio certo na ficha.
-- **Alertas de viagens, alojamento, camiões e orçamento passam a vir dos modelos.** Um alerta e a pendência do "O que falta" sobre a mesma coisa contam o mesmo.
+- **Os alertas de viagens, alojamento, transporte e orçamento passam a ler os factos dos modelos.** Um alerta nunca contradiz a ficha (§6).
 - O formato dos dados guardados não muda. Sai por `.slupdate`. Os ids das páginas antigas (`finance`, `procurement`) continuam a funcionar (favoritos, atalhos, pesquisa, `goScoped`).
 
 ### Fora de âmbito [decisão minha]
@@ -79,7 +79,7 @@ Para as vistas multi-feira: **um ponto de acesso no servidor que corre os modelo
 ```
 
 - **[decisão minha]** "Hoje", "Feiras" e "Alertas" ficam no topo, sem rótulo (são de todas as fases). Os outros grupos seguem a ordem da ficha. "Montar" e "Feira" não têm páginas próprias (são o Painel de Terreno e a ficha); por isso juntam-se em "Acompanhar & fechar" as páginas de seguimento.
-- 19 entradas (era 20). Os `data-page` mantêm-se, exceto `finance` e `procurement`, que dão lugar a `money`.
+- 18 entradas (era 19). Os `data-page` mantêm-se, exceto `finance` e `procurement`, que dão lugar a `money`.
 - O menu recolhido (`#navCollapse`) e o crachá dos alertas (`#automationNavBadge`) continuam a funcionar. Os rótulos de grupo usam a classe atual `.nav-label`.
 - Favoritos guardados com `finance` ou `procurement` abrem `money` (§4.3).
 
@@ -127,7 +127,7 @@ Orçamento → Adjudicado → Gasto → Faturado → Pago, por feira.
 
 ### 4.4 Contas
 
-- Novo `money/totals.js` (puro): `moneyTotals(perFair: FairMoney[], semFeira: {budgets,costs,invoices})` → `{ orcamentado, comprometido, adjudicado, gasto, faturado, pago, porPagar, saldo }`, a soma dos `totais` de cada `fairMoney` mais as linhas sem feira (soma simples, a mesma regra do `financeFairRows`).
+- Novo `money/totals.js` (puro): `moneyTotals(perFair: FairMoney[], semFeira: {budgets,costs,invoices})` → `{ orcamentado, comprometido, adjudicado, gasto, faturado, pago, porPagar, saldo }`. É a soma dos `totais` de cada `fairMoney`, mais as linhas sem feira com soma simples. **As faturas sem feira entram no Faturado e no Pago** (como nas Compras antigas), embora o `financeFairRows` não crie a linha "Sem feira" só por elas [decisão minha, §11.5].
 - **Servidor:** `procurementLifecycleReport` passa a calcular `totals` e `fairs` com `fairMoney` por feira (via `fairWorkspace` ou com as listas que já tem, filtradas por feira — deixado ao plano, o critério é dar os mesmos números que a ficha). Mantém os nomes de campos (`planned`, `awarded`, `invoiced`, `paid`, `remaining`) para quem os lê (`/api/procurement/overview` e testes), com `planned = orcamentado`, `awarded = adjudicado`, `invoiced = faturado`, `paid = pago`, `remaining = saldo`. `categories`, `suppliers` e `quoteHistory` ficam iguais.
 - A página Dinheiro pede os dados das duas páginas antigas (`/ui/workspace/finance`, `records('invoice')`, `/procurement/workspace`) em paralelo, e o servidor junta `moneyTotals` à resposta de `/ui/workspace/finance` (campo novo `moneyTotals`) [decisão minha: o browser não tem o workspace de todas as feiras; o servidor tem].
 - **Comparação com dados reais:** `tools/compare-money-page.mjs` mostra, para a base real, os KPIs antigos (das duas páginas) e os novos, e por feira a linha da ficha vs a linha do "Por feira". As diferenças esperadas ficam escritas nas notas.
@@ -181,23 +181,24 @@ Função nova (ou a que já existir no `fair-page/shell.js`) `openFairAt(fairId,
 
 ## 6. Alertas sobre os modelos
 
-Em `app/automations.mjs`, para as feiras ativas que as regras já percorrem:
+Em `app/automations.mjs`, para as feiras ativas que as regras já percorrem. **Os alertas leem os factos do modelo** (quem tem ida, volta, alojamento, quarto; em que estado está cada perna; quanto está comprometido), **mas não copiam as regras do "O que falta"**. Um alerta é por pessoa ou por perna e tem horizonte de dias; o "O que falta" é por feira. As contagens podem diferir, mas nunca se contradizem: o alerta nunca diz que falta algo que o modelo dá como tratado [decisão minha, §11.1].
 
 | Regra hoje | Passa a | id do alerta |
 |---|---|---|
-| "Viagem por registar · <pessoa>" (sem nenhuma viagem) | "Sem voo de ida · <pessoa>" quando `fairPeople` diz sem ida | `travel-missing` (igual) |
-| — | "Sem voo de volta · <pessoa>" quando sem volta **e** já tem ida (a mesma regra do "O que falta") | novo `travel-return-missing` |
-| "Viagem por tratar · <pessoa>" (estado do passageiro ≠ tratado) | igual, mas só para as viagens que o modelo conta como ida/volta dessa pessoa | `travel-pending` (igual) |
+| "Viagem por registar · <pessoa>" (sem nenhuma viagem) | "Sem voo de ida · <pessoa>", quando `fairPeople` dá a pessoa sem ida | `travel-missing` (igual) |
+| — | "Sem voo de volta · <pessoa>", quando a pessoa não tem volta **e** a feira já tem alguma ida (a mesma condição do "O que falta") | novo `travel-return-missing` |
+| "Viagem por tratar · <pessoa>" | **fica igual** (todas as viagens, carro incluído, como os "bilhetes por confirmar" do "O que falta") | `travel-pending` (igual) |
 | "Alojamento por definir" / "Quarto por atribuir" | as mesmas, a partir de `fairPeople` (sem alojamento / sem quarto) | iguais |
-| "Camião sem matrícula e motorista" (todos os camiões, 7 dias antes) | igual, só para os camiões de `fairTransport` (por perna; volta com a janela de dias contada a partir da data da volta) | igual |
-| — | "Transporte de ida/volta por adjudicar · <feira>" (perna aplicável sem adjudicação, a ≤ 14 dias da data da perna) | novo `transport-unawarded` |
-| "Orçamento ultrapassado/próximo do limite" | `comprometido / orcamentado` de `fairMoney.totais` | igual |
-| "Categoria acima do orçamento" | por rubrica de `fairMoney` (`rubricas[].comprometido > orcamentado`) | igual (o `cat` passa a ser o nome da rubrica) |
+| "Camião sem matrícula e/ou motorista" | **fica igual** (a regra e o id incluem o motorista; mudar mudava o id) [decisão minha] | igual |
+| — | por perna aplicável de `fairTransport` sem adjudicação: "Sem transporte de ida/volta · <feira>" (`sem_transporte`) ou "Transporte de ida/volta por adjudicar · <feira>" (`em_cotacao`), a ≤ 14 dias da data de referência | novo `transport-unawarded` (partes: feira, perna) |
+| "Orçamento ultrapassado/próximo do limite" | percentagem = `comprometido / orcamentado` de `fairMoney(...).totais` | igual |
+| "Categoria acima do orçamento" | **fica igual** (por categoria, como hoje; o id usa o nome da categoria e mudá-lo perdia os estados guardados) [decisão minha] | igual |
 
-- **[decisão minha]** Mantêm-se os ids, para os estados "visto/resolvido/adiado" guardados continuarem a valer. Os textos mudam só onde a regra muda ("Viagem por registar" → "Sem voo de ida"). Alertas que deixam de ser verdade desaparecem na próxima verificação, como hoje.
-- **[decisão minha]** Horizontes, severidades e as caixas de categorias das regras (`rules.categories.travel`, `accommodation`, `budget`) ficam iguais; `transport-unawarded` entra na categoria `travel` (onde já estão os camiões).
-- O motor corre `fairWorkspace` uma vez por feira ativa (com `shared` uma vez). Se isto ficar lento com a base de stress de 3 anos, o plano mede e decide (critério: a verificação não pode passar de ~1 s na base de stress).
-- **Comparação com dados reais:** `tools/compare-alerts.mjs` lista os alertas da base real antes (v0.58.0) e depois, por id; as diferenças ficam nas notas.
+- **Data de referência de uma perna:** `pernas[leg].data`; se vazia, ida → início da montagem/feira (`fairStart`), volta → `dismantleStart`, senão `eventEnd`/fim da feira [decisão minha].
+- Mantêm-se os ids, para os estados "visto/resolvido/adiado" guardados continuarem a valer. Os textos mudam só onde a regra muda ("Viagem por registar" → "Sem voo de ida"). Os alertas que deixam de ser verdade desaparecem na próxima verificação, como hoje.
+- Os horizontes, as severidades e as caixas de categorias (`rules.categories.travel`, `accommodation`, `budget`) ficam iguais. `transport-unawarded` entra na categoria `travel`, onde já estão os camiões; a severidade é `high` a ≤ 7 dias e `medium` acima.
+- O motor corre `fairWorkspace` uma vez por feira ativa (com `shared` calculado uma vez). Se isto ficar lento com a base de stress de 3 anos, o plano mede e decide. Critério: a verificação não pode passar de ~1 s na base de stress.
+- **Comparação com dados reais:** `tools/compare-alerts.mjs` lista os alertas da base real antes (v0.58.0) e depois, por id. As diferenças ficam nas notas.
 
 ## 7. Organização técnica
 
@@ -211,9 +212,9 @@ Em `app/automations.mjs`, para as feiras ativas que as regras já percorrem:
 
 ## 8. Testes
 
-- **Novos smoke (Node):** `money-totals-smoke` (soma por feira + sem feira; igual a `financeFairRows`), `area-overview-smoke` (feiras incluídas/excluídas, resumos de pessoas e transporte a partir de um workspace de teste), `automations-models-smoke` (cada linha da tabela do §6: o alerta aparece/desaparece com a mesma regra do "O que falta", ids mantidos), `procurement-report-smoke` alargado (totais = `fairMoney`).
+- **Novos smoke (Node):** `money-totals-smoke` (soma por feira + sem feira; igual a `financeFairRows`), `area-overview-smoke` (feiras incluídas/excluídas, resumos de pessoas e transporte a partir de um workspace de teste), `automations-models-smoke` (cada linha da tabela do §6: o alerta aparece e desaparece com o facto do modelo; ids mantidos; nenhum alerta para algo que o modelo dá como tratado), `procurement-report-smoke` alargado (totais = `fairMoney`).
 - **e2e (Playwright):** `nav-phases` (grupos e ordem do menu, recolher, crachá; favorito antigo `finance` abre Dinheiro), `money-page` (separadores, setas, KPIs = soma das fichas, "Por feira" → Custos filtrados, `goScoped('procurement', id)` abre Pedidos com o filtro, criar um custo e ver o KPI mudar), `area-overview` (linhas por feira nas Viagens e nos Transportes; clicar numa falta abre a ficha no separador e secção certos).
-- **Alargar:** `same-numbers` (KPI "Comprometido" da página Dinheiro filtrada a uma feira = ficha; "Sem volta" do bloco Viagens = "O que falta"; perna da ficha = linha do bloco Transportes).
+- **Alargar:** `same-numbers` (linha da feira no "Por feira" da página Dinheiro = ficha; com uma só feira com dados, KPIs = ficha; "Sem volta" do bloco Viagens = "O que falta"; perna da ficha = linha do bloco Transportes).
 - **Testes existentes que tocam `finance`/`procurement`** (`money-section.e2e`, `same-numbers.e2e`, `ui-execution-polish-v03917-smoke`, `ui-workspaces-v03930-smoke`, os que leiam `index.html`): passam a apontar para `money`; o plano lista-os todos com `grep`.
 
 ## 9. Deixado ao plano
@@ -230,3 +231,12 @@ Em `app/automations.mjs`, para as feiras ativas que as regras já percorrem:
 - **Alertas com números novos podem surpreender o utilizador** (ex.: "Viagem por registar" de quem vai de carro desaparece; aparece "Sem voo de volta"). Mitigação: `compare-alerts` com dados reais e as diferenças escritas nas notas da versão.
 - **Desempenho:** correr os modelos para todas as feiras ativas no servidor. Mitigação: medir com a base de stress; `shared` calculado uma vez.
 - **Orçamento de estrutura:** `app.js`, `finance-ui.js`, `procurement-ui.js`, `command-ui.js`, `travel-ui.js` são antigos e não podem crescer. Mitigação: código novo em módulos; os antigos só encolhem.
+
+## 11. Decisões da verificação do construtor [todas decisão minha]
+
+1. **Alertas vs "O que falta":** os alertas leem os factos dos modelos, mas mantêm a granularidade própria (por pessoa/perna, com horizonte). O `fair-status` não muda nesta etapa. "Sem voo de ida" é por pessoa (o "O que falta" só tem "Sem viagens registadas", por feira). "Sem voo de volta" usa a mesma condição do "O que falta" (a feira já tem alguma ida). `travel-pending` fica como está, porque já bate com os "bilhetes por confirmar".
+2. **Transporte:** `transport-unawarded` cobre `sem_transporte` e `em_cotacao`, com textos diferentes. A data vazia de uma perna usa a data da feira (§6). O alerta de camião sem matrícula/motorista fica como está.
+3. **Ids:** `budget-category` e `truck-missing-data` ficam com as regras e os ids atuais, para não se perderem os estados guardados.
+4. **KPIs da página Dinheiro:** não reagem aos filtros. O `same-numbers` compara a linha do "Por feira" com a ficha.
+5. **Faturas sem feira:** contam no Faturado e no Pago dos KPIs. O `compare-money-page` mostra a diferença em relação à soma das fichas, quando houver.
+6. **Menu:** hoje tem 19 entradas e o novo tem 18. A única mudança de conteúdo é Financeiro + Compras passarem a Dinheiro.
