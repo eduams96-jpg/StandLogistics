@@ -2,7 +2,7 @@
 // Puro (sem DOM, sem fetch): browser e servidor (Node ESM). Forma: spec 2026-11-18-redesign-2b-pessoas §3.
 import { buildFairStaffingPlan } from '../staffing-planning.js';
 import { accommodationIds, accommodationRooms, accommodationRoomStats } from '../operational-runtime.js';
-import { active, addDays, day, localDay } from '../fair-status/text.js';
+import { active, addDays, day, localDay } from './dates.js';
 import { badgeDone } from './badges.js';
 import { TRAVEL_DONE, isLeg, legOf, passengerStatus } from './legs.js';
 import { documentMissing, fairEnd } from './documents.js';
@@ -124,7 +124,7 @@ export function fairPeople(data = {}, { today = '' } = {}) {
     for (const id of ids.map(String)) {
       if (seen.has(id)) continue;
       seen.add(id);
-      foraDaEquipa.push({ workerId: id, nome: (workers.get(id) || {}).name || '', onde });
+      foraDaEquipa.push({ workerId: id, nome: (workers.get(id) || {}).name || 'Trabalhador', onde });
     }
   };
   outside(travel.flatMap(passengers), 'viagem');

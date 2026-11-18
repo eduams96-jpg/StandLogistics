@@ -1,5 +1,5 @@
 // Documentos obrigatórios em falta (regras da feira × equipa). Puro: browser e servidor.
-import { active, day } from '../fair-status/text.js';
+import { active, day } from './dates.js';
 
 // Fim da feira para validades: desmontagem, senão fim do evento, senão início.
 export const fairEnd = (fair = {}) => day(fair.dismantleEnd || fair.eventEnd || fair.eventStart);

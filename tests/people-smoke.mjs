@@ -124,6 +124,21 @@ assert.deepEqual(
   assert.equal(none.totais.semAlojamento, 0);
 }
 
+// Fora da equipa: só alojamento, e viagem + alojamento
+{
+  const q = fairPeople(
+    {
+      ...full,
+      accommodation: [...accommodation, { id: 's2', hotel: 'Hotel B', workerIds: ['w5', 'w4'] }],
+    },
+    { today },
+  );
+  assert.deepEqual(q.foraDaEquipa, [
+    { workerId: 'w4', nome: 'Pedro', onde: 'viagem' },
+    { workerId: 'w5', nome: 'Trabalhador', onde: 'alojamento' },
+  ]);
+}
+
 // Passes
 {
   assert.equal(by(p, 'Rui').passe.estado, 'Por pedir');

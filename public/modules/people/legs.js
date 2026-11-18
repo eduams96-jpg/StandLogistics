@@ -1,5 +1,5 @@
 // Viagens como pernas de ida/volta de cada pessoa. Puro: browser e servidor.
-import { day } from '../fair-status/text.js';
+import { day } from './dates.js';
 
 export const TRAVEL_DONE = ['Confirmada', 'Emitida', 'Confirmada / Emitida'];
 
