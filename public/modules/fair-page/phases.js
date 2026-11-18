@@ -16,7 +16,7 @@ export const SECTION_PHASES = {
   fairSecData: ['orcamentar'],
   fairSecProjects: ['orcamentar'],
   fairSecStaffing: ['preparar'],
-  fairSecTeam: ['preparar'],
+  fairSecTeam: ['preparar', 'montar'],
   fairSecTasks: ['preparar'],
   fairSecDocs: ['preparar'],
   fairSecStayTravel: ['preparar'],

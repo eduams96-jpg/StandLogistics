@@ -1,6 +1,7 @@
 // Ficha da Feira: par Alojamento + Viagens (#fairSecStayTravel). Puro: recebe `v`, devolve HTML.
 // O data-phases fica no contentor do par; #fairSecStay e #fairSecTravel vivem dentro dele.
 import { phaseAttr } from '../phases.js';
+import { TRAVEL_DONE, passengerStatus } from '../../people/legs.js';
 
 function stayHtml({ d, esc, fmtDate, euro, stayPeople, roomingGridHtml, accommodationRooms }) {
   const grids =
@@ -19,12 +20,22 @@ function stayHtml({ d, esc, fmtDate, euro, stayPeople, roomingGridHtml, accommod
   );
 }
 
-function travelRow(t, { esc, fmtDate, euro, pl }) {
+// Até 3 nomes (+N) e o pior estado entre os passageiros.
+function passengersText(t, wm, esc) {
+  const ids = (t.workerIds || [t.workerId]).filter(Boolean).map(String);
+  if (!ids.length) return 'sem passageiros';
+  const names = ids.map((id) => esc(wm.get(id)?.name || 'Trabalhador'));
+  const shown = names.slice(0, 3).join(', ') + (names.length > 3 ? ` +${names.length - 3}` : '');
+  const pending = ids.map((id) => passengerStatus(t, id)).find((s) => !TRAVEL_DONE.includes(s));
+  return `${shown} · <span class="${pending ? 'people-pending' : 'people-done'}">${esc(pending || 'Confirmada')}</span>`;
+}
+
+function travelRow(t, { esc, fmtDate, euro, wm }) {
   const isAdj = t.status === 'Adjudicado';
   const route = [t.origin, t.stopover ? `via ${t.stopover}` : '', t.destination].filter(Boolean).join(' → ');
   const where = [t.flightNumber, route].filter(Boolean).map(esc).join(' · ');
   const sep = t.flightNumber || t.origin || t.destination ? ' · ' : '';
-  const people = pl((t.workerIds || [t.workerId]).filter(Boolean).length, 'pessoa', 'pessoas');
+  const people = passengersText(t, wm, esc);
   const cost = Number(t.costAmount) > 0 ? ` · <b>${euro(t.costAmount)}</b>` : '';
   const adjudicate = !isAdj
     ? `<button class="btn compact primary" title="Adjudicar Viagem e lançar em Custos" data-travel-adjudicate="${esc(t.id)}">` +

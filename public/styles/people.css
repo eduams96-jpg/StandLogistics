@@ -1,0 +1,20 @@
+/* Quadro da equipa na ficha da feira (#fairSecTeam). */
+.people-summary{margin:0 0 8px;font-size:12px;color:#475569}
+.people-board{width:100%;max-width:100%;overflow-x:auto}
+.people-table{width:100%;border-collapse:collapse;table-layout:auto;font-size:12px}
+.people-table th{padding:6px 8px;text-align:left;font-size:11px;font-weight:600;color:#64748b;border-bottom:1px solid #e2e8f0}
+.people-table td{padding:6px 8px;border-top:1px solid #eef2f6;vertical-align:middle;overflow-wrap:anywhere}
+.people-table tbody tr:first-child td{border-top:0}
+.people-col-name{min-width:110px}
+.people-col-name .link-btn{font-size:13px}
+.people-badge{max-width:100%;font:inherit;font-size:12px}
+.people-leg,.people-add-leg{white-space:nowrap}
+.people-add-leg{color:#1d4ed8}
+.people-none{color:#94a3b8}
+.people-docs.ok,.people-leg.ok{color:#15803d}
+.people-docs.warn,.people-leg.warn,.people-table .link-btn.warn,.people-pending{color:#b45309}
+.people-done{color:#15803d}
+.people-conflict{margin-left:4px;font-size:10px}
+.people-outside{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;padding-top:8px;border-top:1px dashed #cbd5e1;font-size:12px;color:#475569}
+.people-outside ul{display:flex;flex-wrap:wrap;gap:10px;margin:0;padding:0;list-style:none}
+@media (max-width:1100px){.people-col-role{display:none}}

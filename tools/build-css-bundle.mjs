@@ -24,7 +24,8 @@ const sources=[
   'public/styles/fair-status-panel.css',
   'public/styles/side-panel.css',
   'public/styles/fair-page.css',
-  'public/styles/money.css'
+  'public/styles/money.css',
+  'public/styles/people.css'
 ];
 const chunks=['/* Stand Logistics runtime CSS bundle. Generated; edit source files, not this file. */'];
 for(const rel of sources){

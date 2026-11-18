@@ -20,19 +20,13 @@ for (const t of TABS) assert.ok(TAB_LABELS[t], t);
 
 const table = {
   orcamentar: ['fairSecContext', 'fairSecTimeline', 'fairSecData', 'fairSecProjects'],
-  preparar: [
-    'fairSecStaffing',
-    'fairSecTeam',
-    'fairSecTasks',
-    'fairSecDocs',
-    'fairSecStayTravel',
-    'fairSecTravel',
-  ],
+  preparar: ['fairSecStaffing', 'fairSecTasks', 'fairSecDocs', 'fairSecStayTravel', 'fairSecTravel'],
   feira: ['fairSecContacts', 'fairSecOccurrences'],
 };
 for (const [fase, ids] of Object.entries(table)) {
   for (const id of ids) assert.deepEqual(SECTION_PHASES[id], [fase], id);
 }
+assert.deepEqual(SECTION_PHASES.fairSecTeam, ['preparar', 'montar']);
 assert.deepEqual(SECTION_PHASES.fairSecTransport, ['preparar', 'fechar']);
 assert.deepEqual(SECTION_PHASES.fairSecAttendance, ['montar', 'feira']);
 assert.deepEqual(SECTION_PHASES.fairSecFinance, ['orcamentar', 'fechar']);
