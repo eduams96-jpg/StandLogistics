@@ -82,11 +82,12 @@ Doc = { id, tipo, ref, matricula, validoAte, truckId }
 
 ### 3.1 Pernas de uma cotação [decisão minha]
 
-`quoteLegs(q)`:
+`quoteLegs(q)` (revisto no §10.1):
 - `ida` se `exportPrice > 0`, ou se nenhum dos preços por perna estiver preenchido (só `priceBase`).
-- `volta` se `importPrice > 0`, ou se a rota mencionar importação (`/import/i.test(route)`). Também conta a rota por omissão, "(Exportação / Importação)".
+- `volta` se `importPrice > 0`, ou se a volta estiver **incluída no preço** (`voltaIncluida`).
+- Campo novo opcional na cotação: `includesReturn` (caixa "Volta incluída no preço" no editor). Nos registos sem o campo, assume-se `true` quando `importPrice` é 0, `exportPrice > 0` e a rota menciona importação (`/import/i`). O editor mostra a caixa já marcada nesse caso e o utilizador pode desmarcar.
 
-Nos dados reais, a cotação "teste" tem exportação 1 750 €, importação 0 € e a rota "Riva del Garda (Exportação e Importação)": cobre as duas pernas.
+Nos dados reais, a cotação "teste" tem exportação 1 750 €, importação 0 € e a rota "Riva del Garda (Exportação e Importação)". Cobre as duas pernas, com a volta incluída (0 € próprios).
 
 ### 3.2 Estado de cada perna
 
@@ -155,9 +156,9 @@ Um painel com três passos em sequência na mesma vista (com âncoras, sem separ
   - se houver camião dessa perna sem `quoteId` nem custo `truck` próprio, liga-o (`truck.quoteId = q.id`, `company` = transportadora se estiver vazio, `supplierId` se houver);
   - se não houver camião, **não** cria nenhum. A perna fica "adjudicado, falta camião" e o passo 3 cria-o quando se escrever a matrícula.
   Se o camião ligado tiver estado "Adjudicado" com custo `truck` próprio, o custo fica (não se apaga dinheiro sem o utilizador pedir) e o modelo marca `custoADobrar`.
-- **Gravar um camião no passo 3** (criar ou editar): `quoteId` = a cotação adjudicada da perna, `status` não muda, sem `costAmount` e sem `syncEntityAdjudicationCost`. O custo é o da cotação.
+- **Gravar um camião no passo 3** (criar ou editar): `quoteId` = a cotação adjudicada da perna, `leg` = a perna, `status: 'Adjudicado'`, sem `costAmount` e sem `syncEntityAdjudicationCost`. O custo é o da cotação.
 - **Editar um camião pela janela "✎"** numa perna adjudicada por cotação: o campo "Estado Comercial" mostra "Adjudicado pela cotação <transportadora>" (só leitura) e o campo de valor fica escondido. Assim, não se cria um custo `truck` a dobrar. Nas pernas sem cotação adjudicada, a janela fica como hoje.
-- **Novo campo opcional `truck.quoteId`.** Os registos antigos não precisam de migração: o modelo liga-os pela perna.
+- **Campos novos opcionais `truck.quoteId`, `truck.leg` e `freight_quote.includesReturn`.** Os registos antigos não precisam de migração: o modelo liga-os pela perna. (Estas regras são completadas e corrigidas pelo §8: estado dos camiões ligados e rejeição por perna.)
 
 ## 5. "O que falta" (área transportes)
 
@@ -173,7 +174,7 @@ As regras passam a ler `d.transport`. Os textos novos são [decisão minha]:
 | "N danos de carga em aberto" | atencao | fechar | `danos.abertos > 0` | `fairCargoClaimsBtn` |
 
 - **Prazos (`deadlines.js`):** a entrada "Camião X: por adjudicar/sem matrícula" passa a ser por perna ("Transporte de ida: por adjudicar/sem matrícula"), com a mesma data.
-- **Preparação %:** muda só a regra que hoje usa "há camião adjudicado". Passa a "a ida está `adjudicado` ou `pronto`". Assim, na Exporiva a ida conta como adjudicada (é a correção do falso alarme). A comparação com dados reais regista a diferença.
+- **Preparação %:** não muda (não tem critério de camiões; usa custos adjudicados, que já contam a cotação).
 - O inventário (`fair-status-coverage-smoke`) é atualizado com as regras novas.
 
 ## 6. Organização técnica
@@ -207,9 +208,23 @@ As regras passam a ler `d.transport`. Os textos novos são [decisão minha]:
   - sem scroll horizontal a 1024 px.
 - **e2e `same-numbers` alargado:** o total da rubrica Camiões no Apuramento de Custos é igual à soma dos valores de adjudicação das pernas (sem custo a dobrar).
 - **e2e existentes:** `fair-tabs` (catálogo de ids, mais `fairTransportPanelBtn`), `fair-status-panel` e `screens-sweep` continuam a passar.
-- **Dados reais:** `tools/compare-transport.mjs` (como `compare-people.mjs`) compara as pendências de transporte da v0.57.0 com as atuais. Esperado na Exporiva: "1 camião por adjudicar" passa a "Ida adjudicada sem camião"/"camião sem matrícula", e a Preparação % sobe. Fica registado no ESTADO.
+- **Dados reais:** `tools/compare-transport.mjs` (como `compare-people.mjs`) compara as pendências de transporte da v0.57.0 com as atuais. Esperado na Exporiva: "1 camião por adjudicar" passa a "1 camião sem matrícula" (a ida está adjudicada pela cotação). Fica registado no ESTADO.
 
-## 8. Riscos
+## 8. Decisões da verificação do construtor [todas decisão minha]
+
+1. **A adjudicação é por perna.** Adjudicar uma cotação só passa a `Recusada` as outras cotações `Adjudicada` que cubram alguma das mesmas pernas. Também só apaga os custos `freight_quote` dessas cotações: `syncEntityAdjudicationCost` ganha a opção `replaceQuoteIds`, e sem ela mantém o comportamento atual para outros chamadores. Uma volta feita por outra transportadora adjudica-se com uma cotação só de importação (preço de importação > 0, exportação 0). Isto obriga a desmarcar "Volta incluída" na cotação de ida. Valor da perna: o preço da perna com sobretaxa; uma volta incluída vale 0 € e a linha mostra "incluída".
+2. **Campo novo opcional `truck.leg` ('ida'|'volta').** `truckLeg` usa-o primeiro e, sem ele, a regra da data atual. "+ camião" de uma perna, o passo 3 e a ligação feita ao adjudicar gravam `leg`. A janela "✎" e o "+ Camião" ganham um seletor Ida/Volta, que nos registos antigos vem preenchido pela regra da data.
+3. **Preparação %:** não muda (§5).
+4. **Os camiões ligados a uma cotação ficam com `status: 'Adjudicado'` e `quoteId`, sem `costAmount` e sem custo `truck`.** Isto vale para os criados no passo 3 e para os ligados ao adjudicar. Precedência no modelo: um camião com `quoteId` de uma cotação ativa conta `via: 'cotacao'` (nunca como segunda adjudicação). Só um camião `Adjudicado` sem `quoteId` conta `via: 'camiao'`. O código fora do modelo que lê `status === 'Adjudicado'` (`command-ui.js`, página Transportes, encerramento) passa assim a ver estes camiões como adjudicados.
+5. **Modo janela centrada do `modal-host`:** o painel funciona nos dois modos. No modo lateral, o editor da cotação abre por cima (back-stack). No modo janela, o editor substitui o painel e, ao gravar ou cancelar, volta a abrir o painel no passo Cotações. "Fechar o painel redesenha a ficha" usa um gancho de fecho (`onClose`) do `modal-host`; se não existir, é acrescentado em `modal-host.js` sem mudar o resto.
+6. **`transportDocKind`** reaproveita os critérios de `fair-venue-handling.js` para o recinto: `docType` com `/slot|cais|portao|portaria|vpass|acesso/i` ou `/handling|empilhador|grua|maquinaria|forklift/i`, ou registos com `slotTime`/`gate`/`tonnage`. As constantes `FORKLIFT_*`/`HANDLING_*` não são tipos (corrige o §3).
+7. **Danos e Frotas:** o modelo usa `buildCargoClaimsModel` só para a contagem de abertos (regra `Pendente|Enviada`); não muda as janelas.
+
+## 9. Deixado ao plano
+
+A ordem das tarefas; os nomes finais dos ficheiros de CSS e de ligação; como o `ctx` da ficha chega ao `transport-bind.js` e ao painel; e a forma exata do `tools/compare-transport.mjs` (reaproveitar `tools/lib/real-copy.mjs`).
+
+## 10. Riscos
 
 - **A pendência "por adjudicar" mudar de texto** quebra quem procura o texto antigo (Hoje, resumo semanal, testes). Os testes são atualizados. Hoje e o resumo leem o texto do modelo, por isso mudam sozinhos.
 - **Ligar camiões antigos a uma cotação** pela perna pode ligar mal com dois camiões na mesma perna e duas transportadoras. Só se liga o que não tem `quoteId` nem custo próprio, e o resto fica como está, visível na linha da perna.
