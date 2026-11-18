@@ -49,10 +49,11 @@ export function financeFairRows({ fairs = [], budgets = [], costs = [], invoices
         gasto,
         comprometido: adjudicado + gasto,
         faturado: 0,
+        pago: 0,
         saldo: orcamentado - adjudicado - gasto,
       };
     }
-    const { orcamentado, adjudicado, gasto, comprometido, faturado, saldo } = t;
+    const { orcamentado, adjudicado, gasto, comprometido, faturado, pago, saldo } = t;
     return {
       ...base,
       orcamentado,
@@ -60,6 +61,7 @@ export function financeFairRows({ fairs = [], budgets = [], costs = [], invoices
       gasto,
       comprometido,
       faturado,
+      pago,
       saldo,
       pct: pctOf(comprometido, orcamentado),
     };
@@ -78,7 +80,7 @@ export function financeFairsHtml(rows, { esc, euro, fmtDate, fairId = '' }) {
     return (
       `<tr data-fin-fair-row="${esc(r.id)}" data-fin-committed="${r.comprometido}"><td><b>${esc(r.name)}</b>${date}</td>` +
       `<td>${euro(r.orcamentado)}</td><td>${euro(r.adjudicado)}</td><td>${euro(r.gasto)}</td>` +
-      `<td data-fin-invoiced>${euro(r.faturado)}</td>` +
+      `<td data-fin-invoiced>${euro(r.faturado)}</td><td data-fin-paid>${euro(r.pago)}</td>` +
       `<td class="${r.saldo < 0 ? 'bad' : 'good'}"><b data-fin-saldo>${euro(r.saldo)}</b></td>` +
       `<td><div class="fin-bar ${bar}"><i style="width:${Math.min(100, r.pct)}%"></i></div>` +
       `<small>${r.pct}%${r.orcamentado ? '' : ' · sem orçamento'}</small></td></tr>`
@@ -86,7 +88,7 @@ export function financeFairsHtml(rows, { esc, euro, fmtDate, fairId = '' }) {
   };
   return (
     '<table class="fin-fair-table"><thead><tr><th>Feira</th><th>Orçamento</th><th>Adjudicado</th><th>Gasto</th>' +
-    `<th>Faturado</th><th>Saldo</th><th>Execução</th></tr></thead><tbody>${rows.map(tr).join('')}</tbody></table>` +
+    `<th>Faturado</th><th>Pago</th><th>Saldo</th><th>Execução</th></tr></thead><tbody>${rows.map(tr).join('')}</tbody></table>` +
     '<p class="fin-hint">Clica numa feira para ver os custos dela.</p>'
   );
 }

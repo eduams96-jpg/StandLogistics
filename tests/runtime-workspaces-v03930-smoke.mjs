@@ -29,7 +29,7 @@ for(const [name,src] of [['setup',setup],['settings',settings]]){
   assert.ok(src.includes('scope.onCleanup?.'),`${name}: page scope cleanup missing`);
   assert.ok(src.includes('dispose(){activeScope=null'),`${name}: dispose lifecycle missing`);
 }
-for(const fn of ['renderWorkers','renderSuppliers','renderCapacity','renderFinance','renderTravel','renderDocuments','renderTemplates','renderCommunications']){
+for(const fn of ['renderWorkers','renderSuppliers','renderCapacity','renderTravel','renderDocuments','renderTemplates','renderCommunications']){
   assert.ok(app.includes(`async function ${fn}(scope=activePageScope)`),`${fn}: app wrapper does not pass page scope`);
 }
 const ws=read('app/workspaces.mjs');

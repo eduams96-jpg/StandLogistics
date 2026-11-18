@@ -17,6 +17,7 @@ import {
   financeFairsHtml,
   financeFairsOverviewHtml,
 } from '../public/modules/money/finance-fairs.js';
+import { moneyRoute, normalizePage, MONEY_TABS } from '../public/modules/money-page/routes.js';
 
 const today = '2026-11-17';
 const OFFICIAL = [
@@ -747,5 +748,40 @@ assert.equal(bud.totais.orcamentado, sum(bud.rubricas, 'orcamentado'));
   const src = readFileSync(new URL('../public/modules/money/export.js', import.meta.url), 'utf8');
   assert.ok(!/toISOString\(\)\.slice\(0, 10\)/.test(src), 'export.js ainda usa a data UTC');
   assert.match(src, /localDay/);
+}
+// Página Dinheiro (v0.59): finance/procurement abrem money no separador guardado; "flow" passou a "Por feira".
+{
+  const f = (o) => (k) => o[k] ?? '';
+  assert.deepEqual(MONEY_TABS, ['fairs', 'budget', 'cost', 'rfq', 'inv', 'history']);
+  assert.deepEqual(moneyRoute('finance', f({ finTab: 'budget' })), { tab: 'budget' });
+  assert.deepEqual(moneyRoute('finance', f({ finTab: 'inv' })), { tab: 'fairs' });
+  assert.deepEqual(moneyRoute('procurement', f({ procTab: 'flow' })), { tab: 'fairs' });
+  assert.deepEqual(moneyRoute('procurement', f({ procTab: 'history' })), { tab: 'history' });
+  assert.deepEqual(moneyRoute('money', f({ moneyTab: 'cost' })), { tab: 'cost' });
+  assert.deepEqual(moneyRoute('money', f({ moneyTab: 'nada' })), { tab: 'fairs' });
+  assert.equal(moneyRoute('travel', f({})), null);
+  assert.deepEqual(['finance', 'procurement', 'money', 'fairs'].map(normalizePage), [
+    'money',
+    'money',
+    'money',
+    'fairs',
+  ]);
+  // "Por feira" com a coluna Pago (Sem feira: 0).
+  const rows = financeFairRows({
+    fairs: [{ id: 'p1', name: 'P' }],
+    costs: [
+      { id: 'c', fairId: 'p1', amount: 100 },
+      { id: 'n', amount: 5 },
+    ],
+    invoices: [{ id: 'i', fairId: 'p1', costId: 'c', amount: 100, status: 'Paga' }],
+  });
+  assert.deepEqual(
+    rows.map((r) => [r.id, r.pago]),
+    [
+      ['p1', 100],
+      ['', 0],
+    ],
+  );
+  assert.match(financeFairsHtml(rows, { esc: String, euro: String, fmtDate: String }), /<th>Pago<\/th>/);
 }
 console.log('money-smoke: OK');

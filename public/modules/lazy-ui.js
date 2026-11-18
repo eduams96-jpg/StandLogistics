@@ -1,3 +1,4 @@
+export {moneyRoute,normalizePage} from './money-page/routes.js';
 const cache=new Map();
 const loaders={
   dailyUx:()=>import('./daily-ux.js'),
@@ -23,6 +24,7 @@ const loaders={
   travel:()=>import('./travel-ui.js'),
   finance:()=>import('./finance-ui.js'),
   procurement:()=>import('./procurement-ui.js'),
+  moneyPage:()=>import('./money-page/shell.js'),
   alerts:()=>import('./alerts-ui.js'),
   communications:()=>import('./communications-ui.js'),
   fairList:()=>import('./fair-list-ui.js'),

@@ -48,7 +48,7 @@ await e2e('Mesmos números: Hoje e resumo semanal', async ({ api }) => {
   if (relevant(status).length > 6) assert(/e mais \d+/.test(block), 'Resumo sem "e mais N"');
 });
 
-// v0.56 (Dinheiro): Comprometido e Saldo da feira iguais na ficha, no Financeiro › Por feira e no modelo
+// v0.56 (Dinheiro): Comprometido e Saldo da feira iguais na ficha, no Dinheiro › Por feira e no modelo
 // do "O que falta" (fairStatus/derive), com um custo fora das rubricas e uma fatura; o filtro de estado
 // do Financeiro não mexe na linha "Por feira".
 const FMT = new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' });
@@ -86,7 +86,7 @@ await e2e('Mesmos números: ficha, Financeiro e fairStatus', async ({ api, open 
   assert(ficha.saldo === euro(T.saldo), `Ficha saldo: ${ficha.saldo}`);
 
   await goPage(page, 'finance');
-  await page.locator('[data-fin-tab="fairs"]').click();
+  await page.locator('[data-money-tab="fairs"]').click();
   const readRow = async () => {
     const tr = page.locator(`#finFairsOverview [data-fin-fair-row="${fairId}"]`);
     await tr.waitFor();
@@ -106,7 +106,7 @@ await e2e('Mesmos números: ficha, Financeiro e fairStatus', async ({ api, open 
 
   // Filtro de estado "Gasto" ativo: a linha da feira fica igual.
   await page.locator('#finStage').selectOption('Gasto');
-  await page.locator('[data-fin-tab="fairs"]').click();
+  await page.locator('[data-money-tab="fairs"]').click();
   const filtered = await readRow();
   assert(JSON.stringify(filtered) === JSON.stringify(row), `Com filtro Gasto: ${JSON.stringify(filtered)}`);
   assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);

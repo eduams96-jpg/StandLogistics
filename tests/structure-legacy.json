@@ -74,8 +74,8 @@
       "bytes": 13803
     },
     "public/app.js": {
-      "lines": 308,
-      "bytes": 40763
+      "lines": 304,
+      "bytes": 40241
     },
     "public/modules/activity-ui.js": {
       "lines": 19,
@@ -194,8 +194,8 @@
       "bytes": 26660
     },
     "public/modules/fair-project-ui.js": {
-      "lines": 408,
-      "bytes": 80263
+      "lines": 407,
+      "bytes": 80261
     },
     "public/modules/fair-quality-impact.js": {
       "lines": 622,
@@ -206,8 +206,8 @@
       "bytes": 16227
     },
     "public/modules/finance-ui.js": {
-      "lines": 138,
-      "bytes": 28361
+      "lines": 134,
+      "bytes": 26123
     },
     "public/modules/fleet-timeline-ui.js": {
       "lines": 187,
@@ -258,8 +258,8 @@
       "bytes": 6584
     },
     "public/modules/procurement-ui.js": {
-      "lines": 70,
-      "bytes": 30791
+      "lines": 61,
+      "bytes": 26676
     },
     "public/modules/qr-share.js": {
       "lines": 500,
@@ -326,8 +326,8 @@
       "bytes": 12375
     },
     "public/modules/today-ui.js": {
-      "lines": 58,
-      "bytes": 14295
+      "lines": 56,
+      "bytes": 14294
     },
     "public/modules/travel-roundtrip.js": {
       "lines": 148,

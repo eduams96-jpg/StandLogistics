@@ -1778,6 +1778,39 @@ input[readonly][data-rubric-budget]{background:#f1f5f9!important;color:#334155}
   }
 }
 
+/* source: /styles/money-page.css */
+/* Página Dinheiro (money): separadores, botões de estado dos Custos e extras do "Por feira". */
+.money-tabs {
+  display: flex !important;
+  width: max-content;
+}
+.money-tabs button:focus-visible {
+  outline: 2px solid #1d4ed8;
+  outline-offset: 1px;
+}
+.money-tab-host .fin-stage.active {
+  border-color: #1d4ed8;
+  color: #1d4ed8;
+  background: #eff6ff;
+}
+.money-tab-host .fin-stage b {
+  margin-left: 4px;
+}
+.money-extras {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  margin-top: 10px;
+}
+.money-extras > .card {
+  overflow: auto;
+}
+@media (max-width: 1100px) {
+  .money-extras {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* source: /styles/people.css */
 /* Quadro da equipa na ficha da feira (#fairSecTeam). */
 .people-summary {

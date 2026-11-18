@@ -7,12 +7,6 @@ import {
 } from '../public/modules/invoice-radar.js';
 
 const root = path.resolve(import.meta.dirname, '..');
-const financeCode = fs.readFileSync(path.join(root, 'public', 'modules', 'finance-ui.js'), 'utf8');
-const procCode = fs.readFileSync(path.join(root, 'public', 'modules', 'procurement-ui.js'), 'utf8');
-
-// 1. Verify UI buttons in Finance and Procurement pages
-assert.ok(financeCode.includes('finInvoiceRadar'), 'finance-ui.js must include finInvoiceRadar button');
-assert.ok(procCode.includes('procInvoiceRadar'), 'procurement-ui.js must include procInvoiceRadar button');
 
 // 2. Test Payables & Missing Invoices analysis
 const fairs = [{ id: 'f1', name: 'Batimat Paris 2026' }];

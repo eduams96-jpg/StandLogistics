@@ -25,6 +25,7 @@ const sources=[
   'public/styles/side-panel.css',
   'public/styles/fair-page.css',
   'public/styles/money.css',
+  'public/styles/money-page.css',
   'public/styles/people.css',
   'public/styles/transport.css'
 ];

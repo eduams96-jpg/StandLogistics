@@ -1,0 +1,188 @@
+// Página "💶 Dinheiro" (money): junta o Financeiro e as Compras & Faturas. Desenha o cabeçalho, os 6 KPIs
+// (de /api/money/overview; não reagem aos filtros), os separadores (padrão WAI-ARIA) e o anfitrião onde
+// finance-ui (fairs, budget, cost) e procurement-ui (rfq, inv, history) desenham o separador ativo.
+import { MONEY_TABS } from './routes.js';
+import { renderProcurementExtras } from './extras.js';
+
+const LABELS = {
+  fairs: 'Por feira',
+  budget: 'Orçamentos',
+  cost: 'Custos',
+  rfq: 'Pedidos & Propostas',
+  inv: 'Faturas',
+  history: 'Histórico de preços',
+};
+const FIN_TABS = ['fairs', 'budget', 'cost'];
+
+export function moneyKpisHtml(t = {}, euro) {
+  const kpi = (id, label, v, cls = '') =>
+    `<div class="kpi"><span>${label}</span><b id="${id}"${cls ? ` class="${cls}"` : ''}>${euro(v)}</b></div>`;
+  return (
+    '<div class="kpis money-kpis">' +
+    kpi('moneyKpiBudget', 'Orçamento', t.orcamentado) +
+    kpi('moneyKpiCommitted', 'Comprometido', t.comprometido) +
+    kpi('moneyKpiInvoiced', 'Faturado', t.faturado) +
+    kpi('moneyKpiPaid', 'Pago', t.pago) +
+    kpi('moneyKpiDue', 'Por pagar', t.porPagar) +
+    kpi('moneyKpiBalance', 'Saldo', t.saldo, Number(t.saldo) < 0 ? 'bad' : 'good') +
+    '</div>'
+  );
+}
+
+export function moneyTabsHtml(active) {
+  const tabs = MONEY_TABS.map(
+    (t) =>
+      `<button type="button" role="tab" id="moneyTab-${t}" data-money-tab="${t}" aria-controls="moneyTabHost" ` +
+      `aria-selected="${t === active}" tabindex="${t === active ? 0 : -1}"${t === active ? ' class="active"' : ''}>` +
+      `${LABELS[t]}</button>`,
+  );
+  return `<div class="proc-tabs money-tabs" role="tablist" aria-label="Separadores do Dinheiro">${tabs.join('')}</div>`;
+}
+
+function headHtml(canEdit) {
+  const add = canEdit
+    ? '<button class="btn" id="newBudget">+ Orçamento</button><button class="btn primary" id="newCost">+ Custo</button>' +
+      '<button class="btn" id="newRfq">+ Pedido</button><button class="btn" id="newInvoice">+ Fatura</button>'
+    : '';
+  return (
+    '<div class="page-head"><div><h3>Dinheiro</h3><p>Orçamento → Adjudicado → Gasto → Faturado → Pago, por feira.</p></div>' +
+    '<div class="actions"><button class="btn" id="finCompareFairsBtn" title="Comparar Orçamento e Custos entre Feiras ' +
+    `por rubrica">📊 Comparar Feiras & Rubricas</button>${add}</div></div>`
+  );
+}
+
+export function createMoneyPage(ctx) {
+  const { $, $$, api, records, euro, esc, uiFilter, setUiFilter, toast, modal, supplierProfile, getUser } =
+    ctx;
+  const { financePage, procurementPage } = ctx;
+  let scope = null;
+  let seq = 0;
+
+  function paintTabs(tab, focus) {
+    for (const b of $$('[data-money-tab]')) {
+      const on = b.dataset.moneyTab === tab;
+      b.setAttribute('aria-selected', String(on));
+      b.tabIndex = on ? 0 : -1;
+      b.classList.toggle('active', on);
+      if (on && focus) b.focus();
+    }
+  }
+
+  async function showTab(tab, focus = false) {
+    if (!MONEY_TABS.includes(tab)) tab = 'fairs';
+    setUiFilter('moneyTab', tab);
+    paintTabs(tab, focus);
+    const host = $('#moneyTabHost');
+    if (!host) return;
+    host.setAttribute('aria-labelledby', `moneyTab-${tab}`);
+    const mine = ++seq;
+    const page = scope;
+    const sub = {
+      active: () => mine === seq && (!page || page.active()),
+      signal: page?.signal,
+      onCleanup: (fn) => page?.onCleanup?.(fn),
+    };
+    host.setAttribute('aria-busy', 'true');
+    try {
+      await renderTab(tab, host, sub);
+    } finally {
+      if (mine === seq) host.setAttribute('aria-busy', 'false');
+    }
+  }
+
+  async function renderTab(tab, host, sub) {
+    const fin = FIN_TABS.includes(tab);
+    const ui = await (fin ? financePage() : procurementPage());
+    if (!sub.active()) return;
+    const opts = { host, tab, onTab: (t) => openTab(t) };
+    await (fin ? ui.renderFinance(sub, opts) : ui.renderProcurement(sub, opts));
+    if (tab !== 'fairs' || !sub.active()) return;
+    const extras = document.createElement('div');
+    extras.id = 'moneyExtras';
+    extras.className = 'money-extras';
+    host.append(extras);
+    await renderProcurementExtras(extras, {
+      api,
+      esc,
+      euro,
+      supplierProfile,
+      signal: sub.signal,
+      active: sub.active,
+    });
+  }
+
+  function openTab(tab, focus = false) {
+    return showTab(tab, focus).catch((e) => {
+      if (e?.name !== 'AbortError') toast('Não foi possível abrir o separador');
+    });
+  }
+
+  function bindTabs() {
+    const list = $('.money-tabs');
+    list.onclick = (e) => {
+      const b = e.target.closest('[data-money-tab]');
+      if (b && b.getAttribute('aria-selected') !== 'true') openTab(b.dataset.moneyTab);
+    };
+    list.onkeydown = (e) => {
+      const n = MONEY_TABS.length;
+      const i = MONEY_TABS.indexOf(e.target.closest('[data-money-tab]')?.dataset.moneyTab);
+      const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: n - 1 }[e.key];
+      if (i < 0 || next === undefined) return;
+      e.preventDefault();
+      openTab(MONEY_TABS[(next + n) % n], true);
+    };
+  }
+
+  function bindHead() {
+    const on = (id, fn) => {
+      const b = $('#' + id);
+      if (b) b.onclick = fn;
+    };
+    on('finCompareFairsBtn', async () => {
+      const [ws, invoices, m] = await Promise.all([
+        api('/ui/workspace/finance'),
+        records('invoice'),
+        import('../money/export.js'),
+      ]);
+      const { fairs = [], budgets = [], costs = [] } = ws;
+      m.openFairsCostComparisonModal({ fairs, budgets, costs, invoices, esc, euro, modal, toast });
+    });
+    on('newBudget', async () => (await financePage()).editBudget(''));
+    on('newCost', async () => (await financePage()).editCost(''));
+    const proc = async (fn) => {
+      const [ui, ws] = await Promise.all([procurementPage(), api('/procurement/workspace')]);
+      fn(ui, ws);
+    };
+    on('newRfq', () => proc((ui, w) => ui.editRfq('', w.fairs || [], w.projects || [], w.suppliers || [])));
+    on('newInvoice', () =>
+      proc((ui, w) => ui.editInvoice('', w.costs || [], w.fairs || [], w.suppliers || [])),
+    );
+  }
+
+  async function renderMoney(s = null) {
+    scope = s;
+    const { totals = {} } = await api('/money/overview', s?.signal ? { signal: s.signal } : {});
+    if (s && !s.active()) return;
+    const tab = MONEY_TABS.includes(uiFilter('moneyTab', 'fairs')) ? uiFilter('moneyTab', 'fairs') : 'fairs';
+    const view = $('#view');
+    view.innerHTML =
+      headHtml(getUser()?.role !== 'viewer') +
+      moneyKpisHtml(totals, euro) +
+      moneyTabsHtml(tab) +
+      '<div id="moneyTabHost" class="money-tab-host" role="tabpanel"></div>';
+    // A casca já está desenhada: o "a carregar" do go() (aos 220 ms, com #view ocupado) não a pode apagar.
+    // Quem fica ocupado até o separador chegar é o #moneyTabHost.
+    view.setAttribute('aria-busy', 'false');
+    bindHead();
+    bindTabs();
+    await showTab(tab);
+  }
+
+  return {
+    renderMoney,
+    dispose() {
+      scope = null;
+      seq++;
+    },
+  };
+}

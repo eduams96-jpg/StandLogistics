@@ -132,7 +132,7 @@ export function financeSectionHtml(v) {
     `<button class="btn" id="fairExportCostsBtn" title="Exportar Capa e Custos para Excel (.csv)">📊 Exportar Excel</button>` +
     `<button class="btn" id="fairFinanceDetail" title="Abre ou fecha as linhas de todas as rubricas">` +
     `Ver todas as linhas</button>` +
-    `<button class="btn primary" id="fairOpenFinance">Financeiro completo</button></div></div>` +
+    `<button class="btn primary" id="fairOpenFinance">Abrir em Dinheiro</button></div></div>` +
     `<div class="finance-summary money-summary">${summary}</div>` +
     `<div class="table money-table"><div class="row head money-grid"><span>Rubrica</span>` +
     `<span class="money-num">Orçamentado (€)</span><span class="money-num">Adjudicado / Gasto (€)</span>` +

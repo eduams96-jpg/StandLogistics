@@ -56,12 +56,10 @@ assert.ok(autoCode.includes("['Concluído','Não aplicável'].includes(x.state)"
 
 // 4. Verify UI & Desktop enhancements
 const fairUi = read('public/modules/fair-project-ui.js');
-const finUi = read('public/modules/finance-ui.js');
 const teamUi = read('public/modules/planning-team-ui.js');
 const mainCjs = read('desktop/main.cjs');
 
 assert.ok(fairUi.includes('id="fairNotesBtn"'), 'Fair detail must include Notes button');
-assert.ok(finUi.includes('id="finCompareFairsBtn"'), 'Finance page must include Multi-Fair Comparison button');
 // v0.50: "Horas Subcontratados" saiu da Equipa (fica nas Presenças da Feira)
 assert.ok(teamUi.includes('id="teamNewWorkerBtn"') && !teamUi.includes('id="teamSubcontractorsBtn"'), 'Team tab must include New Worker and no Subcontractors button');
 assert.ok(mainCjs.includes('syncWindowsShortcuts'), 'Desktop main.cjs must auto-heal Windows shortcut icons');

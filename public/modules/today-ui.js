@@ -15,8 +15,7 @@ async function openAutomationTarget(x){
   if(x?.fairId){await go('fairs');return openFairDetail(x.fairId)}
   if(x?.type==='document'){await go('documents');return}
   if(x?.type==='travel'||x?.type==='accommodation'){await go('travel');return}
-  if(x?.type==='invoice'||x?.type==='rfq'){await go('procurement');return}
-  if(x?.type==='budget'){await go('finance');return}
+  if(/^(invoice|rfq|budget)$/.test(x?.type)){setUiFilter('moneyTab',x.type==='invoice'?'inv':x.type);await go('money');return}
   if(x?.workerId){await go('workers');return workerProfile(x.workerId)}
   await go('alerts');
 }

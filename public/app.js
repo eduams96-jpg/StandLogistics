@@ -1,6 +1,6 @@
 import {createInflightPool,frameCoalesce,pageErrorHtml,enhanceView,createPageLifecycle} from './modules/runtime-polish.js';
 import {euro,bytes,esc,unique,d0,fmtDate,isoDay,addDays,daysBetween,overlaps,statusExpiry,selectOptions} from './modules/core-ui.js';
-import {loadUiModule,clearUiModuleCache} from './modules/lazy-ui.js';
+import {loadUiModule,clearUiModuleCache,moneyRoute,normalizePage} from './modules/lazy-ui.js';
 import {createModalHost} from './modules/modal-host.js';
 const __pl=(n,s,p)=>`${n} ${Number(n)===1?s:p}`;
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -22,15 +22,16 @@ async function getUiPage(moduleName,factoryName,makeCtx){
 function callLoadedUiPage(moduleName,method,...args){const pending=uiPageInstances.get(moduleName);if(pending)Promise.resolve(pending).then(page=>page?.[method]?.(...args)).catch(()=>{})}
 function disposeUiPages(){const pending=[...uiPageInstances.values()];uiPageInstances.clear();clearUiModuleCache();for(const p of pending)Promise.resolve(p).then(page=>page?.dispose?.()).catch(()=>{})}
 function paintOnInput(el,fn){if(!el)return null;const wrapped=frameCoalesce(fn);el.oninput=wrapped;return wrapped}
-const titles={today:'Hoje',fairs:'Feiras',fleet:'Transportes','cargo-claims':'Danos de Carga',field:'Painel de Terreno',subcontractors:'Subcontratados',projects:'Projetos',planning:'Planeamento',team:'Equipa & Disponibilidade',capacity:'Capacidade Anual',templates:'Modelos',workers:'Trabalhadores',documents:'Documentação',travel:'Viagens',suppliers:'Fornecedores',finance:'Financeiro',procurement:'Compras & Faturas',alerts:'Automações & Alertas',communications:'Comunicação',activity:'Atividade',data:'Dados',datahealth:'Dados',reports:'Análises',archive:'Arquivo',imports:'Dados',migration:'Dados',files:'Dados',setup:'Configuração inicial',settings:'Definições'};
+const titles={today:'Hoje',fairs:'Feiras',fleet:'Transportes','cargo-claims':'Danos de Carga',field:'Painel de Terreno',subcontractors:'Subcontratados',projects:'Projetos',planning:'Planeamento',team:'Equipa & Disponibilidade',capacity:'Capacidade Anual',templates:'Modelos',workers:'Trabalhadores',documents:'Documentação',travel:'Viagens',suppliers:'Fornecedores',money:'Dinheiro',alerts:'Automações & Alertas',communications:'Comunicação',activity:'Atividade',data:'Dados',datahealth:'Dados',reports:'Análises',archive:'Arquivo',imports:'Dados',migration:'Dados',files:'Dados',setup:'Configuração inicial',settings:'Definições'};
 const fairActive = f => Boolean(f && !f.archived && !f.isClosed);
 function toast(s){const e=$('#toast');if(!e)return;clearTimeout(toastTimer);e.textContent=s;e.classList.add('show');toastTimer=setTimeout(()=>e.classList.remove('show'),2600)}
 
 function uiFilter(key,fallback=''){return readJsonLocal('slLiteFilters',{})[key]??fallback}
 function setUiFilter(key,value){const all=readJsonLocal('slLiteFilters',{});all[key]=value;writeJsonLocal('slLiteFilters',all)}
-async function goScoped(page,fairId){const id=String(fairId||''),filters=page==='finance'?{finFair:id}:page==='planning'?{planFair:id}:page==='procurement'?{procTab:'rfq',rfqFair:id,invoiceFair:id}:{};for(const [key,value] of Object.entries(filters))setUiFilter(key,value);return go(page)}
-function recentPages(){return readJsonLocal('slLiteRecentPages',[])}
-function favoritePages(){return readJsonLocal('slLiteFavoritePages',[])}
+async function goScoped(page,fairId){const id=String(fairId||''),filters=page==='finance'?{finFair:id,moneyTab:'cost'}:page==='planning'?{planFair:id}:page==='procurement'?{procTab:'rfq',rfqFair:id,invoiceFair:id,moneyTab:'rfq'}:{};for(const [key,value] of Object.entries(filters))setUiFilter(key,value);return go(normalizePage(page))}
+const pageList=k=>[...new Set(readJsonLocal(k,[]).map(normalizePage))];
+function recentPages(){return pageList('slLiteRecentPages')}
+function favoritePages(){return pageList('slLiteFavoritePages')}
 function recentEntities(){return readJsonLocal('slLiteRecentEntities',[])}
 function rememberEntity(type,id,label='',meta=''){
   if(!type||!id)return;const next=[{type,id:String(id),label:label||String(id),meta,at:new Date().toISOString()},...recentEntities().filter(x=>!(x.type===type&&String(x.id)===String(id)))].slice(0,10);writeJsonLocal('slLiteRecentEntities',next)
@@ -126,7 +127,7 @@ async function boot(){
   desktopLocalMode=false;try{const b=await api('/bootstrap/status');if(b.requiresSetup){token='';user=null;localStorage.removeItem('slLiteToken');return showFirstRun()}}catch{}if(!token)return showLogin();try{const b=await api('/auth/me');user=b.user;showApp();applyDensity();applyNavState();await ensureOnboarding()}catch{showLogin()}
 }
 async function go(page){
-  if(!modalHost.leave())return;if(page==='dashboard')page='today';
+  if(!modalHost.leave())return;if(page==='dashboard')page='today';const r=moneyRoute(page,uiFilter);if(r){setUiFilter('moneyTab',r.tab);page='money'}
   const dataTab=dataTabFromRoute(page);if(dataTab){pendingDataTab=dataTab;setUiFilter('dataTab',dataTab);page='data'}else if(page==='data')pendingDataTab=uiFilter('dataTab',pendingDataTab)
   const focusContent=!!document.activeElement?.closest?.('#nav'),scope=pageLifecycle.begin(page);activePageScope=scope;current=page;rememberPage(page);
   $$('#nav button').forEach(x=>{const active=x.dataset.page===page;x.classList.toggle('active',active);if(active){x.setAttribute('aria-current','page');x.scrollIntoView?.({block:'nearest'})}else x.removeAttribute('aria-current')});
@@ -136,7 +137,7 @@ async function go(page){
   window.scrollTo({top:0,behavior:'auto'});
   const renderStarted=globalThis.performance?.now?.()??Date.now();
   try{
-    const renderer=({today:renderToday,fairs:renderFairs,fleet:renderFleet,'cargo-claims':renderCargoClaims,field:renderFieldLeadPage,subcontractors:renderSubcontractorsPage,projects:renderProjects,planning:renderPlanning,team:renderTeam,capacity:renderCapacity,templates:renderTemplates,workers:renderWorkers,documents:renderDocuments,travel:renderTravel,suppliers:renderSuppliers,finance:renderFinance,procurement:renderProcurement,alerts:renderAlerts,communications:renderCommunications,activity:renderActivity,data:renderData,reports:renderReports,archive:renderArchive,setup:renderSetup,settings:renderSettings}[page]||renderToday);
+    const renderer=({today:renderToday,fairs:renderFairs,fleet:renderFleet,'cargo-claims':renderCargoClaims,field:renderFieldLeadPage,subcontractors:renderSubcontractorsPage,projects:renderProjects,planning:renderPlanning,team:renderTeam,capacity:renderCapacity,templates:renderTemplates,workers:renderWorkers,documents:renderDocuments,travel:renderTravel,suppliers:renderSuppliers,money:renderMoney,alerts:renderAlerts,communications:renderCommunications,activity:renderActivity,data:renderData,reports:renderReports,archive:renderArchive,setup:renderSetup,settings:renderSettings}[page]||renderToday);
     await renderer(scope);if(!scope.active())return;enhanceView(view,{page,label});if(focusContent)view.focus({preventScroll:true});refreshAutomationBadge();
   }catch(e){if(e?.name==='AbortError'||!scope.active())return;view.innerHTML=pageErrorHtml(label,e.message);view.querySelector('[data-view-retry]')?.addEventListener('click',()=>go(page));view.querySelector('[data-view-home]')?.addEventListener('click',()=>go('today'))}
   finally{clearTimeout(loadingTimer);if(scope.active()){import('./modules/ui-performance.js').then(m=>m.recordUi(`page:${page}`,(globalThis.performance?.now?.()??Date.now())-renderStarted,{page})).catch(()=>{});view.setAttribute('aria-busy','false');document.body.classList.remove('page-loading')}}
@@ -156,7 +157,7 @@ async function withOps(ctx){return {...ctx,...await operationalRuntime()}}
 async function uploadAttachment(file,meta={},opt={}){const {uploadBinaryAttachment}=await import('./modules/attachment-upload.js');try{const b=await uploadBinaryAttachment(file,meta,{...opt,token});inflightReads.clear();invalidateRecordCache();callLoadedUiPage('operationalRuntime','invalidate');return b}catch(e){if(e?.status===401)logout(false);throw e}}
 async function uploadEntityFile(entityType,entityId,extra={}){
   modal(`<div class="modal-head"><div><h3>Adicionar ficheiro</h3><small>Guardado localmente.</small></div><button class="btn" data-close>Fechar</button></div><form id="entityUpload" class="form"><label class="full">Ficheiro<input id="efFile" type="file" required><small>Máximo 25 MB · upload por streaming, sem Base64.</small></label><label class="full">Categoria<select id="efCat"><option value="Documento">Documento</option><option value="Planta">Planta</option><option value="Proposta / Orçamento">Proposta / Orçamento</option><option value="Credencial / Acesso">Credencial / Acesso</option><option value="Reserva / Viagem">Reserva / Viagem</option><option value="Alojamento">Alojamento</option><option value="Contrato">Contrato</option><option value="Fatura / Comprovativo">Fatura / Comprovativo</option><option value="Outro">Outro</option></select></label><div class="entity-upload-note full"><b>Como funciona</b><span>Seleciona o ficheiro e categoria.</span></div><div class="modal-actions full"><button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Guardar ficheiro</button></div></form>`);
-  $('#entityUpload').onsubmit=async e=>{e.preventDefault();const f=$('#efFile').files[0];if(!f)return;if(f.size>25*1024*1024)return toast('Máximo 25 MB');await uploadAttachment(f,{entityType,entityId,category:$('#efCat').value,...extra});closeModal();toast('Ficheiro guardado');if(current==='workers')renderWorkers();else if(current==='suppliers')renderSuppliers();else if(current==='documents')renderDocuments();else if(current==='travel')renderTravel();else if(current==='procurement')renderProcurement();else if(current==='fairs'&&entityType==='fair')openFairDetail(entityId)}
+  $('#entityUpload').onsubmit=async e=>{e.preventDefault();const f=$('#efFile').files[0];if(!f)return;if(f.size>25*1024*1024)return toast('Máximo 25 MB');await uploadAttachment(f,{entityType,entityId,category:$('#efCat').value,...extra});closeModal();toast('Ficheiro guardado');if(current==='workers')renderWorkers();else if(current==='suppliers')renderSuppliers();else if(current==='documents')renderDocuments();else if(current==='travel')renderTravel();else if(current==='money')renderMoney();else if(current==='fairs'&&entityType==='fair')openFairDetail(entityId)}
 }
 
 function validateDateRange(start,end,label='Datas'){
@@ -218,17 +219,12 @@ async function renderSuppliers(scope=activePageScope){const page=await supplierP
 async function editSupplier(id=''){return (await supplierPage()).editSupplier(id)}
 async function supplierProfile(id){return (await supplierPage()).supplierProfile(id)}
 
-function financePage(){return getUiPage('finance','createFinancePage',()=>({$,$$,loadUiModule,records,euro,esc,uiFilter,setUiFilter,paintOnInput,toast,api,fmtDate,selectOptions,modal,closeModal,getUser:()=>user}))}
-async function renderFinance(scope=activePageScope){const page=await financePage();if(scope&&!scope.active())return;return page.renderFinance(scope)}
-async function editBudget(id='',fairs=[],projects=[]){return (await financePage()).editBudget(id,fairs,projects)}
-async function editCost(id='',fairs=[],projects=[],suppliers=[]){return (await financePage()).editCost(id,fairs,projects,suppliers)}
+function financePage(){return getUiPage('finance','createFinancePage',()=>({$,$$,loadUiModule,records,euro,esc,uiFilter,setUiFilter,paintOnInput,toast,api,fmtDate,selectOptions,modal,closeModal,getUser:()=>user,rerender:moneyRerender}))}
 
-function procurementPage(){return getUiPage('procurement','createProcurementPage',()=>({$,$$,loadUiModule,records,api,euro,esc,fmtDate,uiFilter,setUiFilter,toast,uploadEntityFile,supplierProfile,paintOnInput,selectOptions,modal,closeModal,getUser:()=>user}))}
-async function renderProcurement(scope=activePageScope){const page=await procurementPage();if(scope&&!scope.active())return;return page.renderProcurement(scope)}
-async function editRfq(id='',fairs=[],projects=[],suppliers=[]){return (await procurementPage()).editRfq(id,fairs,projects,suppliers)}
-async function awardRfqRecord(rfq,supplierId,amount,suppliers=[]){return (await procurementPage()).awardRfqRecord(rfq,supplierId,amount,suppliers)}
-async function openRfqComparison(id,suppliers=[]){return (await procurementPage()).openRfqComparison(id,suppliers)}
-async function editInvoice(id='',costs=[],fairs=[],suppliers=[]){return (await procurementPage()).editInvoice(id,costs,fairs,suppliers)}
+function procurementPage(){return getUiPage('procurement','createProcurementPage',()=>({$,$$,loadUiModule,records,api,euro,esc,fmtDate,uiFilter,setUiFilter,toast,uploadEntityFile,supplierProfile,paintOnInput,selectOptions,modal,closeModal,getUser:()=>user,rerender:moneyRerender}))}
+function moneyPage(){return getUiPage('moneyPage','createMoneyPage',()=>({$,$$,api,records,euro,esc,uiFilter,setUiFilter,toast,modal,supplierProfile,financePage,procurementPage,getUser:()=>user}))}
+async function renderMoney(scope=activePageScope){const page=await moneyPage();if(scope&&!scope.active())return;return page.renderMoney(scope)}
+const moneyRerender=()=>current==='money'&&renderMoney();
 
 
 
@@ -241,8 +237,7 @@ async function openAutomationTarget(x){
   if(x?.fairId){await go('fairs');return openFairDetail(x.fairId)}
   if(x?.type==='document'){await go('documents');return}
   if(x?.type==='travel'||x?.type==='accommodation'){await go('travel');return}
-  if(x?.type==='invoice'||x?.type==='rfq'){await go('procurement');return}
-  if(x?.type==='budget'){await go('finance');return}
+  if(/^(invoice|rfq|budget)$/.test(x?.type)){setUiFilter('moneyTab',x.type==='invoice'?'inv':x.type);await go('money');return}
   if(x?.workerId){await go('workers');return workerProfile(x.workerId)}
   await go('alerts');
 }
