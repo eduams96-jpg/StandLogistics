@@ -2,11 +2,12 @@
 // mostram o mesmo semáforo e as mesmas pendências que fairStatus calcula para a ficha.
 import { e2e, assert, goPage, showFairTab } from './helpers/session.mjs';
 import { seedDemoFair } from './helpers/demo-fair.mjs';
-import { createWorker, assignToFair } from './helpers/fixtures.mjs';
+import { createFair, createWorker, assignToFair, isoInDays } from './helpers/fixtures.mjs';
 import { fairPeople } from '../../public/modules/people/fair-people.js';
 import { fairStatus } from '../../public/modules/fair-status/index.js';
 import { localDay } from '../../public/modules/fair-status/text.js';
 import { derive } from '../../public/modules/fair-status/derive.js';
+import { fairTransport } from '../../public/modules/transport/fair-transport.js';
 
 const today = localDay();
 const relevant = (s) => s.pendencias.filter((p) => p.gravidade !== 'info');
@@ -148,4 +149,77 @@ await e2e('Mesmos números: Quadro da equipa, fairPeople e fairStatus', async ({
     `Resumo sem alojamento: "${summary}" (esperado ${semAloj})`,
   );
   assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
+});
+
+// v0.58 (Transporte): o "Adjudicado" da rubrica Camiões no Apuramento de Custos e os "camiões sem
+// matrícula" do "O que falta" dão os mesmos números que o modelo fairTransport, na feira de
+// demonstração (adjudicação no camião) e numa feira com cotação adjudicada e um camião ligado.
+async function checkTransportNumbers(api, open, fairId, expectedTotal) {
+  const ws = await api.call(`/fairs/${fairId}/workspace`);
+  const t = fairTransport(ws, { today });
+  const total = (t.pernas.ida.adjudicacao?.valor ?? 0) + (t.pernas.volta.adjudicacao?.valor ?? 0);
+  assert(total === expectedTotal, `Soma das adjudicações por perna: ${total} (esperado ${expectedTotal})`);
+  const status = fairStatus(ws, { today });
+  const m = status.pendencias
+    .map((p) => String(p.texto).match(/^(\d+) cami(?:ão|ões) sem matrícula/))
+    .find(Boolean);
+  const semMatricula = m ? Number(m[1]) : 0;
+  assert(t.totais.semMatricula > 0, 'Sem camiões sem matrícula: o teste não prova nada');
+  assert(
+    t.totais.semMatricula === semMatricula,
+    `Sem matrícula: fairTransport ${t.totais.semMatricula} ≠ O que falta ${semMatricula}`,
+  );
+
+  const { page, consoleErrors } = await open();
+  await goPage(page, 'fairs');
+  await page.locator(`#view [data-open-fair="${fairId}"]`).click();
+  await showFairTab(page, 'tudo');
+  const sec = page.locator('#fairSecFinance');
+  await sec.waitFor();
+  const cell = sec.locator('[data-rubric-cost="Camiões"]');
+  await cell.waitFor();
+  const ui = Number(await cell.inputValue());
+  assert(ui === total, `Camiões no Apuramento de Custos: ${ui} ≠ ${total}`);
+  const panelText = await page.locator('#fairStatusPanel').innerText();
+  assert(
+    new RegExp(`${semMatricula} cami(?:ão|ões) sem matrícula`).test(panelText),
+    `Painel "O que falta" sem "${semMatricula} sem matrícula":
+${panelText.slice(0, 500)}`,
+  );
+  assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
+}
+
+await e2e('Mesmos números: Camiões (demonstração), fairTransport e O que falta', async ({ api, open }) => {
+  const { fairId } = await seedDemoFair(api);
+  await checkTransportNumbers(api, open, fairId, 2650);
+});
+
+await e2e('Mesmos números: cotação adjudicada com camião ligado', async ({ api, open }) => {
+  const fair = await createFair(api, { name: 'Feira Cotação Adjudicada', buildStart: isoInDays(27) });
+  const post = (type, json) =>
+    api.call(`/records/${type}`, { method: 'POST', json: { fairId: fair.id, ...json } });
+  const quote = await post('fair_transport_doc', {
+    docType: 'freight_quote',
+    carrier: 'Transportes Ribeirão',
+    vehicleType: '1 FTL (13.6 LDM)',
+    exportPrice: 1000,
+    importPrice: 750,
+    priceBase: 1750,
+    status: 'Adjudicada',
+  });
+  await post('cost', {
+    category: 'Camiões',
+    costStage: 'Adjudicado',
+    amount: 1750,
+    description: 'Frete Transportes Ribeirão',
+    linkedEntityType: 'freight_quote',
+    linkedEntityId: String(quote.id),
+  });
+  await post('truck', {
+    company: 'Transportes Ribeirão',
+    quoteId: quote.id,
+    date: isoInDays(26),
+    status: 'Previsto',
+  });
+  await checkTransportNumbers(api, open, fair.id, 1750);
 });

@@ -1,0 +1,7 @@
+O transporte passa a ser por perna na ficha da feira: ida e volta, cada uma com o seu estado, transportadora, camiões e documentos.
+Novo painel Transporte, com os três passos juntos: cotações, adjudicação e camiões.
+A cotação adjudicada passa a valer para o camião: acaba o falso "camião por adjudicar" e o custo já não se conta duas vezes.
+Cada perna pode ser adjudicada separadamente, por exemplo com a volta numa outra transportadora, e há a opção "Volta incluída no preço".
+Os documentos gerais do transporte passam a estar visíveis na ficha.
+Novas pendências em "O que falta": sem transporte de ida ou de volta, adjudicada sem camião, camiões sem matrícula, camiões sem documento, custo a dobrar e danos de carga em aberto.
+A barra de cima ganha o menu "Mais ▾" para as opções menos usadas.
