@@ -110,10 +110,7 @@ assert.deepEqual(texts(base(), 'transportes'), ['Sem transporte de ida']);
       { id: 'k3', fairId: FID, status: 'Em Cotação', archived: true },
     ],
   });
-  assert.deepEqual(texts(d, 'transportes'), [
-    '1 camião sem matrícula',
-    '1 camião sem documento de transporte',
-  ]);
+  assert.deepEqual(texts(d, 'transportes'), ['1 camião sem matrícula']);
   const m = one(d, 'transportes', '1 camião sem matrícula');
   assert.equal(m.prazo, '2026-11-29');
   assert.equal(m.fase, 'preparar');
@@ -157,6 +154,37 @@ assert.deepEqual(texts(base(), 'transportes'), ['Sem transporte de ida']);
   const t = texts(d, 'transportes');
   assert.ok(t.includes('1 camião sem matrícula'));
   assert.ok(!t.some((x) => /por adjudicar/.test(x)));
+  assert.ok(!t.some((x) => /sem documento/.test(x)));
+}
+{
+  // Camião ligado a uma cotação Recusada: a ida volta a "por adjudicar".
+  const d = base({
+    fair_transport_doc: [
+      { id: 'q1', fairId: FID, docType: 'freight_quote', carrier: 'R', status: 'Recusada', exportPrice: 9 },
+    ],
+    truck: [{ id: 'k', fairId: FID, status: 'Adjudicado', quoteId: 'q1', plate: 'AA', date: '2026-12-01' }],
+  });
+  const t = texts(d, 'transportes');
+  assert.ok(t.includes('Transporte de ida por adjudicar'), t.join('|'));
+  assert.ok(!t.some((x) => /sem documento/.test(x)));
+}
+{
+  // Sem documento: só adjudicados com matrícula, ida em "montar" e volta em "fechar".
+  const dism = { ...base().fair, dismantleStart: '2026-12-09', dismantleEnd: '2026-12-10' };
+  const d = base({
+    fair: dism,
+    truck: [
+      { id: 'a', fairId: FID, status: 'Adjudicado', plate: 'AA', leg: 'ida' },
+      { id: 'b', fairId: FID, status: 'Adjudicado', plate: 'BB', leg: 'volta' },
+      { id: 'c', fairId: FID, status: 'Adjudicado', leg: 'volta' },
+    ],
+  });
+  const docs = d.fair && texts(d, 'transportes').filter((x) => /sem documento/.test(x));
+  assert.equal(docs.length, 2);
+  const fases = fairStatus(d, { today })
+    .pendencias.filter((p) => /sem documento/.test(p.texto))
+    .map((p) => p.fase);
+  assert.deepEqual(fases.sort(), ['fechar', 'montar']);
 }
 {
   const dobro = base({

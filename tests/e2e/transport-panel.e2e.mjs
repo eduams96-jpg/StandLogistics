@@ -124,6 +124,43 @@ await e2e('Painel Transporte: cotações → adjudicação → camião', async (
   assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
 });
 
+await e2e('Painel Transporte: eliminar cotação adjudicada limpa custo e camião', async ({ api, open }) => {
+  const fair = await createFair(api);
+  const doc = await api.call('/records/fair_transport_doc', {
+    method: 'POST',
+    json: { ...quote(fair.id, 'Trans A', 900), status: 'Adjudicada' },
+  });
+  const qid = doc.id || doc.item?.id || (await list(api, 'fair_transport_doc', fair.id))[0].id;
+  await api.call('/records/cost', {
+    method: 'POST',
+    json: { fairId: fair.id, amount: 900, linkedEntityType: 'freight_quote', linkedEntityId: qid },
+  });
+  await api.call('/records/truck', {
+    method: 'POST',
+    json: { fairId: fair.id, leg: 'ida', status: 'Adjudicado', quoteId: qid, plate: 'AA-00-BB' },
+  });
+  const { page, consoleErrors } = await open();
+  let asked = '';
+  page.on('dialog', (d) => {
+    asked = d.message();
+    d.accept();
+  });
+  await openFair(page, fair.id);
+  await page.locator('#fairTransportPanelBtn').click();
+  const panel = page.locator('#modal');
+  await panel.locator(`[data-del-quote="${qid}"]`).click();
+  assert(
+    await until(page, async () => (await list(api, 'fair_transport_doc', fair.id)).length === 0),
+    'A cotação adjudicada não foi eliminada',
+  );
+  assert(asked.startsWith('Eliminar esta cotação adjudicada?'), `Confirmação: ${asked}`);
+  const costs = await list(api, 'cost', fair.id);
+  assert(!costs.some((c) => c.linkedEntityType === 'freight_quote'), 'Ficou custo da cotação eliminada');
+  const [truck] = await list(api, 'truck', fair.id);
+  assert(!truck.quoteId && truck.status === 'Em Cotação', `Camião: "${truck.quoteId}" ${truck.status}`);
+  assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
+});
+
 await e2e('Painel Transporte: modo janela volta ao painel depois do editor', async ({ api, open }) => {
   const fair = await createFair(api);
   await api.call('/records/fair_transport_doc', { method: 'POST', json: quote(fair.id, 'Trans A', 900) });

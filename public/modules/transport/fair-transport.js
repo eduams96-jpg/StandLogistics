@@ -48,7 +48,7 @@ export function fairTransport(data, opts = {}) {
 
   const quotes = buildFreightQuotesModel({ transportDocs: docs, fair }).quotes;
   const liveQuotes = quotes.filter(isLiveQuote);
-  const liveQuoteIds = new Set(liveQuotes.map((q) => String(q.id)));
+  const awardedIds = new Set(liveQuotes.filter((q) => q.status === 'Adjudicada').map((q) => String(q.id)));
   const truckIds = new Set(trucks.map((t) => String(t.id)));
 
   const kinds = docs.map((x) => [x, transportDocKind(x)]);
@@ -65,22 +65,23 @@ export function fairTransport(data, opts = {}) {
     } else documentosGerais.push(docOf(td));
   }
 
-  // Um camião ligado a uma cotação ativa não é uma segunda adjudicação (§8.4).
-  const linkedToQuote = (t) => t.quoteId != null && liveQuoteIds.has(String(t.quoteId));
+  // Só um camião adjudicado SEM cotação conta como adjudicação via camião (§8.4).
+  const linked = (t) => t.quoteId != null && String(t.quoteId) !== '';
+  const linkedAwarded = (t) => linked(t) && awardedIds.has(String(t.quoteId));
 
   const pernas = {};
   for (const leg of LEGS) {
     const legTrucks = trucks.filter((t) => truckLeg(t, fair) === leg);
     const covering = liveQuotes.filter((q) => q.pernas.includes(leg));
     const awarded = covering.find((q) => q.status === 'Adjudicada');
-    const byTruck = legTrucks.find((t) => t.status === 'Adjudicado' && !linkedToQuote(t));
+    const byTruck = legTrucks.find((t) => t.status === 'Adjudicado' && !linked(t));
     let adjudicacao = null;
     if (awarded) {
-      const linked = legTrucks.find((t) => t.quoteId != null && String(t.quoteId) === String(awarded.id));
+      const lt = legTrucks.find((t) => linked(t) && String(t.quoteId) === String(awarded.id));
       adjudicacao = {
         via: 'cotacao',
         quoteId: awarded.id,
-        truckId: linked ? linked.id : '',
+        truckId: lt ? lt.id : '',
         transportadora: awarded.carrier,
         valor: awarded.precoPerna[leg],
         incluida: leg === 'volta' && !!awarded.voltaIncluida,
@@ -95,19 +96,22 @@ export function fairTransport(data, opts = {}) {
         incluida: false,
       };
     }
-    const viaCotacao = !!adjudicacao && adjudicacao.via === 'cotacao';
-    const camioes = legTrucks.map((t) => ({
-      id: t.id,
-      transportadora: str(t.company),
-      matricula: str(t.plate),
-      motorista: str(t.driver),
-      data: day(t.date),
-      hora: str(t.time),
-      adjudicado: t.status === 'Adjudicado' || viaCotacao,
-      viaCotacao,
-      documentos: docsByTruck.get(String(t.id)) || [],
-      valor: num(t.costAmount),
-    }));
+    const legVia = !!adjudicacao && adjudicacao.via === 'cotacao';
+    const camioes = legTrucks.map((t) => {
+      const viaCotacao = legVia && (!linked(t) || linkedAwarded(t));
+      return {
+        id: t.id,
+        transportadora: str(t.company),
+        matricula: str(t.plate),
+        motorista: str(t.driver),
+        data: day(t.date),
+        hora: str(t.time),
+        adjudicado: linked(t) ? linkedAwarded(t) : t.status === 'Adjudicado' || viaCotacao,
+        viaCotacao,
+        documentos: docsByTruck.get(String(t.id)) || [],
+        valor: num(t.costAmount),
+      };
+    });
     const aplicavel =
       leg === 'ida' ||
       covering.length > 0 ||
@@ -165,7 +169,7 @@ export function fairTransport(data, opts = {}) {
       camioes: allTrucks.length,
       porAdjudicar: LEGS.filter((l) => pernas[l].aplicavel && pernas[l].estado === 'em_cotacao').length,
       semMatricula,
-      semDocumento: allTrucks.filter((c) => c.adjudicado && !c.documentos.length).length,
+      semDocumento: allTrucks.filter((c) => c.adjudicado && c.matricula && !c.documentos.length).length,
       cotacoesSemDecisao: liveQuotes.filter((q) => q.status !== 'Adjudicada').length,
     },
   };

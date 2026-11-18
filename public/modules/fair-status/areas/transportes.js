@@ -41,13 +41,16 @@ export default function transportes(data, { d }) {
       ),
     );
   }
-  if (t.totais.semDocumento > 0)
-    out.push(
-      area('montar', { seccao: 'fairSecTransport', acao: 'fairAddTransportDoc' })(
-        `${pl(t.totais.semDocumento, 'camião', 'camiões')} sem documento de transporte`,
-        'info',
-      ),
-    );
+  for (const leg of legs) {
+    const n = t.pernas[leg].camioes.filter((c) => c.adjudicado && c.matricula && !c.documentos.length).length;
+    if (n > 0)
+      out.push(
+        area(leg === 'ida' ? 'montar' : 'fechar', {
+          seccao: 'fairSecTransport',
+          acao: 'fairAddTransportDoc',
+        })(`${pl(n, 'camião', 'camiões')} sem documento de transporte`, 'info'),
+      );
+  }
   if (t.custoADobrar)
     out.push(area('preparar', { seccao: 'fairSecFinance' })('Transporte com custo a dobrar', 'atencao'));
   if (t.danos.abertos > 0)

@@ -82,7 +82,7 @@ Doc = { id, tipo, ref, matricula, validoAte, truckId }
 
 ### 3.1 Pernas de uma cotação [decisão minha]
 
-`quoteLegs(q)` (revisto no §10.1):
+`quoteLegs(q)` (revisto no §8.1):
 - `ida` se `exportPrice > 0`, ou se nenhum dos preços por perna estiver preenchido (só `priceBase`).
 - `volta` se `importPrice > 0`, ou se a volta estiver **incluída no preço** (`voltaIncluida`).
 - Campo novo opcional na cotação: `includesReturn` (caixa "Volta incluída no preço" no editor). Nos registos sem o campo, assume-se `true` quando `importPrice` é 0, `exportPrice > 0` e a rota menciona importação (`/import/i`). O editor mostra a caixa já marcada nesse caso e o utilizador pode desmarcar.

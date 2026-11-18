@@ -194,6 +194,7 @@ export async function openTransportPanel(fid, ctx, { passo = 'cotacoes', quoteId
     toast(`Transporte adjudicado a ${q.carrier} e lançado nos Custos`);
     clean();
     await reload();
+    renderAdj();
   };
   const renderAdj = () => {
     const q = picked ? findQuote(picked) : null;
@@ -279,13 +280,34 @@ export async function openTransportPanel(fid, ctx, { passo = 'cotacoes', quoteId
       const text = formatFreightQuoteWhatsAppText({ fair, quote: q });
       return window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(text), '_blank');
     }
-    if (!confirm('Eliminar esta cotação?')) return;
-    await api('/records/fair_transport_doc/' + encodeURIComponent(q.id), { method: 'DELETE' });
-    toast('Cotação eliminada');
-    const wasPicked = same(q.id, picked);
-    if (wasPicked) picked = '';
-    await reload();
-    if (wasPicked) renderAdj();
+    const awardedQuote = q.status === 'Adjudicada';
+    const ask = awardedQuote
+      ? 'Eliminar esta cotação adjudicada? O custo dela em Custos também é eliminado e os camiões ligados deixam de estar adjudicados.'
+      : 'Eliminar esta cotação?';
+    if (!confirm(ask)) return;
+    try {
+      if (awardedQuote) {
+        const rec = (kind, id) => '/records/' + kind + '/' + encodeURIComponent(id);
+        const costs = (d.cost || []).filter(
+          (c) => c.linkedEntityType === 'freight_quote' && same(c.linkedEntityId, q.id),
+        );
+        for (const c of costs) await api(rec('cost', c.id), { method: 'DELETE' });
+        const trucks = (d.truck || []).filter((t) => t.quoteId != null && same(t.quoteId, q.id));
+        for (const t of trucks)
+          await api(rec('truck', t.id), {
+            method: 'PATCH',
+            json: { ...t, quoteId: '', status: 'Em Cotação' },
+          });
+      }
+      await api('/records/fair_transport_doc/' + encodeURIComponent(q.id), { method: 'DELETE' });
+      toast('Cotação eliminada');
+      const wasPicked = same(q.id, picked);
+      if (wasPicked) picked = '';
+      await reload();
+      if (wasPicked) renderAdj();
+    } catch (e) {
+      toast('Erro ao eliminar a cotação: ' + (e?.message || e));
+    }
   });
 
   compute();

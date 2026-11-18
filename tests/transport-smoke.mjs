@@ -123,6 +123,26 @@ assert.equal(truckLeg({ date: '2026-03-15T23:00' }, fair), 'ida');
   assert.equal(t.pernas.ida.estado, 'em_cotacao');
 }
 
+// Camião ligado a uma cotação Recusada ou apagada deixa de contar como adjudicação
+{
+  const t = run({
+    fair_transport_doc: [
+      quote({ id: 'q1', status: 'Recusada', exportPrice: 1000 }),
+      quote({ id: 'q2', exportPrice: 1200 }),
+    ],
+    truck: [{ id: 't1', status: 'Adjudicado', quoteId: 'q1', plate: 'AA' }],
+  });
+  assert.equal(t.pernas.ida.adjudicacao, null);
+  assert.equal(t.pernas.ida.estado, 'em_cotacao');
+  assert.equal(t.pernas.ida.camioes[0].adjudicado, false);
+  assert.equal(t.pernas.ida.camioes[0].viaCotacao, false);
+  assert.equal(t.totais.semDocumento, 0);
+  const gone = run({ truck: [{ id: 't1', status: 'Adjudicado', quoteId: 'apagada', plate: 'AA' }] });
+  assert.equal(gone.pernas.ida.adjudicacao, null);
+  assert.equal(gone.pernas.ida.camioes[0].adjudicado, false);
+  assert.equal(gone.pernas.ida.estado, 'em_cotacao');
+}
+
 // Camião de volta por campo leg
 {
   const t = run({ truck: [{ id: 't1', leg: 'volta' }] });
@@ -194,6 +214,8 @@ assert.equal(truckLeg({ date: '2026-03-15T23:00' }, fair), 'ida');
   assert.equal(t.recinto, 1);
   assert.equal(t.totais.semDocumento, 0);
   assert.equal(run({ truck, fair_transport_doc: [] }).totais.semDocumento, 1);
+  const noPlate = [{ id: 't1', status: 'Adjudicado' }];
+  assert.equal(run({ truck: noPlate }).totais.semDocumento, 0);
   assert.equal(transportDocKind({ docType: 'Guia de Transporte Nacional' }), 'documento');
   assert.equal(transportDocKind({ docType: 'x', gate: 'P3' }), 'recinto');
   assert.equal(transportDocKind({ docType: 'Empilhador' }), 'recinto');
