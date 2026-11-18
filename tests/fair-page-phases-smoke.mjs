@@ -40,7 +40,7 @@ assert.throws(() => phaseAttr('x'), Error);
 
 const ids = Object.values(PHASE_ACTIONS).flatMap((l) => l.map((a) => a.id));
 assert.equal(new Set(ids).size, ids.length);
-assert.equal(ids.length, 17);
+assert.equal(ids.length, 18);
 for (const f of PHASES)
   for (const a of PHASE_ACTIONS[f]) assert.ok(['move', 'proxy'].includes(a.kind) && a.label, a.id);
 assert.deepEqual(
@@ -48,6 +48,7 @@ assert.deepEqual(
   [
     ['fairCapaBtn', 'move'],
     ['fairCredMatrixBtn', 'proxy'],
+    ['fairTransportPanelBtn', 'proxy'],
     ['fairConflictsBtn', 'move'],
   ],
 );

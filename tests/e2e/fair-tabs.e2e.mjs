@@ -60,7 +60,7 @@ const MOVED = Object.entries(PHASE_ACTIONS).flatMap(([fase, list]) =>
 
 // Ids dos botões do menu "Mais ▾".
 const moreMenuIds = (page) =>
-  page.locator('.fair-more-menu button').evaluateAll((els) => els.map((e) => e.id));
+  page.locator('.fair-more-menu:not(#fairSecTransport *) button').evaluateAll((els) => els.map((e) => e.id));
 
 // Proxies visíveis cujo alvo não existe na ficha.
 const brokenProxies = (page) =>
@@ -88,6 +88,7 @@ const CATALOG = [
   'fairCargoClaimsBtn',
   'fairFleetTimelineBtn',
   'fairFreightQuotesBtn',
+  'fairTransportPanelBtn',
   'fairCargoPlannerBtn',
   'fairVenueHandlingBtn',
   'fairAddTruck',
@@ -213,7 +214,7 @@ await e2e('Separadores de fase na ficha', async ({ api, open }) => {
   assert(missing.length === 0, `Ids em falta na ficha: ${missing.join(', ')}`);
   assert((await page.locator('#fairOpenAttendance').count()) === 0, 'Presenças deviam abrir o Mapa de Horas');
   assert(
-    (await page.locator('#fairVenueHandlingBtn').innerText()).includes('🏗️ Empilhadores'),
+    (await page.locator('#fairVenueHandlingBtn').textContent()).includes('🏗️ Empilhadores'),
     'Botão Empilhadores sem rótulo',
   );
   assert(
@@ -449,7 +450,7 @@ await e2e('Separadores: "→" para outra fase e transportes de ida e de volta', 
   await voltaRow.waitFor({ state: 'visible', timeout: 5000 });
   await belowStickyTop(
     page,
-    `.fair-page [data-leg]:has([data-fair-truck="${volta.id}"])`,
+    `.fair-page .tr-truck[data-leg]:has([data-fair-truck="${volta.id}"])`,
     'Camião de volta (pesquisa)',
   );
 

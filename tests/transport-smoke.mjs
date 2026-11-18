@@ -93,6 +93,8 @@ assert.equal(truckLeg({ date: '2026-03-15T23:00' }, fair), 'ida');
   assert.equal(ida.adjudicacao.valor, 1750);
   assert.equal(volta.estado, 'adjudicado');
   assert.equal(volta.adjudicacao.valor, 0);
+  assert.equal(volta.adjudicacao.incluida, true);
+  assert.equal(ida.adjudicacao.incluida, false);
   assert.equal(ida.camioes[0].viaCotacao, true);
   assert.equal(ida.camioes[0].adjudicado, true);
   assert.equal(t.totais.porAdjudicar, 0);

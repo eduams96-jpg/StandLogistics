@@ -83,6 +83,7 @@ export function fairTransport(data, opts = {}) {
         truckId: linked ? linked.id : '',
         transportadora: awarded.carrier,
         valor: awarded.precoPerna[leg],
+        incluida: leg === 'volta' && !!awarded.voltaIncluida,
       };
     } else if (byTruck) {
       adjudicacao = {
@@ -91,6 +92,7 @@ export function fairTransport(data, opts = {}) {
         truckId: byTruck.id,
         transportadora: str(byTruck.company),
         valor: num(byTruck.costAmount),
+        incluida: false,
       };
     }
     const viaCotacao = !!adjudicacao && adjudicacao.via === 'cotacao';

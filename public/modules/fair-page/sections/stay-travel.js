@@ -53,8 +53,6 @@ function travelRow(t, { esc, fmtDate, euro, wm }) {
 }
 
 const TRAVEL_ACTIONS =
-  '<button class="btn" id="fairSupportVansBtn" title="Gestão de Carrinhas de Apoio e Rotas de Equipa">' +
-  '🚐 Carrinhas & Rotas</button>' +
   '<button class="btn" id="fairTravelAgencyBtn" title="Lista para Agência de Viagens & Itinerários Individuais">' +
   '✈️ Agência & Itinerários</button>' +
   '<button class="btn" id="fairTripAdjMap" title="Voos, hotel e rent-a-car num só quadro de adjudicação">' +
