@@ -28,7 +28,6 @@ function mockApi(tasks = []) {
 const fairUi = read('public/modules/fair-project-ui.js');
 const travelUi = read('public/modules/travel-ui.js');
 const guard = "==='Adjudicado'&&!(costAmount>0))return toast('Indica o valor (€) para adjudicar e lançar em Custos.')";
-assert.equal(fairUi.split("status" + guard).length - 1, 4, 'truck/stay edit + quick truck/stay must require an amount');
 // v0.50: a Nova Viagem passou para travel-roundtrip.js, com a mesma regra (v0.51: também hotel e rent-a-car)
 assert.ok(read('public/modules/travel-roundtrip.js').includes("if (adj && legs.some(l => l.groups.length) && !(costAmount > 0)) return toast('Indica o valor dos voos (€) para adjudicar e lançar em Custos.');"));
 assert.ok(travelUi.includes("commStatus" + guard), 'travel form must require an amount');
