@@ -12,6 +12,7 @@ import { previewBulkImport, importBulk } from './bulk-import.mjs';
 import { syncAutomationEvents, automationEvents, automationSummary, automationRules, saveAutomationRules, actOnAutomationEvent, automationDigestText } from './automations.mjs';
 import { smtpStatus, sendMail, saveSmtpConfig } from './smtp.mjs';
 import { dataHealthReport, analyticsReport } from './intelligence.mjs';
+import { moneyOverview } from './money-overview.mjs';
 import { operationalSnapshot, operationalCommandCenter, operationalTodayWorkspace, safeDeleteProjects, performOperationalAction, procurementLifecycleReport, procurementWorkspace, editionComparison } from './operations.mjs';
 import { workersWorkspace, workerProfileWorkspace, suppliersWorkspace, supplierProfileWorkspace, capacityWorkspace, financeWorkspace, travelWorkspace, communicationsWorkspace, setupWorkspace, documentsWorkspace, templatesWorkspace } from './workspaces.mjs';
 import { APP_VERSION, APP_VERSION_TAG, APP_DISPLAY_VERSION } from './version.mjs';
@@ -36,6 +37,7 @@ function bearer(req){const a=String(req.headers.authorization||'');return a.star
 function userFor(req){const tok=bearer(req);if(!tok)return null;const h=tokenHash(tok),t=now();const row=db.prepare(`SELECT u.id,u.email,u.display_name,u.role,s.id session_id,s.last_seen_at FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND u.active=1`).get(h,t);if(!row)return null;if(!row.last_seen_at||(Date.now()-Date.parse(row.last_seen_at))>60000)db.prepare('UPDATE sessions SET last_seen_at=? WHERE id=?').run(t,row.session_id);return row}
 function auth(req,res){const u=userFor(req);if(!u){bad(res,401,'authentication_required');return null}return u}
 function canWrite(u){return u&&['admin','editor'].includes(String(u.role||''))}
+function okRoute(req,res,fn){const u=auth(req,res);if(!u)return;try{return jsonRes(res,200,{ok:true,...fn()})}catch(e){return bad(res,400,e.message)}}
 function requireWrite(u,res){if(!canWrite(u)){bad(res,403,'read_only_user');return false}return true}
 function requireAdmin(u,res){if(String(u?.role||'')!=='admin'){bad(res,403,'admin_required');return false}return true}
 function publicUser(row){return {id:row.id,email:row.email,displayName:row.display_name,role:row.role,active:!!row.active,createdAt:row.created_at,updatedAt:row.updated_at}}
@@ -225,26 +227,27 @@ async function api(req,res,url){
   if(p==='/api/migration/import'&&method==='POST'){const u=auth(req,res);if(!u)return;if(!requireAdmin(u,res))return;try{await backupNow('pre-migration');const body=await readJson(req),result=importMigration(body,u.id),auditResult=auditMigration(body);await backupNow(auditResult.ok?'post-migration-verified':'post-migration-attention');return jsonRes(res,200,{...result,audit:auditResult})}catch(e){return bad(res,400,e.message)}}
   if(p==='/api/migration/runs'&&method==='GET'){const u=auth(req,res);if(!u)return;return jsonRes(res,200,{ok:true,items:db.prepare('SELECT * FROM migration_runs ORDER BY created_at DESC LIMIT 30').all().map(x=>({...x,counts:parse(x.counts,{}),errors:parse(x.errors,[])}))})}
 
-  if(p==='/api/ui/workspace/workers'&&method==='GET'){const u=auth(req,res);if(!u)return;try{return jsonRes(res,200,{ok:true,...workersWorkspace()})}catch(e){return bad(res,400,e.message)}}
+  if(p==='/api/ui/workspace/workers'&&method==='GET')return okRoute(req,res,()=>workersWorkspace());
   let workerWorkspaceMatch=p.match(/^\/api\/ui\/workspace\/workers\/([^/]+)$/);if(workerWorkspaceMatch&&method==='GET'){const u=auth(req,res);if(!u)return;try{const workerId=decodeURIComponent(workerWorkspaceMatch[1]),out=workerProfileWorkspace(workerId);out.files=db.prepare(`SELECT * FROM attachments WHERE archived=0 AND entity_type='worker' AND entity_id=? ORDER BY created_at DESC`).all(String(workerId)).map(attachmentRow);return jsonRes(res,200,{ok:true,...out})}catch(e){return bad(res,e.message==='worker_not_found'?404:400,e.message)}}
-  if(p==='/api/ui/workspace/suppliers'&&method==='GET'){const u=auth(req,res);if(!u)return;try{return jsonRes(res,200,{ok:true,...suppliersWorkspace()})}catch(e){return bad(res,400,e.message)}}
+  if(p==='/api/ui/workspace/suppliers'&&method==='GET')return okRoute(req,res,()=>suppliersWorkspace());
   let supplierWorkspaceMatch=p.match(/^\/api\/ui\/workspace\/suppliers\/([^/]+)$/);if(supplierWorkspaceMatch&&method==='GET'){const u=auth(req,res);if(!u)return;try{const supplierId=decodeURIComponent(supplierWorkspaceMatch[1]),out=supplierProfileWorkspace(supplierId);out.files=db.prepare(`SELECT * FROM attachments WHERE archived=0 AND entity_type='supplier' AND entity_id=? ORDER BY created_at DESC`).all(String(supplierId)).map(attachmentRow);return jsonRes(res,200,{ok:true,...out})}catch(e){return bad(res,e.message==='supplier_not_found'?404:400,e.message)}}
-  if(p==='/api/ui/workspace/capacity'&&method==='GET'){const u=auth(req,res);if(!u)return;try{return jsonRes(res,200,{ok:true,...capacityWorkspace()})}catch(e){return bad(res,400,e.message)}}
-  if(p==='/api/ui/workspace/finance'&&method==='GET'){const u=auth(req,res);if(!u)return;try{return jsonRes(res,200,{ok:true,...financeWorkspace()})}catch(e){return bad(res,400,e.message)}}
-  if(p==='/api/ui/workspace/travel'&&method==='GET'){const u=auth(req,res);if(!u)return;try{return jsonRes(res,200,{ok:true,...travelWorkspace()})}catch(e){return bad(res,400,e.message)}}
+  if(p==='/api/ui/workspace/capacity'&&method==='GET')return okRoute(req,res,()=>capacityWorkspace());
+  if(p==='/api/ui/workspace/finance'&&method==='GET')return okRoute(req,res,()=>financeWorkspace());
+  if(p==='/api/ui/workspace/travel'&&method==='GET')return okRoute(req,res,()=>travelWorkspace());
   if(p==='/api/ui/workspace/communications'&&method==='GET'){const u=auth(req,res);if(!u)return;try{return jsonRes(res,200,{ok:true,...communicationsWorkspace(),smtp:smtpStatus()})}catch(e){return bad(res,400,e.message)}}
-  if(p==='/api/ui/workspace/setup'&&method==='GET'){const u=auth(req,res);if(!u)return;try{return jsonRes(res,200,{ok:true,...setupWorkspace()})}catch(e){return bad(res,400,e.message)}}
-  if(p==='/api/ui/workspace/documents'&&method==='GET'){const u=auth(req,res);if(!u)return;try{return jsonRes(res,200,{ok:true,...documentsWorkspace()})}catch(e){return bad(res,400,e.message)}}
-  if(p==='/api/ui/workspace/templates'&&method==='GET'){const u=auth(req,res);if(!u)return;try{return jsonRes(res,200,{ok:true,...templatesWorkspace()})}catch(e){return bad(res,400,e.message)}}
+  if(p==='/api/ui/workspace/setup'&&method==='GET')return okRoute(req,res,()=>setupWorkspace());
+  if(p==='/api/ui/workspace/documents'&&method==='GET')return okRoute(req,res,()=>documentsWorkspace());
+  if(p==='/api/ui/workspace/templates'&&method==='GET')return okRoute(req,res,()=>templatesWorkspace());
   if(p==='/api/ui/workspace/settings'&&method==='GET'){const u=auth(req,res);if(!u)return;try{const users=String(u.role||'')==='admin'?db.prepare('SELECT id,email,display_name,role,active,created_at,updated_at FROM users ORDER BY display_name').all().map(publicUser):[];return jsonRes(res,200,{ok:true,network:networkInfo(),diagnostics:diagnostics(),backups:{items:listBackups()},smtp:smtpStatus(),system:systemStatus(),users})}catch(e){return bad(res,400,e.message)}}
-  if(p==='/api/operations/snapshot'&&method==='GET'){const u=auth(req,res);if(!u)return;try{return jsonRes(res,200,{ok:true,...operationalSnapshot()})}catch(e){return bad(res,400,e.message)}}
+  if(p==='/api/operations/snapshot'&&method==='GET')return okRoute(req,res,()=>operationalSnapshot());
   if(p==='/api/operations/today'&&method==='GET'){const u=auth(req,res);if(!u)return;try{return jsonRes(res,200,{ok:true,...todayWithStatus(operationalTodayWorkspace({limit:Number(url.searchParams.get('limit')||50),days:Number(url.searchParams.get('days')||7)}))})}catch(e){return bad(res,400,e.message)}}
   if(p==='/api/operations/command-center'&&method==='GET'){const u=auth(req,res);if(!u)return;try{return jsonRes(res,200,{ok:true,...withFairStatus(operationalCommandCenter({limit:Number(url.searchParams.get('limit')||60)}))})}catch(e){return bad(res,400,e.message)}}
   if(p==='/api/operations/action'&&method==='POST'){const u=auth(req,res);if(!u)return;if(!requireWrite(u,res))return;try{return jsonRes(res,200,{ok:true,item:performOperationalAction(await readJson(req),u.id)})}catch(e){return bad(res,400,e.message)}}
   if(p==='/api/projects/bulk-delete-safe'&&method==='POST'){const u=auth(req,res);if(!u)return;if(!requireWrite(u,res))return;try{const body=await readJson(req);return jsonRes(res,200,{ok:true,...safeDeleteProjects(body.ids||[],u.id)})}catch(e){return bad(res,400,e.message)}}
-  if(p==='/api/procurement/workspace'&&method==='GET'){const u=auth(req,res);if(!u)return;try{return jsonRes(res,200,{ok:true,...procurementWorkspace({fairId:url.searchParams.get('fairId')||''})})}catch(e){return bad(res,400,e.message)}}
-  if(p==='/api/procurement/overview'&&method==='GET'){const u=auth(req,res);if(!u)return;try{return jsonRes(res,200,{ok:true,...procurementLifecycleReport({fairId:url.searchParams.get('fairId')||''})})}catch(e){return bad(res,400,e.message)}}
-  if(p==='/api/editions/compare'&&method==='GET'){const u=auth(req,res);if(!u)return;try{return jsonRes(res,200,{ok:true,...editionComparison(url.searchParams.get('fairId')||'')})}catch(e){return bad(res,400,e.message)}}
+  if(p==='/api/procurement/workspace'&&method==='GET')return okRoute(req,res,()=>procurementWorkspace({fairId:url.searchParams.get('fairId')||''}));
+  if(p==='/api/money/overview'&&method==='GET')return okRoute(req,res,()=>moneyOverview());
+  if(p==='/api/procurement/overview'&&method==='GET')return okRoute(req,res,()=>procurementLifecycleReport({fairId:url.searchParams.get('fairId')||''}));
+  if(p==='/api/editions/compare'&&method==='GET')return okRoute(req,res,()=>editionComparison(url.searchParams.get('fairId')||''));
 
   if(p==='/api/bulk/preview'&&method==='POST'){const u=auth(req,res);if(!u)return;try{return jsonRes(res,200,previewBulkImport(await readJson(req)))}catch(e){return bad(res,400,e.message)}}
   if(p==='/api/bulk/import'&&method==='POST'){const u=auth(req,res);if(!u)return;if(!requireWrite(u,res))return;try{const body=await readJson(req),result=importBulk(body,u.id);audit(u.id,'bulk_import',body.entity||'unknown','bulk_import',null,result);return jsonRes(res,200,result)}catch(e){return bad(res,400,e.message)}}

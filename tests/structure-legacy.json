@@ -30,8 +30,8 @@
       "bytes": 12321
     },
     "app/operations.mjs": {
-      "lines": 134,
-      "bytes": 22553
+      "lines": 133,
+      "bytes": 21987
     },
     "app/preflight-recovery.mjs": {
       "lines": 22,
@@ -46,8 +46,8 @@
       "bytes": 1760
     },
     "app/server.mjs": {
-      "lines": 308,
-      "bytes": 57118
+      "lines": 307,
+      "bytes": 56347
     },
     "app/smtp.mjs": {
       "lines": 53,

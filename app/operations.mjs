@@ -3,6 +3,8 @@ import {QI_CAPA_ITEMS} from '../public/modules/fair-quality-impact.js';
 import {db} from './db.mjs';
 import { listRecords, getRecord, upsertRecord, deleteRecord } from './db.mjs';
 import { automationEvents } from './automations.mjs';
+import { moneyOverview } from './money-overview.mjs';
+import { moneyTotals } from '../public/modules/money/totals.js';
 
 const n=v=>Number(v)||0;
 const s=v=>String(v??'').trim();
@@ -107,9 +109,9 @@ function procurementSource(){return {fairs:listRecords('fair',{archived:'all'}),
 export function procurementLifecycleReport({fairId='',source=null}={}){
   const {fairs,suppliers,budgets,costs,rfqs,invoices}=source||procurementSource(),fm=new Map(fairs.map(x=>[String(x.id),x])),sm=new Map(suppliers.map(x=>[String(x.id),x]));
   const match=x=>!x.archived&&(!fairId||String(x.fairId||'')===String(fairId)),bs=budgets.filter(match),cs=costs.filter(match),rs=rfqs.filter(match),ins=invoices.filter(match);
-  const totals={planned:bs.reduce((z,x)=>z+n(x.amount),0),awarded:cs.filter(x=>x.costStage==='Adjudicado').reduce((z,x)=>z+n(x.amount),0),spent:cs.filter(x=>x.costStage!=='Adjudicado').reduce((z,x)=>z+n(x.amount),0),invoiced:ins.reduce((z,x)=>z+n(x.amount),0),paid:ins.filter(x=>['Paga','Pago'].includes(x.status||x.state)).reduce((z,x)=>z+n(x.amount),0)};totals.committed=totals.awarded+totals.spent;totals.remaining=totals.planned-totals.committed;
-  const fairIds=uniq([...bs,...cs,...rs,...ins].map(x=>x.fairId));
-  const fairRows=fairIds.map(fid=>{const b=bs.filter(x=>String(x.fairId)===fid),c=cs.filter(x=>String(x.fairId)===fid),i=ins.filter(x=>String(x.fairId)===fid),r=rs.filter(x=>String(x.fairId)===fid),planned=b.reduce((z,x)=>z+n(x.amount),0),awarded=c.filter(x=>x.costStage==='Adjudicado').reduce((z,x)=>z+n(x.amount),0),spent=c.filter(x=>x.costStage!=='Adjudicado').reduce((z,x)=>z+n(x.amount),0),invoiced=i.reduce((z,x)=>z+n(x.amount),0),paid=i.filter(x=>['Paga','Pago'].includes(x.status||x.state)).reduce((z,x)=>z+n(x.amount),0);return {fairId:fid,name:fm.get(fid)?.name||'Feira',date:fm.get(fid)?.eventStart||'',planned:money(planned),awarded:money(awarded),spent:money(spent),invoiced:money(invoiced),paid:money(paid),remaining:money(planned-awarded-spent),openRfqs:r.filter(x=>!['Adjudicado','Fechado'].includes(x.status)).length};}).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  const mo=moneyOverview(),pick=m=>({planned:m.orcamentado,awarded:m.adjudicado,spent:m.gasto,invoiced:m.faturado,paid:m.pago,remaining:m.saldo}),mf=mo.fairs.filter(x=>!fairId||x.fairId===String(fairId)),T=fairId?moneyTotals(mf.map(x=>x.money),{}):mo.totals,totals={...pick(T),committed:T.comprometido};
+  const fairIds=uniq([...mf.map(x=>x.fairId),...rs.map(x=>x.fairId)]);
+  const fairRows=fairIds.map(fid=>{const f=mf.find(x=>x.fairId===fid);return {fairId:fid,name:fm.get(fid)?.name||'Feira',date:fm.get(fid)?.eventStart||'',...pick(moneyTotals(f?[f.money]:[],{})),openRfqs:rs.filter(x=>String(x.fairId)===fid&&!['Adjudicado','Fechado'].includes(x.status)).length}}).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
   const categories=uniq([...bs.map(x=>x.category),...cs.map(x=>x.category)]).map(cat=>{const b=bs.filter(x=>x.category===cat),c=cs.filter(x=>x.category===cat),planned=b.reduce((z,x)=>z+n(x.amount),0),awarded=c.filter(x=>x.costStage==='Adjudicado').reduce((z,x)=>z+n(x.amount),0),spent=c.filter(x=>x.costStage!=='Adjudicado').reduce((z,x)=>z+n(x.amount),0);return {name:cat||'Sem categoria',planned:money(planned),awarded:money(awarded),spent:money(spent),remaining:money(planned-awarded-spent)}}).sort((a,b)=>b.planned-a.planned);
   const supplierIds=uniq([...cs.map(x=>x.supplierId),...ins.map(x=>x.supplierId),...rs.flatMap(x=>x.supplierIds||[])]),history=[];
   for(const r of rs)for(const sid of r.supplierIds||[]){const q=r.quotes?.[sid];if(!q||!n(q.amount))continue;history.push({kind:'quote',supplierId:String(sid),supplierName:sm.get(String(sid))?.name||'Fornecedor',fairId:r.fairId||'',fairName:fm.get(String(r.fairId))?.name||'',date:q.receivedAt||r.createdAt||'',service:r.service||'',amount:money(q.amount),leadDays:n(q.leadDays),status:q.status||'Recebida',awarded:String(r.awardedSupplierId||'')===String(sid)});}
