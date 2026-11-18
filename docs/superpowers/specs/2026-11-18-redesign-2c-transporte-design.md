@@ -167,6 +167,7 @@ As regras passam a ler `d.transport`. Os textos novos são [decisão minha]:
 | Pendência | Gravidade | Fase | Quando | Abre |
 |---|---|---|---|---|
 | "Sem transporte de ida" (era "Sem camiões") | atencao | preparar | ida `sem_transporte` | painel › Cotações (`fairTransportPanelBtn`) |
+| "Sem transporte de volta" | atencao | fechar | volta aplicável e `sem_transporte` | painel › Cotações |
 | "Transporte de ida/volta por adjudicar" (era "N camiões por adjudicar") | atencao | preparar (ida) / fechar (volta) | perna `em_cotacao` | painel › Adjudicação |
 | "N camiões sem matrícula" + "Ida/volta adjudicada sem camião" | atencao, com prazo = data da perna − 2 dias (igual a hoje) | preparar / fechar | perna `adjudicado` | painel › Camiões |
 | "N camiões sem documento de transporte" | info | montar (ida) / fechar (volta) | `semDocumento` | `fairAddTransportDoc` |
