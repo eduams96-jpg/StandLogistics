@@ -142,7 +142,7 @@ await e2e('Painel lateral: alterações por gravar', async ({ api, open }) => {
 
   // (g) escrever e carregar em Esc pergunta; recusar mantém; aceitar fecha.
   await page.locator('#fairAddTruck').click();
-  await page.locator('#qtRef').fill('REF-1');
+  await page.locator('#etRef').fill('REF-1');
   await page.keyboard.press('Escape');
   await page.waitForTimeout(200);
   assert(
@@ -164,7 +164,7 @@ await e2e('Painel lateral: alterações por gravar', async ({ api, open }) => {
 
   // (i) gravar não pergunta.
   await page.locator('#fairAddTruck').click();
-  await page.locator('#qtCost').fill('500');
+  await page.locator('#etCost').fill('500');
   await page.locator('#modal button.primary', { hasText: 'Guardar' }).click();
   await page.locator('#modal').waitFor({ state: 'detached' });
   assert(dialogs.length === 0, `Perguntou ao gravar: ${JSON.stringify(dialogs)}`);
@@ -265,7 +265,7 @@ await e2e('Painel lateral: não perder alterações (revisão final)', async ({ 
     .evaluate((b) => b.closest('#modal').remove());
   dialogs.length = 0;
   await page.locator('#fairAddTruck').click();
-  await page.locator('#qtRef').fill('REF-2');
+  await page.locator('#etRef').fill('REF-2');
   await page.locator('#nav [data-page="today"]').click();
   await page.waitForTimeout(300);
   assert(
@@ -273,7 +273,7 @@ await e2e('Painel lateral: não perder alterações (revisão final)', async ({ 
     'Mudar de página não perguntou',
   );
   assert(
-    (await page.locator('#qtRef').inputValue()) === 'REF-2',
+    (await page.locator('#etRef').inputValue()) === 'REF-2',
     'O formulário perdeu-se ao mudar de página',
   );
 });
