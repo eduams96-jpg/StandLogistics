@@ -2,6 +2,7 @@
 // O modelo (v.transport = fairTransport) diz em que passo está cada perna; os dados crus (v.d.truck) dão
 // os campos de edição. Camiões e documentos levam data-leg: Preparar mostra a ida, Fechar a volta.
 import { phaseAttr } from '../phases.js';
+import { awardText } from '../../transport/leg-text.js';
 
 const LEG_TITLE = { ida: ['↗ Ida', 'carga'], volta: ['↙ Volta', 'recolha'] };
 const dm = (iso) => (/^\d{4}-\d{2}-\d{2}/.test(iso || '') ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : '');
@@ -62,9 +63,7 @@ function steps(p, v) {
   const quotes = p.cotacoes
     ? `Cotações ${p.cotacoes}${p.melhorPreco > 0 ? ` (desde ${euro(p.melhorPreco)})` : ''}`
     : 'Pedir cotações';
-  const award = a
-    ? `✓ ${esc(a.transportadora || 'Adjudicado')} ${a.incluida ? 'incluída' : euro(a.valor)}`
-    : 'Por adjudicar';
+  const award = a ? esc(awardText(a, v)) : 'Por adjudicar';
   const noPlate = p.camioes.some((c) => !c.matricula);
   const trucks = !p.camioes.length
     ? 'Sem camiões'

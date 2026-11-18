@@ -1,6 +1,7 @@
 // Secção Transportes por perna: HTML puro a partir do modelo fairTransport.
 import assert from 'node:assert/strict';
 import { fairTransport } from '../public/modules/transport/fair-transport.js';
+import { legSummaryText } from '../public/modules/transport/leg-text.js';
 import { transportSectionHtml } from '../public/modules/fair-page/sections/transport.js';
 
 const euro = (n) => `${Number(n) || 0} €`;
@@ -79,7 +80,10 @@ const OLD_IDS = [
       { id: 'c2', docType: 'cargo_damage_claim', status: 'Resolvida' },
     ],
   });
-  assert.match(html, /<button[^>]*data-transport-claims[^>]*>⚠️ Danos de carga: 1 em aberto \(2 registados\)/);
+  assert.match(
+    html,
+    /<button[^>]*data-transport-claims[^>]*>⚠️ Danos de carga: 1 em aberto \(2 registados\)/,
+  );
 }
 
 // Sem nada: ida a pedir cotações; volta não aplicável não aparece
@@ -111,5 +115,31 @@ const OLD_IDS = [
     html,
     /data-fair-delete|data-truck-adjudicate|data-transport-add-truck|id="fairAddTruck"/,
   );
+}
+// Texto curto do estado de uma perna (partilhado com o servidor e os blocos do browser)
+{
+  const text = (data, leg) => {
+    const d = { fair, truck: [], fair_transport_doc: [], cost: [], ...data };
+    return legSummaryText(fairTransport(d, { today: '2026-03-01' }).pernas[leg], { euro });
+  };
+  const norm = (s) => s.replace(/\s+/g, ' ');
+  assert.equal(text({}, 'ida'), 'Sem transporte');
+  assert.equal(text({}, 'volta'), 'Sem transporte');
+  assert.equal(text({ fair: { id: 'f2', eventEnd: '2026-03-15' } }, 'volta'), '—');
+  assert.equal(text({ fair_transport_doc: [quote({ status: 'Pedida' })] }, 'ida'), 'Em cotação (1)');
+  assert.equal(text({ truck: [{ id: 't1', company: 'T', status: 'Em Cotação' }] }, 'ida'), 'Em cotação');
+  const adj = { fair_transport_doc: [quote({ status: 'Adjudicada' })] };
+  assert.equal(norm(text(adj, 'ida')), '✓ teste 1750 €');
+  assert.equal(text(adj, 'volta'), '✓ teste (incluída)');
+  const byTruck = {
+    truck: [{ id: 't1', company: 'Trans', status: 'Adjudicado', costAmount: 900, plate: 'AA-00-BB' }],
+  };
+  assert.equal(norm(text(byTruck, 'ida')), '✓ Trans 900 €');
+  const pt = new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format;
+  const t = fairTransport(
+    { fair, truck: [], fair_transport_doc: [quote({ status: 'Adjudicada' })], cost: [] },
+    { today: '2026-03-01' },
+  );
+  assert.equal(legSummaryText(t.pernas.ida, { euro: pt }).replace(/\s/g, ' '), '✓ teste 1750,00 €');
 }
 console.log('transport-section-smoke OK');
