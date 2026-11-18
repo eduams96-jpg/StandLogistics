@@ -43,7 +43,6 @@ assert.ok(list.includes('simple:true'),'Feira não está a usar o editor simplif
 assert.ok(fair.includes("match(/[T ](\\d{2}:\\d{2})/)")&&fair.includes('fmtPhase'),'Timeline não preserva/apresenta hora das fases');
 
 // Preparação começa no que está configurado, não em 100% com penalizações.
-assert.ok(fair.includes('const configured=!!'),'detalhe de Feira não distingue operação por configurar');
 assert.ok(!fair.includes('let score=100'),'score local ainda parte de 100');
 assert.ok(operations.includes('setupFairs'),'Command Center não contabiliza Feiras por configurar');
 

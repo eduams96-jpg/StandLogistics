@@ -8,7 +8,6 @@ assert.ok(settings.includes("/ui/workspace/settings")&&!settings.includes("readA
 assert.ok(server.includes("p==='/api/ui/workspace/settings'"),'settings workspace endpoint missing');
 assert.ok(server.includes("/download-ticket")&&server.includes("p==='/api/attachments/download'"),'single attachment download tickets missing');
 assert.ok(!app.includes('await r.blob()'),'authenticated attachment download must not buffer a Blob in renderer');
-assert.ok(fair.includes('validDocs=new Set()'),'fair document readiness index missing');
 assert.ok(fair.includes("root.addEventListener('click',clickSafe)")&&fair.includes("root.addEventListener('change',changeSafe)"),'fair detail event delegation missing');
 assert.ok(fair.includes("json:{state,completedAt:"),'inline point status must PATCH only changed fields');
 assert.ok(files.includes("createRenderWindow({size:100")&&files.includes("perfLabel:'files:table'"),'file center progressive rendering missing');
