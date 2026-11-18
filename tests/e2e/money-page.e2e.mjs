@@ -189,6 +189,13 @@ await e2e('Página Dinheiro', async ({ api, open }) => {
   await waitTab(page, 'rfq');
   await page.locator('#rfqTable').waitFor();
   assert((await page.locator('#rfqFair').inputValue()) === String(a.id), 'Pedidos sem #rfqFair da feira');
+
+  // (g) Saltos por tipo de registo (pesquisa global): uma fatura abre Faturas, mesmo com Pedidos guardado.
+  await page.locator('#globalSearch').click();
+  await page.locator('#globalQ').fill('FT 2/2');
+  await page.locator('#globalResults .global-result', { hasText: 'FT 2/2' }).first().click();
+  await waitTab(page, 'inv');
+  await page.locator('#invoiceTable').waitFor();
   assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
 });
 

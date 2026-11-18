@@ -69,7 +69,7 @@ async function openSearchResult(type,id,cache={}){
       return;
     }
   }
-  const page={project:'projects',travel:'travel',cost:'finance',invoice:'procurement',rfq:'procurement',document:'documents'}[type]||'dashboard';await go(page);
+  const page={project:'projects',travel:'travel',cost:'cost',invoice:'invoice',rfq:'rfq',document:'documents'}[type]||'dashboard';await go(page);
   const fairId=x.fairId||'';if(fairId&&confirm('Abrir também a Feira associada?'))openFairDetail(fairId);
 }
 async function renderFleet(){

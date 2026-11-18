@@ -760,6 +760,12 @@ assert.equal(bud.totais.orcamentado, sum(bud.rubricas, 'orcamentado'));
   assert.deepEqual(moneyRoute('money', f({ moneyTab: 'cost' })), { tab: 'cost' });
   assert.deepEqual(moneyRoute('money', f({ moneyTab: 'nada' })), { tab: 'fairs' });
   assert.equal(moneyRoute('travel', f({})), null);
+  // Tipos de registo como rotas: o separador do registo, qualquer que seja o guardado.
+  const saved = f({ moneyTab: 'rfq', procTab: 'rfq', finTab: 'fairs' });
+  assert.deepEqual(
+    ['invoice', 'rfq', 'cost', 'budget'].map((t) => moneyRoute(t, saved).tab),
+    ['inv', 'rfq', 'cost', 'budget'],
+  );
   assert.deepEqual(['finance', 'procurement', 'money', 'fairs'].map(normalizePage), [
     'money',
     'money',

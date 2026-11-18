@@ -12,7 +12,7 @@ async function openDataHealthTarget(x){
   if(x.entityType==='fair'){await go('fairs');return openFairDetail(x.entityId)}
   if(x.entityType==='worker'){await go('workers');return workerProfile(x.entityId)}
   if(x.entityType==='supplier'){await go('suppliers');return supplierProfile(x.entityId)}
-  const page={project:'projects',document:'documents',travel:'travel',task:'planning',requirement:'planning',budget:'finance',cost:'finance',invoice:'procurement',rfq:'procurement',fair_team:'team'}[x.entityType]||'datahealth';await go(page)
+  const page={project:'projects',document:'documents',travel:'travel',task:'planning',requirement:'planning',budget:'budget',cost:'cost',invoice:'invoice',rfq:'rfq',fair_team:'team'}[x.entityType]||'datahealth';await go(page)
 }
 
 function dataSeverityLabel(severity){return ({critical:'Crítico',high:'Alto',medium:'Médio',low:'Baixo'})[severity]||severity||'Aviso'}

@@ -75,11 +75,11 @@
     },
     "public/app.js": {
       "lines": 304,
-      "bytes": 40241
+      "bytes": 40184
     },
     "public/modules/activity-ui.js": {
       "lines": 19,
-      "bytes": 6625
+      "bytes": 6575
     },
     "public/modules/alerts-ui.js": {
       "lines": 45,
@@ -119,7 +119,7 @@
     },
     "public/modules/command-ui.js": {
       "lines": 210,
-      "bytes": 27760
+      "bytes": 27745
     },
     "public/modules/communications-ui.js": {
       "lines": 46,
@@ -143,7 +143,7 @@
     },
     "public/modules/data-reports-ui.js": {
       "lines": 91,
-      "bytes": 18315
+      "bytes": 18299
     },
     "public/modules/data-tools-ui.js": {
       "lines": 70,
@@ -327,7 +327,7 @@
     },
     "public/modules/today-ui.js": {
       "lines": 56,
-      "bytes": 14294
+      "bytes": 14237
     },
     "public/modules/travel-roundtrip.js": {
       "lines": 148,
