@@ -8,10 +8,10 @@ const shortDate = (iso) => {
 };
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
-function summaryText(t) {
+function summaryText(t, pessoas) {
   const parts = [];
   if (t.passesPorEmitir) parts.push(plural(t.passesPorEmitir, 'passe por emitir', 'passes por emitir'));
-  if (t.semVolta) parts.push(`${t.semVolta} sem volta`);
+  if (t.semVolta && pessoas.some((p) => p.ida)) parts.push(`${t.semVolta} sem volta`);
   if (t.semAlojamento) parts.push(`${t.semAlojamento} sem alojamento`);
   return parts.length ? ` · ${parts.join(' · ')}` : '';
 }
@@ -93,9 +93,10 @@ function outsideHtml(list, { esc, canEdit }) {
   if (!list.length) return '';
   const items = list
     .map((o) => {
-      const add = canEdit
-        ? ` <button class="btn compact" data-people-add="${esc(o.workerId)}">Adicionar à equipa</button>`
-        : '';
+      const add =
+        canEdit && o.existe
+          ? ` <button class="btn compact" data-people-add="${esc(o.workerId)}">Adicionar à equipa</button>`
+          : '';
       return `<li><b>${esc(o.nome)}</b> (${esc(o.onde)})${add}</li>`;
     })
     .join('');
@@ -111,7 +112,7 @@ export function peopleBoardHtml(v) {
     '<th>Ida</th><th>Volta</th><th>Hotel · quarto</th></tr></thead>';
   const rows = people.pessoas.map((p) => personRow(p, people.alojamentoAplicavel, v)).join('');
   return (
-    `<div class="people-summary" data-people-summary>${plural(n, 'pessoa', 'pessoas')}${summaryText(people.totais)}</div>` +
+    `<div class="people-summary" data-people-summary>${plural(n, 'pessoa', 'pessoas')}${summaryText(people.totais, people.pessoas)}</div>` +
     `<div class="people-board"><table class="people-table">${head}<tbody>${rows}</tbody></table></div>` +
     outsideHtml(people.foraDaEquipa, v)
   );

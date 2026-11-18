@@ -103,7 +103,7 @@ assert.deepEqual(
   assert.equal(r.volta, null);
   assert.equal(p.totais.semIda, 1);
   assert.equal(p.totais.semVolta, 2);
-  assert.deepEqual(p.foraDaEquipa, [{ workerId: 'w4', nome: 'Pedro', onde: 'viagem' }]);
+  assert.deepEqual(p.foraDaEquipa, [{ workerId: 'w4', nome: 'Pedro', onde: 'viagem', existe: true }]);
 }
 
 // Alojamento
@@ -134,8 +134,8 @@ assert.deepEqual(
     { today },
   );
   assert.deepEqual(q.foraDaEquipa, [
-    { workerId: 'w4', nome: 'Pedro', onde: 'viagem' },
-    { workerId: 'w5', nome: 'Trabalhador', onde: 'alojamento' },
+    { workerId: 'w4', nome: 'Pedro', onde: 'viagem', existe: true },
+    { workerId: 'w5', nome: 'Trabalhador', onde: 'alojamento', existe: false },
   ]);
 }
 
@@ -209,6 +209,34 @@ assert.equal(p.totais.documentosEmFalta, 5);
   assert.equal(p.totais.documentosEmFalta, d.docMissing.length);
   assert.equal(p.pendingFlights.length, d.pendingFlights.length);
   assert.deepEqual(p.teamIds, d.teamIds);
+}
+
+// Revisão final: trabalhadores arquivados mantêm nome e função; dois hotéis preferem o sem quarto
+{
+  const q = fairPeople(
+    {
+      ...full,
+      workers: workers.map((w) => (w.id === 'w3' ? { ...w, archived: true } : w)),
+      fair_team: team,
+    },
+    { today },
+  );
+  const r = q.pessoas.find((x) => x.workerId === 'w3');
+  assert.notEqual(r.nome, 'Trabalhador');
+  assert.equal(r.nome, workers.find((w) => w.id === 'w3').name);
+  const two = fairPeople(
+    {
+      ...full,
+      accommodation: [
+        { id: 'sA', hotel: 'A', workerIds: ['w1'], rooms: [{ id: 'r1', type: 'SINGLE', workerIds: ['w1'] }] },
+        { id: 'sB', hotel: 'B', workerIds: ['w1'], rooms: [{ id: 'r2', type: 'SINGLE', workerIds: [] }] },
+      ],
+    },
+    { today },
+  );
+  const a = two.pessoas.find((x) => x.workerId === 'w1').alojamento;
+  assert.equal(a.hotel, 'B');
+  assert.equal(a.quarto, '');
 }
 
 console.log('people smoke OK');

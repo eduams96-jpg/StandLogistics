@@ -141,4 +141,22 @@ assert.ok(!/<option value=""/.test(rui));
   const empty = teamSectionHtml(make({ fair_team: [] }));
   assert.match(empty, /Sem equipa atribuída/);
 }
+
+// Revisão final: "sem volta" só com idas; "Adicionar à equipa" só com registo de trabalhador
+{
+  const none = peopleBoardHtml(make({ travel: [] }));
+  assert.doesNotMatch(none, /sem volta/);
+  const one = peopleBoardHtml(
+    make({
+      fair_team: [data.fair_team[0]],
+      travel: [{ id: 'v1', type: 'Voo Ida', date: '2026-03-11', workerIds: ['w1'] }],
+    }),
+  );
+  assert.match(one, /1 sem volta/);
+  const out = peopleBoardHtml(
+    make({ travel: [{ id: 'v7', type: 'Voo', date: '2026-03-11', workerIds: ['w4', 'w99'] }] }),
+  );
+  assert.match(out, /data-people-add="w4"/);
+  assert.doesNotMatch(out, /data-people-add="w99"/);
+}
 console.log('people-board-smoke OK');

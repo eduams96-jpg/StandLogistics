@@ -31,7 +31,7 @@ export function bindPeopleBoard(fairId, ctx = {}, d = {}, reopen = () => {}) {
       const old = (await api('/records/fair_team/' + encodeURIComponent(id))).item;
       await api('/records/fair_team/' + encodeURIComponent(id), {
         method: 'PATCH',
-        json: { ...old, badgeType: 'Montagem / Desmontagem', badgeStatus: sel.value },
+        json: { ...old, badgeStatus: sel.value },
       });
       toast('Passe atualizado');
       await reopen(fairId);

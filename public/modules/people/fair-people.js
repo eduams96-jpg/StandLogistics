@@ -36,9 +36,12 @@ function pickLeg(legs, latest) {
 }
 
 function stayOf(stays, workerId) {
-  const stay = stays.find((a) => accommodationIds(a).map(String).includes(workerId));
-  if (!stay) return null;
-  const room = accommodationRooms(stay).find((r) => r.workerIds.map(String).includes(workerId));
+  const mine = stays.filter((a) => accommodationIds(a).map(String).includes(workerId));
+  if (!mine.length) return null;
+  const roomIn = (a) => accommodationRooms(a).find((r) => r.workerIds.map(String).includes(workerId));
+  // Com dois alojamentos, vale o pior estado: aquele em que ainda não tem quarto.
+  const stay = mine.find((a) => !roomIn(a)) || mine[0];
+  const room = roomIn(stay);
   return {
     stayId: stay.id,
     hotel: stay.hotel || stay.name || '',
@@ -54,7 +57,10 @@ export function fairPeople(data = {}, { today = '' } = {}) {
   const fid = String(fair.id ?? '');
   const team = active(data.fair_team).filter((t) => !fid || !t.fairId || String(t.fairId) === fid);
   const teamIds = uniq(team.map((t) => t.workerId));
-  const workers = new Map(active(data.workers).map((w) => [String(w.id), w]));
+  // Todos os trabalhadores (arquivados incluídos): quem saiu continua a ter nome nas feiras passadas.
+  const workers = new Map(
+    (Array.isArray(data.workers) ? data.workers : []).filter(Boolean).map((w) => [String(w.id), w]),
+  );
   const plano = buildFairStaffingPlan({
     fair,
     workers: data.workers || [],
@@ -124,7 +130,12 @@ export function fairPeople(data = {}, { today = '' } = {}) {
     for (const id of ids.map(String)) {
       if (seen.has(id)) continue;
       seen.add(id);
-      foraDaEquipa.push({ workerId: id, nome: (workers.get(id) || {}).name || 'Trabalhador', onde });
+      foraDaEquipa.push({
+        workerId: id,
+        nome: (workers.get(id) || {}).name || 'Trabalhador',
+        onde,
+        existe: workers.has(id),
+      });
     }
   };
   outside(travel.flatMap(passengers), 'viagem');
