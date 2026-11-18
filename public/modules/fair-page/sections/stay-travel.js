@@ -26,8 +26,10 @@ function passengersText(t, wm, esc) {
   if (!ids.length) return 'sem passageiros';
   const names = ids.map((id) => esc(wm.get(id)?.name || 'Trabalhador'));
   const shown = names.slice(0, 3).join(', ') + (names.length > 3 ? ` +${names.length - 3}` : '');
-  const pending = ids.map((id) => passengerStatus(t, id)).find((s) => !TRAVEL_DONE.includes(s));
-  return `${shown} · <span class="${pending ? 'people-pending' : 'people-done'}">${esc(pending || 'Confirmada')}</span>`;
+  const states = ids.map((id) => passengerStatus(t, id));
+  const open = states.filter((s) => !TRAVEL_DONE.includes(s));
+  const worst = open.find((s) => s === 'Por tratar') || open[0] || states[0];
+  return `${shown} · <span class="${open.length ? 'people-pending' : 'people-done'}">${esc(worst)}</span>`;
 }
 
 function travelRow(t, { esc, fmtDate, euro, wm }) {

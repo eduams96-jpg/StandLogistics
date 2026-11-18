@@ -98,6 +98,10 @@ assert.match(html, /Fora da equipa/);
 assert.match(html, /Pedro/);
 assert.match(html, /data-people-add="w4"/);
 
+// Estado de passe em branco
+assert.match(rui, /<option value="Por pedir" selected>/);
+assert.ok(!/<option value=""/.test(rui));
+
 // Alojamento não aplicável
 {
   const h = peopleBoardHtml(
@@ -111,7 +115,7 @@ assert.match(html, /data-people-add="w4"/);
 {
   const h = peopleBoardHtml(make({}, false));
   assert.ok(!/<select/.test(h));
-  assert.ok(!/data-people-(leg|stay|add)/.test(h));
+  assert.ok(!/data-people-(leg|stay|add|room)/.test(h));
   assert.ok(!/>\s*\+ /.test(h));
   assert.match(row(h, 'w1'), /Emitido \/ Entregue/);
 }

@@ -62,10 +62,10 @@ function stayCell(p, applicable, { esc, canEdit }) {
   const a = p.alojamento;
   if (a) {
     if (a.quarto) return `<span class="people-stay">${esc(a.hotel)} · ${esc(a.quarto)}</span>`;
-    return (
-      `<span class="people-stay">${esc(a.hotel)} · ` +
-      `<button class="link-btn warn" data-people-room="${esc(a.stayId)}">sem quarto</button></span>`
-    );
+    const room = canEdit
+      ? `<button class="link-btn warn" data-people-room="${esc(a.stayId)}">sem quarto</button>`
+      : '<span class="warn">sem quarto</span>';
+    return `<span class="people-stay">${esc(a.hotel)} · ${room}</span>`;
   }
   if (!canEdit) return '<span class="people-none">—</span>';
   return `<button class="link-btn people-add-leg" data-people-stay="${esc(p.workerId)}">+ alojamento</button>`;
