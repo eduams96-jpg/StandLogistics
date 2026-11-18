@@ -50,7 +50,7 @@ await e2e('Duplicar edição com viagens e alojamento', async ({ api, open }) =>
   await goPage(page, 'fairs');
   await page.locator(`#view [data-open-fair="${fair.id}"]`).click();
   await showFairTab(page, 'tudo');
-  await page.locator('summary', { hasText: 'Mais' }).click();
+  await page.getByTitle('Mais ações da Feira').click();
   await page.locator('#fairCloneQuick').click();
   const newStart = plusDays(fair.eventStart, 365);
   await page.locator('#cloneFairName').fill('Feira Ação Teste 2027');
