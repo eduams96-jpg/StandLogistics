@@ -31,6 +31,9 @@ export function createModalHost({
     document.body.classList.remove('modal-open', 'side-open');
     if (restore && returnFocus && document.contains(returnFocus)) returnFocus.focus({ preventScroll: true }); // a ficha fica onde estava (o "→" está no topo)
     returnFocus = null;
+    const onClose = m.slOnClose;
+    m.slOnClose = null;
+    onClose?.();
   }
 
   function modal(html, opts = {}) {
@@ -47,6 +50,8 @@ export function createModalHost({
       m.addEventListener('side-close', () => requestClose({ all: true }));
       m.addEventListener('side-back', () => requestClose());
       if (!lateral) m.addEventListener('mousedown', (e) => e.target === m && closeModal());
+      // Gancho de fecho: só na janela criada agora (uma empilhada fecha com a de baixo).
+      m.slOnClose = typeof opts.onClose === 'function' ? opts.onClose : null;
     }
     m.insertAdjacentHTML(
       'beforeend',

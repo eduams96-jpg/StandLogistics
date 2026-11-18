@@ -236,8 +236,9 @@ await e2e('Varrimento dos ecrãs', async ({ api, open }) => {
       await openFair();
       const btn = page.locator(`#${id}`);
       if (!(await btn.isVisible())) {
-        const more = page.locator('summary', { hasText: 'Mais' });
-        if (await more.isVisible()) await more.click();
+        // O "Mais ▾" que contém o botão (cabeçalho da ficha ou secção Transportes).
+        const more = btn.locator('xpath=ancestor::details[1]/summary');
+        if ((await more.count()) && (await more.isVisible())) await more.click();
         if (!(await btn.isVisible())) continue;
       }
       await btn.click();

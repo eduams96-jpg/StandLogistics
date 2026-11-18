@@ -37,8 +37,8 @@ await e2e('Painel lateral e janelas largas', async ({ api, open }) => {
   await page.locator('#modal [data-close]').first().click();
   await page.locator('#modal').waitFor({ state: 'detached' });
 
-  // (b) Comparador de cotações: largura total com "← Voltar à ficha".
-  await page.locator('#fairFreightQuotesBtn').click();
+  // (b) Painel Transporte (cotações): largura total com "← Voltar à ficha".
+  await page.locator('#fairTransportPanelBtn').click();
   await page.locator('#modal.side.wide').waitFor();
   await page.waitForTimeout(300);
   const wide = await page.locator('#modal').boundingBox();
@@ -78,29 +78,29 @@ await e2e('Painel lateral: voltar atrás', async ({ api, open }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await openFair(page, fairId);
 
-  // (d) Cotações → Adjudicar → "← Comparador…" volta ao mesmo painel (mesmo nó, com o estado).
-  await page.locator('#fairFreightQuotesBtn').click();
+  // (d) Painel Transporte → "+ Cotação" (editor por cima) → "← 🚚 Transporte…" volta ao mesmo painel
+  // (mesmo nó, com o estado).
+  await page.locator('#fairTransportPanelBtn').click();
   await page.locator('#addQuoteBtn').waitFor();
   await page.evaluate(() => (document.getElementById('modalContainer').__marca = 'comparador'));
-  await page.locator('[data-award-quote]').first().click();
+  await page.locator('#addQuoteBtn').click();
   const back = page.locator('[data-side-back]');
   await back.waitFor();
-  assert(
-    (await back.innerText()).includes('Comparador de Cotações'),
-    `Botão voltar: ${await back.innerText()}`,
-  );
+  assert((await back.innerText()).includes('🚚 Transporte'), `Botão voltar: ${await back.innerText()}`);
   await back.click();
   await page.locator('#addQuoteBtn').waitFor();
   const marca = await page.evaluate(() => document.getElementById('modalContainer').__marca);
   assert(marca === 'comparador', 'O painel anterior não foi reposto (estado perdido)');
 
-  // (e) Adjudicar e gravar → depois de fechar, a pilha fica vazia.
-  await page.locator('[data-award-quote]').first().click();
+  // (e) Escolher, adjudicar e gravar → depois de fechar, a pilha fica vazia.
+  await page.locator('[data-quote-pick]').first().click();
   await page.locator('#adjMailBtn').click();
   for (
     let i = 0;
-    i < 30 &&
-    !(await api.call(`/records/cost?fairId=${fairId}`)).items.some((c) => Number(c.amount) === 1100);
+    i < 50 &&
+    !(await api.call(`/records/fair_transport_doc?fairId=${fairId}`)).items.some(
+      (q) => q.status === 'Adjudicada',
+    );
     i++
   ) {
     await page.waitForTimeout(100);
@@ -116,16 +116,16 @@ await e2e('Painel lateral: redesenhar a mesma janela não cria "voltar"', async 
   const { fairId } = await seedDemoFair(api);
   const { page } = await open({ width: 1366, height: 768 });
   await openFair(page, fairId);
-  await page.locator('#fairFreightQuotesBtn').click();
+  await page.locator('#fairTransportPanelBtn').click();
   await page.locator('#addQuoteBtn').click();
   await page.locator('#fqCarrier').fill('Transportes Ribeirão');
   await page.locator('#fqPrice').fill('900');
   await page.locator('#modal button', { hasText: 'Guardar Cotação' }).click();
-  await page.locator('[data-award-quote]').first().waitFor();
+  await page.locator('[data-quote-pick]').first().waitFor();
   const backs = await page.locator('[data-side-back]').count();
   assert(
     backs === 0,
-    `Depois de gravar, o Comparador mostra ${backs} botão(ões) de voltar para cópias antigas`,
+    `Depois de gravar, o painel Transporte mostra ${backs} botão(ões) de voltar para cópias antigas`,
   );
 });
 
@@ -237,19 +237,20 @@ await e2e('Painel lateral: não perder alterações (revisão final)', async ({ 
   await openFair(page, fairId);
 
   // (1) Janela "mãe" com alterações → abrir uma "filha" → Esc volta à mãe (não fecha tudo).
-  await page.locator('#fairFreightQuotesBtn').click();
+  await page.locator('#fairTransportPanelBtn').click();
   await page.locator('#addQuoteBtn').waitFor();
   await page.evaluate(() =>
     document.getElementById('modalContainer').dispatchEvent(new Event('input', { bubbles: true })),
   );
-  await page.locator('[data-award-quote]').first().click();
+  await page.locator('#addQuoteBtn').click();
   await page.locator('[data-side-back]').waitFor();
   await page.keyboard.press('Escape');
   await page.locator('#addQuoteBtn').waitFor();
-  // "Voltar à ficha" com a mãe alterada pergunta; recusar mantém tudo.
-  await page.locator('[data-award-quote]').first().click();
+  // "Voltar à ficha" (fechar tudo) com a mãe alterada pergunta; recusar mantém tudo. O editor da cotação
+  // não é largo (sem botão "Voltar à ficha"): o fecho total é o mesmo evento que esse botão envia.
+  await page.locator('#addQuoteBtn').click();
   await page.locator('[data-side-back]').waitFor();
-  await page.locator('[data-side-back-main]').first().click();
+  await page.locator('#modal').dispatchEvent('side-close');
   await page.waitForTimeout(200);
   assert(
     dialogs.some((m) => m.includes('alterações por gravar')),

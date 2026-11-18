@@ -116,7 +116,7 @@ export function openPendencia(abrir = {}, { toast = () => {}, fase } = {}) {
   const menu = btn.closest('details');
   if (menu && !menu.open) menu.open = true;
   revealFairElement(btn, fase);
-  jumpClick(btn);
+  jumpClick(btn, { passo: abrir.passo });
 }
 
 export function bindStatusPanel(root, { status, fair = {}, fmtDate = (v) => v, toast = () => {} } = {}) {

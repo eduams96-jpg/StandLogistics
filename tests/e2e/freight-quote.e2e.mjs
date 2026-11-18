@@ -1,4 +1,4 @@
-// Fluxo 3: cotação de frete com sobretaxa → "Adjudicar" abre o quadro já preenchido → custo com sobretaxa.
+// Fluxo 3: cotação de frete com sobretaxa → "✓ Escolher" no painel Transporte preenche o quadro → custo com sobretaxa.
 import { e2e, goPage, assert, showFairTab } from './helpers/session.mjs';
 import { createFair, createSupplier } from './helpers/fixtures.mjs';
 
@@ -19,7 +19,7 @@ await e2e('Cotação de frete com sobretaxa', async ({ api, open }) => {
   await goPage(page, 'fairs');
   await page.locator(`#view [data-open-fair="${fair.id}"]`).click();
   await showFairTab(page, 'tudo');
-  await page.locator('#fairFreightQuotesBtn').click();
+  await page.locator('#fairTransportPanelBtn').click();
   await page.locator('#addQuoteBtn').click();
   assert(await page.getByLabel('Volta incluída no preço').isVisible(), 'Falta a caixa Volta incluída no preço');
   await page.locator('#fqCarrier').fill('Transportes Ribeirão');
@@ -30,9 +30,9 @@ await e2e('Cotação de frete com sobretaxa', async ({ api, open }) => {
   const saved = (await api.call(`/records/fair_transport_doc?fairId=${fair.id}`)).items;
   assert(saved.length === 1 && saved[0].includesReturn === false, 'includesReturn não gravado: ' + JSON.stringify(saved));
 
-  await page.locator('[data-award-quote]').click();
+  await page.locator('[data-quote-pick]').click();
   const modal = page.locator('#modal');
-  await modal.getByText('Adjudicação de Transporte').first().waitFor();
+  await modal.locator('[data-panel-step="adjudicacao"]').getByText('Cotação escolhida').waitFor();
   assert(
     (await modal.innerText()).includes('1100 €'),
     'O quadro não vem preenchido com 1100 € (valor + sobretaxa)',

@@ -68,7 +68,18 @@ const OLD_IDS = [
   assert.match(general, /CMR-9/);
   assert.match(general, /data-transport-doc-edit="d1"/);
   assert.match(general, /data-fair-delete="fair_transport_doc\|d1\|/);
-  assert.match(html, /data-transport-claims/);
+  assert.doesNotMatch(html, /data-transport-claims/); // sem danos, sem linha
+}
+
+// Com danos registados: a linha "Danos de carga" aparece (abre os Danos)
+{
+  const html = render({
+    fair_transport_doc: [
+      { id: 'c1', docType: 'cargo_damage_claim', status: 'Pendente / Em Peritagem' },
+      { id: 'c2', docType: 'cargo_damage_claim', status: 'Resolvida' },
+    ],
+  });
+  assert.match(html, /<button[^>]*data-transport-claims[^>]*>⚠️ Danos de carga: 1 em aberto \(2 registados\)/);
 }
 
 // Sem nada: ida a pedir cotações; volta não aplicável não aparece

@@ -43,12 +43,16 @@ export function phaseBarsHtml(fairActive) {
 
 // Clique programático num botão da ficha (salto): marca data-jump durante o clique, para quem o trata poder
 // distinguir do clique do utilizador (ex.: "Ver todas as linhas" só abre, nunca fecha).
-export function jumpClick(btn) {
+// `data` (ex.: { passo }) fica em data-* só durante o clique (o painel Transporte abre nesse passo).
+export function jumpClick(btn, data = {}) {
+  const keys = Object.keys(data).filter((k) => data[k]);
   btn.dataset.jump = '1';
+  for (const k of keys) btn.dataset[k] = data[k];
   try {
     btn.click();
   } finally {
     delete btn.dataset.jump;
+    for (const k of keys) delete btn.dataset[k];
   }
 }
 

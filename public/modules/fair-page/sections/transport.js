@@ -99,10 +99,12 @@ function generalDocs(t, v) {
   );
 }
 
+// Só com danos registados; abre a janela dos Danos (como #fairCargoClaimsBtn).
 function claimsLine(t) {
   const { total, abertos } = t.danos;
-  const text = total ? `⚠️ Danos: ${total} registados (${abertos} em aberto)` : 'Sem danos registados';
-  return `<div class="tr-claims" data-transport-claims><small>${text}</small></div>`;
+  if (!total) return '';
+  const text = `⚠️ Danos de carga: ${abertos} em aberto (${total} ${total === 1 ? 'registado' : 'registados'})`;
+  return `<button type="button" class="tr-claims link-btn" data-transport-claims>${text}</button>`;
 }
 
 const btn = (id, label, title, cls = '') =>

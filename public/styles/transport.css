@@ -69,6 +69,129 @@
   color: #64748b;
 }
 .tr-claims {
+  display: block;
   margin: 6px 0 0;
-  color: #475569;
+  padding: 0;
+  font: inherit;
+  font-size: 12px;
+  color: var(--bad, #b91c1c);
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+/* Painel "Transporte" (transport/panel.js): cotações → adjudicação → camiões. */
+.tp-nav {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 0;
+  background: var(--panel, #fff);
+}
+.tp-nav-btn {
+  padding: 3px 10px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--muted, #64748b);
+  background: var(--panel2, #f8fafc);
+  border: 1px solid var(--line, #e2e8f0);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.tp-step {
+  margin: 0 0 16px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line, #e2e8f0);
+  scroll-margin-top: 44px;
+}
+.tp-step-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.tp-step-head h4 {
+  margin: 0;
+  font-size: 14px;
+}
+.tp-step-head h4:focus {
+  outline: none;
+}
+.tp-summary,
+.tp-note {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: var(--muted, #64748b);
+}
+.tp-muted {
+  color: var(--muted, #64748b);
+}
+.tp-bad {
+  color: var(--bad, #b91c1c);
+}
+.tp-good {
+  color: var(--good, #15803d);
+}
+.tp-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.tp-quotes {
+  width: 100%;
+  font-size: 12px;
+  border-collapse: collapse;
+}
+.tp-quotes th,
+.tp-quotes td {
+  padding: 6px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line, #e2e8f0);
+}
+.tp-quotes th {
+  font-size: 11px;
+  color: var(--muted, #64748b);
+  white-space: nowrap;
+}
+.tp-quotes tr.tp-awarded td {
+  background: rgba(22, 163, 74, 0.08);
+}
+.tp-quotes tr.tp-picked td {
+  background: rgba(37, 99, 235, 0.08);
+}
+.tp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.tp-truck {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  align-items: end;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line, #e2e8f0);
+  border-radius: 10px;
+}
+.tp-truck-head {
+  grid-column: 1 / -1;
+  font-size: 13px;
+}
+.tp-truck label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+}
+.tp-truck-pending {
+  margin: 0 0 8px;
+  font-size: 13px;
 }

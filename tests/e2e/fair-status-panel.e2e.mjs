@@ -35,13 +35,17 @@ await e2e('Painel "O que falta" na ficha', async ({ api, open }) => {
     'O Mapa de Controlo antigo ainda está na ficha',
   );
 
-  // (b) "→" de uma pendência de transportes abre o Comparador de Cotações.
+  // (b) "→" de uma pendência de transportes abre o painel Transporte (bloco Cotações).
   const idx = status.pendencias.findIndex((p) => p.area === 'transportes');
   assert(idx >= 0, 'Cenário sem pendência de transportes');
   await panel.locator('[data-status-all]').click();
   await panel.locator(`.fs-all [data-status-go="${idx}"]`).click();
   await page.locator('#addQuoteBtn').waitFor();
+  // Fechar o painel Transporte redesenha a ficha: esperar pelo painel novo e voltar a abrir "Ver todas".
+  await page.evaluate(() => (document.getElementById('fairStatusPanel').dataset.old = '1'));
   await page.locator('#modal [data-close]').first().click();
+  await page.locator('#fairStatusPanel:not([data-old])').waitFor();
+  if (!(await panel.locator('details.fs-all').evaluate((d) => d.open))) await panel.locator('[data-status-all]').click();
 
   // (c) Pendência da Capa: a ação abre mesmo que o botão esteja escondido.
   const capa = status.pendencias.findIndex((p) => p.area === 'capa');

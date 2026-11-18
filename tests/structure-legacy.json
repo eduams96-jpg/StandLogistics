@@ -194,8 +194,8 @@
       "bytes": 26660
     },
     "public/modules/fair-project-ui.js": {
-      "lines": 416,
-      "bytes": 81693
+      "lines": 409,
+      "bytes": 80309
     },
     "public/modules/fair-quality-impact.js": {
       "lines": 622,
@@ -216,10 +216,6 @@
     "public/modules/flow-polish.js": {
       "lines": 43,
       "bytes": 3664
-    },
-    "public/modules/freight-quotes-ui.js": {
-      "lines": 185,
-      "bytes": 10593
     },
     "public/modules/imports-ui.js": {
       "lines": 27,
