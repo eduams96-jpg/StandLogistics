@@ -159,8 +159,8 @@ export async function openFreightQuotesModal(fid, fairDataFn, ctx) {
           toast(`Transporte adjudicado a ${target.carrier} e sincronizado nos Custos!`);
           if (openFairDetail && fid) openFairDetail(fid);
         };
-        const { openAdjudicationEmailModal } = await import('./fair-quality-impact.js');
-        openAdjudicationEmailModal(fair, d.truck || [], ctx, [], {
+        const m = await import('./transport/adjudication-editor.js');
+        m.openAdjudicationEmailModal(fair, d.truck || [], ctx, [], {
           quote: { ...target, exportPrice: r2(target.exportPrice), importPrice: r2(target.importPrice) },
           to: supplierEmail,
           onConfirm: award

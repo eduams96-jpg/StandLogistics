@@ -4,7 +4,7 @@ import path from 'node:path';
 import { buildCapacityModel } from '../public/modules/capacity-planning.js';
 import { isSubcontractorWorker } from '../public/modules/subcontractor-timesheet.js';
 import { saveDirectRubricAmount, rubricStandLines } from '../public/modules/money/direct-amount.js';
-import { defaultAdjudicationRows, adjudicationTotal, adjudicationTableHtml, adjudicationTableText } from '../public/modules/fair-quality-impact.js';
+import { defaultAdjudicationRows, adjudicationTotal, adjudicationTableHtml, adjudicationTableText } from '../public/modules/transport/adjudication-email.js';
 import { groupTravelLegs } from '../public/modules/travel-roundtrip.js';
 import { buildRoomingListModel, roomingExcelTableHtml } from '../public/modules/fair-printables.js';
 import { buildOfflineBriefcaseHtml, briefcaseSectionsHtml, formatBriefcaseWhatsAppText } from '../public/modules/fair-offline-briefcase.js';

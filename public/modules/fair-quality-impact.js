@@ -4,21 +4,12 @@ const __pl=(n,s,p)=>`${n} ${Number(n)===1?s:p}`;
 import { RUBRICS } from './money/rubrics.js';
 import { rubricStandLines } from './money/direct-amount.js';
 import { QI_CAPA_ITEMS } from './capa-tasks.js';
+import { QI_DEFAULT_ADDRESS } from './transport/adjudication-email.js';
 
 import { exportFairCapaAndCostsCsv, openFairCapaAndCostsPrint, openPrintableHtmlWindow } from './money/export.js';
 export { QI_CAPA_ITEMS };
 export { exportFairCapaAndCostsCsv, openFairCapaAndCostsPrint, openPrintableHtmlWindow };
 export { openFairsCostComparisonModal } from './money/export.js';
-
-export const QI_DEFAULT_ADDRESS = {
-  company: 'Quality Impact LDA',
-  facility: 'Instalações de Lousada',
-  address: 'Rua da Indústria nº 192, PAV 7/8, 4620-025 Pias Lousada, Portugal',
-  phone: '+351 255 815 384/385',
-  email: 'geral@qualityimpact.pt',
-  nif: 'PT508538009',
-  loadingCutoffTime: '16:00'
-};
 
 export const QI_CAPA_GROUPS = [
   'Documentação',
@@ -88,42 +79,6 @@ export function buildUnifiedCapaModel(fair = {}, tasks = [], requirements = []) 
   }
 
   return rows;
-}
-
-// Minuta de Adjudicação de Transporte Formal com Regras Irrevogáveis
-export function generateTransportAdjudicationEmail({ fair = {}, truck = {}, quote = {}, exportAddress = '' } = {}) {
-  const fairName = fair.name || 'Feira';
-  const fairVenue = [fair.venue, fair.city, fair.country].filter(Boolean).join(' · ');
-  const venueAddress = fair.address || fairVenue || 'Recinto da Feira';
-  const factoryAddress = exportAddress || QI_DEFAULT_ADDRESS.address;
-  const priceVal = quote.price || truck.costAmount || '';
-
-  return `Assunto: ${adjudicationEmailSubject(fair)}
-
-Exmos. Senhores,
-
-Vimos por este meio confirmar a adjudicação do serviço de transporte para a Feira "${fairName}", com os seguintes dados e requisitos operacionais:
-
-1. Dados do serviço:
-• Evento: ${fairName}
-• Tipo de Transporte: ${truck.type || '1 Camião Completo (13.6 LDM)'}
-• Matrícula / Viatura: ${truck.plate || 'A indicar'}
-• Data de Carga: ${truck.date || 'A definir'}
-• Data Prevista de Descarga: ${truck.arrivalDate || fair.buildStart?.slice(0,10) || 'A definir'}
-• Valor Acordado: ${priceVal ? `${priceVal} €` : 'Conforme cotação adjudicada'}
-
-2. Moradas:
-• Morada de Carga (Fábrica):
-  ${factoryAddress}
-• Morada de Descarga (Recinto da Feira):
-  ${venueAddress}
-
-3. Notas e condições obrigatórias:
-${ADJUDICATION_NOTES.map((n, i) => `${i + 1}. ${n}`).join('\n')}
-
-Agradecemos a confirmação por esta via com indicação dos contactos do motorista e matrícula do reboque assim que possível.
-
-${String(readEmailSignature()).split(/\n-{3,}\n/)[0].trim()}`;
 }
 
 // Folha de Entrega de Processo em A4 para Assinatura dos Montadores
@@ -483,7 +438,7 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
 
     $('#qiPrintCapaBtn').onclick = () => openFairCapaAndCostsPrint(fair, items, d, toast, { showCosts: false });
     $('#qiExportCapaCsvBtn').onclick = () => exportFairCapaAndCostsCsv(fair, items, d, toast);
-    if ($('#qiAdjudicationEmailBtn')) $('#qiAdjudicationEmailBtn').onclick = () => openAdjudicationEmailModal(fair, d.truck || [], ctx);
+    if ($('#qiAdjudicationEmailBtn')) $('#qiAdjudicationEmailBtn').onclick = async () => { const m = await import('./transport/adjudication-editor.js'); m.openAdjudicationEmailModal(fair, d.truck || [], ctx); };
     $('#qiDeliverySheetBtn').onclick = () => openProcessDeliverySheet({ fair, team: d.fair_team || [], workers: d.workers || [] }, ctx);
 
     const saveItemRow = async (rowEl) => {
@@ -553,244 +508,6 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
   };
 
   renderModal();
-}
-
-// Modal de Minuta de Adjudicação de Transporte
-// Quadro de Adjudicação de Transporte (formato da folha Excel: Exportação a verde, Importação a rosa, total e moradas)
-const TBD_LOAD = 'A definir pelo transportador';
-
-export function defaultAdjudicationRows({ fair = {}, quotes = [] } = {}) {
-  const q = quotes.find(x => !x.archived && x.docType === 'freight_quote' && x.status === 'Adjudicada') || quotes.find(x => !x.archived && x.docType === 'freight_quote') || {};
-  const vehicle = /grup/i.test(q.vehicleType || '') ? `Grupagem${q.ldm ? ` (${q.ldm} LDM)` : ''}` : '1 Camião Completo (13.6 LDM)';
-  const split = v => { const s = String(v || ''); return { date: s.slice(0, 10), time: s.length > 10 ? s.slice(11, 16) : '' }; };
-  const unload = split(fair.buildStart), reload = split(fair.dismantleEnd || fair.dismantleStart);
-  return [
-    { service: 'Exportação', transport: vehicle, loadDate: '', loadTime: '', unloadDate: unload.date, unloadTime: unload.time, price: Number(q.exportPrice || 0) || '' },
-    { service: 'Importação', transport: vehicle, loadDate: reload.date, loadTime: reload.time, unloadDate: '', unloadTime: '', price: Number(q.importPrice || 0) || '' }
-  ];
-}
-
-export function adjudicationTotal(rows = []) {
-  return Math.round(rows.reduce((s, r) => s + (Number(r.price) || 0), 0) * 100) / 100;
-}
-
-const fmtDayPt = d => (d ? d.split('-').reverse().join('/') : '');
-const cellWhen = (date, time) => (date ? `${fmtDayPt(date)}${time ? ` ${time}` : ''}` : TBD_LOAD);
-const eur = n => (Number(n) || 0).toLocaleString('pt-PT', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' €';
-
-const ADJ_FONT = "Calibri,'Segoe UI',Arial,sans-serif";
-export function adjudicationTableHtml({ rows = [], fair = {}, esc = v => String(v ?? '') } = {}) {
-  const venue = [fair.venue, fair.address || [fair.city, fair.country].filter(Boolean).join(', ')].filter(Boolean);
-  const td = 'border:1px solid #94a3b8;padding:4px 8px;text-align:center;font-size:11px;white-space:nowrap';
-  const th = 'border:1px solid #94a3b8;padding:4px 8px;text-align:center;font-size:11px;font-weight:700;background:#f1f5f9';
-  const tbl = `border-collapse:collapse;width:auto;font-family:${ADJ_FONT};color:#0f172a`;
-  return `<table cellpadding="0" cellspacing="0" style="${tbl}">
-    <thead><tr><th style="${th}">SERVIÇO</th><th style="${th}">TRANSPORTE</th><th style="${th}">DATA DE CARGA</th><th style="${th}">DATA DESCARGA</th><th style="${th}">PREÇO UNITÁRIO</th></tr></thead>
-    <tbody>${rows.map(r => { const bg = /import/i.test(r.service) ? '#fecaca' : '#dcfce7'; return `<tr><td style="${td};background:${bg};font-weight:700">${esc(String(r.service || '').toUpperCase())}</td><td style="${td};background:${bg}">${esc(r.transport || '')}</td><td style="${td};background:${bg}">${esc(cellWhen(r.loadDate, r.loadTime))}</td><td style="${td};background:${bg}">${esc(cellWhen(r.unloadDate, r.unloadTime))}</td><td style="${td};background:${bg}">${r.price === '' || r.price == null ? '' : esc(eur(r.price))}</td></tr>`; }).join('')}
-    <tr><td colspan="4" style="${td};font-weight:700;text-align:right">VALOR TOTAL</td><td style="${td};font-weight:700">${esc(eur(adjudicationTotal(rows)))}</td></tr></tbody>
-  </table>
-  <br>
-  <table cellpadding="0" cellspacing="0" style="${tbl}">
-    <tr><th style="${th};text-decoration:underline">Morada da Feira:</th><th style="${th};text-decoration:underline">Morada das Nossas Instalações</th></tr>
-    <tr><td style="${td};line-height:1.5;white-space:normal;min-width:200px">${venue.map(esc).join('<br>') || '—'}</td><td style="${td};line-height:1.5;white-space:normal;min-width:200px">${esc(QI_DEFAULT_ADDRESS.address).replace(', 4620', '<br>4620')}</td></tr>
-  </table>`;
-}
-
-export function adjudicationTableText(rows = []) {
-  return rows.map(r => `• ${String(r.service || '').toUpperCase()} — ${r.transport || ''} — Carga: ${cellWhen(r.loadDate, r.loadTime)} — Descarga: ${cellWhen(r.unloadDate, r.unloadTime)} — ${r.price === '' ? 'Preço a indicar' : eur(r.price)}`).join('\n') + `\n• VALOR TOTAL: ${eur(adjudicationTotal(rows))}`;
-}
-
-// Assunto: "Adjudicação <Feira> <Mês> <Ano>" (mês/ano da montagem ou, na falta, do início da feira)
-const PT_MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
-export function adjudicationEmailSubject(fair = {}) {
-  const ref = String(fair.eventStart || fair.start || fair.buildStart || fair.dismantleStart || '').slice(0, 10);
-  const m = ref.match(/^(\d{4})-(\d{2})/);
-  return ['Adjudicação', fair.name || 'Feira', m ? PT_MONTHS[Number(m[2]) - 1] : '', m ? m[1] : ''].filter(Boolean).join(' ');
-}
-
-export const ADJUDICATION_NOTES = [
-  'As datas e horas fixadas nesta adjudicação têm caráter estritamente irrevogável.',
-  'Na fatura deverá constar sempre o nome da Feira, Edição e Ano, devendo este e-mail de adjudicação ser anexado à mesma.',
-  'Em caso de carga completa, o camião deverá ser lacrado no final do carregamento, tanto nas nossas instalações como no regresso da feira.',
-  `O horário limite para a carga de camiões nas nossas instalações de Lousada é, irrevogavelmente, até às ${QI_DEFAULT_ADDRESS.loadingCutoffTime}. Após este horário, eventuais custos adicionais serão imputados ao transportador.`
-];
-
-export const DEFAULT_EMAIL_SIGNATURE = `Com os melhores cumprimentos,
-Eduardo Machado
-Departamento de Logística
-
-Rua da Indústria, Nº 192, Pavilhão 7/8
-4620-025 - Lugar de Várzea
-Pias – Lousada-Portugal
----
-Só imprima esta mensagem se estritamente necessário. O ambiente agradece.
-A informação contida neste e-mail e os ficheiros anexos são confidenciais e deverão ser lidos única e exclusivamente pelo indivíduo ou entidade a quem são dirigidos. Se recebeu esta comunicação por erro, por favor, informe de imediato o remetente e apague a mensagem e os ficheiros anexos sem os ler, copiar, gravar, distribuir ou divulgar ou fazer qualquer outro uso da informação. O correio electrónico via Internet não permite assegurar a confidencialidade ou a correcta recepção das mensagens, pelo que não assumimos qualquer responsabilidade por possíveis danos causados.
-
-The information contained in this email, and any attachment and response string, are confidential and may be legally privileged and is intended for the exclusive use of the above named addressee. If you receive this communication in error, please notify the sender immediately and delete it, and all its attached documents. If you are not the intended recipient, you are expressly prohibited from reading, copying, distributing, disseminating or, in any other way, using any of the information contained. Please note that Internet e-mail guarantees neither the confidentiality nor the proper receipt of the message sent, so that we shall not be liable for any damages caused.`;
-
-export function readEmailSignature() {
-  try { return localStorage.getItem('slEmailSignature') ?? DEFAULT_EMAIL_SIGNATURE; } catch { return DEFAULT_EMAIL_SIGNATURE; }
-}
-
-// Assinatura: o que vem antes de "---" fica normal; o aviso legal depois de "---" fica pequeno e cinzento.
-export function signatureHtml(sig = '', esc = v => String(v ?? '')) {
-  const [main, legal = ''] = String(sig || '').split(/\n-{3,}\n/);
-  const lines = esc(main.trim()).replace(/\n/g, '<br>');
-  const legalHtml = legal.trim() ? `<p style="margin:12px 0 0;font-size:9px;line-height:1.35;color:#64748b">${esc(legal.trim()).replace(/\n\n/g, '</p><p style="margin:8px 0 0;font-size:9px;line-height:1.35;color:#64748b">').replace(/\n/g, '<br>')}</p>` : '';
-  return `<p style="margin:16px 0 0">${lines}</p>${legalHtml}`;
-}
-
-export function adjudicationEmailHtml({ rows = [], fair = {}, signature = DEFAULT_EMAIL_SIGNATURE, esc = v => String(v ?? '') } = {}) {
-  const p = 'margin:0 0 10px';
-  const h = 'margin:16px 0 6px;font-size:12px;font-weight:700';
-  return `<div style="font-family:${ADJ_FONT};font-size:12px;color:#0f172a;line-height:1.45">
-  <p style="${p}">Exmos. Senhores,</p>
-  <p style="${p}">Vimos por este meio confirmar a adjudicação do serviço de transporte para a Feira "${esc(fair.name || 'Feira')}", com os seguintes dados e requisitos operacionais:</p>
-  <p style="${h}">1. Dados do serviço e moradas</p>
-  ${adjudicationTableHtml({ rows, fair, esc })}
-  <p style="${h}">2. Notas e condições obrigatórias</p>
-  <ol style="margin:0 0 10px;padding-left:20px">${ADJUDICATION_NOTES.map(n => `<li style="margin:0 0 4px">${esc(n)}</li>`).join('')}</ol>
-  <p style="${p}">Agradecemos a confirmação por esta via com indicação dos contactos do motorista e matrícula do reboque assim que possível.</p>
-  ${signatureHtml(signature, esc)}
-</div>`;
-}
-
-// Quadro + e-mail de adjudicação. opts.quote pré-preenche a partir de uma cotação; opts.onConfirm faz a adjudicação.
-export function openAdjudicationEmailModal(fair, trucks = [], ctx, quotes = [], opts = {}) {
-  const { $, $$, esc, modal, toast, api } = ctx;
-  const fromQuote = opts.quote ? defaultAdjudicationRows({ fair, quotes: [{ ...opts.quote, docType: 'freight_quote', status: 'Adjudicada' }] }) : null;
-  let rows = fromQuote || (Array.isArray(fair.adjudicationTable) && fair.adjudicationTable.length ? fair.adjudicationTable.map(r => ({ ...r })) : defaultAdjudicationRows({ fair, quotes }));
-  if (fromQuote && Array.isArray(fair.adjudicationTable)) {
-    // mantém datas já preenchidas no quadro guardado
-    rows = rows.map(r => { const old = fair.adjudicationTable.find(x => x.service === r.service) || {}; return { ...r, loadDate: old.loadDate || r.loadDate, loadTime: old.loadTime || r.loadTime, unloadDate: old.unloadDate || r.unloadDate, unloadTime: old.unloadTime || r.unloadTime }; });
-  }
-  let confirmed = !opts.onConfirm;
-  let to = opts.quote?.contactEmail || opts.to || '';
-  let subject = adjudicationEmailSubject(fair);
-  let signature = readEmailSignature();
-  const rowHtml = (r, i) => `<tr data-adj-row="${i}" class="${/import/i.test(r.service) ? 'imp' : 'exp'}">
-      <td><select data-adj="service"><option ${r.service === 'Exportação' ? 'selected' : ''}>Exportação</option><option ${r.service === 'Importação' ? 'selected' : ''}>Importação</option></select></td>
-      <td><input data-adj="transport" value="${esc(r.transport || '')}"></td>
-      <td><div class="adj-when"><input type="date" data-adj="loadDate" value="${esc(r.loadDate || '')}"><input type="time" data-adj="loadTime" value="${esc(r.loadTime || '')}"></div></td>
-      <td><div class="adj-when"><input type="date" data-adj="unloadDate" value="${esc(r.unloadDate || '')}"><input type="time" data-adj="unloadTime" value="${esc(r.unloadTime || '')}"></div></td>
-      <td><input type="number" step="0.01" min="0" data-adj="price" value="${esc(r.price ?? '')}" placeholder="0.00"></td>
-      <td><button type="button" class="icon-btn danger" data-adj-del="${i}" title="Remover linha">×</button></td>
-    </tr>`;
-  const emailHtml = () => adjudicationEmailHtml({ rows, fair, signature, esc });
-  const render = () => {
-    modal(`<div class="modal-head"><div><h3>✉️ Adjudicação de Transporte · ${esc(fair.name || 'Feira')}</h3><small>${opts.quote ? `Cotação de ${esc(opts.quote.carrier || 'transportadora')} — confirma os valores e as datas antes de adjudicar.` : 'Confirma o quadro; o e-mail atualiza-se sozinho.'}</small></div><button class="btn" data-close>Fechar</button></div>
-    <div class="adj-wrap">
-      <div class="adj-head"><b>Quadro de adjudicação</b><div class="actions"><button type="button" class="btn compact" data-adj-add="Exportação">+ Exportação</button><button type="button" class="btn compact" data-adj-add="Importação">+ Importação</button></div></div>
-      <table class="adj-edit"><thead><tr><th>Serviço</th><th>Transporte</th><th>Data de carga</th><th>Data descarga</th><th>Preço unitário (€)</th><th></th></tr></thead><tbody>${rows.map(rowHtml).join('')}</tbody>
-      <tfoot><tr><td colspan="4">Valor total</td><td id="adjTotal">${esc(eur(adjudicationTotal(rows)))}</td><td></td></tr></tfoot></table>
-      <div class="adj-mail">
-        <div class="adj-mail-fields">
-          <label><span>Para</span><input type="email" id="adjTo" value="${esc(to)}" placeholder="email da transportadora"></label>
-          <label><span>Assunto</span><input id="adjSubject" value="${esc(subject)}"></label>
-        </div>
-        <div class="adj-preview" id="adjEmailPreview" contenteditable="true" spellcheck="false">${emailHtml()}</div>
-        <details class="adj-sig"><summary>Editar assinatura</summary><textarea id="adjSignature" rows="7">${esc(signature)}</textarea><small>O texto depois de uma linha com "---" sai pequeno e cinzento (aviso legal).</small></details>
-      </div>
-      <div class="adj-actions">
-        <button type="button" class="btn" id="adjPrintBtn">🖨️ Imprimir / PDF</button>
-        <button type="button" class="btn" id="adjSaveBtn">💾 Guardar quadro</button>
-        <button type="button" class="btn" id="adjCopyBtn">📋 Copiar e-mail</button>
-        <button type="button" class="btn primary" id="adjMailBtn">${confirmed ? '✉️ Abrir e-mail' : '✓ Adjudicar e abrir e-mail'}</button>
-      </div>
-    </div>`);
-    const read = () => {
-      rows = $$('[data-adj-row]').map(tr => { const o = {}; tr.querySelectorAll('[data-adj]').forEach(i => { o[i.dataset.adj] = i.dataset.adj === 'price' ? (i.value === '' ? '' : Number(i.value)) : i.value; }); return o; });
-      to = $('#adjTo').value.trim(); subject = $('#adjSubject').value.trim();
-    };
-    const refresh = () => { read(); $('#adjTotal').textContent = eur(adjudicationTotal(rows)); $('#adjEmailPreview').innerHTML = emailHtml(); $$('[data-adj-row]').forEach((tr, i) => tr.className = /import/i.test(rows[i].service) ? 'imp' : 'exp'); };
-    $$('[data-adj]').forEach(i => { i.oninput = refresh; i.onchange = refresh; });
-    $('#adjSignature').oninput = e => { signature = e.target.value; try { localStorage.setItem('slEmailSignature', signature); } catch {} $('#adjEmailPreview').innerHTML = emailHtml(); };
-    $$('[data-adj-add]').forEach(b => b.onclick = () => { read(); const base = [...rows].reverse().find(r => r.service === b.dataset.adjAdd) || defaultAdjudicationRows({ fair, quotes }).find(r => r.service === b.dataset.adjAdd); const li = rows.map(r => r.service).lastIndexOf(b.dataset.adjAdd); rows.splice(li >= 0 ? li + 1 : rows.length, 0, { ...base, service: b.dataset.adjAdd }); render(); });
-    $$('[data-adj-del]').forEach(b => b.onclick = () => { read(); rows.splice(Number(b.dataset.adjDel), 1); render(); });
-    const save = async () => { read(); await api('/records/fair/' + encodeURIComponent(fair.id), { method: 'PATCH', json: { ...fair, adjudicationTable: rows } }); fair.adjudicationTable = rows; };
-    const copyEmail = async () => {
-      const html = $('#adjEmailPreview').innerHTML, text = $('#adjEmailPreview').innerText;
-      try { await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([text], { type: 'text/plain' }) })]); return true; }
-      catch { try { await navigator.clipboard.writeText(text); } catch {} return false; }
-    };
-    $('#adjSaveBtn').onclick = async () => { await save(); toast('Quadro de adjudicação guardado'); };
-    $('#adjCopyBtn').onclick = async () => { read(); toast(await copyEmail() ? 'E-mail copiado: cola (Ctrl+V) no corpo do e-mail' : 'E-mail copiado como texto'); };
-    $('#adjMailBtn').onclick = async () => {
-      read();
-      if (!confirmed) {
-        if (!confirm(`Adjudicar o transporte por ${eur(adjudicationTotal(rows))}? O valor fica no Apuramento de Custos (Camiões).`)) return;
-        try { await opts.onConfirm(rows); } catch (e) { toast('Erro ao adjudicar: ' + (e?.message || e)); return; }
-        confirmed = true;
-        $('#adjMailBtn').textContent = '✉️ Abrir e-mail';
-      }
-      await save();
-      await copyEmail();
-      location.href = `mailto:${encodeURIComponent(to).replace(/%40/g, '@')}?subject=${encodeURIComponent(subject)}`;
-      toast('O corpo do e-mail está copiado: cola (Ctrl+V) na mensagem nova');
-    };
-    $('#adjPrintBtn').onclick = () => { read(); openPrintableHtmlWindow(`<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>${esc(subject)}</title><style>body{margin:0;padding:24px}td,th{-webkit-print-color-adjust:exact;print-color-adjust:exact}.no-print{text-align:right;margin-bottom:12px}@media print{.no-print{display:none}@page{size:A4;margin:14mm}}</style></head><body><div class="no-print"><button>🖨️ Imprimir / Guardar PDF</button></div><p style="font:700 13px ${ADJ_FONT};margin:0 0 12px">Assunto: ${esc(subject)}</p>${$('#adjEmailPreview').innerHTML}</body></html>`, toast); };
-  };
-  render();
-}
-// Hub Central de Transporte da Feira
-export async function openFairTransportHubModal(fairId, fairDataFn, ctx) {
-  const { $, esc, fmtDate, modal } = ctx;
-  const d = await fairDataFn(fairId);
-  const fair = d.fair || {};
-  const trucks = d.truck || [];
-
-  modal(`<div class="modal-head" style="background:#0f172a;color:#fff;border-bottom:none">
-    <div>
-      <h3 style="color:#fff">🚚 Gestão de Transportes — ${esc(fair.name || 'Feira')}</h3>
-      <small style="color:#94a3b8">Camiões 13.6 LDM, cotações, guias CMR, plano de estiva 2D e minuta de adjudicação</small>
-    </div>
-    <button class="btn" data-close>Fechar</button>
-  </div>
-  <div style="background:#f8fafc;padding:12px 18px;border-bottom:1px solid #e2e8f0;display:flex;gap:8px;flex-wrap:wrap">
-    <button class="btn compact primary" id="hubMinutaBtn">✉️ Adjudicação (quadro + e-mail)</button>
-    <button class="btn compact" id="hubLdmBtn">📐 Calculador LDM & Estiva 2D</button>
-    <button class="btn compact" id="hubFleetBtn">📅 Cronograma de Frotas</button>
-    <button class="btn compact" id="hubQuotesBtn">💶 Cotações de Frete</button>
-    <button class="btn compact" id="hubClaimsBtn">⚠️ Danos de Carga (CMR)</button>
-  </div>
-  <div style="padding:16px 20px;max-height:70vh;overflow-y:auto">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-      <h4 style="margin:0">Viaturas & Camiões Alocados (${trucks.length})</h4>
-    </div>
-    ${trucks.length ? trucks.map(t => `
-      <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:12px 16px;margin-bottom:10px;box-shadow:0 1px 2px rgba(0,0,0,.03)">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start">
-          <div>
-            <b style="font-size:14px;color:#0f172a">${esc(t.company || t.type || 'Camião')}</b>
-            <span class="mono-badge" style="font-size:11px;background:#e2e8f0;padding:2px 6px;border-radius:4px;margin-left:6px;font-weight:700">${esc(t.plate || 'Sem matrícula')}</span>
-            <div style="font-size:12px;color:#64748b;margin-top:4px">
-              Data de Carga: <b>${fmtDate(t.date)} ${esc(t.time || '')}</b> · Motorista: <b>${esc(t.driver || 'A indicar')}</b>
-            </div>
-          </div>
-          <span style="font-size:11px;font-weight:700;color:#16a34a;background:#dcfce7;padding:3px 8px;border-radius:6px">${esc(t.commercialStatus || 'Alocado')}</span>
-        </div>
-      </div>
-    `).join('') : '<div class="empty helpful" style="padding:24px;text-align:center">Nenhum camião alocado a esta feira ainda.</div>'}
-  </div>`);
-
-  $('#hubMinutaBtn').onclick = () => openAdjudicationEmailModal(fair, trucks, ctx);
-  $('#hubLdmBtn').onclick = async () => {
-    const tid = trucks[0]?.id || '';
-    const m = await import('./fair-cargo-planner.js');
-    m.openCargoPlannerModal(fairId, tid, fairDataFn, ctx);
-  };
-  $('#hubFleetBtn').onclick = async () => {
-    const m = await import('./fleet-timeline-ui.js');
-    m.openFleetTimelineModal(fairId, ctx);
-  };
-  $('#hubQuotesBtn').onclick = async () => {
-    const m = await import('./freight-quotes-ui.js');
-    m.openFreightQuotesModal(fairId, fairDataFn, ctx);
-  };
-  $('#hubClaimsBtn').onclick = async () => {
-    const m = await import('./cargo-damage-claims.js');
-    m.openCargoDamageClaimsModal(fairId, '', fairDataFn, ctx);
-  };
 }
 
 export function openProcessDeliverySheet({ fair = {}, team = [], workers = [] } = {}, ctx = {}) {

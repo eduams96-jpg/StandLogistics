@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { adjudicationEmailSubject, adjudicationEmailHtml, adjudicationTableHtml, generateTransportAdjudicationEmail, signatureHtml } from '../public/modules/fair-quality-impact.js';
+import { adjudicationEmailSubject, adjudicationEmailHtml, adjudicationTableHtml, generateTransportAdjudicationEmail } from '../public/modules/transport/adjudication-email.js';
+import { signatureHtml } from '../public/modules/email-signature.js';
 import { rubricStandLines } from '../public/modules/money/direct-amount.js';
 import { roomingGridHtml, suggestRooms, roomsTotal, personDates, roomSlots } from '../public/modules/rooming-grid.js';
 import { groupTravelLegs, hotelDatesFromLegs } from '../public/modules/travel-roundtrip.js';
@@ -136,7 +137,7 @@ const read = p => fs.readFileSync(path.join(root, p), 'utf8');
 }
 {
   const { roomingEmailHtml, roomingEmailSubject, buildRoomingListModel: build } = await import('../public/modules/fair-printables.js');
-  const { signatureHtml: sig } = await import('../public/modules/fair-quality-impact.js');
+  const { signatureHtml: sig } = await import('../public/modules/email-signature.js');
   assert.equal(roomingEmailSubject({ name: 'Exporiva' }, { checkin: '2027-01-19' }), 'Rooming List Exporiva Janeiro 2027');
   const m = build({ fair: { name: 'Exporiva' }, stays: [{ id: 's', hotel: 'Ibis', checkin: '2027-01-19', checkout: '2027-01-28', rooms: [{ type: 'TWIN', workerIds: ['a'] }] }], workers: [{ id: 'a', name: 'Ana' }] });
   const html = roomingEmailHtml(m, { signature: 'Eduardo\n---\nAviso', signatureHtml: sig });

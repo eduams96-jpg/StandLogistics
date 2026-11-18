@@ -301,7 +301,7 @@ export async function openRoomingListModal(fid, stayId = '', fairDataFn, ctx) {
     const mailBtn = $('#rlMailBtn');
     if (mailBtn) {
       mailBtn.onclick = async () => {
-        const qi = await import('./fair-quality-impact.js');
+        const qi = await import('./email-signature.js');
         const model = buildRoomingListModel({ fair: d.fair, stays, workers: d.workers || [], team: d.fair_team || [], stayId: currentStayId });
         const html = roomingEmailHtml(model, { signature: qi.readEmailSignature(), signatureHtml: qi.signatureHtml, esc, fmtDate });
         const div = document.createElement('div'); div.innerHTML = html;

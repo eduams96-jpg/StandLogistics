@@ -13,12 +13,11 @@ import { buildCredentialsModel } from '../public/modules/fair-credentials-travel
 import { buildSubcontractorTimesheetModel } from '../public/modules/subcontractor-timesheet.js';
 import { formatBriefcaseWhatsAppText } from '../public/modules/fair-offline-briefcase.js';
 import {
-  QI_DEFAULT_ADDRESS,
   QI_CAPA_ITEMS,
-  generateTransportAdjudicationEmail,
   generateProcessDeliverySheetHtml,
   generateStandProposalHtml
 } from '../public/modules/fair-quality-impact.js';
+import { QI_DEFAULT_ADDRESS, generateTransportAdjudicationEmail } from '../public/modules/transport/adjudication-email.js';
 import { RUBRICS } from '../public/modules/money/rubrics.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
