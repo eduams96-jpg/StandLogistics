@@ -156,6 +156,12 @@ assert.equal(truckLeg({ date: '2026-03-15T23:00' }, fair), 'ida');
     cost: [...base.cost, { id: 'c2', linkedEntityType: 'truck', linkedEntityId: 't1' }],
   };
   assert.equal(run(dup).custoADobrar, true);
+  // Só uma cotação adjudicada conta: Recebida + custo de camião não é dobro.
+  const recebida = {
+    ...dup,
+    fair_transport_doc: [quote({ id: 'q1', status: 'Recebida', exportPrice: 1000 })],
+  };
+  assert.equal(run(recebida).custoADobrar, false);
 }
 
 // Documentos

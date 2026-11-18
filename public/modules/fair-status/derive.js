@@ -3,6 +3,7 @@
 import { fairPeople } from '../people/fair-people.js';
 import { buildUnifiedCapaModel } from '../fair-quality-impact.js';
 import { fairMoney } from '../money/fair-money.js';
+import { fairTransport } from '../transport/fair-transport.js';
 import { active } from './text.js';
 
 // opts.today (AAAA-MM-DD) marca as faturas vencidas no modelo do dinheiro (`money`).
@@ -51,6 +52,7 @@ export function derive(data = {}, { today = '' } = {}) {
     pointsDone,
     evidence,
     trucks: active(data.truck),
+    transport: fairTransport(data, { today }),
     attendance: active(data.fair_attendance),
     closeout: active(data.fair_closeout)[0] || null,
   };

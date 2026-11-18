@@ -36,14 +36,18 @@ export function deadlines(data, d, { today, days = 14 }) {
       push(s.checkin, `Hotel ${s.hotel || ''} por adjudicar`.trim(), 'fairSecStay');
     }
   }
-  for (const t of d.trucks) {
-    if (t.date && day(t.date) >= today && (!t.plate || t.status !== 'Adjudicado')) {
-      push(
-        t.date,
-        `Camião ${t.company || ''}: ${t.status !== 'Adjudicado' ? 'por adjudicar' : 'sem matrícula'}`,
-        'fairSecTransport',
-      );
-    }
+  for (const leg of ['ida', 'volta']) {
+    const p = d.transport.pernas[leg];
+    if (!p.data || p.data < today) continue;
+    const falta =
+      p.estado === 'em_cotacao'
+        ? 'por adjudicar'
+        : p.adjudicacao && !p.camioes.length
+          ? 'sem camião'
+          : p.adjudicacao && p.camioes.some((c) => !c.matricula)
+            ? 'sem matrícula'
+            : '';
+    if (falta) push(p.data, `Transporte de ${leg}: ${falta}`, 'fairSecTransport');
   }
   const badges = d.team.filter((x) => !/emitid|não aplic/i.test(x.badgeStatus || ''));
   if (badges.length && f.buildStart && day(f.buildStart) >= today) {

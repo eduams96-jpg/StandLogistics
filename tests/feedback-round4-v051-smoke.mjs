@@ -117,7 +117,7 @@ const read = p => fs.readFileSync(path.join(root, p), 'utf8');
     fair_team: [{ workerId: 'a', badgeStatus: 'Por pedir' }]
   };
   const dl = fairStatus(d, { today: '2027-01-08' }).prazos;
-  assert.deepEqual(dl.map(x => x.texto), ['Enviar planta', 'Camião Lousada: sem matrícula', '1 passe de montagem por emitir (3 dias antes)', 'Início Montagem', 'Início Feira']);
+  assert.deepEqual(dl.map(x => x.texto), ['Enviar planta', 'Transporte de ida: sem matrícula', '1 passe de montagem por emitir (3 dias antes)', 'Início Montagem', 'Início Feira']);
   const dl2 = fairStatus(d, { today: '2027-01-12' }).prazos;
   assert.ok(dl2.some(x => /passe/.test(x.texto)) && dl2.some(x => x.texto === 'Início Montagem'));
   assert.ok(dl2.find(x => x.texto === 'Enviar planta').atrasado);

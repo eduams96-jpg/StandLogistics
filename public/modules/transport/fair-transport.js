@@ -132,7 +132,9 @@ export function fairTransport(data, opts = {}) {
   const custoADobrar = costs
     .filter((c) => c.linkedEntityType === 'freight_quote')
     .some((c) => {
-      const q = liveQuotes.find((x) => String(x.id) === String(c.linkedEntityId));
+      const q = liveQuotes.find(
+        (x) => x.status === 'Adjudicada' && String(x.id) === String(c.linkedEntityId),
+      );
       if (!q) return false;
       return truckCosts.some((tc) => {
         const t = trucks.find((x) => String(x.id) === String(tc.linkedEntityId));

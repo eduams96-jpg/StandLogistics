@@ -76,24 +76,116 @@ assert.deepEqual(texts(base({ ...team(2) }), 'equipa'), ['Necessidades por funç
   assert.deepEqual(p.abrir, { seccao: 'fairSecStaffing', acao: 'fairStaffingEdit' });
 }
 
-// Transportes
-assert.deepEqual(texts(base(), 'transportes'), ['Sem camiões']);
+// Transportes (por perna: fairTransport)
+// A base não tem desmontagem: só a ida é aplicável.
+assert.deepEqual(texts(base(), 'transportes'), ['Sem transporte de ida']);
 {
+  const dism = { ...base().fair, dismantleStart: '2026-12-09', dismantleEnd: '2026-12-10' };
+  const d = base({ fair: dism });
+  assert.deepEqual(texts(d, 'transportes'), ['Sem transporte de ida', 'Sem transporte de volta']);
+  const v = one(d, 'transportes', 'Sem transporte de volta');
+  assert.equal(v.fase, 'fechar');
+  assert.equal(one(d, 'transportes', 'Sem transporte de ida').fase, 'preparar');
+  assert.deepEqual(v.abrir, { seccao: 'fairSecTransport', acao: 'fairTransportPanelBtn', passo: 'cotacoes' });
+  const volta = base({
+    fair: dism,
+    truck: [{ id: 'kv', fairId: FID, leg: 'volta', status: 'Em Cotação', date: '2026-12-10' }],
+  });
+  const pv = one(volta, 'transportes', 'Transporte de volta por adjudicar');
+  assert.equal(pv.fase, 'fechar');
+  assert.equal(pv.abrir.passo, 'adjudicacao');
+}
+{
+  const open = base({ truck: [{ id: 'k1', fairId: FID, status: 'Em Cotação', date: '2026-12-01' }] });
+  const p = one(open, 'transportes', 'Transporte de ida por adjudicar');
+  assert.equal(p.fase, 'preparar');
+  assert.deepEqual(p.abrir, {
+    seccao: 'fairSecTransport',
+    acao: 'fairTransportPanelBtn',
+    passo: 'adjudicacao',
+  });
   const d = base({
     truck: [
-      { id: 'k1', fairId: FID, status: 'Em Cotação', date: '2026-12-01' },
       { id: 'k2', fairId: FID, status: 'Adjudicado', date: '2026-12-01' },
       { id: 'k3', fairId: FID, status: 'Em Cotação', archived: true },
     ],
   });
-  assert.deepEqual(texts(d, 'transportes').sort(), ['1 camião por adjudicar', '1 camião sem matrícula']);
-  assert.equal(one(d, 'transportes', '1 camião sem matrícula').prazo, '2026-11-29');
-  assert.deepEqual(one(d, 'transportes', '1 camião por adjudicar').abrir, {
-    seccao: 'fairSecTransport',
-    acao: 'fairFreightQuotesBtn',
-  });
+  assert.deepEqual(texts(d, 'transportes'), [
+    '1 camião sem matrícula',
+    '1 camião sem documento de transporte',
+  ]);
+  const m = one(d, 'transportes', '1 camião sem matrícula');
+  assert.equal(m.prazo, '2026-11-29');
+  assert.equal(m.fase, 'preparar');
+  assert.deepEqual(m.abrir, { seccao: 'fairSecTransport', acao: 'fairTransportPanelBtn', passo: 'camioes' });
   const ok = base({ truck: [{ id: 'k', fairId: FID, status: 'Adjudicado', plate: 'AA-00-BB' }] });
-  assert.deepEqual(texts(ok, 'transportes'), []);
+  assert.deepEqual(texts(ok, 'transportes'), ['1 camião sem documento de transporte']);
+  const doc = one(ok, 'transportes', '1 camião sem documento de transporte');
+  assert.equal(doc.gravidade, 'info');
+  assert.equal(doc.fase, 'montar');
+  assert.deepEqual(doc.abrir, { seccao: 'fairSecTransport', acao: 'fairAddTransportDoc' });
+  const withDoc = base({
+    truck: [{ id: 'k', fairId: FID, status: 'Adjudicado', plate: 'AA-00-BB' }],
+    fair_transport_doc: [{ id: 'd1', fairId: FID, truckId: 'k', docType: 'CMR' }],
+  });
+  assert.deepEqual(texts(withDoc, 'transportes'), []);
+}
+{
+  // Adjudicada por cotação, sem camião ligado.
+  const d = base({
+    fair_transport_doc: [
+      {
+        id: 'q1',
+        fairId: FID,
+        docType: 'freight_quote',
+        carrier: 'Riva',
+        status: 'Adjudicada',
+        exportPrice: 900,
+      },
+    ],
+  });
+  const p = one(d, 'transportes', 'Ida adjudicada sem camião');
+  assert.ok(p);
+  assert.equal(p.abrir.passo, 'camioes');
+  assert.equal(p.fase, 'preparar');
+}
+{
+  // Exporiva: camião adjudicado sem matrícula, sem "por adjudicar".
+  const d = base({
+    truck: [{ id: 'k', fairId: FID, company: 'Lousada', status: 'Adjudicado', date: '2026-12-01' }],
+  });
+  const t = texts(d, 'transportes');
+  assert.ok(t.includes('1 camião sem matrícula'));
+  assert.ok(!t.some((x) => /por adjudicar/.test(x)));
+}
+{
+  const dobro = base({
+    fair_transport_doc: [
+      {
+        id: 'q1',
+        fairId: FID,
+        docType: 'freight_quote',
+        carrier: 'Riva',
+        status: 'Adjudicada',
+        exportPrice: 900,
+      },
+    ],
+    truck: [{ id: 'k', fairId: FID, status: 'Adjudicado', plate: 'AA' }],
+    cost: [
+      ...base().cost,
+      { id: 'c2', fairId: FID, linkedEntityType: 'freight_quote', linkedEntityId: 'q1' },
+      { id: 'c3', fairId: FID, linkedEntityType: 'truck', linkedEntityId: 'k' },
+    ],
+  });
+  const p = one(dobro, 'transportes', 'Transporte com custo a dobrar');
+  assert.equal(p.fase, 'preparar');
+  assert.deepEqual(p.abrir, { seccao: 'fairSecFinance' });
+  const dano = base({
+    fair_transport_doc: [{ id: 'x1', fairId: FID, docType: 'cargo_damage_claim', status: 'Pendente' }],
+  });
+  const pd = one(dano, 'transportes', '1 dano de carga em aberto');
+  assert.equal(pd.fase, 'fechar');
+  assert.deepEqual(pd.abrir, { seccao: 'fairSecTransport', acao: 'fairCargoClaimsBtn' });
 }
 
 // Credenciação
