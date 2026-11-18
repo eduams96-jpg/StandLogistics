@@ -257,8 +257,9 @@ await e2e('Faturas a partir da ficha', async ({ api, open }) => {
   assert(/faturado parcialmente/.test(liftText) && liftText.includes('FT 8/2026'), `Empilhador: ${liftText}`);
   assert(norm(await rubricFaturado(page, 'Empilhador')) === euro(2000), 'Faturado de Empilhador ≠ 2000');
 
-  // (k) Compras & Faturas: "+ Fatura" continua a abrir #invoiceForm e grava.
-  await goPage(page, 'procurement');
+  // (k) Dinheiro > Faturas: "+ Fatura" continua a abrir #invoiceForm e grava.
+  await goPage(page, 'money');
+  await page.locator('[data-money-tab="inv"]').click();
   await page.locator('#newInvoice').click();
   await fillInvoice(page, { number: 'FT 9/2026', amount: 50 });
   const all = (await api.call('/records/invoice')).items;

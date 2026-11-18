@@ -85,7 +85,7 @@ await e2e('Mesmos números: ficha, Financeiro e fairStatus', async ({ api, open 
   assert(ficha.comprometido === euro(T.comprometido), `Ficha comprometido: ${ficha.comprometido}`);
   assert(ficha.saldo === euro(T.saldo), `Ficha saldo: ${ficha.saldo}`);
 
-  await goPage(page, 'finance');
+  await goPage(page, 'money');
   await page.locator('[data-money-tab="fairs"]').click();
   const readRow = async () => {
     const tr = page.locator(`#finFairsOverview [data-fin-fair-row="${fairId}"]`);

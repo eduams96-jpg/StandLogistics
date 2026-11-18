@@ -14,10 +14,8 @@ const euro = (n) => norm(FMT.format(n));
 const today = localDay();
 const TABS = ['fairs', 'budget', 'cost', 'rfq', 'inv', 'history'];
 
-// Até à Tarefa 3 o menu ainda tem "finance"; depois tem "money". Os dois abrem a página Dinheiro.
 async function openMoney(page) {
-  const money = page.locator('#nav [data-page="money"]');
-  await ((await money.count()) ? money : page.locator('#nav [data-page="finance"]')).click();
+  await page.locator('#nav [data-page="money"]').click();
   await page.locator('#moneyTabHost > *').first().waitFor();
   await page.waitForLoadState('networkidle');
 }
@@ -157,14 +155,14 @@ await e2e('Página Dinheiro', async ({ api, open }) => {
     'Botão de estado Adjudicado em falta',
   );
 
-  // (d) go('procurement') com procTab=inv guardado abre Dinheiro em Faturas.
+  // (d) Com Faturas guardado (procTab/moneyTab), o botão Dinheiro abre em Faturas. O alias procurement é coberto em (f).
   await page.evaluate(() => {
     const f = JSON.parse(localStorage.getItem('slLiteFilters') || '{}');
-    localStorage.setItem('slLiteFilters', JSON.stringify({ ...f, procTab: 'inv', moneyTab: 'fairs' }));
+    localStorage.setItem('slLiteFilters', JSON.stringify({ ...f, procTab: 'inv', moneyTab: 'inv' }));
   });
   await page.reload();
   await page.locator('#nav').waitFor({ state: 'visible' });
-  await goPage(page, 'procurement');
+  await goPage(page, 'money');
   await waitTab(page, 'inv');
   await page.locator('#invoiceTable').waitFor();
 
