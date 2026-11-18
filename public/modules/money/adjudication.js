@@ -19,6 +19,7 @@ export async function syncEntityAdjudicationCost(opts = {}) {
     adjudicated,
     isAdjudicated,
     costs = [],
+    replaceQuoteIds,
     api,
   } = opts;
   const resolvedRubric =
@@ -33,13 +34,15 @@ export async function syncEntityAdjudicationCost(opts = {}) {
     isAdjudicated !== undefined ? !!isAdjudicated : adjudicated !== undefined ? !!adjudicated : true;
   const num = Math.max(0, Number(amount) || 0);
 
+  // `replaceQuoteIds`: só apaga os custos de cotação dessa lista; sem ela apaga todos os outros da feira.
   if (resolvedType === 'freight_quote' && isAdj) {
     const staleQuotes = (costs || []).filter(
       (c) =>
         !c.archived &&
         String(c.fairId) === String(fairId) &&
         c.linkedEntityType === 'freight_quote' &&
-        String(c.linkedEntityId) !== resolvedId,
+        String(c.linkedEntityId) !== resolvedId &&
+        (!Array.isArray(replaceQuoteIds) || replaceQuoteIds.map(String).includes(String(c.linkedEntityId))),
     );
     for (const st of staleQuotes) {
       await api('/records/cost/' + encodeURIComponent(st.id), { method: 'DELETE' }).catch(() => {});

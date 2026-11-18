@@ -21,10 +21,14 @@ await e2e('Cotação de frete com sobretaxa', async ({ api, open }) => {
   await showFairTab(page, 'tudo');
   await page.locator('#fairFreightQuotesBtn').click();
   await page.locator('#addQuoteBtn').click();
+  assert(await page.getByLabel('Volta incluída no preço').isVisible(), 'Falta a caixa Volta incluída no preço');
   await page.locator('#fqCarrier').fill('Transportes Ribeirão');
   await page.locator('#fqPrice').fill('1000');
   await page.locator('#fqSurcharge').fill('10');
   await page.locator('#modal button', { hasText: 'Guardar Cotação' }).click();
+
+  const saved = (await api.call(`/records/fair_transport_doc?fairId=${fair.id}`)).items;
+  assert(saved.length === 1 && saved[0].includesReturn === false, 'includesReturn não gravado: ' + JSON.stringify(saved));
 
   await page.locator('[data-award-quote]').click();
   const modal = page.locator('#modal');

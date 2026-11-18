@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { formatFreightQuoteWhatsAppText } from '../public/modules/freight-quotes-ui.js';
+import { formatFreightQuoteWhatsAppText } from '../public/modules/transport/quote-form.js';
 import {
   FREIGHT_VEHICLE_TYPES,
   FREIGHT_QUOTE_STATUSES,

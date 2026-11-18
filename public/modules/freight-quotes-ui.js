@@ -1,32 +1,7 @@
 // Stand Logistics — Comparador de Cotações de Frete & Controlo de Custos de Transporte
-import { comboInputHtml, bindComboFields, rememberDynamicValue } from './fair-form-helpers.js';
-import { syncEntityAdjudicationCost } from './money/adjudication.js';
 import { buildFreightQuotesModel } from './transport/quotes.js';
-
-export function formatFreightQuoteWhatsAppText({ fair = {}, quote = {} } = {}) {
-  const lines = [];
-  const isAward = quote.status === 'Adjudicada';
-  lines.push(isAward ? `✅ *CONFIRMAÇÃO DE ADJUDICAÇÃO DE TRANSPORTE*` : `📋 *COTAÇÃO DE FRETE — CONSULTA*`);
-  lines.push(`🎯 *Feira:* ${fair.name || 'Feira'}`);
-  lines.push(`📍 *Destino:* ${[fair.venue, fair.city, fair.country].filter(Boolean).join(' · ')}`);
-  lines.push('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-  lines.push(`🚛 *Transportadora:* ${quote.carrier || '—'}`);
-  lines.push(`📦 *Modalidade:* ${quote.vehicleType || '1 FTL (13.6 LDM)'}${quote.ldm ? ` (${quote.ldm} LDM)` : ''}`);
-  lines.push(`🛣️ *Itinerário / Rota:* ${quote.route || 'Ida e Volta'}`);
-  if (quote.exportPrice || quote.importPrice) {
-    lines.push(`📤 *Valor Exportação:* ${(Number(quote.exportPrice) || 0).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}`);
-    lines.push(`📥 *Valor Importação:* ${(Number(quote.importPrice) || 0).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}`);
-  }
-  const eur = v => (Number(v) || 0).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' });
-  if (Number(quote.surchargePct) > 0) {
-    lines.push(`💶 *Valor Cotado:* ${eur(quote.priceBase)}`);
-    lines.push(`⛽ *Sobretaxa:* ${quote.surchargePct}% (${eur(quote.surchargeValue)})`);
-  }
-  lines.push(`💶 *Valor Total do Frete:* *${eur(quote.priceTotal ?? quote.priceBase)}*`);
-  if (quote.notes) lines.push(`📝 *Notas:* ${quote.notes}`);
-  lines.push('\n_Mensagem gerada via Stand Logistics Desktop._');
-  return lines.join('\n');
-}
+import { awardQuote } from './transport/award.js';
+import { formatFreightQuoteWhatsAppText, openQuoteEditor, openExtraCostsEditor } from './transport/quote-form.js';
 
 export async function openFreightQuotesModal(fid, fairDataFn, ctx) {
   const { $, $$, esc, euro, api, modal, closeModal, toast, openFairDetail } = ctx;
@@ -36,6 +11,13 @@ export async function openFreightQuotesModal(fid, fairDataFn, ctx) {
   const allSuppliers = (d.suppliers || []).filter(s => !s.archived);
   const transportSuppliers = allSuppliers.filter(s => (s.categories || []).some(c => /transp|frete|cami|log/i.test(String(c))));
   const supplierNames = [...new Set([...transportSuppliers.map(s => s.name), ...allSuppliers.map(s => s.name)].filter(Boolean))];
+
+  const reload = async (created) => {
+    if (fid && fairDataFn) rawDocs = (await fairDataFn(fid)).fair_transport_doc || [];
+    else if (created) rawDocs.push(created);
+    renderModal();
+  };
+  const editorEnv = () => ({ ctx, fid, fair, supplierNames, onBack: () => renderModal(), onSaved: reload });
 
   const renderModal = () => {
     const model = buildFreightQuotesModel({
@@ -124,7 +106,7 @@ export async function openFreightQuotesModal(fid, fairDataFn, ctx) {
       </div>
     </div>`);
 
-    $('#addQuoteBtn').onclick = () => openQuoteEditor();
+    $('#addQuoteBtn').onclick = () => openQuoteEditor(editorEnv());
 
     $$('[data-award-quote]').forEach(btn => {
       btn.onclick = async () => {
@@ -135,27 +117,15 @@ export async function openFreightQuotesModal(fid, fairDataFn, ctx) {
         const k = 1 + (Number(target.surchargePct) || 0) / 100, r2 = v => Math.round(v * k * 100) / 100;
         const supplierEmail = target.contactEmail || allSuppliers.find(s => s.name === target.carrier)?.email || '';
         const award = async () => {
-          for (const q of model.quotes) {
-            const newStatus = q.id === qid ? 'Adjudicada' : (q.status === 'Adjudicada' ? 'Recusada' : q.status);
-            await api('/records/fair_transport_doc/' + encodeURIComponent(q.id), {
-              method: 'PATCH',
-              json: { ...q, docType: 'freight_quote', status: newStatus }
-            });
-          }
-          if (fid) {
-            await syncEntityAdjudicationCost({
-              fairId: fid,
-              rubricKey: 'trucks',
-              entityType: 'freight_quote',
-              entityId: target.id,
-              vendor: target.carrier,
-              description: `Frete ${target.carrier} (${target.vehicleType}${target.ldm ? ` - ${target.ldm} LDM` : ''})`,
-              amount: target.priceTotal,
-              isAdjudicated: true,
-              costs: d.cost || [],
-              api
-            });
-          }
+          await awardQuote({
+            fairId: fid,
+            fair,
+            quoteId: qid,
+            quotes: rawDocs,
+            trucks: d.truck || [],
+            costs: d.cost || [],
+            api,
+          });
           toast(`Transporte adjudicado a ${target.carrier} e sincronizado nos Custos!`);
           if (openFairDetail && fid) openFairDetail(fid);
         };
@@ -173,7 +143,7 @@ export async function openFreightQuotesModal(fid, fairDataFn, ctx) {
         const qid = btn.dataset.extraCosts;
         const target = model.quotes.find(q => q.id === qid);
         if (!target) return;
-        openExtraCostsEditor(target);
+        openExtraCostsEditor({ ...editorEnv(), quote: target, raw: rawDocs.find((x) => x.id === target.id) });
       };
     });
 
@@ -191,7 +161,7 @@ export async function openFreightQuotesModal(fid, fairDataFn, ctx) {
       btn.onclick = () => {
         const qid = btn.dataset.editQuote;
         const target = model.quotes.find(q => q.id === qid);
-        if (target) openQuoteEditor(target);
+        if (target) openQuoteEditor({ ...editorEnv(), quote: target });
       };
     });
 
@@ -209,183 +179,6 @@ export async function openFreightQuotesModal(fid, fairDataFn, ctx) {
         renderModal();
       };
     });
-  };
-
-  const openQuoteEditor = (quote = null) => {
-    const curVehicle = /grup/i.test(quote?.vehicleType || '') ? 'Grupagem' : '1 FTL (13.6 LDM)';
-    const curLdm = quote?.ldm || (curVehicle === '1 FTL (13.6 LDM)' ? 13.6 : '');
-
-    modal(`<div class="modal-head">
-      <h3>${quote ? 'Editar Cotação de Frete' : 'Nova Cotação de Frete'}</h3>
-      <button class="btn" id="fqBackBtn">Voltar</button>
-    </div>
-    <form id="freightQuoteForm" class="form" style="padding:16px">
-      <label class="full">Transportadora / Fornecedor
-        ${comboInputHtml({
-          id: 'fqCarrier',
-          value: quote?.carrier || '',
-          options: supplierNames,
-          placeholder: 'Seleciona da lista (▾) ou escreve nova transportadora',
-          esc,
-          attrs: 'required'
-        })}
-      </label>
-      <label>Tipo de Viatura
-        <select id="fqVehicle">
-          <option value="1 FTL (13.6 LDM)" ${curVehicle === '1 FTL (13.6 LDM)' ? 'selected' : ''}>1 FTL (13.6 LDM)</option>
-          <option value="Grupagem" ${curVehicle === 'Grupagem' ? 'selected' : ''}>Grupagem</option>
-        </select>
-      </label>
-      <label id="fqLdmWrap" style="${curVehicle === 'Grupagem' ? '' : 'display:none'}">Metros de Chão (LDM)
-        <input id="fqLdm" type="number" step="0.1" value="${esc(curLdm)}" placeholder="Ex: 4.8">
-      </label>
-      <label>Valor Exportação (€)
-        <input id="fqExportPrice" type="number" step="0.01" value="${quote?.exportPrice || ''}" placeholder="Ex: 1450.00">
-      </label>
-      <label>Valor Importação (€)
-        <input id="fqImportPrice" type="number" step="0.01" value="${quote?.importPrice || ''}" placeholder="Ex: 1450.00">
-      </label>
-      <label>Valor Total Cotado (€)
-        <input id="fqPrice" type="number" step="0.01" value="${quote?.priceBase || ''}" placeholder="Soma automática Exp + Imp" required>
-      </label>
-      <label>Sobretaxa (%)
-        <input id="fqSurcharge" type="number" step="0.1" min="0" value="${quote?.surchargePct || ''}" placeholder="Ex: 8 (combustível)">
-      </label>
-      <label>Total com Sobretaxa (€)
-        <input id="fqTotalWithSurcharge" type="text" readonly tabindex="-1" value="">
-      </label>
-      <label>Telefone / Contacto Tráfego
-        <input id="fqPhone" value="${esc(quote?.contactPhone || '')}" placeholder="Ex: +351 912 345 678">
-      </label>
-      <label class="full">Itinerário / Paragens
-        <input id="fqRoute" value="${esc(quote?.route || `${fair.city || 'Destino'} (Exportação e Importação)`)}" placeholder="Ex: Portugal → Feira (Exportação) + Retorno (Importação)">
-      </label>
-      <label class="full">Observações / Condições Comerciais
-        <textarea id="fqNotes" rows="2" placeholder="Validade da proposta, seguro de carga CMR, condições de pagamento...">${esc(quote?.notes || '')}</textarea>
-      </label>
-      <div class="modal-actions full">
-        <button type="button" class="btn" id="fqCancelBtn">Cancelar</button>
-        <button class="btn primary">Guardar Cotação</button>
-      </div>
-    </form>`);
-
-    bindComboFields($('#freightQuoteForm'), $$);
-
-    const vehSel = $('#fqVehicle');
-    const ldmWrap = $('#fqLdmWrap');
-    const ldmInput = $('#fqLdm');
-    if (vehSel && ldmWrap) {
-      vehSel.onchange = () => {
-        const isGrp = vehSel.value === 'Grupagem';
-        ldmWrap.style.display = isGrp ? '' : 'none';
-        if (!isGrp && ldmInput) ldmInput.value = '13.6';
-        else if (isGrp && ldmInput && ldmInput.value === '13.6') ldmInput.value = '';
-      };
-    }
-
-    const expIn = $('#fqExportPrice');
-    const impIn = $('#fqImportPrice');
-    const totIn = $('#fqPrice');
-    const syncTotal = () => {
-      const eVal = Number(expIn?.value || 0);
-      const iVal = Number(impIn?.value || 0);
-      if ((eVal + iVal) > 0 && totIn) {
-        totIn.value = (Math.round((eVal + iVal) * 100) / 100).toFixed(2);
-      }
-    };
-    const surIn = $('#fqSurcharge'), withSur = $('#fqTotalWithSurcharge');
-    const syncSurcharge = () => { const base = Number(totIn?.value || 0), pct = Number(surIn?.value || 0); if (withSur) withSur.value = base ? euro(Math.round(base * (100 + pct)) / 100) : ''; };
-    if (expIn) expIn.oninput = () => { syncTotal(); syncSurcharge(); };
-    if (impIn) impIn.oninput = () => { syncTotal(); syncSurcharge(); };
-    if (totIn) totIn.oninput = syncSurcharge;
-    if (surIn) surIn.oninput = syncSurcharge;
-    syncSurcharge();
-
-    $('#fqBackBtn').onclick = () => renderModal();
-    $('#fqCancelBtn').onclick = () => renderModal();
-
-    $('#freightQuoteForm').onsubmit = async e => {
-      e.preventDefault();
-      const carrier = $('#fqCarrier').value.trim();
-      rememberDynamicValue('truckCompany', carrier);
-      const vehicleType = $('#fqVehicle').value;
-      const ldm = vehicleType === 'Grupagem' ? Number($('#fqLdm')?.value || 0) : 13.6;
-      const exportPrice = Number($('#fqExportPrice')?.value || 0);
-      const importPrice = Number($('#fqImportPrice')?.value || 0);
-      const priceBase = Number($('#fqPrice')?.value || (exportPrice + importPrice) || 0);
-
-      const payload = {
-        fairId: fid || '',
-        docType: 'freight_quote',
-        carrier,
-        vehicleType,
-        ldm,
-        exportPrice,
-        importPrice,
-        priceBase,
-        surchargePct: Math.max(0, Number($('#fqSurcharge')?.value || 0)),
-        contactPhone: $('#fqPhone').value.trim(),
-        route: $('#fqRoute').value.trim(),
-        notes: $('#fqNotes').value.trim(),
-        status: quote?.status || 'Recebida',
-        actualExtraCosts: quote?.actualExtraCosts || 0
-      };
-
-      if (quote?.id) {
-        await api('/records/fair_transport_doc/' + encodeURIComponent(quote.id), { method: 'PATCH', json: payload });
-        toast('Cotação atualizada');
-      } else {
-        const res = await api('/records/fair_transport_doc', { method: 'POST', json: payload });
-        if (!fid && res?.item) rawDocs.push(res.item);
-        toast('Cotação registada');
-      }
-      if (fid && fairDataFn) {
-        const updated = await fairDataFn(fid);
-        rawDocs = updated.fair_transport_doc || [];
-      }
-      renderModal();
-    };
-  };
-
-  const openExtraCostsEditor = (quote) => {
-    modal(`<div class="modal-head">
-      <h3>Registo de Desvios & Custos Adicionais</h3>
-      <button class="btn" id="fqaBack">Voltar</button>
-    </div>
-    <form id="extraCostsForm" class="form" style="padding:16px">
-      <p style="font-size:12px;color:#64748b;margin-top:0">
-        Transportadora: <b>${esc(quote.carrier)}</b> · Frete Base: <b>${euro(quote.priceBase)}</b>
-      </p>
-      <label class="full">Custos Adicionais / Desvios Reais (€)
-        <input id="fqaExtra" type="number" step="0.01" value="${quote.actualExtraCosts || 0}" required>
-      </label>
-      <label class="full">Motivo / Justificação do Custo Adicional
-        <textarea id="fqaNotes" rows="3" placeholder="Ex: Horas de espera adicionais ou paragem extra">${esc(quote.notes || '')}</textarea>
-      </label>
-      <div class="modal-actions full">
-        <button type="button" class="btn" id="fqaCancel">Cancelar</button>
-        <button class="btn primary">Atualizar Custos Reais</button>
-      </div>
-    </form>`);
-
-    $('#fqaBack').onclick = () => renderModal();
-    $('#fqaCancel').onclick = () => renderModal();
-
-    $('#extraCostsForm').onsubmit = async e => {
-      e.preventDefault();
-      const extra = Number($('#fqaExtra').value || 0);
-      const notes = $('#fqaNotes').value.trim();
-      await api('/records/fair_transport_doc/' + encodeURIComponent(quote.id), {
-        method: 'PATCH',
-        json: { ...quote, actualExtraCosts: extra, notes }
-      });
-      toast('Desvios atualizados');
-      if (fid && fairDataFn) {
-        const updated = await fairDataFn(fid);
-        rawDocs = updated.fair_transport_doc || [];
-      }
-      renderModal();
-    };
   };
 
   renderModal();
