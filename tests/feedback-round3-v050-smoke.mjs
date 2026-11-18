@@ -8,7 +8,7 @@ import { defaultAdjudicationRows, adjudicationTotal, adjudicationTableHtml, adju
 import { groupTravelLegs } from '../public/modules/travel-roundtrip.js';
 import { buildRoomingListModel, roomingExcelTableHtml } from '../public/modules/fair-printables.js';
 import { buildOfflineBriefcaseHtml, briefcaseSectionsHtml, formatBriefcaseWhatsAppText } from '../public/modules/fair-offline-briefcase.js';
-import { buildFreightQuotesModel } from '../public/modules/freight-quotes-ui.js';
+import { buildFreightQuotesModel } from '../public/modules/transport/quotes.js';
 
 const root = path.resolve(import.meta.dirname, '..');
 const read = p => fs.readFileSync(path.join(root, p), 'utf8');

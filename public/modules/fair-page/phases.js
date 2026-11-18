@@ -1,4 +1,6 @@
 // Mapa fase → secções e ações da ficha da feira (separadores por fase). Puro, sem DOM.
+import { truckLeg } from '../transport/legs.js';
+
 export const PHASES = ['orcamentar', 'preparar', 'montar', 'feira', 'fechar'];
 export const TABS = [...PHASES, 'tudo'];
 export const TAB_LABELS = {
@@ -92,13 +94,7 @@ export const PHASE_ACTIONS = {
   ],
 };
 
-const ymd = (v) => String(v || '').slice(0, 10);
-
-export function truckLeg(truck, fair) {
-  const d = ymd(truck?.date);
-  const end = ymd(fair?.eventEnd);
-  return d && end && d > end ? 'volta' : 'ida';
-}
+export { truckLeg };
 
 export function tabCounts(status) {
   const counts = Object.fromEntries(TABS.map((t) => [t, 0]));

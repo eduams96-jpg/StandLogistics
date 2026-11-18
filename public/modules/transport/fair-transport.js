@@ -1,0 +1,168 @@
+// Modelo único do transporte de uma feira: por perna (ida = exportação, volta = importação) diz onde
+// está: cotações → adjudicação → camião → documentos. A ficha e o "O que falta" leem-no.
+// Puro (sem DOM, sem fetch): browser e servidor (Node ESM). Forma: spec 2026-11-18-redesign-2c §3 e §8.
+import { active, day } from '../fair-status/text.js';
+import { buildFreightQuotesModel } from './quotes.js';
+import { truckLeg, transportDocKind } from './legs.js';
+
+const LEGS = ['ida', 'volta'];
+const num = (v) => Number(v) || 0;
+const str = (v) => String(v ?? '').trim();
+const isLiveQuote = (q) => q.status !== 'Recusada' && q.status !== 'Expirada';
+const SERVICE = { ida: /^export/i, volta: /^import/i };
+
+const inFair = (fid) => (x) => !fid || x.fairId == null || x.fairId === '' || String(x.fairId) === fid;
+
+function docOf(td) {
+  return {
+    id: td.id,
+    tipo: str(td.docType),
+    ref: str(td.ref),
+    matricula: str(td.plate),
+    validoAte: day(td.validUntil || td.expiryDate),
+    truckId: td.truckId == null ? '' : String(td.truckId),
+  };
+}
+
+function legDate(leg, trucks, fair) {
+  const first = trucks.find((t) => day(t.date));
+  if (first) return day(first.date);
+  const rows = Array.isArray(fair.adjudicationTable) ? fair.adjudicationTable : [];
+  const row = rows.find((r) => SERVICE[leg].test(str(r && r.service)));
+  return row ? day(row.loadDate) : '';
+}
+
+/**
+ * @param {object} data objeto da ficha: fair, truck, fair_transport_doc, cost
+ * @param {{today?: string}} [opts]
+ */
+export function fairTransport(data, opts = {}) {
+  void opts;
+  const d = data || {};
+  const fair = d.fair || {};
+  const fid = fair.id == null ? '' : String(fair.id);
+  const belongs = inFair(fid);
+  const trucks = active(d.truck).filter(belongs);
+  const docs = active(d.fair_transport_doc).filter(belongs);
+  const costs = active(d.cost).filter(belongs);
+
+  const quotes = buildFreightQuotesModel({ transportDocs: docs, fair }).quotes;
+  const liveQuotes = quotes.filter(isLiveQuote);
+  const liveQuoteIds = new Set(liveQuotes.map((q) => String(q.id)));
+  const truckIds = new Set(trucks.map((t) => String(t.id)));
+
+  const kinds = docs.map((x) => [x, transportDocKind(x)]);
+  const transportDocs = kinds.filter(([, k]) => k === 'documento').map(([x]) => x);
+  const claims = kinds.filter(([, k]) => k === 'dano').map(([x]) => x);
+
+  const docsByTruck = new Map();
+  const documentosGerais = [];
+  for (const td of transportDocs) {
+    const tid = td.truckId == null ? '' : String(td.truckId);
+    if (tid && truckIds.has(tid)) {
+      if (!docsByTruck.has(tid)) docsByTruck.set(tid, []);
+      docsByTruck.get(tid).push(docOf(td));
+    } else documentosGerais.push(docOf(td));
+  }
+
+  // Um camião ligado a uma cotação ativa não é uma segunda adjudicação (§8.4).
+  const linkedToQuote = (t) => t.quoteId != null && liveQuoteIds.has(String(t.quoteId));
+
+  const pernas = {};
+  for (const leg of LEGS) {
+    const legTrucks = trucks.filter((t) => truckLeg(t, fair) === leg);
+    const covering = liveQuotes.filter((q) => q.pernas.includes(leg));
+    const awarded = covering.find((q) => q.status === 'Adjudicada');
+    const byTruck = legTrucks.find((t) => t.status === 'Adjudicado' && !linkedToQuote(t));
+    let adjudicacao = null;
+    if (awarded) {
+      const linked = legTrucks.find((t) => t.quoteId != null && String(t.quoteId) === String(awarded.id));
+      adjudicacao = {
+        via: 'cotacao',
+        quoteId: awarded.id,
+        truckId: linked ? linked.id : '',
+        transportadora: awarded.carrier,
+        valor: awarded.precoPerna[leg],
+      };
+    } else if (byTruck) {
+      adjudicacao = {
+        via: 'camiao',
+        quoteId: '',
+        truckId: byTruck.id,
+        transportadora: str(byTruck.company),
+        valor: num(byTruck.costAmount),
+      };
+    }
+    const viaCotacao = !!adjudicacao && adjudicacao.via === 'cotacao';
+    const camioes = legTrucks.map((t) => ({
+      id: t.id,
+      transportadora: str(t.company),
+      matricula: str(t.plate),
+      motorista: str(t.driver),
+      data: day(t.date),
+      hora: str(t.time),
+      adjudicado: t.status === 'Adjudicado' || viaCotacao,
+      viaCotacao,
+      documentos: docsByTruck.get(String(t.id)) || [],
+      valor: num(t.costAmount),
+    }));
+    const aplicavel =
+      leg === 'ida' ||
+      covering.length > 0 ||
+      camioes.length > 0 ||
+      !!(day(fair.dismantleStart) || day(fair.dismantleEnd));
+    let estado = 'sem_transporte';
+    if (adjudicacao) estado = camioes.length && camioes.every((c) => c.matricula) ? 'pronto' : 'adjudicado';
+    else if (covering.length || camioes.length) estado = 'em_cotacao';
+    const prices = covering.map((q) => q.precoPerna[leg]).filter((p) => p > 0);
+    pernas[leg] = {
+      perna: leg,
+      aplicavel,
+      cotacoes: covering.length,
+      melhorPreco: prices.length ? Math.min(...prices) : 0,
+      adjudicacao,
+      camioes,
+      estado,
+      data: legDate(leg, legTrucks, fair),
+    };
+  }
+
+  // Custo a dobrar: custo de uma cotação e custo de um camião numa perna que essa cotação cobre.
+  const truckCosts = costs.filter((c) => c.linkedEntityType === 'truck');
+  const custoADobrar = costs
+    .filter((c) => c.linkedEntityType === 'freight_quote')
+    .some((c) => {
+      const q = liveQuotes.find((x) => String(x.id) === String(c.linkedEntityId));
+      if (!q) return false;
+      return truckCosts.some((tc) => {
+        const t = trucks.find((x) => String(x.id) === String(tc.linkedEntityId));
+        return !!t && q.pernas.includes(truckLeg(t, fair));
+      });
+    });
+
+  const allTrucks = LEGS.flatMap((leg) => pernas[leg].camioes);
+  const semMatricula = LEGS.flatMap((leg) => (pernas[leg].adjudicacao ? pernas[leg].camioes : [])).filter(
+    (c) => !c.matricula,
+  ).length;
+
+  return {
+    pernas,
+    cotacoes: quotes,
+    documentosGerais,
+    danos: {
+      total: claims.length,
+      abertos: claims.filter((c) => /Pendente|Enviada/.test(str(c.status) || 'Pendente / Em Peritagem'))
+        .length,
+    },
+    carrinhas: kinds.filter(([, k]) => k === 'carrinha').length,
+    recinto: kinds.filter(([, k]) => k === 'recinto').length,
+    custoADobrar,
+    totais: {
+      camioes: allTrucks.length,
+      porAdjudicar: LEGS.filter((l) => pernas[l].aplicavel && pernas[l].estado === 'em_cotacao').length,
+      semMatricula,
+      semDocumento: allTrucks.filter((c) => c.adjudicado && !c.documentos.length).length,
+      cotacoesSemDecisao: liveQuotes.filter((q) => q.status !== 'Adjudicada').length,
+    },
+  };
+}

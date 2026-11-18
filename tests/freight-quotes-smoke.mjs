@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
+import { formatFreightQuoteWhatsAppText } from '../public/modules/freight-quotes-ui.js';
 import {
   FREIGHT_VEHICLE_TYPES,
   FREIGHT_QUOTE_STATUSES,
-  buildFreightQuotesModel,
-  formatFreightQuoteWhatsAppText
-} from '../public/modules/freight-quotes-ui.js';
+  buildFreightQuotesModel
+} from '../public/modules/transport/quotes.js';
 
 // 1. Constantes
 assert.ok(FREIGHT_VEHICLE_TYPES.some(v => v.includes('13.6 LDM') || v.includes('Grupagem')));
