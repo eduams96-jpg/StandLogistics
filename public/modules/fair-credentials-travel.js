@@ -1,7 +1,7 @@
 const __pl=(n,s,p)=>`${n} ${Number(n)===1?s:p}`;
 // Stand Logistics — Matriz de Credenciação no Recinto & Gerador de Viagens / Itinerários Individuais
 
-export const BADGE_STATUSES = ['Por pedir', 'Submetido no Portal', 'Emitido / Entregue', 'Não aplicável'];
+import { BADGE_STATUSES } from './people/badges.js';
 
 export function buildCredentialsModel({ fair = {}, team = [], workers = [], trucks = [], transportDocs = [] } = {}) {
   const wm = new Map((workers || []).map(w => [String(w.id), w]));

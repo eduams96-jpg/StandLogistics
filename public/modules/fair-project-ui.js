@@ -2,7 +2,7 @@ import {openAttachment} from './form-ux.js';
 import {fairTabsHtml,bindFairTabs,savedTab,phaseTagHtml,phaseBarsHtml,bindPhaseBars} from './fair-page/shell.js';import {initialTab} from './fair-page/phases.js';
 import {roomingGridHtml,bindRoomingGrid,suggestRooms} from './rooming-grid.js';
 import {fairStatus} from './fair-status/index.js';import {statusPanelHtml,bindStatusPanel,dossierStatus} from './fair-status-panel.js';
-import {sectionsHtml} from './fair-page/sections/index.js';import {fairMoney} from './money/fair-money.js';import {localDay} from './fair-status/text.js';
+import {sectionsHtml} from './fair-page/sections/index.js';import {fairMoney} from './money/fair-money.js';import {fairPeople} from './people/fair-people.js';import {localDay} from './fair-status/text.js';
 import {buildUnifiedCapaModel,exportFairCapaAndCostsCsv,openFairCapaAndCostsPrint,openFairDossierImpl,openRoomPlannerImpl} from './fair-quality-impact.js';
 import {saveDirectRubricAmount} from './money/direct-amount.js';
 import {syncEntityAdjudicationCost} from './money/adjudication.js';
@@ -28,21 +28,11 @@ async function fairData(fid,scope=null){
   }
   return activeData(workspace);
 }
-function fairDocumentMissing(d){
-  const teamIds=assignmentIds(d.fair_team,d.fair.id),wm=new Map(d.workers.map(x=>[String(x.id),x])),end=d0(fairBounds(d.fair).end),rule=(d.fair_doc_rule||[])[0],types=rule?.types||[],missing=[],validDocs=new Set();
-  if(!types.length)return missing;
-  for(const doc of d.documents||[]){if(doc.expiry&&end&&d0(doc.expiry)<end)continue;validDocs.add(`${String(doc.workerId)}|${String(doc.type||'').toLowerCase()}`)}
-  for(const wid of teamIds){const w=wm.get(String(wid));if(!w)continue;for(const type of types){const ok=type==='CC ou Passaporte'?!!((w.ccNumber&&d0(w.ccExpiry)&&(!end||d0(w.ccExpiry)>=end))||(w.passportNumber&&d0(w.passportExpiry)&&(!end||d0(w.passportExpiry)>=end))):validDocs.has(`${String(wid)}|${String(type).toLowerCase()}`);if(!ok)missing.push({workerId:wid,type})}}
-  return missing
-}
 function fairReadiness(d,staffingPlan=null,money=fairMoney(d)){
-  const f=d.fair||{},teamIds=assignmentIds(d.fair_team,d.fair.id),pendingTravel=d.travel.reduce((n,t)=>n+(t.workerIds||[t.workerId]).filter(Boolean).filter(w=>!travelStatusDone((t.passengerStatus||{})[String(w)]||'Por tratar')).length,0),openTasks=d.task.filter(x=>x.state!=='Concluído').length+d.requirement.filter(x=>x.state!=='Concluído'&&x.state!=='Não aplicável').length;
-  const coveredStay=new Set(d.accommodation.flatMap(accommodationIds).map(String)),missingStay=teamIds.filter(id=>!coveredStay.has(String(id))),roomUnassigned=unique(d.accommodation.flatMap(a=>accommodationRoomStats(a).unassigned)),docMissing=fairDocumentMissing(d);
+  const pp=fairPeople(d,{today:localDay()}),teamIds=pp.teamIds,pendingTravel=pp.totais.bilhetesPorConfirmar,missingStay=pp.missingStay,roomUnassigned=pp.roomUnassigned,docMissing=pp.docMissing,openTasks=d.task.filter(x=>x.state!=='Concluído').length+d.requirement.filter(x=>x.state!=='Concluído'&&x.state!=='Não aplicável').length;
   const staffingIssue=staffingPlan?.hasPlan&&staffingPlan.gapTotal?`${__pl(staffingPlan.gapTotal,'vaga','vagas')} de equipa por preencher`:(!teamIds.length?'Sem equipa':'');
   const {orcamentado:budget,comprometido:committed}=money.totais,issues=[staffingIssue,pendingTravel?`${__pl(pendingTravel,'bilhete','bilhetes')} por confirmar`:'',missingStay.length?`${__pl(missingStay.length,'pessoa','pessoas')} sem alojamento`:'',roomUnassigned.length?`${__pl(roomUnassigned.length,'pessoa','pessoas')} sem quarto`:'',docMissing.length?`${__pl(docMissing.length,'documento obrigatório','documentos obrigatórios')} em falta`:'',openTasks?`${__pl(openTasks,'ponto','pontos')} por concluir`:'',budget&&committed>budget?'Orçamento ultrapassado':''].filter(Boolean);
-  const pointTotal=d.task.length+d.requirement.filter(x=>x.state!=='Não aplicável').length,pointDone=d.task.filter(x=>x.state==='Concluído').length+d.requirement.filter(x=>x.state==='Concluído').length,travelPeople=d.travel.reduce((n,t)=>n+(t.workerIds||[t.workerId]).filter(Boolean).length,0),travelDone=Math.max(0,travelPeople-pendingTravel),stayCovered=teamIds.filter(id=>d.accommodation.some(a=>accommodationRooms(a).some(room=>room.workerIds.includes(String(id))))).length;
-  const configured=!!(d.project.length||teamIds.length||pointDone||travelDone||stayCovered||d.budget.length||d.cost.length||d.files.length);
-  const applicable=(f.preparationApplicability||{}).accommodation!==false||!!d.accommodation.length;return {teamIds,pendingTravel,openTasks,missingStay:applicable?missingStay:[],roomUnassigned:applicable?roomUnassigned:[],docMissing,budget,committed};
+  return {teamIds,pendingTravel,openTasks,missingStay,roomUnassigned,docMissing,budget,committed};
 }
 async function openFairDetail(fid,scope=null){
   const ticket=++renderSerial;if(detailCleanup){detailCleanup();detailCleanup=null}if(scope&&scope!==activeScope){activeScope=scope;scope.onCleanup?.(()=>{if(activeScope===scope){if(detailCleanup){detailCleanup();detailCleanup=null}activeScope=null;renderSerial++}})}

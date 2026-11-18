@@ -166,8 +166,8 @@
       "bytes": 16747
     },
     "public/modules/fair-credentials-travel.js": {
-      "lines": 497,
-      "bytes": 24760
+      "lines": 496,
+      "bytes": 24704
     },
     "public/modules/fair-form-helpers.js": {
       "lines": 356,
@@ -194,8 +194,8 @@
       "bytes": 26660
     },
     "public/modules/fair-project-ui.js": {
-      "lines": 438,
-      "bytes": 93594
+      "lines": 427,
+      "bytes": 91715
     },
     "public/modules/fair-quality-impact.js": {
       "lines": 1113,

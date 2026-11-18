@@ -129,6 +129,45 @@ assert.deepEqual(texts(base(), 'transportes'), ['Sem camiões']);
   assert.equal(p.prazo, '2026-12-01');
 }
 
+// Viagens: voo de volta em falta (só com pelo menos uma ida registada)
+{
+  const done = { w0: 'Emitida', w1: 'Emitida' };
+  const ida = { id: 'i', fairId: FID, date: '2026-12-01', workerIds: ['w0', 'w1'], passengerStatus: done };
+  const volta = { id: 'r', fairId: FID, date: '2026-12-09', workerIds: ['w0'], passengerStatus: done };
+  const d = base({ ...team(2), travel: [ida, volta] });
+  const p = one(d, 'viagens', '1 pessoa sem voo de volta');
+  assert.ok(p, JSON.stringify(texts(d, 'viagens')));
+  assert.equal(p.gravidade, 'atencao');
+  assert.equal(p.fase, 'preparar');
+  assert.equal(p.abrir.seccao, 'fairSecTeam');
+  assert.ok(
+    !texts(base({ ...team(2), travel: [{ ...volta }] }), 'viagens').some((t) => /sem voo de volta/.test(t)),
+  );
+  assert.deepEqual(texts(base({ ...team(2), travel: [] }), 'viagens'), ['Sem viagens registadas']);
+}
+
+// Equipa: pessoas fora da equipa com viagem ou quarto
+{
+  const t = team(1);
+  const d = base({
+    ...t,
+    workers: [...t.workers, { id: 'pedro', name: 'Pedro' }],
+    accommodation: [
+      {
+        id: 's',
+        fairId: FID,
+        status: 'Adjudicado',
+        rooms: [{ id: 'r', type: 'SINGLE', workerIds: ['pedro'] }],
+      },
+    ],
+  });
+  const p = one(d, 'equipa', '1 pessoa fora da equipa com viagem ou quarto');
+  assert.ok(p, JSON.stringify(texts(d, 'equipa')));
+  assert.equal(p.gravidade, 'info');
+  assert.equal(p.fase, 'preparar');
+  assert.equal(p.abrir.seccao, 'fairSecTeam');
+}
+
 // Alojamento
 {
   assert.deepEqual(texts(base({ ...team(1) }), 'alojamento'), ['Sem alojamento']);
