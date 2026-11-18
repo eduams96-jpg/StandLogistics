@@ -9,7 +9,7 @@ const mk = (api, type, json) =>
     json: { id: `${type}_pb_${Date.now().toString(36)}_${++seq}`, ...json },
   });
 
-async function openBoard(api, open, setup) {
+async function openBoard(api, open, setup, { tab = 'tudo', ...view } = {}) {
   const fair = await createFair(api);
   const ana = await createWorker(api, { name: 'Ana Simões' });
   const rui = await createWorker(api, { name: 'Rui Teste' });
@@ -17,10 +17,10 @@ async function openBoard(api, open, setup) {
   const anaTeam = await assignToFair(api, fair.id, ana.id);
   await assignToFair(api, fair.id, rui.id);
   await setup?.({ fair, ana, rui, pedro });
-  const { page, consoleErrors } = await open();
+  const { page, consoleErrors } = await open(view);
   await goPage(page, 'fairs');
   await page.locator(`#view [data-open-fair="${fair.id}"]`).click();
-  await showFairTab(page, 'tudo');
+  await showFairTab(page, tab);
   await page.locator('#fairSecTeam [data-people-row]').first().waitFor();
   return { fair, ana, rui, pedro, anaTeam, page, consoleErrors };
 }
@@ -112,3 +112,120 @@ await e2e('Quadro: Adicionar à equipa', async ({ api, open }) => {
   );
   assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
 });
+
+await e2e('Quadro: uma linha por pessoa a 1366 e a 1024 px, sem scroll horizontal', async ({ api, open }) => {
+  for (const [width, height] of [
+    [1366, 768],
+    [1024, 768],
+  ]) {
+    const { page, consoleErrors } = await openBoard(api, open, undefined, { width, height });
+    const rows = await page.locator('#fairSecTeam tr[data-people-row]').count();
+    assert(rows === 2, `${width}px: ${rows} linhas em vez de 2`);
+    const tall = await page.evaluate(() =>
+      [...document.querySelectorAll('#fairSecTeam tr[data-people-row]')].some(
+        (r) => r.getBoundingClientRect().height > 90,
+      ),
+    );
+    assert(!tall, `${width}px: há uma linha do quadro com mais de 90 px (a quebrar em várias linhas)`);
+    const sw = await page.evaluate(() => ({
+      scroll: document.documentElement.scrollWidth,
+      inner: window.innerWidth,
+    }));
+    assert(sw.scroll <= sw.inner, `${width}px: scroll horizontal ${sw.scroll} > ${sw.inner}`);
+    assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
+  }
+});
+
+await e2e('Quadro: passe no separador Preparar atualiza "O que falta" sem saltar', async ({ api, open }) => {
+  const { ana, page, consoleErrors } = await openBoard(api, open, undefined, { tab: 'preparar' });
+  const panel = page.locator('#fairStatusPanel');
+  const passes = async () => {
+    const m = (await panel.textContent()).match(/(\d+) passes? por emitir/);
+    return m ? Number(m[1]) : 0;
+  };
+  assert((await passes()) === 2, `Antes: ${await passes()} passes por emitir`);
+  await page.locator('#fairSecTeam').scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.scrollBy(0, 120));
+  const before = await page.evaluate(() => window.scrollY);
+  assert(before > 0, 'A página não tem scroll para testar');
+  await page
+    .locator(`#fairSecTeam tr[data-people-row="${ana.id}"] select[data-people-badge]`)
+    .selectOption('Emitido / Entregue');
+  await page.waitForFunction(
+    () => !/2 passes por emitir/.test(document.getElementById('fairStatusPanel')?.textContent || ''),
+  );
+  assert((await passes()) === 1, `Depois: ${await passes()} passes por emitir`);
+  const tab = await page.locator('.fair-page').getAttribute('data-tab');
+  assert(tab === 'preparar', `Separador depois de mudar o passe: ${tab}`);
+  const after = await page.evaluate(() => window.scrollY);
+  assert(after > 0, `window.scrollY voltou a ${after}`);
+  assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
+});
+
+await e2e('Quadro: separador Montar mostra a equipa', async ({ api, open }) => {
+  const { page, consoleErrors } = await openBoard(api, open, undefined, { tab: 'montar' });
+  assert(await page.locator('#fairSecTeam').isVisible(), '#fairSecTeam escondido no separador Montar');
+  assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
+});
+
+await e2e('Quadro: menu do alojamento aguenta outra linha e fecha com Escape', async ({ api, open }) => {
+  const { ana, rui, page, consoleErrors } = await openBoard(api, open, async ({ fair, ana }) => {
+    await mk(api, 'accommodation', {
+      fairId: fair.id,
+      hotel: 'Ibis',
+      workerIds: [],
+      checkin: isoInDays(29),
+      checkout: isoInDays(34),
+      status: 'Em Cotação',
+    });
+  });
+  const menu = page.locator('#fairSecTeam .people-menu');
+  await page.locator(`[data-people-stay="${ana.id}"]`).click();
+  await menu.waitFor();
+  await page.locator(`[data-people-stay="${rui.id}"]`).click();
+  await page.waitForTimeout(300);
+  assert((await menu.count()) === 1, `Menus abertos: ${await menu.count()}`);
+  const inRui = await page.locator(`tr[data-people-row="${rui.id}"] .people-menu`).count();
+  assert(inRui === 1, 'O menu da segunda linha fechou-se logo');
+  await page.keyboard.press('Escape');
+  assert((await menu.count()) === 0, 'Escape não fechou o menu');
+  assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
+});
+
+await e2e(
+  'Quadro: "sem quarto" leva à grelha do alojamento por baixo do topo fixo',
+  async ({ api, open }) => {
+    let stay;
+    const { page, consoleErrors } = await openBoard(api, open, async ({ fair, ana }) => {
+      stay = (
+        await mk(api, 'accommodation', {
+          fairId: fair.id,
+          hotel: 'Ibis',
+          workerIds: [ana.id],
+          checkin: isoInDays(29),
+          checkout: isoInDays(34),
+          status: 'Em Cotação',
+        })
+      ).item;
+    });
+    await page.locator(`#fairSecTeam [data-people-room="${stay.id}"]`).click();
+    const sel = `#fairRoomingGrids [data-rg-stay="${stay.id}"]`;
+    let last = -1;
+    for (let stable = 0, i = 0; stable < 3 && i < 30; i++) {
+      await page.waitForTimeout(200);
+      const y = await page.evaluate(() => window.scrollY);
+      stable = y === last ? stable + 1 : 0;
+      last = y;
+    }
+    const box = await page.evaluate((s) => {
+      const r = document.querySelector(s).getBoundingClientRect();
+      const tabs = document.querySelector('.fair-tabs').getBoundingClientRect();
+      return { grid: r.top, tabs: tabs.bottom, viewport: window.innerHeight };
+    }, sel);
+    assert(
+      box.grid >= box.tabs - 1 && box.grid < box.viewport,
+      `Grelha de quartos fora do ecrã ou sob o topo fixo: ${JSON.stringify(box)}`,
+    );
+    assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
+  },
+);

@@ -2,6 +2,8 @@
 // mostram o mesmo semáforo e as mesmas pendências que fairStatus calcula para a ficha.
 import { e2e, assert, goPage, showFairTab } from './helpers/session.mjs';
 import { seedDemoFair } from './helpers/demo-fair.mjs';
+import { createWorker, assignToFair } from './helpers/fixtures.mjs';
+import { fairPeople } from '../../public/modules/people/fair-people.js';
 import { fairStatus } from '../../public/modules/fair-status/index.js';
 import { localDay } from '../../public/modules/fair-status/text.js';
 import { derive } from '../../public/modules/fair-status/derive.js';
@@ -106,5 +108,44 @@ await e2e('Mesmos números: ficha, Financeiro e fairStatus', async ({ api, open 
   await page.locator('[data-fin-tab="fairs"]').click();
   const filtered = await readRow();
   assert(JSON.stringify(filtered) === JSON.stringify(row), `Com filtro Gasto: ${JSON.stringify(filtered)}`);
+  assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
+});
+
+// v0.57 (Pessoas): o resumo do Quadro da equipa, o modelo de pessoas e as pendências do "O que falta"
+// dão os mesmos números (passes por emitir, sem alojamento, bilhetes por confirmar).
+await e2e('Mesmos números: Quadro da equipa, fairPeople e fairStatus', async ({ api, open }) => {
+  const { fairId } = await seedDemoFair(api);
+  // Uma pessoa sem alojamento, para o número não ser 0 dos dois lados por acaso.
+  const extra = await createWorker(api, { name: 'Rui Sem Hotel' });
+  await assignToFair(api, fairId, extra.id);
+  const ws = await api.call(`/fairs/${fairId}/workspace`);
+  const status = fairStatus(ws, { today });
+  const totais = fairPeople(ws, { today }).totais;
+  const count = (re) => {
+    const m = status.pendencias.map((p) => String(p.texto).match(re)).find(Boolean);
+    return m ? Number(m[1]) : 0;
+  };
+  const passes = count(/^(\d+) passes? por emitir/);
+  const semAloj = count(/^(\d+) pessoas? sem alojamento/);
+  const bilhetes = count(/^(\d+) bilhetes? por confirmar/);
+  assert(passes > 0 && semAloj > 0 && bilhetes > 0, `Pendências sem dados: ${passes}/${semAloj}/${bilhetes}`);
+  assert(totais.passesPorEmitir === passes, `fairPeople passes: ${totais.passesPorEmitir} ≠ ${passes}`);
+  assert(totais.semAlojamento === semAloj, `fairPeople sem alojamento: ${totais.semAlojamento} ≠ ${semAloj}`);
+  assert(
+    totais.bilhetesPorConfirmar === bilhetes,
+    `fairPeople bilhetes: ${totais.bilhetesPorConfirmar} ≠ ${bilhetes}`,
+  );
+
+  const { page, consoleErrors } = await open();
+  await goPage(page, 'fairs');
+  await page.locator(`#view [data-open-fair="${fairId}"]`).click();
+  await showFairTab(page, 'tudo');
+  const summary = await page.locator('[data-people-summary]').innerText();
+  const num = (re) => Number(summary.match(re)?.[1] ?? 0);
+  assert(num(/(\d+) passes? por emitir/) === passes, `Resumo passes: "${summary}" (esperado ${passes})`);
+  assert(
+    num(/(\d+) sem alojamento/) === semAloj,
+    `Resumo sem alojamento: "${summary}" (esperado ${semAloj})`,
+  );
   assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
 });
