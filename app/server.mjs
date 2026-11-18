@@ -3,20 +3,20 @@ import {createAutomationDigest} from './automation-digest.mjs';
 import {createWeeklySummary,weeklySummaryContent} from './weekly-summary.mjs';
 import {fairWorkspace,sharedWorkspaceLists,withFairStatus} from './fair-workspace.mjs';
 const todayWithStatus=r=>(withFairStatus(r.command||{fairs:[]}),r);
-import fs from 'node:fs';import fsp from 'node:fs/promises';import path from 'node:path';import os from 'node:os';import { spawn } from 'node:child_process';
-import { createHash, randomBytes } from 'node:crypto';
-import { db, ROOT, DATA_DIR, BACKUP_DIR, FILES_DIR, now, parse, listRecords, listFairRecordsByTypes, searchRecords, getRecord, upsertRecord, deleteRecord, audit, atomicMutation, backupNow, ensureDailyBackup, listBackups, restoreBackup, diagnostics, verifyBackup, verifyLatestBackup, ensureWeeklyBackupVerification, runAppMigrations, appMigrationStatus } from './db.mjs';
-import { verifyPassword, hashPassword, newToken, tokenHash, newId } from './security.mjs';
-import { previewMigration, importMigration, auditMigration } from './migration.mjs';
-import { previewBulkImport, importBulk } from './bulk-import.mjs';
-import { syncAutomationEvents, automationEvents, automationSummary, automationRules, saveAutomationRules, actOnAutomationEvent, automationDigestText } from './automations.mjs';
-import { smtpStatus, sendMail, saveSmtpConfig } from './smtp.mjs';
-import { dataHealthReport, analyticsReport } from './intelligence.mjs';
-import { moneyOverview } from './money-overview.mjs';
-import { operationalSnapshot, operationalCommandCenter, operationalTodayWorkspace, safeDeleteProjects, performOperationalAction, procurementLifecycleReport, procurementWorkspace, editionComparison } from './operations.mjs';
-import { workersWorkspace, workerProfileWorkspace, suppliersWorkspace, supplierProfileWorkspace, capacityWorkspace, financeWorkspace, travelWorkspace, communicationsWorkspace, setupWorkspace, documentsWorkspace, templatesWorkspace } from './workspaces.mjs';
-import { APP_VERSION, APP_VERSION_TAG, APP_DISPLAY_VERSION } from './version.mjs';
-import { stageUpdatePackage, currentUpdateStatus, clearStagedUpdate, stagedPackagePath, rollbackEntry } from './update.mjs';
+import fs from 'node:fs';import fsp from 'node:fs/promises';import path from 'node:path';import os from 'node:os';import {spawn} from 'node:child_process';
+import {createHash,randomBytes} from 'node:crypto';
+import {db,ROOT,DATA_DIR,BACKUP_DIR,FILES_DIR,now,parse,listRecords,listFairRecordsByTypes,searchRecords,getRecord,upsertRecord,deleteRecord,audit,atomicMutation,backupNow,ensureDailyBackup,listBackups,restoreBackup,diagnostics,verifyBackup,verifyLatestBackup,ensureWeeklyBackupVerification,runAppMigrations,appMigrationStatus} from './db.mjs';
+import {verifyPassword,hashPassword,newToken,tokenHash,newId} from './security.mjs';
+import {previewMigration,importMigration,auditMigration} from './migration.mjs';
+import {previewBulkImport,importBulk} from './bulk-import.mjs';
+import {syncAutomationEvents,automationEvents,automationSummary,automationRules,saveAutomationRules,actOnAutomationEvent,automationDigestText} from './automations.mjs';
+import {smtpStatus,sendMail,saveSmtpConfig} from './smtp.mjs';
+import {dataHealthReport,analyticsReport} from './intelligence.mjs';
+import {moneyOverview} from './money-overview.mjs';import {areaOverview} from './area-overview.mjs';
+import {operationalSnapshot,operationalCommandCenter,operationalTodayWorkspace,safeDeleteProjects,performOperationalAction,procurementLifecycleReport,procurementWorkspace,editionComparison} from './operations.mjs';
+import {workersWorkspace,workerProfileWorkspace,suppliersWorkspace,supplierProfileWorkspace,capacityWorkspace,financeWorkspace,travelWorkspace,communicationsWorkspace,setupWorkspace,documentsWorkspace,templatesWorkspace} from './workspaces.mjs';
+import {APP_VERSION,APP_VERSION_TAG,APP_DISPLAY_VERSION} from './version.mjs';
+import {stageUpdatePackage,currentUpdateStatus,clearStagedUpdate,stagedPackagePath,rollbackEntry} from './update.mjs';
 
 const PORT=Number(process.env.STAND_PORT||3030),HOST=process.env.STAND_HOST||'0.0.0.0';
 const PUBLIC_DIR=path.join(ROOT,'public');
@@ -221,31 +221,31 @@ async function api(req,res,url){
   if(p==='/api/email/status'&&method==='GET'){const u=auth(req,res);if(!u)return;return jsonRes(res,200,{ok:true,...smtpStatus()})}
   if(p==='/api/email/config'&&method==='PUT'){const u=auth(req,res);if(!u)return;if(!requireAdmin(u,res))return;try{const item=saveSmtpConfig(await readJson(req));audit(u.id,'system','smtp','configure_smtp',null,{host:item.host,port:item.port,user:item.user,from:item.from,secure:item.secure});return jsonRes(res,200,{ok:true,...item})}catch(e){return bad(res,400,e.message)}}
   if(p==='/api/email/send'&&method==='POST'){const u=auth(req,res);if(!u)return;if(!requireWrite(u,res))return;const b=await readJson(req);try{const r=await sendMail({to:b.to,cc:b.cc,subject:b.subject,text:b.text,replyTo:b.replyTo});audit(u.id,'email',String(b.to||''),'send_email',null,{to:b.to,subject:b.subject,sentAt:r.sentAt});return jsonRes(res,200,r)}catch(e){audit(u.id,'email',String(b.to||''),'send_email_failed',null,{to:b.to,subject:b.subject,error:e.message,deliveryUncertain:!!e.deliveryUncertain});return bad(res,400,e.deliveryUncertain?'smtp_delivery_uncertain':e.message)}}
-
   if(p==='/api/migration/preview'&&method==='POST'){const u=auth(req,res);if(!u)return;try{return jsonRes(res,200,previewMigration(await readJson(req)))}catch(e){return bad(res,400,e.message)}}
   if(p==='/api/migration/audit'&&method==='POST'){const u=auth(req,res);if(!u)return;try{return jsonRes(res,200,auditMigration(await readJson(req)))}catch(e){return bad(res,400,e.message)}}
   if(p==='/api/migration/import'&&method==='POST'){const u=auth(req,res);if(!u)return;if(!requireAdmin(u,res))return;try{await backupNow('pre-migration');const body=await readJson(req),result=importMigration(body,u.id),auditResult=auditMigration(body);await backupNow(auditResult.ok?'post-migration-verified':'post-migration-attention');return jsonRes(res,200,{...result,audit:auditResult})}catch(e){return bad(res,400,e.message)}}
   if(p==='/api/migration/runs'&&method==='GET'){const u=auth(req,res);if(!u)return;return jsonRes(res,200,{ok:true,items:db.prepare('SELECT * FROM migration_runs ORDER BY created_at DESC LIMIT 30').all().map(x=>({...x,counts:parse(x.counts,{}),errors:parse(x.errors,[])}))})}
 
-  if(p==='/api/ui/workspace/workers'&&method==='GET')return okRoute(req,res,()=>workersWorkspace());
+  if(p==='/api/ui/workspace/workers'&&method==='GET')return okRoute(req,res,workersWorkspace);
   let workerWorkspaceMatch=p.match(/^\/api\/ui\/workspace\/workers\/([^/]+)$/);if(workerWorkspaceMatch&&method==='GET'){const u=auth(req,res);if(!u)return;try{const workerId=decodeURIComponent(workerWorkspaceMatch[1]),out=workerProfileWorkspace(workerId);out.files=db.prepare(`SELECT * FROM attachments WHERE archived=0 AND entity_type='worker' AND entity_id=? ORDER BY created_at DESC`).all(String(workerId)).map(attachmentRow);return jsonRes(res,200,{ok:true,...out})}catch(e){return bad(res,e.message==='worker_not_found'?404:400,e.message)}}
-  if(p==='/api/ui/workspace/suppliers'&&method==='GET')return okRoute(req,res,()=>suppliersWorkspace());
+  if(p==='/api/ui/workspace/suppliers'&&method==='GET')return okRoute(req,res,suppliersWorkspace);
   let supplierWorkspaceMatch=p.match(/^\/api\/ui\/workspace\/suppliers\/([^/]+)$/);if(supplierWorkspaceMatch&&method==='GET'){const u=auth(req,res);if(!u)return;try{const supplierId=decodeURIComponent(supplierWorkspaceMatch[1]),out=supplierProfileWorkspace(supplierId);out.files=db.prepare(`SELECT * FROM attachments WHERE archived=0 AND entity_type='supplier' AND entity_id=? ORDER BY created_at DESC`).all(String(supplierId)).map(attachmentRow);return jsonRes(res,200,{ok:true,...out})}catch(e){return bad(res,e.message==='supplier_not_found'?404:400,e.message)}}
-  if(p==='/api/ui/workspace/capacity'&&method==='GET')return okRoute(req,res,()=>capacityWorkspace());
-  if(p==='/api/ui/workspace/finance'&&method==='GET')return okRoute(req,res,()=>financeWorkspace());
-  if(p==='/api/ui/workspace/travel'&&method==='GET')return okRoute(req,res,()=>travelWorkspace());
+  if(p==='/api/ui/workspace/capacity'&&method==='GET')return okRoute(req,res,capacityWorkspace);
+  if(p==='/api/ui/workspace/finance'&&method==='GET')return okRoute(req,res,financeWorkspace);
+  if(p==='/api/ui/workspace/travel'&&method==='GET')return okRoute(req,res,travelWorkspace);
   if(p==='/api/ui/workspace/communications'&&method==='GET'){const u=auth(req,res);if(!u)return;try{return jsonRes(res,200,{ok:true,...communicationsWorkspace(),smtp:smtpStatus()})}catch(e){return bad(res,400,e.message)}}
-  if(p==='/api/ui/workspace/setup'&&method==='GET')return okRoute(req,res,()=>setupWorkspace());
-  if(p==='/api/ui/workspace/documents'&&method==='GET')return okRoute(req,res,()=>documentsWorkspace());
-  if(p==='/api/ui/workspace/templates'&&method==='GET')return okRoute(req,res,()=>templatesWorkspace());
+  if(p==='/api/ui/workspace/setup'&&method==='GET')return okRoute(req,res,setupWorkspace);
+  if(p==='/api/ui/workspace/documents'&&method==='GET')return okRoute(req,res,documentsWorkspace);
+  if(p==='/api/ui/workspace/templates'&&method==='GET')return okRoute(req,res,templatesWorkspace);
   if(p==='/api/ui/workspace/settings'&&method==='GET'){const u=auth(req,res);if(!u)return;try{const users=String(u.role||'')==='admin'?db.prepare('SELECT id,email,display_name,role,active,created_at,updated_at FROM users ORDER BY display_name').all().map(publicUser):[];return jsonRes(res,200,{ok:true,network:networkInfo(),diagnostics:diagnostics(),backups:{items:listBackups()},smtp:smtpStatus(),system:systemStatus(),users})}catch(e){return bad(res,400,e.message)}}
-  if(p==='/api/operations/snapshot'&&method==='GET')return okRoute(req,res,()=>operationalSnapshot());
+  if(p==='/api/operations/snapshot'&&method==='GET')return okRoute(req,res,operationalSnapshot);
   if(p==='/api/operations/today'&&method==='GET'){const u=auth(req,res);if(!u)return;try{return jsonRes(res,200,{ok:true,...todayWithStatus(operationalTodayWorkspace({limit:Number(url.searchParams.get('limit')||50),days:Number(url.searchParams.get('days')||7)}))})}catch(e){return bad(res,400,e.message)}}
   if(p==='/api/operations/command-center'&&method==='GET'){const u=auth(req,res);if(!u)return;try{return jsonRes(res,200,{ok:true,...withFairStatus(operationalCommandCenter({limit:Number(url.searchParams.get('limit')||60)}))})}catch(e){return bad(res,400,e.message)}}
   if(p==='/api/operations/action'&&method==='POST'){const u=auth(req,res);if(!u)return;if(!requireWrite(u,res))return;try{return jsonRes(res,200,{ok:true,item:performOperationalAction(await readJson(req),u.id)})}catch(e){return bad(res,400,e.message)}}
   if(p==='/api/projects/bulk-delete-safe'&&method==='POST'){const u=auth(req,res);if(!u)return;if(!requireWrite(u,res))return;try{const body=await readJson(req);return jsonRes(res,200,{ok:true,...safeDeleteProjects(body.ids||[],u.id)})}catch(e){return bad(res,400,e.message)}}
   if(p==='/api/procurement/workspace'&&method==='GET')return okRoute(req,res,()=>procurementWorkspace({fairId:url.searchParams.get('fairId')||''}));
-  if(p==='/api/money/overview'&&method==='GET')return okRoute(req,res,()=>moneyOverview());
+  if(p==='/api/money/overview'&&method==='GET')return okRoute(req,res,moneyOverview);
+  if(p==='/api/areas/overview'&&method==='GET')return okRoute(req,res,areaOverview);
   if(p==='/api/procurement/overview'&&method==='GET')return okRoute(req,res,()=>procurementLifecycleReport({fairId:url.searchParams.get('fairId')||''}));
   if(p==='/api/editions/compare'&&method==='GET')return okRoute(req,res,()=>editionComparison(url.searchParams.get('fairId')||''));
 
