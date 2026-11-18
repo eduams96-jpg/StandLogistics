@@ -1,8 +1,8 @@
 Novo "Quadro da equipa" na ficha da feira: por pessoa, a função, o passe, os documentos, a ida, a volta e o hotel · quarto.
-O estado do passe muda-se diretamente no quadro, sem abrir a pessoa.
+O estado do passe muda-se diretamente no quadro, sem abrir a Matriz de Credenciação.
 "+ ida", "+ volta" e "+ alojamento" criam a viagem ou a estadia só para essa pessoa; no alojamento, "Juntar a <hotel>" aproveita um hotel já reservado.
-Nova secção "Fora da equipa" com as pessoas que têm viagem ou quarto mas já não estão na equipa, e o botão "Adicionar à equipa".
+Nova secção "Fora da equipa" com as pessoas que têm viagem ou quarto mas não estão na equipa, e o botão "Adicionar à equipa".
 Duas pendências novas em "O que falta": "N pessoas sem voo de volta" e "N pessoas fora da equipa com viagem ou quarto".
-As linhas das Viagens mostram os nomes dos passageiros e o estado de cada um.
+As linhas das Viagens mostram os nomes dos passageiros e o estado de quem está mais atrasado.
 Os documentos do Encerrar e do Dossier passam a contar todas as regras de documentos da feira.
 A secção da Equipa também aparece no separador Montar.
