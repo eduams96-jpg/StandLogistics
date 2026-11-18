@@ -17,7 +17,12 @@ export function bindPeopleBoard(fairId, ctx = {}, d = {}, reopen = () => {}) {
   const { api, toast, openQuickTravel, openQuickStay, revealFairElement } = ctx;
   const fail = (what, e) => toast(`${what}: ${e?.message || e}`);
 
-  const closeMenu = () => sec.querySelector('.people-menu')?.remove();
+  let offMenu = null;
+  const closeMenu = () => {
+    sec.querySelector('.people-menu')?.remove();
+    offMenu?.();
+    offMenu = null;
+  };
 
   const saveBadge = async (sel) => {
     const prev = [...sel.options].find((o) => o.defaultSelected)?.value ?? sel.value;
@@ -76,7 +81,16 @@ export function bindPeopleBoard(fairId, ctx = {}, d = {}, reopen = () => {}) {
       item({ 'data-people-join': a.id, 'data-people-worker': wid }, `Juntar a ${stayName(a)}`);
     item({ 'data-people-newstay': wid }, 'Novo alojamento…');
     btn.after(menu);
-    setTimeout(() => document.addEventListener('click', closeMenu, { once: true }), 0);
+    const onKey = (e) => e.key === 'Escape' && closeMenu();
+    setTimeout(() => {
+      if (!menu.isConnected) return;
+      document.addEventListener('click', closeMenu);
+      document.addEventListener('keydown', onKey);
+      offMenu = () => {
+        document.removeEventListener('click', closeMenu);
+        document.removeEventListener('keydown', onKey);
+      };
+    }, 0);
   };
 
   sec.addEventListener('change', (e) => {
