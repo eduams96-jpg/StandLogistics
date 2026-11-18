@@ -28,6 +28,12 @@ const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8'
 const eur = (n) => `${Number(n || 0).toLocaleString('pt-PT')} €`;
 const textos = (status) => status.pendencias.filter((p) => p.area === AREA).map((p) => p.texto);
 
+try {
+  git('rev-parse', '--verify', '--quiet', `refs/tags/${OLD_TAG}`);
+} catch {
+  console.log(`A tag ${OLD_TAG} não existe neste repositório (git fetch --tags?).`);
+  process.exit(1);
+}
 const tree = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'sl-transporte-wt-')), 'v0570');
 git('worktree', 'add', '--detach', tree, OLD_TAG);
 let work;
@@ -88,7 +94,11 @@ try {
   if (work) fs.rmSync(work, { recursive: true, force: true });
   try {
     git('worktree', 'remove', '--force', tree);
-  } catch {}
+  } catch (e) {
+    console.log(
+      `AVISO: não consegui remover o worktree temporário ${tree}: ${e.message.split(String.fromCharCode(10))[0]}`,
+    );
+  }
   fs.rmSync(path.dirname(tree), { recursive: true, force: true });
   git('worktree', 'prune');
 }

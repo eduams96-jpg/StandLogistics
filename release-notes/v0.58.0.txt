@@ -4,4 +4,4 @@ A cotação adjudicada passa a valer para o camião: acaba o falso "camião por 
 Cada perna pode ser adjudicada separadamente, por exemplo com a volta numa outra transportadora, e há a opção "Volta incluída no preço".
 Os documentos gerais do transporte passam a estar visíveis na ficha.
 Novas pendências em "O que falta": sem transporte de ida ou de volta, adjudicada sem camião, camiões sem matrícula, camiões sem documento, custo a dobrar e danos de carga em aberto.
-A barra de cima ganha o menu "Mais ▾" para as opções menos usadas.
+A secção Transportes ganha o menu "Mais ▾" com as opções menos usadas (plano LDM, empilhadores, danos de carga, cotações, adjudicação, carrinhas de apoio).
