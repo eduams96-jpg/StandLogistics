@@ -1,0 +1,161 @@
+// Modelo único das pessoas de uma feira: equipa, passes, documentos, viagens e alojamento.
+// Puro (sem DOM, sem fetch): browser e servidor (Node ESM). Forma: spec 2026-11-18-redesign-2b-pessoas §3.
+import { buildFairStaffingPlan } from '../staffing-planning.js';
+import { accommodationIds, accommodationRooms, accommodationRoomStats } from '../operational-runtime.js';
+import { active, addDays, day, localDay } from '../fair-status/text.js';
+import { badgeDone } from './badges.js';
+import { TRAVEL_DONE, isLeg, legOf, passengerStatus } from './legs.js';
+import { documentMissing, fairEnd } from './documents.js';
+
+const uniq = (list) => [...new Set(list.map(String))];
+const passengers = (t) => (t.workerIds || [t.workerId]).filter(Boolean).map(String);
+
+function toLeg(t, workerId) {
+  const estado = passengerStatus(t, workerId);
+  return {
+    travelId: t.id,
+    data: day(t.date),
+    voo: String(t.flightNumber || t.flight || '')
+      .replace(/^voo\s*/i, '')
+      .trim(),
+    rota: [t.origin || t.from, t.destination || t.to].filter(Boolean).join(' → '),
+    estado,
+    confirmada: TRAVEL_DONE.includes(estado),
+  };
+}
+
+// Ida = a mais cedo, volta = a mais tarde; com a mesma data fica a de estado pior (por confirmar).
+function pickLeg(legs, latest) {
+  let best = null;
+  for (const l of legs) {
+    if (!best) best = l;
+    else if (l.data === best.data) best = l.confirmada ? best : l;
+    else if (latest ? l.data > best.data : l.data < best.data) best = l;
+  }
+  return best;
+}
+
+function stayOf(stays, workerId) {
+  const stay = stays.find((a) => accommodationIds(a).map(String).includes(workerId));
+  if (!stay) return null;
+  const room = accommodationRooms(stay).find((r) => r.workerIds.map(String).includes(workerId));
+  return {
+    stayId: stay.id,
+    hotel: stay.hotel || stay.name || '',
+    quarto: room ? room.label : '',
+    checkin: day(stay.checkin),
+    checkout: day(stay.checkout),
+    estado: stay.status || '',
+  };
+}
+
+export function fairPeople(data = {}, { today = '' } = {}) {
+  const fair = data.fair || {};
+  const fid = String(fair.id ?? '');
+  const team = active(data.fair_team).filter((t) => !fid || !t.fairId || String(t.fairId) === fid);
+  const teamIds = uniq(team.map((t) => t.workerId));
+  const workers = new Map(active(data.workers).map((w) => [String(w.id), w]));
+  const plano = buildFairStaffingPlan({
+    fair,
+    workers: data.workers || [],
+    team: data.allTeam || data.fair_team || [],
+    fairs: data.allFairs || [],
+    availability: data.availability || [],
+  });
+
+  const travel = active(data.travel);
+  const pendingFlights = [];
+  let bilhetesPorConfirmar = 0;
+  let viajantes = 0;
+  for (const t of travel) {
+    const people = passengers(t);
+    viajantes += people.length;
+    const pending = people.filter((w) => !TRAVEL_DONE.includes(passengerStatus(t, w)));
+    bilhetesPorConfirmar += pending.length;
+    if (pending.length) pendingFlights.push(t);
+  }
+
+  const stays = active(data.accommodation);
+  const covered = new Set(stays.flatMap(accommodationIds).map(String));
+  const roomed = new Set(stays.flatMap((a) => accommodationRooms(a).flatMap((r) => r.workerIds)).map(String));
+  const alojamentoAplicavel =
+    (fair.preparationApplicability || {}).accommodation !== false || stays.length > 0;
+  const missingStay = alojamentoAplicavel ? teamIds.filter((id) => !covered.has(id)) : [];
+  const roomUnassigned = alojamentoAplicavel
+    ? uniq(stays.flatMap((a) => accommodationRoomStats(a).unassigned))
+    : [];
+  const alojamentosPorAdjudicar = stays.filter((a) => a.status !== 'Adjudicado').length;
+
+  const docMissing = documentMissing(data, teamIds);
+  const limite = fairEnd(fair) || addDays(today || localDay(), 30);
+  const idValida = (num, expiry) => !!num && !!day(expiry) && day(expiry) >= limite;
+  const attendance = active(data.fair_attendance);
+
+  const pessoas = [];
+  for (const wid of teamIds) {
+    const w = workers.get(wid) || {};
+    const rec = team.find((t) => String(t.workerId) === wid) || {};
+    const legs = { ida: [], volta: [] };
+    for (const t of travel) {
+      if (isLeg(t) && passengers(t).includes(wid)) legs[legOf(t, fair)].push(toLeg(t, wid));
+    }
+    const mine = attendance.filter((a) => String(a.workerId) === wid);
+    pessoas.push({
+      workerId: wid,
+      nome: w.name || 'Trabalhador',
+      funcao: rec.role || w.role || '',
+      teamId: rec.id,
+      passe: { estado: rec.badgeStatus || 'Por pedir', ref: rec.badgeRef || '' },
+      identificacao:
+        idValida(w.ccNumber, w.ccExpiry) || idValida(w.passportNumber, w.passportExpiry) ? 'ok' : 'atencao',
+      documentosEmFalta: docMissing.filter((m) => m.workerId === wid).map((m) => m.type),
+      ida: pickLeg(legs.ida, false),
+      volta: pickLeg(legs.volta, true),
+      alojamento: stayOf(stays, wid),
+      presencas: { dias: mine.length, horas: mine.reduce((s, a) => s + (Number(a.hours) || 0), 0) },
+      impacto: (plano.impacted && plano.impacted.get(wid)) || '',
+    });
+  }
+  pessoas.sort((a, b) => a.nome.localeCompare(b.nome, 'pt'));
+
+  const foraDaEquipa = [];
+  const seen = new Set(teamIds);
+  const outside = (ids, onde) => {
+    for (const id of ids.map(String)) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+      foraDaEquipa.push({ workerId: id, nome: (workers.get(id) || {}).name || '', onde });
+    }
+  };
+  outside(travel.flatMap(passengers), 'viagem');
+  outside(stays.flatMap(accommodationIds), 'alojamento');
+
+  return {
+    pessoas,
+    foraDaEquipa,
+    plano,
+    totais: {
+      equipa: teamIds.length,
+      passesPorEmitir: team.filter((t) => !badgeDone(t.badgeStatus || 'Por pedir')).length,
+      documentosEmFalta: docMissing.length,
+      pessoasComDocumentosEmFalta: uniq(docMissing.map((m) => m.workerId)).length,
+      semIda: pessoas.filter((p) => !p.ida).length,
+      semVolta: pessoas.filter((p) => !p.volta).length,
+      bilhetesPorConfirmar,
+      viajantes,
+      semAlojamento: missingStay.length,
+      semQuarto: roomUnassigned.length,
+      alojamentosPorAdjudicar,
+      comPresencas: pessoas.filter((p) => p.presencas.dias > 0).length,
+    },
+    alojamentoAplicavel,
+    team,
+    teamIds,
+    stays,
+    pendingFlights,
+    roomed,
+    missingStay,
+    roomUnassigned,
+    docMissing,
+  };
+}
