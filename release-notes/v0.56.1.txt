@@ -1,0 +1,5 @@
+Ao fechar uma janela aberta pelo "→" do painel "O que falta", a ficha fica onde estava em vez de saltar para o topo.
+"Capa da Feira" volta a aparecer em destaque (botão azul) na barra de Preparar.
+Os separadores da ficha mudam com as setas do teclado (← →, Home e End).
+"Trata: Nós" já não aparece na vertical em ecrãs de 1024 px.
+No Apuramento de Custos, uma rubrica com valores e sem faturas mostra Faturado 0,00 € em vez de "—".

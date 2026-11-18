@@ -290,6 +290,22 @@ await e2e('Separadores de fase na ficha', async ({ api, open }) => {
   await page.keyboard.press('Escape');
   await page.locator('#modal').waitFor({ state: 'hidden' });
   assert((await activeTab(page)) === 'preparar', `Depois de fechar a janela: ${await activeTab(page)}`);
+  // v0.56.1: o foco volta ao "→" sem a ficha subir até ao painel (as Viagens continuam no ecrã).
+  await belowStickyTop(page, '#fairSecTravel', 'Viagens depois de fechar a janela');
+  // v0.56.1: setas mudam de separador (e focam-no); Home/End o primeiro/último.
+  await page.locator('.fair-tabs [data-fair-tab="preparar"]').focus();
+  await page.keyboard.press('ArrowRight');
+  assert((await activeTab(page)) === 'montar', `Seta direita: ${await activeTab(page)}`);
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowLeft');
+  assert((await activeTab(page)) === 'orcamentar', `Seta esquerda: ${await activeTab(page)}`);
+  await page.keyboard.press('End');
+  assert((await activeTab(page)) === 'tudo', `End: ${await activeTab(page)}`);
+  const focused = await page.evaluate(() => document.activeElement?.dataset.fairTab);
+  assert(focused === 'tudo', `Foco depois das setas: ${focused}`);
+  await showFairTab(page, 'preparar');
+  // v0.56.1: "Capa da Feira" volta a ter o destaque (botão primário) na barra de Preparar.
+  assert(await page.locator('#fairCapaBtn.primary').count(), 'Capa da Feira sem destaque');
   // Em "Ver tudo" (há secções por baixo), o "→" de Alojamento (dentro de .fair-pair) também fica à vista.
   const alojamento = status.pendencias.find((p) => p.area === 'alojamento');
   assert(alojamento, 'Cenário sem pendência de alojamento');

@@ -75,6 +75,9 @@ await e2e('Apuramento de Custos com linhas e faturas', async ({ api, open }) => 
   assert(norm(await sup.innerText()) === 'Transportes Ribeirão', 'Fornecedor da linha do camião');
   assert(await truckLines.locator(`[data-money-invoice-new="${truckCost.id}"]`).count(), 'Sem "+ Fatura"');
   assert(!(await visible(lines(page, 'Hotel'))), 'Hotel abriu sem clique');
+  // v0.56.1: rubrica com valores e sem faturas mostra Faturado 0,00 € (o "—" fica para rubricas vazias).
+  const fat = norm(await sec.locator('[data-money-rubric="Camiões"] [data-money-faturado]').innerText());
+  assert(fat === euro(0), `Faturado de Camiões sem faturas: "${fat}"`);
 
   // (g) "Ver todas as linhas" não abre janela nenhuma; (c) abre todas, com "Outras despesas" a 120 €.
   await sec.locator('#fairFinanceDetail').click();

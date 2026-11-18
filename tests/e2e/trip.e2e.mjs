@@ -70,3 +70,25 @@ await e2e('Nova Deslocação adjudicada', async ({ api, open }) => {
   );
   assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
 });
+
+// Abrir e fechar a janela sem mexer em nada não pode perguntar "Há alterações por gravar".
+await e2e('Nova Deslocação fecha sem aviso', async ({ api, open }) => {
+  const fair = await createFair(api);
+  const w = await createWorker(api, { name: 'Rui Teste' });
+  await assignToFair(api, fair.id, w.id);
+  const { page, consoleErrors } = await open();
+  const dialogs = [];
+  page.on('dialog', (d) => { dialogs.push(d.message()); d.dismiss(); });
+  await goPage(page, 'fairs');
+  await page.locator(`#view [data-open-fair="${fair.id}"]`).click();
+  await showFairTab(page, 'tudo');
+  await openFromStatusPanel(page, 'Sem viagens registadas');
+  const form = page.locator('#rtForm');
+  await form.waitFor();
+  await page.waitForTimeout(400);
+  await page.locator('#modal [data-close]:visible').first().click();
+  await form.waitFor({ state: 'detached', timeout: 3000 }).catch(() => {});
+  assert(dialogs.length === 0, `Perguntou sem alterações: ${JSON.stringify(dialogs)}`);
+  assert(!(await form.count()), 'A janela não fechou');
+  assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
+});

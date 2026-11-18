@@ -22,7 +22,7 @@ let report={target:targetVersion,baseline:baselineVersion,packageSha256:createHa
 try{
  const page=await initialBrowser.newPage();await page.goto('http://127.0.0.1:'+initialReady.port);page.on('dialog',d=>d.accept());await page.locator('#app').waitFor();
  await page.locator('button[data-page="fairs"]').click();await page.locator('#newFair').click();await page.locator('#fName').fill('Preserved from original 0.40.2');await page.locator('#fairForm .primary').click();await page.locator('#fairForm').waitFor({state:'hidden'});
- await page.locator('[data-open-fair]').first().click();await page.locator('[data-fair-view="all"]').click();await page.locator('#fairAddFile').click();await page.locator('#efFile').setInputFiles({name:'original-data.txt',mimeType:'text/plain',buffer:Buffer.from('Original 0.40.2 user attachment')});await page.locator('#entityUpload .primary').click();await page.locator('#entityUpload').waitFor({state:'hidden'});
+ await page.locator('[data-open-fair]').first().click();await page.locator('[data-fair-tab="tudo"]').click();await page.locator('#fairAddFile').click();await page.locator('#efFile').setInputFiles({name:'original-data.txt',mimeType:'text/plain',buffer:Buffer.from('Original 0.40.2 user attachment')});await page.locator('#entityUpload .primary').click();await page.locator('#entityUpload').waitFor({state:'hidden'});
  await page.locator('button[data-page="settings"]').click();await page.locator('#updatePackageFile').setInputFiles({name:'candidate.slupdate',mimeType:'application/json',buffer:pkg});await page.locator('#installUpdate').waitFor();
  const started=Date.now();
  if(bridge){

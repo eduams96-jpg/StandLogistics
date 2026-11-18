@@ -13,7 +13,7 @@ function pointRow(x, { esc, fmtDate }) {
   const due = x.due ? `<small style="font-weight:600;color:#2563eb">· 📅 ${fmtDate(x.due)}</small>` : '';
   return (
     `<div class="mini-row action-row"><b>${esc(x.title || x._kind)}</b><span class="inline-state-wrap">` +
-    `<span class="tag" style="font-size:10px;margin-right:4px">Trata: ${esc(x.handledBy || 'Nós')}</span>` +
+    `<span class="tag point-handler">Trata: ${esc(x.handledBy || 'Nós')}</span>` +
     `<select class="inline-state" data-inline-point-state="${x._type}|${esc(x.id)}">${options}</select>${due}</span>` +
     `<div class="row-actions"><button class="icon-btn" title="Editar" data-fair-point="${x._type}|${esc(x.id)}">✎</button>` +
     `<button class="icon-btn danger" title="Eliminar" data-fair-delete="${x._type}|${esc(x.id)}|${x._kind}">×</button>` +

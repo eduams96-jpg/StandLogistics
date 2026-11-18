@@ -182,3 +182,11 @@
 .fair-page[data-tab='fechar'] section:not(:has([data-leg='volta'])) > [data-leg-empty='volta'] {
   display: block;
 }
+
+/* Capa & Tarefas: "Trata: Nós" numa linha só (a 1024 px partia na vertical). */
+.point-handler {
+  font-size: 10px;
+  margin-right: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}

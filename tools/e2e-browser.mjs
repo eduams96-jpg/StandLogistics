@@ -44,15 +44,15 @@ try{
  await page.locator('[data-profile-worker], [data-worker-profile], [data-open-worker]').first().click();
  await page.locator('#workerAddFile').waitFor();
  await page.locator('[data-close]').first().click();
- await nav('fairs');await page.locator('[data-open-fair]').first().click();await page.locator('[data-fair-jump="fairSecTeam"]').click();await page.locator('#fairTeamBulk').click();await page.locator('#bulkTeamList input[type="checkbox"]').first().check();await save('#bulkTeamForm');
- await page.locator('[data-fair-jump="fairSecTasks"]').first().click();await page.locator('#fairAddPoint').click();await page.locator('#qpTitle').fill('E2E Confirmar acessos');await save('#quickPoint');
+ await nav('fairs');await page.locator('[data-open-fair]').first().click();await page.locator('[data-fair-tab="tudo"]').click();await page.locator('#fairTeamBulk').click();await page.locator('#bulkTeamList input[type="checkbox"]').first().check();await save('#bulkTeamForm');
+ await page.locator('[data-fair-tab="tudo"]').first().click();await page.locator('#fairAddPoint').click();await page.locator('#qpTitle').fill('E2E Confirmar acessos');await save('#quickPoint');
  await page.locator('#fairAddPoint').click();await page.locator('#qpTitle').fill('E2E cancelado');await page.locator('#quickPoint [data-close]').click();
  await page.locator('#fairAddPoint').click();await page.locator('#qpTitle').fill('E2E temporaria');await save('#quickPoint');
  const transient=await page.evaluate(async()=>{const h={Authorization:'Bearer '+localStorage.getItem('slLiteToken')};return(await(await fetch('/api/records/task',{headers:h})).json()).items.find(x=>x.title==='E2E temporaria')});assert(transient);
  await page.locator(`[data-fair-point="task|${transient.id}"]`).click();await page.locator('#eptTitle').fill('E2E editada');await save('#editPointForm');
  await page.locator(`[data-inline-point-state="task|${transient.id}"]`).selectOption('Concluído');await page.waitForTimeout(300);await page.locator(`[data-fair-delete="task|${transient.id}|Tarefa"]`).click();await page.waitForTimeout(400);
  const transientCheck=await page.evaluate(async()=>{const h={Authorization:'Bearer '+localStorage.getItem('slLiteToken')};return(await(await fetch('/api/records/task',{headers:h})).json()).items});assert(!transientCheck.some(x=>['E2E cancelado','E2E editada'].includes(x.title)));assert.equal(deleteRequests.filter(x=>x.endsWith('/task/'+transient.id)).length,1,'re-rendered detail must not accumulate delete handlers');
- await page.locator('[data-fair-jump="fairSecDocs"]').first().click();await page.locator('#fairAddFile').click();await page.locator('#efFile').setInputFiles({name:'e2e.txt',mimeType:'text/plain',buffer:Buffer.from('E2E preserved attachment')});await save('#entityUpload');
+ await page.locator('[data-fair-tab="tudo"]').first().click();await page.locator('#fairAddFile').click();await page.locator('#efFile').setInputFiles({name:'e2e.txt',mimeType:'text/plain',buffer:Buffer.from('E2E preserved attachment')});await save('#entityUpload');
  await page.waitForTimeout(300);
  const popupPromise=page.waitForEvent('popup');await page.locator('#fairDossier').click();const dossier=await popupPromise;await dossier.waitForLoadState();await dossier.waitForTimeout(300);assert((await dossier.locator('body').innerText()).includes('09:30'));await dossier.close();
  await nav('finance');await page.locator('#newBudget').click();await page.locator('#bFair').selectOption({label:'E2E Feira Lisboa'});await page.locator('#bCat').fill('Hotel');await page.locator('#bAmount').fill('1500');await save('#budgetForm');

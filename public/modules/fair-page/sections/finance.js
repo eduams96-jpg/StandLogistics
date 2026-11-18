@@ -98,7 +98,7 @@ function rubricHtml(r, v) {
     `aria-expanded="false"><span class="money-caret" aria-hidden="true">▸</span><b>${esc(r.rubrica)}</b>` +
     `<small class="money-count">${pl(r.linhas.length, 'linha', 'linhas')}</small></button>${standsBtn}</span>` +
     `<span class="money-num">${budget}</span><span class="money-num">${cost}</span>` +
-    `<span class="money-num">${r.faturado ? euro(r.faturado) : '—'}</span>` +
+    `<span class="money-num" data-money-faturado>${has || r.faturado ? euro(r.faturado) : '—'}</span>` +
     `<span class="money-num ${has ? tone(r.saldo) : ''}" data-money-saldo>${has ? euro(r.saldo) : '—'}</span></div>` +
     `<div class="money-lines" data-money-lines="${esc(r.rubrica)}" hidden>${lines}</div></div>`
   );

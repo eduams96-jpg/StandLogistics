@@ -48,6 +48,7 @@ export const PHASE_ACTIONS = {
       label: '📋 Capa da Feira',
       title: 'Capa Operacional, Requisitos, Tarefas & Prazos',
       kind: 'move',
+      primary: true,
     },
     { id: 'fairCredMatrixBtn', label: 'Credenciação', kind: 'proxy' },
     {

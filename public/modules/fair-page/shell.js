@@ -11,7 +11,7 @@ export function fairTabsHtml(status, active) {
     const n = counts[tab] ? ` <span class="fair-tab-count">${counts[tab]}</span>` : '';
     return (
       `<button type="button" role="tab" class="fair-tab" data-fair-tab="${tab}" ` +
-      `aria-selected="${tab === active}">${TAB_LABELS[tab]}${n}</button>`
+      `aria-selected="${tab === active}" tabindex="${tab === active ? 0 : -1}">${TAB_LABELS[tab]}${n}</button>`
     );
   });
   return `<nav class="fair-tabs" role="tablist" aria-label="Fases da feira">${tabs.join('')}</nav>`;
@@ -32,7 +32,7 @@ export function phaseBarsHtml(fairActive) {
       .map((a) => {
         const title = a.title ? ` title="${a.title}"` : '';
         const ref = a.kind === 'move' ? `id="${a.id}"` : `data-phase-click="${a.id}"`;
-        return `<button class="btn" ${ref}${title}>${a.label}</button>`;
+        return `<button class="btn${a.primary ? ' primary' : ''}" ${ref}${title}>${a.label}</button>`;
       });
     return (
       `<div class="fair-phase-bar" data-phases="${fase}">` +
@@ -78,7 +78,10 @@ export function showFairTab(page, tab, fairId) {
   page.dataset.tab = tab;
   page
     .querySelectorAll('[data-fair-tab]')
-    .forEach((b) => b.setAttribute('aria-selected', String(b.dataset.fairTab === tab)));
+    .forEach((b) => {
+      b.setAttribute('aria-selected', String(b.dataset.fairTab === tab));
+      b.tabIndex = b.dataset.fairTab === tab ? 0 : -1;
+    });
   try {
     sessionStorage.setItem(storageKey(fairId), tab);
   } catch {}
@@ -130,6 +133,16 @@ export function bindFairTabs(page, fairId) {
   page.querySelector('.fair-tabs')?.addEventListener('click', (e) => {
     const b = e.target.closest('[data-fair-tab]');
     if (b) showFairTab(page, b.dataset.fairTab, fairId);
+  });
+  // Teclado (padrão WAI-ARIA de separadores): setas mudam e focam o separador; Home/End o primeiro/último.
+  page.querySelector('.fair-tabs')?.addEventListener('keydown', (e) => {
+    const i = TABS.indexOf(e.target.closest('[data-fair-tab]')?.dataset.fairTab);
+    const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: TABS.length - 1 }[e.key];
+    if (i < 0 || next === undefined) return;
+    e.preventDefault();
+    const tab = TABS[(next + TABS.length) % TABS.length];
+    showFairTab(page, tab, fairId);
+    page.querySelector(`[data-fair-tab="${tab}"]`)?.focus();
   });
   return trackStickyOffsets(page);
 }

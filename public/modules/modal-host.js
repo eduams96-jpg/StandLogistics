@@ -29,7 +29,7 @@ export function createModalHost({
     m.remove();
     side?.reset();
     document.body.classList.remove('modal-open', 'side-open');
-    if (restore && returnFocus && document.contains(returnFocus)) returnFocus.focus();
+    if (restore && returnFocus && document.contains(returnFocus)) returnFocus.focus({ preventScroll: true }); // a ficha fica onde estava (o "→" está no topo)
     returnFocus = null;
   }
 
