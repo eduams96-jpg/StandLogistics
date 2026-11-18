@@ -67,6 +67,7 @@ export function renderAdjudicationEditor(
     });
     to = $('#adjTo').value.trim();
     subject = $('#adjSubject').value.trim();
+    return rows;
   };
   const save = async () => {
     read();

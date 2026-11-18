@@ -34,6 +34,25 @@ await e2e('Cotação de frete com sobretaxa', async ({ api, open }) => {
     'O quadro não vem preenchido com 1100 € (valor + sobretaxa)',
   );
 
+  // O handle devolvido por renderAdjudicationEditor: read() devolve as linhas do quadro.
+  const handleRows = await page.evaluate(async () => {
+    const { renderAdjudicationEditor } = await import('/modules/transport/adjudication-editor.js');
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const esc = (v) => String(v ?? '');
+    const h = renderAdjudicationEditor(host, {
+      fair: { id: 'x', name: 'F' },
+      ctx: { esc, toast() {}, api() {} },
+    });
+    const rows = h.read();
+    host.remove();
+    return { isArray: Array.isArray(rows), n: rows?.length, save: typeof h.save };
+  });
+  assert(
+    handleRows.isArray && handleRows.n === 2 && handleRows.save === 'function',
+    'read() deve devolver as linhas: ' + JSON.stringify(handleRows),
+  );
+
   // Antes do botão final não há adjudicação.
   let costs = (await api.call(`/records/cost?fairId=${fair.id}`)).items;
   assert(costs.length === 0, 'A adjudicação aconteceu antes de confirmar');
