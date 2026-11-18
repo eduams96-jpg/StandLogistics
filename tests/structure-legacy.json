@@ -194,8 +194,8 @@
       "bytes": 26660
     },
     "public/modules/fair-project-ui.js": {
-      "lines": 427,
-      "bytes": 91695
+      "lines": 422,
+      "bytes": 89066
     },
     "public/modules/fair-quality-impact.js": {
       "lines": 1113,
@@ -334,8 +334,8 @@
       "bytes": 14295
     },
     "public/modules/travel-roundtrip.js": {
-      "lines": 159,
-      "bytes": 12851
+      "lines": 148,
+      "bytes": 12271
     },
     "public/modules/travel-ui.js": {
       "lines": 36,

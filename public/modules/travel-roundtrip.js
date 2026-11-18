@@ -3,6 +3,7 @@
 // Cada grupo de pessoas com o mesmo voo dá um registo de viagem (Voo Ida / Voo Volta), com a mala por passageiro.
 import { syncEntityAdjudicationCost } from './money/adjudication.js';
 import { suggestRooms } from './rooming-grid.js';
+import { groupTravelLegs } from './travel-leg-groups.js';
 
 const LEGS = [
   { key: 'out', type: 'Voo Ida', label: 'Ida' },
@@ -11,20 +12,7 @@ const LEGS = [
 const FIELDS = ['flight', 'date', 'from', 'via', 'to', 'time', 'bag'];
 const HEAD = { flight: 'Voo', date: 'Data', from: 'De', via: 'Escala', to: 'Para', time: 'Horário', bag: 'Mala' };
 
-// Agrupa as linhas preenchidas de uma perna (ida ou volta) em registos de viagem
-export function groupTravelLegs(rows = [], leg = 'out') {
-  const groups = new Map();
-  for (const r of rows) {
-    const v = r[leg] || {};
-    if (!r.workerId || !v.date) continue;
-    const key = [v.flight, v.date, v.from, v.via, v.to, v.time].map(x => String(x || '').trim().toLowerCase()).join('|');
-    if (!groups.has(key)) groups.set(key, { flightNumber: String(v.flight || '').trim(), date: v.date, origin: String(v.from || '').trim(), stopover: String(v.via || '').trim(), destination: String(v.to || '').trim(), time: v.time || '', workerIds: [], baggage: {} });
-    const g = groups.get(key);
-    g.workerIds.push(String(r.workerId));
-    if (v.bag) g.baggage[String(r.workerId)] = String(v.bag).trim();
-  }
-  return [...groups.values()];
-}
+export { groupTravelLegs };
 
 // Datas do hotel a partir dos voos: chegada no primeiro voo de ida, saída no último voo de volta.
 export function hotelDatesFromLegs(rows = []) {
@@ -33,20 +21,22 @@ export function hotelDatesFromLegs(rows = []) {
   return { checkin: outs[0] || '', checkout: rets[rets.length - 1] || '' };
 }
 
-export async function openRoundTripTravelModal(fid, ctx) {
+export async function openRoundTripTravelModal(fid, ctx, { onlyWorkerIds } = {}) {
   const { $, $$, esc, api, records, modal, closeModal, toast, selectOptions, openFairDetail } = ctx;
   const [workers, team, suppliers, costs] = await Promise.all([records('worker', { archived: 'all' }), records('fair_team', { fairId: fid, archived: 'all' }), records('supplier', { archived: 'all' }), records('cost', { fairId: fid, archived: 'all' })]);
   const assigned = new Set(team.filter(x => !x.archived).map(x => String(x.workerId)));
   const people = workers.filter(w => assigned.has(String(w.id))).sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'pt'));
   const travelSup = suppliers.filter(s => !s.archived && (s.categories || []).some(c => /viagen|rent|agênc|agenc/i.test(String(c))));
   const hotelSup = suppliers.filter(s => !s.archived && (s.categories || []).some(c => /hotel|aloja/i.test(String(c))));
+  const only = onlyWorkerIds ? new Set(onlyWorkerIds.map(String)) : null;
+  const on = w => (!only || only.has(String(w.id)) ? ' checked' : '');
   const cell = (leg, f) => {
     const type = f === 'date' ? 'date' : f === 'time' ? 'time' : 'text';
     const ph = { flight: 'TP432', from: 'OPO', via: '—', to: 'CDG', bag: '23 kg' }[f] || '';
     return `<td class="rt-${leg} rt-f-${f}"><input type="${type}" data-rt="${leg}.${f}" placeholder="${ph}" ${f === 'via' ? 'title="Escala (opcional), ex.: LIS ou LIS TP1234"' : ''}></td>`;
   };
   const row = (w, all = false) => `<tr ${all ? 'class="rt-all"' : `data-rt-worker="${esc(w.id)}"`}>
-      <td class="rt-name">${all ? '<b>Aplicar a todos ↓</b>' : `<label><input type="checkbox" data-rt-on checked> <b>${esc(w.name)}</b></label>`}</td>
+      <td class="rt-name">${all ? '<b>Aplicar a todos ↓</b>' : `<label><input type="checkbox" data-rt-on${on(w)}> <b>${esc(w.name)}</b></label>`}</td>
       ${LEGS.map(l => FIELDS.map(f => cell(l.key, f)).join('')).join('')}
     </tr>`;
   const cols = 1 + LEGS.length * FIELDS.length;
