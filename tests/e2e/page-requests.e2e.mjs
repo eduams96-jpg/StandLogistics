@@ -192,9 +192,16 @@ await e2e('Pedidos de cada página', async ({ api, open }) => {
       !('id' in body) && Object.keys(body).length <= 3,
       `${host}: enviou o registo inteiro: ${req.req.postData()}`,
     );
+    return body;
   };
   await compact('supplierBulkHost', 'preferred', 'supplier', () => goPage(page, 'suppliers'));
-  await compact('travelBulkHost', 'issued', 'travel', () => goPage(page, 'travel'));
+  const issued = await compact('travelBulkHost', 'issued', 'travel', () => goPage(page, 'travel'));
+  // "Emitida" em massa passa os passageiros "Por tratar" a "Emitida" (feedback-round4-v051).
+  const statuses = Object.values(issued.passengerStatus || {});
+  assert(
+    statuses.length && statuses.every((x) => x === 'Emitida'),
+    `Emitida em massa: ${JSON.stringify(issued)}`,
+  );
   await compact('costBulkHost', 'spent', 'cost', async () => {
     await goPage(page, 'money');
     await page.locator('[data-money-tab="cost"]').click();

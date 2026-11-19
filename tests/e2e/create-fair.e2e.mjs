@@ -32,6 +32,8 @@ await e2e('Criar feira', async ({ api, open }) => {
   const fair = fairs.find((f) => f.name === NAME);
   assert(fair, `A feira "${NAME}" não foi gravada`);
   assert(fair.venue === 'Exponor', `Recinto gravado: ${fair.venue}`);
+  // Sem hora, a data fica só data (não se inventa 00:00) — antigo fair-corrections-v0401.
+  assert(fair.buildStart === isoInDays(28), `Início de montagem gravado: ${fair.buildStart}`);
 
   await goPage(page, 'fairs');
   assert(await page.locator('#view').getByText(NAME).first().isVisible(), 'A feira não aparece em Feiras');

@@ -1,6 +1,4 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
 import {
   buildUnifiedCapaModel,
   exportFairCapaAndCostsCsv,
@@ -10,8 +8,6 @@ import {
 import { saveDirectRubricAmount } from '../public/modules/money/direct-amount.js';
 import { syncEntityAdjudicationCost } from '../public/modules/money/adjudication.js';
 
-const root = path.resolve(import.meta.dirname, '..');
-const read = p => fs.readFileSync(path.join(root, p), 'utf8');
 
 // 1. Unified Capa Model (19 standard items + custom tasks/requirements + handledBy + due)
 const fair = { id: 'f_v047', name: 'Anuga 2027', removedCapaIds: ['electric_order'] };
@@ -49,20 +45,9 @@ assert.equal(calls[0].opts.json.costStage, 'Adjudicado');
 assert.equal(calls[0].opts.json.linkedEntityType, 'truck');
 assert.equal(calls[0].opts.json.linkedEntityId, 'tr_1');
 
-// 3. Automations include 'Trata: Nós/Cliente' and ignore 'Não aplicável'
-const autoCode = read('app/automations.mjs');
-assert.ok(autoCode.includes('Trata: ${t.handledBy}'), 'Automations must include Quem Trata in alert descriptions');
-assert.ok(autoCode.includes("['Concluído','Não aplicável'].includes(x.state)"), 'Automations must ignore Não aplicável tasks');
-
-// 4. Verify UI & Desktop enhancements
-const fairUi = read('public/modules/fair-project-ui.js');
-const teamUi = read('public/modules/planning-team-ui.js');
-const mainCjs = read('desktop/main.cjs');
-
-assert.ok(fairUi.includes('id="fairNotesBtn"'), 'Fair detail must include Notes button');
-// v0.50: "Horas Subcontratados" saiu da Equipa (fica nas Presenças da Feira)
-assert.ok(teamUi.includes('id="teamNewWorkerBtn"') && !teamUi.includes('id="teamSubcontractorsBtn"'), 'Team tab must include New Worker and no Subcontractors button');
-assert.ok(mainCjs.includes('syncWindowsShortcuts'), 'Desktop main.cjs must auto-heal Windows shortcut icons');
+// 3. Alertas com "Trata:" e sem tarefas "Não aplicável" → automations-alerts-smoke.
+// 4. #fairNotesBtn → e2e fair-tabs; Equipa com + Trabalhador e sem subcontratados → e2e ui-contracts;
+//    atalhos do Windows com o ícone → desktop-shell-smoke.
 assert.equal(typeof exportFairCapaAndCostsCsv, 'function');
 assert.equal(typeof openFairCapaAndCostsPrint, 'function');
 assert.equal(typeof openFairsCostComparisonModal, 'function');

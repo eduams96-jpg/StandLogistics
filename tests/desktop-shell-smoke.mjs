@@ -78,6 +78,20 @@ try {
   fs.mkdirSync(path.dirname(bundled), { recursive: true });
   fs.writeFileSync(bundled, '');
   process.resourcesPath = resources;
+  // Atalho do Windows já existente recebe o ícone do programa (antigo ux-review-v047: syncWindowsShortcuts).
+  const icon = path.join(resources, 'app', 'assets', 'StandLogistics.ico');
+  fs.mkdirSync(path.dirname(icon), { recursive: true });
+  fs.writeFileSync(icon, '');
+  process.env.USERPROFILE = path.join(tmp, 'profile');
+  process.env.APPDATA = path.join(tmp, 'appdata'); // não tocar nos atalhos reais do Menu Iniciar
+  const lnk = path.join(tmp, 'profile', 'Desktop', 'Stand Logistics.lnk');
+  fs.mkdirSync(path.dirname(lnk), { recursive: true });
+  fs.writeFileSync(lnk, '');
+  const shortcuts = [];
+  const shell = {
+    readShortcutLink: () => ({ target: 'x' }),
+    writeShortcutLink: (file, op, opts) => shortcuts.push({ file, op, opts }),
+  };
   process.env.STAND_DESKTOP_DATA_ROOT = path.join(tmp, 'userdata');
   let ready;
   const readyCalled = new Promise((r) => (ready = r));
@@ -118,7 +132,7 @@ try {
   }
   loadWithStubs(
     path.join(root, 'desktop', 'main.cjs'),
-    electronStub(app, { BrowserWindow, ipcMain: { handle: (ch) => handles.push(ch) } }),
+    electronStub(app, { BrowserWindow, shell, ipcMain: { handle: (ch) => handles.push(ch) } }),
     { 'node:child_process': childProcess },
   );
   await readyCalled;
@@ -137,6 +151,11 @@ try {
   assert.equal(web.nodeIntegration, false);
   assert.equal(web.sandbox, true);
   assert.equal(web.preload, path.join(resources, 'app', 'desktop', 'preload.cjs'));
+  if (process.platform === 'win32') {
+    assert.equal(shortcuts.length, 1, 'atalho do ambiente de trabalho não foi atualizado');
+    assert.equal(shortcuts[0].file, lnk);
+    assert.equal(shortcuts[0].opts.icon, icon);
+  }
   for (const ch of ['desktop:open-attachment', 'desktop:open-external', 'desktop:open-data'])
     assert.ok(handles.includes(ch), `canal ${ch} em falta`);
   console.log(

@@ -38,6 +38,13 @@ await e2e('Nova Deslocação adjudicada', async ({ api, open }) => {
     assert(v === 'TP432', `"Aplicar a todos" não copiou o voo (linha ${i + 1}: "${v}")`);
   }
 
+  // Adjudicar sem valor é recusado antes de gravar (antigo review-fixes-v048).
+  await form.locator('#rtStatus').selectOption('Adjudicado');
+  await form.getByRole('button', { name: 'Guardar deslocação' }).click();
+  await page
+    .locator('#toast', { hasText: 'Indica o valor dos voos (€) para adjudicar e lançar em Custos.' })
+    .waitFor();
+  assert(await form.isVisible(), 'A deslocação foi gravada sem valor');
   await form.locator('#rtCost').fill('400');
   await form.locator('#rtStatus').selectOption('Adjudicado');
   await form.locator('#rtHotel').fill('Hôtel Ibis Roissy');
@@ -78,7 +85,10 @@ await e2e('Nova Deslocação fecha sem aviso', async ({ api, open }) => {
   await assignToFair(api, fair.id, w.id);
   const { page, consoleErrors } = await open();
   const dialogs = [];
-  page.on('dialog', (d) => { dialogs.push(d.message()); d.dismiss(); });
+  page.on('dialog', (d) => {
+    dialogs.push(d.message());
+    d.dismiss();
+  });
   await goPage(page, 'fairs');
   await page.locator(`#view [data-open-fair="${fair.id}"]`).click();
   await showFairTab(page, 'tudo');

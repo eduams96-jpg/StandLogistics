@@ -1,11 +1,7 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
 import { syncEntityAdjudicationCost } from '../public/modules/money/adjudication.js';
 import { completeCapaItem } from '../public/modules/capa-tasks.js';
 
-const root = path.resolve(import.meta.dirname, '..');
-const read = p => fs.readFileSync(path.join(root, p), 'utf8');
 
 function mockApi(tasks = []) {
   const calls = [];
@@ -25,12 +21,8 @@ function mockApi(tasks = []) {
   assert.equal(calls.length, 0, 'zero-amount adjudication must not write anything');
 }
 // ...and every adjudication form refuses it before saving
-const fairUi = read('public/modules/fair-project-ui.js');
-const travelUi = read('public/modules/travel-ui.js');
-const guard = "==='Adjudicado'&&!(costAmount>0))return toast('Indica o valor (€) para adjudicar e lançar em Custos.')";
-// v0.50: a Nova Viagem passou para travel-roundtrip.js, com a mesma regra (v0.51: também hotel e rent-a-car)
-assert.ok(read('public/modules/travel-roundtrip.js').includes("if (adj && legs.some(l => l.groups.length) && !(costAmount > 0)) return toast('Indica o valor dos voos (€) para adjudicar e lançar em Custos.');"));
-assert.ok(travelUi.includes("commStatus" + guard), 'travel form must require an amount');
+// Os formulários recusam adjudicar sem valor: Nova Deslocação → e2e trip; Viagens → e2e ui-contracts;
+// camião → e2e truck-adjudication.
 
 // 4. A truck adjudication completes the Capa item; existing tasks are updated, finished ones kept
 {
@@ -63,12 +55,6 @@ assert.ok(travelUi.includes("commStatus" + guard), 'travel form must require an 
 
 // 5. Alojamento "por adjudicar": coberto pelo modelo fair-status (tests/fair-status-areas-smoke.mjs).
 
-// 2/3. Header and fair page fit laptop widths
-const css = read('public/styles.bundle.css');
-for (const rule of ['.header-title{flex:0 1 auto;min-width:0}', '.header-actions .btn-label{display:none}', '.fair-detail-head{flex-wrap:wrap}', '.card-head>h4{flex:0 0 auto;white-space:nowrap}', '.row-actions>.btn{flex-shrink:0;white-space:nowrap}']) {
-  assert.ok(css.includes(rule), 'missing CSS rule in bundle: ' + rule);
-}
-const html = read('public/index.html');
-for (const label of ['Terreno', 'Conflitos', 'Notas']) assert.ok(html.includes(`<span class="btn-label">${label}</span>`), 'header label must be collapsible: ' + label);
+// 2/3. Cabeçalho e ficha cabem em portáteis: regras no bundle → css-bundle-smoke; etiquetas recolhíveis Terreno/Conflitos/Notas → e2e ui-contracts.
 
 console.log('PASS review-fixes-v048-smoke');

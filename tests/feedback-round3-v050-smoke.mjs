@@ -1,6 +1,4 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
 import { buildCapacityModel } from '../public/modules/capacity-planning.js';
 import { isSubcontractorWorker } from '../public/modules/subcontractor-timesheet.js';
 import { saveDirectRubricAmount, rubricStandLines } from '../public/modules/money/direct-amount.js';
@@ -10,14 +8,8 @@ import { buildRoomingListModel, roomingExcelTableHtml } from '../public/modules/
 import { buildOfflineBriefcaseHtml, briefcaseSectionsHtml, formatBriefcaseWhatsAppText } from '../public/modules/fair-offline-briefcase.js';
 import { buildFreightQuotesModel } from '../public/modules/transport/quotes.js';
 
-const root = path.resolve(import.meta.dirname, '..');
-const read = p => fs.readFileSync(path.join(root, p), 'utf8');
 
-// prompt() does not work in the desktop app: no module may use it
-for (const f of fs.readdirSync(path.join(root, 'public/modules')).filter(f => f.endsWith('.js'))) {
-  assert.ok(!/(?<![.\w])prompt\(/.test(read('public/modules/' + f)), 'window.prompt used in ' + f);
-}
-assert.ok(read('public/modules/templates-ui.js').includes("await askText('Nome do modelo:'"));
+// prompt() não funciona no desktop: code-rules-smoke. Guardar modelo pede o nome com askText: e2e ui-contracts.
 
 // Capacidade: all days of the month count (31 days in October)
 {
@@ -100,17 +92,10 @@ assert.equal(isSubcontractorWorker({ workerType: 'Interno', company: 'Outra' }, 
   assert.equal(m.minPrice, 4536);
 }
 
-// Source-level checks for UI wiring
-const fairUi = read('public/modules/fair-project-ui.js'), app = read('public/app.js');
-assert.ok(!fairUi.includes('id="fairSecChecklist"') && !fairUi.includes('fairOpsBarHtml({'), 'checklist section and metrics bar removed');
-assert.ok(fairUi.includes("m.openRoundTripTravelModal(fid"), 'Nova Viagem uses the table');
-assert.ok(fairUi.includes('data-fair-plan') && read('public/modules/fair-list-ui.js').includes('data-project-plan'), 'plans can be opened');
-assert.ok(fairUi.includes('const openAuth=p=>openAttachment(p,{api,toast})'), 'fair page opens attachments');
-assert.ok(read('desktop/preload.cjs').includes("openAttachment:url=>ipcRenderer.invoke('desktop:open-attachment',url)"));
-assert.ok(read('public/modules/planning-team-ui.js').includes("planningView==='list'?f:{...f,window:''}"), 'calendar views ignore the date window filter');
-assert.ok(!read('public/modules/planning-team-ui.js').includes('id="teamSubcontractorsBtn"'));
-assert.ok(!read('public/modules/capacity-ui.js').includes('data-capacity-tab'), 'capacity tabs removed');
-assert.ok(!read('public/modules/fair-quality-impact.js').includes('id="qiAdjudicationEmailBtn"'), 'no Minuta button in the Capa window');
+// Ligações na UI → e2e ui-contracts (sem checklist nem barra de métricas na ficha, plantas na ficha e em Projetos,
+// sem #teamSubcontractorsBtn, sem separadores na Capacidade, Capa sem botão de minuta) e trip (Nova Viagem com
+// ida e volta); abrir anexos no desktop → desktop-shell-smoke. Vistas de calendário a ignorar a janela de datas:
+// sem e2e (text-tests.md).
 
 // v0.50.1: pesos da Preparação — agora em tests/fair-status-preparation-rules-smoke.mjs
 console.log('PASS feedback-round3-v050-smoke');

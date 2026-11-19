@@ -66,6 +66,7 @@ async function seed(api) {
   await post('fair_transport_doc', { fairId, docType: 'Guia CMR', ref: 'CMR-77', validUntil: isoInDays(40) });
   const other = await createFair(api, {
     name: 'Feira Segunda Ação',
+    buildStart: `${isoInDays(48)}T08:30`,
     eventStart: isoInDays(50),
     eventEnd: isoInDays(52),
   });
@@ -88,6 +89,19 @@ async function seed(api) {
   await post('invoice', { fairId, number: 'FT 9', amount: 120, status: 'Recebida', supplierId: supplier.id });
   await post('document', { workerId: phoneWorker.id, type: 'Formação', expiry: isoInDays(200) });
   await post('task', { fairId, title: 'Enviar planta', due: isoInDays(1), state: 'Por fazer' });
+  // Planta de um projeto (feedback-round3-v050: plantas abrem na ficha e em Projetos).
+  const project = (await api.call(`/records/project?fairId=${fairId}`)).items[0];
+  await api.call('/attachments', {
+    method: 'POST',
+    json: {
+      entityType: 'project',
+      entityId: project.id,
+      fairId,
+      fileName: 'planta.pdf',
+      mimeType: 'application/pdf',
+      dataBase64: Buffer.from('%PDF-1.4').toString('base64'),
+    },
+  });
   // Feira encerrada com fotografia no Arquivo (criada antes de abrir a app: a lista de feiras tem cache).
   const closed = await createFair(api, {
     name: 'Feira Encerrada Ação',
@@ -107,7 +121,7 @@ async function seed(api) {
 await e2e('Ligações dos ecrãs (administrador)', async ({ api, open, server }) => {
   const s = await seed(api);
   const { page, context, consoleErrors } = await open();
-  page.on('dialog', (d) => d.dismiss());
+  page.on('dialog', (d) => d.accept()); // fechar janelas com alterações pede confirmação
 
   // Cabeçalho e menu (feedback-ronda-geral, qr-share, review-fixes-v048, ui-search-v03920, ui-foundation-v040).
   await has(page, '#headerFieldBtn', 'Botão Terreno em falta no cabeçalho');
@@ -121,6 +135,7 @@ await e2e('Ligações dos ecrãs (administrador)', async ({ api, open, server })
   await has(page, '#headerFieldBtn[data-field-url="/field.html"]', 'Ligação ao Modo Terreno em falta');
   await hasNot(page, '#nav [data-page="dashboard"]');
   await hasNot(page, '#nav [data-page="setup"]');
+  await hasNot(page, '#nav [data-page="templates"]');
   assert(
     (await page.locator('.nav-label').allTextContents()).includes('Sistema'),
     'Grupo Sistema em falta no menu',
@@ -150,6 +165,14 @@ await e2e('Ligações dos ecrãs (administrador)', async ({ api, open, server })
   // Botão Terreno abre o painel de terreno (feedback-ronda-geral).
   await page.locator('#headerFieldBtn').click();
   await page.locator('#modal').waitFor();
+  if (await count(page, '#modal [data-pick-field-fair]'))
+    await page.locator('#modal [data-pick-field-fair]').first().click();
+  await page.locator('#modal', { hasText: 'Empilhadores' }).waitFor();
+  const fieldLead = await page.locator('#modal').textContent();
+  assert(
+    fieldLead.includes('🏗️ Empilhadores') && !fieldLead.includes('Cais & Empilhadores'),
+    'Painel de terreno: etiqueta Empilhadores',
+  );
   await closeModal(page);
 
   // Feiras: Modelos, kanban, ferramentas de tabela, seleção em massa (fair-corrections-v0401, pacote3,
@@ -166,12 +189,29 @@ await e2e('Ligações dos ecrãs (administrador)', async ({ api, open, server })
     'Atalho Modelos não abre Modelos',
   );
 
+  // Projetos: a planta abre a partir da lista (feedback-round3-v050).
+  await goPage(page, 'projects');
+  await has(page, '#view [data-project-plan]', 'Projetos sem planta');
+
   // Editor de Feira: horas nas fases, setas nas listas, dias extra (fair-corrections-v0401, feedback-ronda-geral).
   await goPage(page, 'fairs');
   await page.locator('#newFair').click();
   await page.locator('#modal').waitFor();
   await has(page, '#modal input[type="time"]', 'Editor de Feira sem horas');
   await has(page, '#modal .combo-arrow-btn', 'Editor de Feira sem setas nas listas');
+  for (const id of [
+    'fAntStartDate',
+    'fAntStartTime',
+    'fBuildStartDate',
+    'fBuildStartTime',
+    'fEventStartDate',
+    'fEventStartTime',
+    'fDisStartDate',
+    'fDisStartTime',
+  ])
+    await has(page, `#modal #${id}`, `Editor de Feira sem #${id}`);
+  await hasNot(page, '#modal [data-staff-skills]');
+  await hasNot(page, '#modal [data-staff-certs]');
   for (const phase of ['anticipation', 'build', 'dismantle'])
     await has(page, `#modal [data-phase-add-day="${phase}"]`, `Sem "+ dia" em ${phase}`);
   await closeModal(page);
@@ -202,6 +242,15 @@ await e2e('Ligações dos ecrãs (administrador)', async ({ api, open, server })
   await has(page, '#view [data-table-sort]', 'Documentação sem ferramentas de tabela');
   await bulkBar(page, 'docBulkHost');
   await goPage(page, 'travel');
+  // Viagem adjudicada sem valor é recusada (review-fixes-v048).
+  await page.locator('#view [data-travel-edit]').first().click();
+  await page.locator('#tStatus').selectOption('Adjudicado');
+  await page.locator('#tCost').fill('');
+  await page.locator('#tStatus').evaluate((el) => el.form.requestSubmit());
+  await page
+    .locator('#toast', { hasText: 'Indica o valor (€) para adjudicar e lançar em Custos.' })
+    .waitFor();
+  await closeModal(page);
   await has(page, '#view [data-table-sort]', 'Viagens sem ferramentas de tabela');
   await bulkBar(page, 'travelBulkHost');
 
@@ -264,6 +313,7 @@ await e2e('Ligações dos ecrãs (administrador)', async ({ api, open, server })
   await goPage(page, 'team');
   await has(page, '#teamFair', 'Equipa sem filtro de feira');
   await hasNot(page, '#teamSubcontractorsBtn');
+  await has(page, '#teamNewWorkerBtn', 'Equipa sem + Trabalhador');
   await page.locator('[data-team-tab="coverage"]').click();
   await page.waitForLoadState('networkidle');
   await goPage(page, 'today');
@@ -286,6 +336,9 @@ await e2e('Ligações dos ecrãs (administrador)', async ({ api, open, server })
   // Hoje (ui-flow-polish-v03918, ui-review-polish-v03919).
   await goPage(page, 'today');
   await has(page, '#view .today-kpi-action', 'Hoje sem atalhos nos indicadores');
+  const todayText = await page.locator('#view').textContent();
+  assert(todayText.includes('Bilhetes por confirmar'), 'Hoje sem "Bilhetes por confirmar"');
+  assert(/Capa \d+\/\d+/.test(todayText), 'Hoje sem o progresso da Capa por feira');
 
   // Definições e Análises (ui-lifecycle-lazy-v03925, ui-search-v03920, upgrade-framework).
   await goPage(page, 'settings');
@@ -324,11 +377,50 @@ await e2e('Ligações dos ecrãs (administrador)', async ({ api, open, server })
   await page.locator('#fairSecAttendance [data-att-worker]').first().click();
   await page.locator('#modal').waitFor();
   await closeModal(page);
+  await has(page, '[data-fair-plan]', 'Projeto sem planta na ficha');
+  await hasNot(page, '.fair-page .fair-ops-bar');
   await has(page, '[data-truck-add-doc]', 'Camião sem "+ documento"');
   await has(page, '[data-transport-doc-edit]', 'Guia de transporte sem editar');
   await has(page, '[data-fair-project-clone]', 'Projeto sem duplicar');
   await has(page, '#fairOfflineBriefcase', 'Ficha sem Mala da Feira');
   await has(page, '#fairSecFinance [data-money-invoice-new]', 'Dinheiro da ficha sem "+ Fatura"');
+  // Gerir equipa abre sem erro; Dossier abre a janela logo no clique; ficheiro explica o envio e envia em
+  // binário (fair-corrections-v0401).
+  await page.locator('#fairTeamBulk').click();
+  await page.locator('#modal').waitFor();
+  await closeModal(page);
+  await page.locator('#fairAddFile').click();
+  await page.locator('#modal').waitFor();
+  const fileForm = await page.locator('#modal').innerText();
+  for (const t of ['Guardar ficheiro', 'Como funciona', 'Máximo 25 MB · upload por streaming, sem Base64.'])
+    assert(fileForm.includes(t), `Adicionar ficheiro sem "${t}"`);
+  await page
+    .locator('#modal input[type="file"]')
+    .setInputFiles({ name: 'planta.txt', mimeType: 'text/plain', buffer: Buffer.from('planta') });
+  const [upload] = await Promise.all([
+    page.waitForRequest((r) => r.method() === 'POST' && r.url().includes('/api/attachments/raw')),
+    page.locator('#modal').getByRole('button', { name: 'Guardar ficheiro' }).click(),
+  ]);
+  assert(upload, 'Ficheiro não foi enviado por /api/attachments/raw');
+  await page.locator('#modal').waitFor({ state: 'detached' });
+  await page.getByTitle('Mais ações da Feira').click();
+  const [dossier] = await Promise.all([context.waitForEvent('page'), page.locator('#fairDossier').click()]);
+  await dossier.close();
+  // Minuta de adjudicação: só por e-mail, sem WhatsApp (feedback-round4-v051).
+  await page.locator('#fairSecAdjudicationBtn').evaluate((b) => b.click()); // está no menu "Mais" dos Transportes
+  await page.locator('#modal').waitFor();
+  await hasNot(page, '#modal #waAdjudicationBtn');
+  await closeModal(page);
+  // Capa da Feira sem botão de minuta; Guardar modelo pede o nome numa janela própria (sem window.prompt).
+  await page.locator('#fairCapaBtn').click();
+  await page.locator('#modal').waitFor();
+  await hasNot(page, '#modal #qiAdjudicationEmailBtn');
+  await closeModal(page);
+  await page.getByTitle('Mais ações da Feira').click();
+  await page.locator('#fairSaveTemplate').click();
+  await page.locator('.ask-dialog', { hasText: 'Nome do modelo:' }).waitFor();
+  await page.locator('.ask-dialog [data-ask-cancel]').click();
+  await page.locator('.ask-dialog').waitFor({ state: 'detached' });
   const [mission] = await Promise.all([context.waitForEvent('page'), page.locator('#fairMission').click()]);
   await mission.waitForLoadState();
   await mission.waitForFunction(() => document.body?.innerText.includes('FICHA DE MISSÃO NO TERRENO'));
@@ -347,6 +439,29 @@ await e2e('Ligações dos ecrãs (administrador)', async ({ api, open, server })
   assert((await mission.locator('a[href^="tel:"]').count()) > 0, 'Ficha de missão sem ligações tel:');
   assert((await mission.locator('#missionWhatsApp').count()) === 1, 'Ficha de missão sem resumo WhatsApp');
   await mission.close();
+
+  // A cronologia mostra a hora das fases que a têm (fair-corrections-v0401).
+  await openFair(page, s.other.id);
+  await showFairTab(page, 'tudo');
+  assert(
+    (await page.locator('#fairSecTimeline').innerText()).includes('08:30'),
+    'Cronologia sem a hora da montagem',
+  );
+
+  // Novo custo usa as categorias do orçamento (criação rápida e Dinheiro), com "Outra categoria…".
+  await page.locator('#quickCreate').click();
+  await page.locator('#modal [data-quick-kind="cost"]').click();
+  await has(
+    page,
+    '#modal option:has-text("Selecionar categoria orçamentada"), #modal option:has-text("Sem categorias")',
+    'Custo rápido sem categorias do orçamento',
+  );
+  await closeModal(page);
+  await goPage(page, 'money');
+  await page.locator('#newCost').click();
+  await page.locator('#modal').waitFor();
+  await has(page, '#modal option:has-text("Outra categoria…")', 'Novo custo sem "Outra categoria…"');
+  await closeModal(page);
 
   // Arquivo: reabrir uma feira encerrada (ui-core-slim-v03926).
   await goPage(page, 'archive');

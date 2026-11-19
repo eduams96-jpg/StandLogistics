@@ -53,6 +53,22 @@ try {
   put('truck', { id: 'aa_t4', fairId: 'aa_f4', company: 'TransEur', plate: 'AA-11-BB', driver: 'Rui' });
   put('truck', { id: 'aa_t5', fairId: 'aa_f5', company: 'TransEur', plate: 'AA 11 BB', driver: 'Rui' });
 
+  // Tarefas: quem trata aparece no alerta; "Não aplicável" não gera alerta (antigo ux-review-v047).
+  put('task', {
+    id: 'aa_k1',
+    fairId: 'aa_f2',
+    title: 'Pedir licença',
+    due: addDays(today, 1),
+    state: 'Por fazer',
+    handledBy: 'Cliente',
+  });
+  put('task', {
+    id: 'aa_k2',
+    fairId: 'aa_f2',
+    title: 'Tarefa dispensada',
+    due: addDays(today, 1),
+    state: 'Não aplicável',
+  });
   const events = deriveAutomationEvents();
   const find = (re) => events.filter((e) => re.test(e.title));
 

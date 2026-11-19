@@ -1,7 +1,4 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import {
   DEFAULT_COUNTRIES,
   DEFAULT_CITIES,
@@ -20,28 +17,10 @@ import {
 import { QI_DEFAULT_ADDRESS, generateTransportAdjudicationEmail } from '../public/modules/transport/adjudication-email.js';
 import { RUBRICS } from '../public/modules/money/rubrics.js';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-const root = path.resolve(here, '..');
-const read = p => fs.readFileSync(path.join(root, p), 'utf8');
+import { DOCUMENT_COLUMNS, documentTable } from '../public/modules/logistics-tables.js';
+import { normalizeTableState } from '../public/modules/table-tools.js';
 
-const index = read('public/index.html');
-const app = read('public/app.js');
-const fairList = read('public/modules/fair-list-ui.js');
-const fairProject = read('public/modules/fair-project-ui.js');
-const workerUi = read('public/modules/worker-ui.js');
-const listTables = read('public/modules/list-tables.js');
-const docsUi = read('public/modules/documents-ui.js');
-const logTables = read('public/modules/logistics-tables.js');
-const financeUi = read('public/modules/finance-ui.js');
-const procUi = read('public/modules/procurement-ui.js');
-const fieldLead = read('public/modules/field-lead-dashboard.js');
-
-// 1. GERAL: Cabeçalho, Botão Terreno funcional, remoção de Conectar Telemóvel e SQLite local
-assert.ok(index.includes('id="headerFieldBtn"'), 'Botão Terreno em falta no cabeçalho');
-assert.ok(!index.includes('SQLite local'), 'Texto SQLite local ainda presente no index.html');
-assert.ok(!index.includes('📱 Conectar Móvel'), 'Botão Conectar Móvel ainda visível no index.html');
-assert.ok(!fairProject.includes('id="fairConnectMobile"'), 'Botão Conectar Móvel ainda visível na feira');
-assert.ok(app.includes('openFieldLeadFromHeader'), 'Botão Terreno do cabeçalho não está ligado ao launcher');
+// 1. GERAL: botão Terreno ligado, sem 'SQLite local' nem 'Conectar Móvel' → e2e ui-contracts.
 
 // 2. NOVA FEIRA: Setinhas em países, cidades, recintos e horários multi-dia
 assert.ok(DEFAULT_COUNTRIES.includes('Alemanha') && DEFAULT_COUNTRIES.includes('Portugal'), 'Países base em falta');
@@ -56,24 +35,16 @@ assert.ok(schedHtml.includes('data-phase-add-day="build"'), 'Botão + Adicionar 
 assert.ok(schedHtml.includes('data-phase-add-day="dismantle"'), 'Botão + Adicionar Dia de Desmontagem em falta');
 assert.ok(schedHtml.includes('id="fEventStartDate"') && schedHtml.includes('id="fEventEndDate"'), 'Datas de início/fim da Feira em falta');
 
-// 3. NOVO TRABALHADOR: Nacionalidade com setinha, sem Contacto de Emergência e sem Qualificações
-assert.ok(workerUi.includes("category:'nationalities'"), 'Nacionalidade do trabalhador não usa combo com setinha');
-assert.ok(!workerUi.includes('Contacto de emergência'), 'Contacto de emergência ainda presente no formulário de trabalhador');
-assert.ok(!workerUi.includes('Competências & certificações'), 'Competências & certificações ainda presente no formulário de trabalhador');
-assert.ok(!listTables.includes('Todas as qualificações'), 'Filtro Todas as qualificações ainda presente na página de trabalhadores');
+// 3. NOVO TRABALHADOR (nacionalidade com seta, sem emergência nem competências; lista sem filtro de qualificações) → e2e ui-contracts.
 
-// 4. DOCUMENTAÇÃO: Alerta de falta de upload de ficheiro
-assert.ok(logTables.includes('Sem upload de ficheiro'), 'Alerta de falta de upload em falta na tabela de documentação');
-assert.ok(docsUi.includes('Sem upload de ficheiro'), 'Filtro de documentos sem ficheiro em falta');
+// 4. DOCUMENTAÇÃO: documento sem ficheiro assinalado na tabela (filtro no ecrã → e2e ui-contracts).
+const noUpload = documentTable([{ id: 'd1', worker: 'Ana', type: 'Formação', expiry: '2027-01-01', status: { key: 'ok', label: 'Em dia' }, hasUpload: false }], { esc: String, fmtDate: String, canEdit: false, selected: new Set(), state: normalizeTableState(DOCUMENT_COLUMNS, {}) });
+assert.ok(noUpload.includes('Sem upload de ficheiro'), 'Alerta de falta de upload em falta na tabela de documentação');
 
-// 5. FINANCEIRO: Remover Radar de Vencimentos e Novo Orçamento estruturado
-assert.ok(!financeUi.includes('finInvoiceRadarBtn'), 'Botão Radar de Vencimentos ainda presente no Financeiro');
-assert.ok(!procUi.includes('procInvoiceRadarBtn'), 'Botão Radar de Vencimentos ainda presente em Compras');
-assert.ok(financeUi.includes('Grelha Completa da Feira'), 'Novo formulário de orçamento multi-rubrica em falta');
+// 5. FINANCEIRO: sem Radar de Vencimentos; orçamento com Grelha Completa → e2e ui-contracts.
 
 // 6. FEIRAS: Painel de Terreno mantido, Empilhadores sem "Cais &", Transporte visível, Credenciais separadas, Mapa de Horas de Subcontratados
-assert.ok(!fairProject.includes('${preparationExplanationHtml(r.preparation,{esc})}'), 'Bloco Como é calculada a preparação ainda está no meio da página');
-assert.ok(fieldLead.includes('🏗️ Empilhadores'), 'Label Empilhadores sem Cais & em falta');
+// Empilhadores sem 'Cais &' → e2e ui-contracts. Bloco 'Como é calculada a preparação' fora do meio da ficha: detalhe (text-tests.md).
 
 const credModel = buildCredentialsModel({
   fair: { name: 'Anuga' },
@@ -95,8 +66,7 @@ const waText = formatBriefcaseWhatsAppText({ fair: { name: 'Anuga', city: 'Coló
 assert.ok(waText.includes('MALA OPERACIONAL COMPLETA — Anuga'), 'Resumo WhatsApp da Mala Operacional inválido');
 
 // 7. QUALITY IMPACT: Capa da Feira, Entrega de Processo, Adjudicação Lousada, Proposta Stand e 8 Rubricas
-assert.ok(app.includes('const fairActive'), 'Definição de fairActive em falta no app.js');
-assert.ok(fairProject.includes('Apuramento de Custos'), 'Grelha de 8 Rubricas da Quality Impact em falta no Financeiro da Feira');
+// 'Apuramento de Custos' na ficha → e2e ui-contracts.
 
 assert.equal(RUBRICS.length, 8, 'Devem existir 8 rubricas oficiais de custo');
 assert.ok(QI_DEFAULT_ADDRESS.address.includes('Lousada'), 'Morada oficial de Lousada em falta');

@@ -1,6 +1,4 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
 import { adjudicationEmailSubject, adjudicationEmailHtml, adjudicationTableHtml, generateTransportAdjudicationEmail } from '../public/modules/transport/adjudication-email.js';
 import { signatureHtml } from '../public/modules/email-signature.js';
 import { rubricStandLines } from '../public/modules/money/direct-amount.js';
@@ -11,15 +9,8 @@ import { accommodationRooms } from '../public/modules/operational-runtime.js';
 import { buildRoomingListModel, roomingExcelTableHtml } from '../public/modules/fair-printables.js';
 import { briefcaseSectionsHtml } from '../public/modules/fair-offline-briefcase.js';
 
-const root = path.resolve(import.meta.dirname, '..');
-const read = p => fs.readFileSync(path.join(root, p), 'utf8');
 
-// Setas das listas: o mousedown na seta não pode tirar o foco ao campo (senão o menu abre e fecha logo)
-{
-  const src = read('public/modules/fair-form-helpers.js');
-  assert.ok(src.includes("toggle.addEventListener('mousedown', e => e.preventDefault())"));
-  assert.ok(src.includes('if (document.activeElement === input) return;'));
-}
+// Setas das listas abrem e mantêm o menu (mousedown não tira o foco): e2e create-fair.
 
 // Minuta: assunto "Adjudicação <Feira> <Mês> <Ano>", só e-mail, quadros, notas sem maiúsculas, assinatura
 {
@@ -34,7 +25,7 @@ const read = p => fs.readFileSync(path.join(root, p), 'utf8');
   assert.ok(html.includes('Eduardo Machado') && html.includes('font-size:9px'), 'signature with small legal notice');
   const table = adjudicationTableHtml({ rows, fair });
   assert.ok(table.includes('width:auto') && !table.includes('width:100%'), 'table must not stretch the e-mail');
-  assert.ok(!read('public/modules/fair-quality-impact.js').includes('waAdjudicationBtn'), 'no WhatsApp in the adjudication e-mail');
+  // Sem WhatsApp na minuta de adjudicação: e2e ui-contracts.
   const text = generateTransportAdjudicationEmail({ fair, truck: {} });
   assert.ok(text.startsWith('Assunto: Adjudicação Exporiva Janeiro 2027'));
   assert.ok(signatureHtml('A\n---\nB').includes('font-size:9px'));
@@ -69,7 +60,7 @@ const read = p => fs.readFileSync(path.join(root, p), 'utf8');
   // a Rooming List do hotel usa as datas individuais
   const model = buildRoomingListModel({ stays: [{ ...stay, rooms: roomList }], workers: [{ id: 'a', name: 'Ana' }, { id: 'b', name: 'Bruno' }] });
   assert.ok(roomingExcelTableHtml(model, { fmtDate: v => v }).includes('2027-01-21'));
-  assert.ok(!read('public/modules/fair-project-ui.js').includes('id="fairRoomPlanner"'), 'no extra planner click needed');
+  // Sem #fairRoomPlanner na ficha: e2e ui-contracts.
 }
 
 // Nova Deslocação: escalas, datas do hotel a partir dos voos
@@ -143,7 +134,6 @@ const read = p => fs.readFileSync(path.join(root, p), 'utf8');
   const html = roomingEmailHtml(m, { signature: 'Eduardo\n---\nAviso', signatureHtml: sig });
   assert.ok(html.includes('width:auto') && html.includes('Ana') && html.includes('1 TWIN') && html.includes('Eduardo'));
 }
-assert.ok(read('app/automations.mjs').includes('budgetWarningPct:85'));
-assert.ok(read('public/modules/travel-ui.js').includes("if(status[k]==='Por tratar')status[k]='Emitida'"));
+// budgetWarningPct 85: automations-alerts-smoke. "Emitida" em massa nas Viagens: e2e page-requests.
 
 console.log('PASS feedback-round4-v051-smoke');
