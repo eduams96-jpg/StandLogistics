@@ -1,5 +1,5 @@
-// Grafo de imports relativos estáticos (import … from './x.js', export … from, import './x.js').
-// Imports dinâmicos — import('./x.js') — não contam: são o carregamento diferido.
+// Grafo de imports relativos estáticos (import … from caminho, export … from caminho, import caminho).
+// Imports dinâmicos — import(caminho) — não contam: são o carregamento diferido.
 import fs from 'node:fs';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
@@ -73,7 +73,7 @@ export function findCycles(graph) {
   return cycles;
 }
 
-// Imports dinâmicos com caminho literal — import('./x.js') — e os nomes que o código usa do módulo:
+// Imports dinâmicos com caminho literal — import(caminho) — e os nomes que o código usa do módulo:
 // const {a, b: c} = await import(…) · (await import(…)).a · import(…).then((m) => m.a) / .then(({a}) => …)
 // · const m = await import(…); m.a(…) · const [{a}, …] = await Promise.all([import(…), …]).
 const DYNAMIC_IMPORT = /\bimport\s*\(\s*(['"`])(\.{1,2}\/[^'"`]+)\1\s*\)/g;
