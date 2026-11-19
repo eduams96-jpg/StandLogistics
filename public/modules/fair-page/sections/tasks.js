@@ -10,7 +10,7 @@ function pointRow(x, { esc, fmtDate }) {
   const options = (isTask ? TASK_STATES : REQ_STATES)
     .map((st) => `<option ${st === current ? 'selected' : ''}>${st}</option>`)
     .join('');
-  const due = x.due ? `<small style="font-weight:600;color:#2563eb">· 📅 ${fmtDate(x.due)}</small>` : '';
+  const due = x.due ? `<small class="ux-accent">· 📅 ${fmtDate(x.due)}</small>` : '';
   return (
     `<div class="mini-row action-row"><b>${esc(x.title || x._kind)}</b><span class="inline-state-wrap">` +
     `<span class="tag point-handler">Trata: ${esc(x.handledBy || 'Nós')}</span>` +

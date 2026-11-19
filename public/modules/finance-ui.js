@@ -496,7 +496,7 @@ export function createFinancePage(ctx) {
           <div><b class="fbd-fs12">Modo de Preenchimento</b><small
             class="fbd-blk-c-fs11">Podes lançar uma rubrica isolada ou preencher de uma só vez a grelha logística da Feira.</small>
             </div>
-          <div class="fbd-flex-gap6">
+          <div class="ux-btn-row">
             <button type="button" class="btn primary" id="bModeSingle">📋 Rubrica Individual</button>
             <button type="button" class="btn" id="bModeMulti">📊 Grelha Completa da Feira</button>
           </div>

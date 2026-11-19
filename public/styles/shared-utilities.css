@@ -2,3 +2,17 @@
 .ux-stack-gap{margin-top:10px}
 .ux-below-gap{margin-bottom:10px}
 .ux-row-between{display:flex;justify-content:space-between;align-items:center}
+.ux-muted{color:#64748b}
+.ux-right,th.ux-right,td.ux-right{text-align:right}
+.ux-btn-row{display:flex;gap:6px}
+.btn.ux-btn-mini{padding:4px 8px;font-size:11px}
+.actions.ux-actions-center{justify-content:center}
+.ux-accent,small.ux-accent{color:#2563eb;font-weight:600}
+.actions.ux-actions-spread,.modal-actions.ux-actions-spread{display:flex;justify-content:space-between}
+.ux-btn-row-wrap{display:flex;gap:6px;flex-wrap:wrap}
+button.btn.ux-wa-btn:not(:disabled):not([hidden]){background:#16a34a;border-color:#16a34a}
+.modal-box>.modal-head.ux-modal-head-dark,.modal-head.ux-modal-head-dark{background:#0f172a;color:#fff;border-bottom:none}
+.modal-head h3.ux-modal-title-dark{color:#fff}
+.modal-head small.ux-modal-sub-dark{color:#cbd5e1}
+button.btn.ux-modal-close-dark{color:#fff;border-color:#475569}
+.ux-toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}

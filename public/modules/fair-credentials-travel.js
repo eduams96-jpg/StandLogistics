@@ -365,7 +365,7 @@ export async function openCredentialsMatrixModal(fid, fairDataFn, ctx) {
       <button class="btn" data-close>Fechar</button>
     </div>
     <div id="credMatrixHost">${renderBody()}</div>
-    <div class="modal-actions full" style="margin-top:14px">
+    <div class="modal-actions full ctv-actions">
       <button type="button" class="btn" data-close>Cancelar</button>
       <button type="button" class="btn primary" id="credSaveAllBtn">Guardar Credenciação</button>
     </div>
@@ -485,8 +485,8 @@ export async function openTravelAgencyAndItinerariesModal(fid, fairDataFn, ctx) 
     );
 
     return `
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-        <div style="display:flex;gap:6px">
+      <div class="ux-row-between ctv-tabs-bar">
+        <div class="ux-btn-row">
           <button type="button" class="btn ${activeTab === 'agency' ? 'primary' : ''}" data-ti-tab="agency">✈️ Lista para Agência de Viagens</button>
           <button type="button" class="btn ${activeTab === 'individual' ? 'primary' : ''}" data-ti-tab="individual">🎫 Itinerário Individual por Trabalhador (${team.length})</button>
         </div>
@@ -495,27 +495,27 @@ export async function openTravelAgencyAndItinerariesModal(fid, fairDataFn, ctx) 
       ${
         activeTab === 'agency'
           ? `
-        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px">
-            <small style="color:#475569">Lista nominal com Nome Completo, N.º de CC/Passaporte, Validades e Datas para enviar à agência:</small>
-            <div style="display:flex;gap:6px">
+        <div class="ctv-agency-panel">
+          <div class="ux-row-between ctv-agency-head">
+            <small class="ctv-agency-hint">Lista nominal com Nome Completo, N.º de CC/Passaporte, Validades e Datas para enviar à agência:</small>
+            <div class="ux-btn-row">
               <button type="button" class="btn" id="tiCopyAgencyBtn">📋 Copiar para Email</button>
               <button type="button" class="btn primary" id="tiWaAgencyBtn">📲 Enviar via WhatsApp</button>
             </div>
           </div>
-          <textarea id="tiAgencyTextarea" rows="20" style="width:100%;font:12px monospace;padding:10px;border:1px solid #cbd5e1;border-radius:6px;background:#fff">${esc(agencyText)}</textarea>
+          <textarea id="tiAgencyTextarea" rows="20" class="ctv-agency-text">${esc(agencyText)}</textarea>
         </div>
       `
           : `
-        <div style="max-height:400px;overflow-y:auto;border:1px solid #e2e8f0;border-radius:8px;background:#fff">
-          <table class="table" style="margin:0;width:100%;font-size:12px">
+        <div class="ctv-table-scroll">
+          <table class="table ctv-table">
             <thead>
               <tr>
                 <th>Trabalhador</th>
                 <th>Viagens Atribuídas</th>
                 <th>Hotel & Quarto</th>
                 <th>Credencial</th>
-                <th style="text-align:right">Enviar Itinerário</th>
+                <th class="ux-right">Enviar Itinerário</th>
               </tr>
             </thead>
             <tbody>
@@ -559,9 +559,9 @@ export async function openTravelAgencyAndItinerariesModal(fid, fairDataFn, ctx) 
                         : '<span class="muted">Sem hotel</span>'
                     }</td>
                     <td><span class="tag ${t.badgeStatus === 'Emitido / Entregue' ? 'good' : ''}">${esc(t.badgeStatus || 'Por pedir')}</span></td>
-                    <td style="text-align:right;white-space:nowrap">
-                      <button type="button" class="btn" style="padding:4px 8px;font-size:11px" data-ti-copy-worker="${esc(wid)}">📋 Copiar</button>
-                      <button type="button" class="btn primary" style="padding:4px 8px;font-size:11px" data-ti-wa-worker="${esc(wid)}">📲 WhatsApp</button>
+                    <td class="ctv-send-cell">
+                      <button type="button" class="btn ux-btn-mini" data-ti-copy-worker="${esc(wid)}">📋 Copiar</button>
+                      <button type="button" class="btn primary ux-btn-mini" data-ti-wa-worker="${esc(wid)}">📲 WhatsApp</button>
                     </td>
                   </tr>
                 `;

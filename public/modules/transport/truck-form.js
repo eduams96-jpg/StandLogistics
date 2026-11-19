@@ -45,14 +45,14 @@ export async function openTruckForm(fid, ctx, { id = '', leg = '', forceAdjudica
 <label id="etStatusWrap">Estado Comercial
 <select id="etStatus"><option value="Em Cotação" ${initSt !== 'Adjudicado' ? 'selected' : ''}>Em Cotação / Planeado</option>
 <option value="Adjudicado" ${initSt === 'Adjudicado' ? 'selected' : ''}>✓ Adjudicado (Lançar em Custos)</option></select></label>
-<p id="etQuoteNote" class="full tag ok" style="display:none"></p>
+<p id="etQuoteNote" class="full tag ok hidden"></p>
 <label class="full">Referência / Notas<input id="etRef" value="${esc(old.ref || '')}"></label>
 <div class="modal-actions full"><button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Guardar</button></div></form>`);
 
   const refreshQuote = () => {
     const q = quoteOf($('#etLeg').value);
     $('#etCostWrap').style.display = $('#etStatusWrap').style.display = q ? 'none' : '';
-    $('#etQuoteNote').style.display = q ? '' : 'none';
+    $('#etQuoteNote').classList.toggle('hidden', !q);
     $('#etQuoteNote').textContent = q ? `Adjudicado pela cotação ${q.transportadora}` : '';
   };
   $('#etLeg').onchange = refreshQuote;

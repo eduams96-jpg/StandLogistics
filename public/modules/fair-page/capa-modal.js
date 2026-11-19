@@ -24,10 +24,10 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
     const groups = [...new Set([...QI_CAPA_GROUPS, ...items.map((x) => x.group)])];
 
     modal(
-      `<div class="modal-head qcp-bg-c-bb">
+      `<div class="modal-head ux-modal-head-dark">
       <div>
-        <h3 class="qcp-c">📋 Capa da Feira · Requisitos & Tarefas Operacionais</h3>
-        <small class="qcp-c2">${esc(fair.name || 'Feira')} ` +
+        <h3 class="ux-modal-title-dark">📋 Capa da Feira · Requisitos & Tarefas Operacionais</h3>
+        <small class="ux-modal-sub-dark">${esc(fair.name || 'Feira')} ` +
         `· ${completedCount}/${activeItems.length} concluídos · Alíneas com Data Limite ` +
         `sincronizam com 🔔 Alertas e ⚡ Hoje</small>
       </div>
@@ -38,7 +38,7 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
       <div class="qcp-flex-gap8-aicenter-wrap">
         <button type="button" class="btn primary" id="qiAddCapaItemBtn">+ Adicionar Alínea / Ponto</button>
       </div>
-      <div class="qcp-flex-gap6-wrap">
+      <div class="ux-btn-row-wrap">
         <button type="button" class="btn" id="qiPrintCapaBtn">🖨️ Imprimir Capa</button>
         <button type="button" class="btn" id="qiExportCapaCsvBtn">📊 Exportar Excel (.csv)</button>
         <button type="button" class="btn" id="qiDeliverySheetBtn">📝 Folha de Entrega Processo</button>
@@ -68,7 +68,7 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
           if (!groupItems.length) return '';
           return `
         <div class="qcp-bg-bd-r-p12-14">
-          <div class="qcp-flex-between-aicenter-mb8">
+          <div class="ux-toolbar">
             <b class="qcp-fs12-tt-c-ls">${esc(group)} (${
               groupItems.filter((x) => x.state === 'Concluído').length
             }/${groupItems.length})</b>

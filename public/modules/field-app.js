@@ -205,8 +205,7 @@ function renderChecklist() {
   });
 
   if (!items.length) {
-    container.innerHTML =
-      '<div style="text-align:center;color:#94a3b8;padding:20px">Sem itens para a fase selecionada.</div>';
+    container.innerHTML = '<div class="fap-empty">Sem itens para a fase selecionada.</div>';
     return;
   }
 
@@ -275,7 +274,7 @@ function renderSubcontractors() {
 
   if (!subs.length) {
     container.innerHTML =
-      '<div style="text-align:center;color:#94a3b8;padding:20px">Sem pessoal subcontratado registado nesta Feira. Todos os elementos atribuídos são equipa interna.</div>';
+      '<div class="fap-empty">Sem pessoal subcontratado registado nesta Feira. Todos os elementos atribuídos são equipa interna.</div>';
     const btn = $('#saveSubHoursBtn');
     if (btn) btn.style.display = 'none';
     return;
@@ -317,37 +316,37 @@ function renderMissionSummary() {
   const contacts = fairWorkspace.contact || [];
 
   host.innerHTML = `
-    <div style="font-size:16px;font-weight:700;color:#38bdf8;margin-bottom:4px">${f.name || 'Feira'}</div>
-    <div style="font-size:13px;color:#cbd5e1;margin-bottom:12px">📍 ${[f.venue, f.city, f.country].filter(Boolean).join(' · ')}</div>
+    <div class="fap-fair-name">${f.name || 'Feira'}</div>
+    <div class="fap-fair-place">📍 ${[f.venue, f.city, f.country].filter(Boolean).join(' · ')}</div>
     
-    <div style="font-size:12px;font-weight:700;color:#94a3b8;margin-bottom:6px">STANDS A MONTAR (${projects.length})</div>
+    <div class="fap-section-title">STANDS A MONTAR (${projects.length})</div>
     ${
       projects
         .map(
           (p) => `
-      <div style="background:#1e293b;padding:8px 12px;border-radius:6px;margin-bottom:6px;border:1px solid #334155">
+      <div class="fap-card">
         <b>${p.projectName || p.name}</b> · Hall: ${p.hall || '—'} · Stand: ${p.stand || '—'}
-        <br><small style="color:#94a3b8">${p.client || 'Sem cliente'}</small>
+        <br><small class="fap-client">${p.client || 'Sem cliente'}</small>
       </div>
     `,
         )
-        .join('') || '<div style="color:#94a3b8;font-size:12px">Sem projetos associados.</div>'
+        .join('') || '<div class="fap-note">Sem projetos associados.</div>'
     }
 
-    <div style="font-size:12px;font-weight:700;color:#94a3b8;margin:12px 0 6px">CONTACTOS RÁPIDOS</div>
+    <div class="fap-contacts-title">CONTACTOS RÁPIDOS</div>
     ${
       contacts
         .map(
           (c) => `
-      <div style="display:flex;justify-content:space-between;align-items:center;background:#1e293b;padding:8px 12px;border-radius:6px;margin-bottom:6px;border:1px solid #334155">
+      <div class="ux-row-between fap-card">
         <div>
           <b>${c.name}</b> (${c.role || 'Contacto'})
         </div>
-        ${c.phone ? `<a href="tel:${c.phone}" style="background:#16a34a;color:#fff;padding:4px 8px;border-radius:4px;text-decoration:none;font-size:12px;font-weight:700">📞 Ligar</a>` : ''}
+        ${c.phone ? `<a href="tel:${c.phone}" class="fap-call">📞 Ligar</a>` : ''}
       </div>
     `,
         )
-        .join('') || '<div style="color:#94a3b8;font-size:12px">Sem contactos de emergência.</div>'
+        .join('') || '<div class="fap-note">Sem contactos de emergência.</div>'
     }
   `;
 }

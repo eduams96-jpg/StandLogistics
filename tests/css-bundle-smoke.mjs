@@ -49,6 +49,20 @@ const PREFIXES = [
   'dcm-',
   'rub-',
   'lgt-',
+  'atc-',
+  'atn-',
+  'clo-',
+  'fqt-',
+  'stv-',
+  'ctv-',
+  'cmd-',
+  'alr-',
+  'dtl-',
+  'fcl-',
+  'fls-',
+  'fob-',
+  'qrs-',
+  'fap-',
 ];
 const bundleClasses = new Set([...bundle.matchAll(/\.(-?[_a-zA-Z][\w-]*)/g)].map((m) => m[1]));
 

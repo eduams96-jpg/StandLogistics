@@ -351,16 +351,16 @@ export async function openFairCloneModal(fid, fairDataFn, ctx) {
         <span>Nova Data de Início (Evento)</span>
         <input type="date" id="cloneFairStart" value="${esc(defaultNextDate)}">
       </label>
-      <div style="display:flex;align-items:flex-end;gap:6px;padding-bottom:2px">
+      <div class="fcl-shift-row">
         <button type="button" class="btn" id="cloneShift1Year" title="Avançar exatamente 1 ano civil">+1 Ano Civil</button>
         <button type="button" class="btn" id="cloneShift52Weeks" title="Avançar 52 semanas (mantém o mesmo dia da semana)">+52 Semanas (Mesmo Dia)</button>
       </div>
 
-      <div id="cloneTimelinePreview" class="full" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px 14px;font-size:12px"></div>
+      <div id="cloneTimelinePreview" class="full fcl-preview"></div>
 
-      <div class="full" style="margin-top:4px">
-        <span style="display:block;font-weight:700;font-size:12px;margin-bottom:8px;color:#334155">O que desejas copiar para a nova edição?</span>
-        <div class="bulk-list compact" style="max-height:220px">
+      <div class="full fcl-options">
+        <span class="fcl-options-title">O que desejas copiar para a nova edição?</span>
+        <div class="bulk-list compact fcl-options-list">
           <label><input type="checkbox" id="cloneOptProjects"
             checked> <span><b>Stands / Projetos & Orçamentos Base</b>` +
       `<small>${__pl((d.project || []).length, 'projeto', 'projetos')} ` +
@@ -413,23 +413,23 @@ export async function openFairCloneModal(fid, fairDataFn, ctx) {
     const fmt = (v) => (fmtDate ? fmtDate(String(v || '').slice(0, 10)) : String(v || '').slice(0, 10));
     previewEl.innerHTML =
       `<div
-        style="font-weight:700;color:#1e293b;margin-bottom:4px">📅 Pré-visualização de Datas ${
+        class="fcl-preview-title">📅 Pré-visualização de Datas ${
           delta
             ? `<span
-        style="color:#2563eb;font-weight:600">(${delta > 0 ? '+' : ''}${delta} dias)</span>`
+        class="ux-accent">(${delta > 0 ? '+' : ''}${delta} dias)</span>`
             : ''
         }</div>` +
       (phases.length
         ? `<div
-          style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px">${phases
+          class="fcl-phase-grid">${phases
             .map(
               ([lbl, a, z]) => `<div>
           <small
-          style="color:#64748b;display:block">${esc(lbl)}</small><b>${fmt(a)}${z && z !== a ? ` → ${fmt(z)}` : ''}</b>
+          class="fcl-phase-label">${esc(lbl)}</small><b>${fmt(a)}${z && z !== a ? ` → ${fmt(z)}` : ''}</b>
           </div>`,
             )
             .join('')}</div>`
-        : `<div style="color:#64748b">Início previsto: <b>${newStart ? fmt(newStart) : 'Sem data definida'}</b></div>`);
+        : `<div class="ux-muted">Início previsto: <b>${newStart ? fmt(newStart) : 'Sem data definida'}</b></div>`);
   };
 
   if ($('#cloneFairStart')) $('#cloneFairStart').oninput = updatePreview;

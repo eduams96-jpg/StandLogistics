@@ -84,7 +84,7 @@ export async function openCloneStandModal(projectId, fid, fairDataFn, ctx) {
         <span>N.º Stand</span>
         <input id="csStand" value="${esc(src.stand || '')}" placeholder="Ex: B14">
       </label>
-      <label style="display:flex;align-items:center;gap:8px;padding-top:18px;cursor:pointer">
+      <label class="fob-clone-budgets">
         <input type="checkbox" id="csCloneBudgets" checked>
         <span>Copiar <b>${__pl(linkedBudgets.length, 'linha', 'linhas')} de orçamento</b> deste Stand</span>
       </label>
@@ -538,16 +538,16 @@ export async function openOfflineBriefcaseModal(fid, fairDataFn, ctx) {
 
   const renderModal = () => {
     modal(`
-      <div class="modal-head" style="background:#0f172a;color:#fff;border-bottom:none">
+      <div class="modal-head ux-modal-head-dark">
         <div>
-          <h3 style="color:#fff">💼 Mala Operacional da Feira — ${esc(f.name || 'Feira')}</h3>
-          <small style="color:#cbd5e1">Consulta por botões abaixo ou envia em <b>PDF (ideal para WhatsApp no telemóvel)</b>, <b>Texto WhatsApp</b> ou <b>HTML interativo</b>.</small>
+          <h3 class="ux-modal-title-dark">💼 Mala Operacional da Feira — ${esc(f.name || 'Feira')}</h3>
+          <small class="ux-modal-sub-dark">Consulta por botões abaixo ou envia em <b>PDF (ideal para WhatsApp no telemóvel)</b>, <b>Texto WhatsApp</b> ou <b>HTML interativo</b>.</small>
         </div>
-        <button class="btn" data-close style="color:#fff;border-color:#475569">Fechar</button>
+        <button class="btn ux-modal-close-dark" data-close>Fechar</button>
       </div>
 
-      <div style="background:#f8fafc;padding:12px 16px;border-bottom:1px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
-        <div style="display:flex;gap:6px;flex-wrap:wrap">
+      <div class="ux-row-between fob-toolbar">
+        <div class="ux-btn-row-wrap">
           ${[
             ['p1', '📐 Stands & Datas', sec.counts.projects],
             ['p2', '👷 Equipa & Contactos', sec.counts.team],
@@ -560,9 +560,9 @@ export async function openOfflineBriefcaseModal(fid, fairDataFn, ctx) {
             )
             .join('')}
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <div class="fob-actions">
           <button type="button" class="btn primary" id="mbPdfBtn" title="Abre documento pronto a guardar em PDF para enviar no WhatsApp (abre direto em qualquer telemóvel)">📄 Guardar PDF</button>
-          <button type="button" class="btn" id="mbWaBtn" style="background:#16a34a;color:#fff;border-color:#15803d">📲 Texto WhatsApp</button>
+          <button type="button" class="btn fob-wa-btn" id="mbWaBtn">📲 Texto WhatsApp</button>
           <button type="button" class="btn" id="mbHtmlBtn" title="Descarrega ficheiro .html com botões para computador/browser">💻 Ficheiro .html</button>
         </div>
       </div>

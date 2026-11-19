@@ -13,7 +13,7 @@ function ratingsHtml(ratings, esc) {
   const stars = (x) => '⭐'.repeat(Math.min(5, Math.max(1, x.score || 3)));
   return (
     `<div class="mini-row"><b>Avaliações:</b> ` +
-    `${ratings.map((x) => `<span style="margin-right:8px">${esc(x.name)} ${stars(x)}</span>`).join('')}</div>`
+    `${ratings.map((x) => `<span class="clo-rating">${esc(x.name)} ${stars(x)}</span>`).join('')}</div>`
   );
 }
 

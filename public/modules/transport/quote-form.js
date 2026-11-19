@@ -47,7 +47,7 @@ export function openQuoteEditor({ quote = null, ctx, fid, fair = {}, supplierNam
     <h3>${quote ? 'Editar Cotação de Frete' : 'Nova Cotação de Frete'}</h3>
     <button class="btn" id="fqBackBtn">Voltar</button>
   </div>
-  <form id="freightQuoteForm" class="form" style="padding:16px">
+  <form id="freightQuoteForm" class="form fqt-form">
     <label class="full">Transportadora / Fornecedor
       ${comboInputHtml({
         id: 'fqCarrier',
@@ -85,8 +85,8 @@ export function openQuoteEditor({ quote = null, ctx, fid, fair = {}, supplierNam
     <label>Telefone / Contacto Tráfego
       <input id="fqPhone" value="${esc(quote?.contactPhone || '')}" placeholder="Ex: +351 912 345 678">
     </label>
-    <label class="full" style="flex-direction:row;align-items:center;gap:8px">
-      <input id="fqIncludesReturn" type="checkbox" style="width:auto" ${includesReturn ? 'checked' : ''}>
+    <label class="full fqt-check-row">
+      <input id="fqIncludesReturn" type="checkbox" class="fqt-check" ${includesReturn ? 'checked' : ''}>
       <span>Volta incluída no preço</span>
     </label>
     <label class="full">Itinerário / Paragens
@@ -199,8 +199,8 @@ export function openExtraCostsEditor({ quote, raw = null, ctx, onBack, onSaved }
     <h3>Registo de Desvios & Custos Adicionais</h3>
     <button class="btn" id="fqaBack">Voltar</button>
   </div>
-  <form id="extraCostsForm" class="form" style="padding:16px">
-    <p style="font-size:12px;color:#64748b;margin-top:0">
+  <form id="extraCostsForm" class="form fqt-form">
+    <p class="fqt-intro">
       Transportadora: <b>${esc(quote.carrier)}</b> · Frete Base: <b>${euro(quote.priceBase)}</b>
     </p>
     <label class="full">Custos Adicionais / Desvios Reais (€)

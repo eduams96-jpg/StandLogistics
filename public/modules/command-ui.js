@@ -660,9 +660,9 @@ export function createCommandUi(ctx) {
   async function renderCargoClaims() {
     $('#view').innerHTML =
       `<div class="page-head"><div><h3>Danos de Carga & Sinistros (CMR)</h3><p>Registo e emissão de autos formais de não-conformidade e quebras no transporte.</p></div><div class="actions"><button
-        class="btn primary" id="openClaimsBtn">⚠️ Abrir Registo de Danos</button></div></div><div class="empty helpful" style="padding:40px 20px;text-align:center">
+        class="btn primary" id="openClaimsBtn">⚠️ Abrir Registo de Danos</button></div></div><div class="empty helpful cmd-launch-panel">
         <h4>⚠️ Registo de Não-Conformidades & Danos de Carga</h4><p
-        style="margin:8px 0 16px;color:#64748b">Regista danos em transporte, reservas no documento CMR e gera o auto formal com 1 clique.</p><button class="btn primary"
+        class="cmd-launch-text">Regista danos em transporte, reservas no documento CMR e gera o auto formal com 1 clique.</p><button class="btn primary"
         id="openClaimsCenterBtn">Abrir Danos de Transporte</button></div>`;
     const open = async () => {
       const fairs = (await records('fair', { archived: 'all' })).filter(fairActive);
@@ -711,8 +711,8 @@ export function createCommandUi(ctx) {
   async function renderFieldLeadPage() {
     $('#view').innerHTML =
       `<div class="page-head"><div><h3>Painel do Encarregado de Terreno</h3><p>Modo "Dia de Montagem / Obra" para acompanhamento no local.</p></div><div class="actions"><button class="btn primary"
-        id="openFieldBtn">👷 Abrir Painel de Terreno</button></div></div><div class="empty helpful" style="padding:40px 20px;text-align:center"><h4>👷 Painel do Encarregado de Terreno</h4><p
-        style="margin:8px 0 16px;color:#64748b">Acesso direto ao controlo diário de cais, camiões agendados, equipa e checklist operacional.</p><button class="btn primary"
+        id="openFieldBtn">👷 Abrir Painel de Terreno</button></div></div><div class="empty helpful cmd-launch-panel"><h4>👷 Painel do Encarregado de Terreno</h4><p
+        class="cmd-launch-text">Acesso direto ao controlo diário de cais, camiões agendados, equipa e checklist operacional.</p><button class="btn primary"
         id="openFieldCenterBtn">Abrir Modo Terreno</button></div>`;
     const open = async () => {
       const m = await import('./field-lead-dashboard.js');
@@ -739,9 +739,9 @@ export function createCommandUi(ctx) {
   async function renderSubcontractorsPage() {
     $('#view').innerHTML =
       `<div class="page-head"><div><h3>Mapa de Horas de Subcontratados</h3><p>Registo de subcontratados, dias de presença e folha de assinaturas no local.</p></div><div class="actions"><button
-        class="btn primary" id="openSubBtn">⏱️ Abrir Mapa de Horas</button></div></div><div class="empty helpful" style="padding:40px 20px;text-align:center">
+        class="btn primary" id="openSubBtn">⏱️ Abrir Mapa de Horas</button></div></div><div class="empty helpful cmd-launch-panel">
         <h4>⏱️ Mapa de Horas de Subcontratados</h4><p
-        style="margin:8px 0 16px;color:#64748b">Identifica o subcontratado, aponta os dias e imprime a folha para o responsável no local recolher as assinaturas.</p><button class="btn primary"
+        class="cmd-launch-text">Identifica o subcontratado, aponta os dias e imprime a folha para o responsável no local recolher as assinaturas.</p><button class="btn primary"
         id="openSubCenterBtn">Abrir Folha de Subcontratados</button></div>`;
     const open = async () => {
       const fairs = (await records('fair', { archived: 'all' })).filter(fairActive);

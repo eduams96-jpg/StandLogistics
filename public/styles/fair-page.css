@@ -190,3 +190,12 @@
   white-space: nowrap;
   flex-shrink: 0;
 }
+/* Linhas de Capa & Tarefas: o título não pode ficar espremido em vertical quando a ficha é estreita (≈1024 px). */
+#fairSecTasks .mini-row.action-row {
+  flex-wrap: wrap;
+}
+#fairSecTasks .mini-row.action-row > b {
+  flex: 1 1 140px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

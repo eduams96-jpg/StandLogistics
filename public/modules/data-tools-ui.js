@@ -35,14 +35,14 @@ export function createDataToolsPage(ctx) {
     $('#view').innerHTML =
       `<div class="page-head"><div><h3>Migração v0.20.65 → Lite</h3><p>Ensaio, importação e auditoria automática antes de começares a depender da nova base.</p></div></div>
     <div class="migration-drop"><input id="migFile" type="file" accept=".json"><p
-      id="migStatus">Nenhum ficheiro selecionado.</p><div class="actions" style="justify-content:center">
+      id="migStatus">Nenhum ficheiro selecionado.</p><div class="actions ux-actions-center">
       <button class="btn" id="migPreview" disabled>1 · Pré-visualizar</button><button class="btn primary"
       id="migImport" disabled>2 · Importar + Auditar</button><button class="btn" id="migAudit"
       disabled>Auditar novamente</button></div>
       <small>Antes da importação é criado um backup automático. Depois é comparado ID a ID, valores financeiros, ficheiros e integridade.</small>
       </div>
     <div id="migResult"></div>
-    <div class="card" style="margin-top:10px">
+    <div class="card ux-stack-gap">
       <h4>Últimas migrações</h4>${
         runs.items.length
           ? runs.items
@@ -58,7 +58,7 @@ export function createDataToolsPage(ctx) {
     const drawAudit = (r) => {
       const typeRows = Object.entries(r.types || {});
       $('#migResult').innerHTML +=
-        `<section class="card migration-audit ${r.ok ? 'audit-ok' : 'audit-bad'}" style="margin-top:10px"><div
+        `<section class="card migration-audit ${r.ok ? 'audit-ok' : 'audit-bad'} ux-stack-gap"><div
           class="card-head"><div><h4>Auditoria pós-migração</h4><small>${esc(r.sourceVersion || '')}</small>
           </div><span class="health-badge">${r.ok ? 'VALIDADA' : 'ATENÇÃO'}</span></div>
       <div class="kpis kpis4"><div class="kpi"><span>IDs em falta</span><b
@@ -83,7 +83,7 @@ export function createDataToolsPage(ctx) {
           ([k, v]) =>
             `<div class="compare-line"><span>${esc(k)}</span><b>${euro(v)}</b><small>Destino ${euro(r.finance?.target?.[k] || 0)} · diferença ${euro(r.finance?.difference?.[k] || 0)}</small></div>`,
         )
-        .join('')}<h5 style="margin-top:12px">Ficheiros</h5><div class="compare-line">
+        .join('')}<h5 class="dtl-files-heading">Ficheiros</h5><div class="compare-line">
           <span>Binários no pacote</span><b>${r.files?.expectedBinary || 0}</b><small>${r.files?.missingBinary?.length || 0} em falta</small>
           </div><div class="compare-line">
           <span>Manifesto</span><b>${r.files?.manifestCount || 0}</b><small>${r.files?.missingManifest?.length || 0} não reconciliados</small>
@@ -132,7 +132,7 @@ export function createDataToolsPage(ctx) {
       try {
         const r = await api('/migration/preview', { method: 'POST', json: migrationPkg });
         $('#migResult').innerHTML =
-          `<div class="card" style="margin-top:10px"><h4>Preview</h4><div class="kpis"><div class="kpi">
+          `<div class="card ux-stack-gap"><h4>Preview</h4><div class="kpis"><div class="kpi">
             <span>Total</span><b>${r.total}</b></div><div class="kpi"><span>Erros origem</span><b
             class="${r.integrity?.errors ? 'bad' : 'good'}">${r.integrity?.errors || 0}</b></div><div
             class="kpi"><span>Avisos origem</span><b>${r.integrity?.warnings || 0}</b></div><div class="kpi">
@@ -151,8 +151,9 @@ export function createDataToolsPage(ctx) {
       try {
         const r = await api('/migration/import', { method: 'POST', json: migrationPkg });
         toast(r.audit?.ok ? 'Migração validada' : 'Migração concluída com pontos a rever');
-        $('#migResult').innerHTML += `<div class="card ${r.audit?.ok ? 'good' : 'bad'}"
-            style="margin-top:10px">Importação concluída: ${Object.values(r.imported || {}).reduce((a, b) => a + Number(b || 0), 0)} registos processados.</div>`;
+        const imported = Object.values(r.imported || {}).reduce((a, b) => a + Number(b || 0), 0);
+        $('#migResult').innerHTML +=
+          `<div class="card ${r.audit?.ok ? 'good' : 'bad'} ux-stack-gap">Importação concluída: ${imported} registos processados.</div>`;
         if (r.audit) drawAudit(r.audit);
       } catch (e) {
         toast(e.message);

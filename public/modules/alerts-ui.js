@@ -270,8 +270,7 @@ export function createAlertsPage(ctx) {
         ${rules.weeklyEmail && Number(rules.weeklyDay || 1) === i + 1 ? 'selected' : ''}>${d}-feira</option>`,
           )
           .join('')}</select>
-        <small>O que falta em cada feira e prazos dos próximos 14 dias.</small></label><div class="full"
-        style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="btn"
+        <small>O que falta em cada feira e prazos dos próximos 14 dias.</small></label><div class="full alr-weekly-row"><button type="button" class="btn"
         id="arWeeklyPreview">Pré-visualizar resumo ` +
         `semanal</button>${smtp?.configured ? '<button type="button" class="btn" id="arWeeklySend">Enviar agora</button>' : ''}${
           rules.lastWeeklyAt ? `<small>Último ` + `envio: ${fmtDate(rules.lastWeeklyAt)}</small>` : ''
@@ -352,10 +351,7 @@ export function createAlertsPage(ctx) {
     modal(
       `<div class="modal-head"><div><h3>Resumo semanal</h3>
         <small>${esc(r.subject || '')}${rules.notificationEmail ? ` · para ${esc(rules.notificationEmail)}` : ''}</small>
-        </div><button class="btn" data-close>Fechar</button></div><pre class="weekly-preview"
-        style="white-space:pre-wrap;font:13px/1.45 Calibri,Segoe ` +
-        `UI,sans-serif;max-height:60vh;overflow:auto;background:var(--surface-2,#f8fafc);border:1px solid ` +
-        `var(--line,#e2e8f0);border-radius:8px;padding:12px">${esc(r.text || '')}</pre>
+        </div><button class="btn" data-close>Fechar</button></div><pre class="weekly-preview alr-weekly-preview">${esc(r.text || '')}</pre>
         <div class="modal-actions"><button class="btn"
         id="weeklyCopy">Copiar ` +
         `texto</button>${smtp?.configured && rules.notificationEmail && getUser()?.role === 'admin' ? '<button class="btn primary" id="weeklySendNow">Enviar agora</button>' : ''}<button

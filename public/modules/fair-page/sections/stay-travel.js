@@ -46,7 +46,7 @@ function travelRow(t, { esc, fmtDate, euro, wm }) {
   return (
     `<div class="mini-row action-row"><b>${esc(t.type || 'Viagem')} · ${fmtDate(t.date)}</b>` +
     `<span>${where}${sep}${esc(t.company || '')} · ${people}${cost} · ` +
-    `<span class="tag ${isAdj ? 'ok' : 'warn'}" style="font-size:10px">${isAdj ? 'Adjudicado' : 'Em Cotação'}</span></span>` +
+    `<span class="tag ${isAdj ? 'ok' : 'warn'} stv-state">${isAdj ? 'Adjudicado' : 'Em Cotação'}</span></span>` +
     `<div class="row-actions">${adjudicate}<button class="icon-btn" data-fair-travel="${esc(t.id)}">✎</button>` +
     `<button class="icon-btn danger" data-fair-delete="travel|${esc(t.id)}|Viagem">×</button></div></div>`
   );

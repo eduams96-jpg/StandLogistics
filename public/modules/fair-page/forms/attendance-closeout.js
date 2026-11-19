@@ -13,15 +13,15 @@ export function createAttendanceCloseout(ctx, h) {
     modal(
       `<div class="modal-head"><div><h3>Presenças de ${esc(w?.name || 'Trabalhador')}</h3>
         <small>Total: <b>${totH}h normais</b> + <b>${totEx}h extra</b> em ${__pl(list.length, 'dia', 'dias')}</small></div><button class="btn" data-close>Fechar</button></div>
-        <div style="max-height:360px;overflow-y:auto;margin:12px 0"><table class="table" style="font-size:13px;width:100%"><thead><tr><th>Data</th><th>Estado</th>
-        <th style="text-align:right">Horas</th><th style="text-align:right">Extra</th><th>Notas</th><th></th></tr></thead>
+        <div class="atc-scroll"><table class="table atc-table"><thead><tr><th>Data</th><th>Estado</th>
+        <th class="ux-right">Horas</th><th class="ux-right">Extra</th><th>Notas</th><th></th></tr></thead>
         <tbody>${
           list
             .map(
               (r) =>
                 `<tr><td><b>${fmtDate(r.date)}</b></td><td><span ` +
-                `class="tag ${r.status === 'Presente' ? 'ok' : r.status === 'Viagem' ? 'warn' : ''}">${esc(r.status || 'Presente')}</span></td><td style="text-align:right">${r.hours || 0}h</td>` +
-                `<td style="text-align:right">${r.extraHours ? `+${r.extraHours}h` : '—'}</td><td>${esc(r.notes || '—')}</td><td><button class="icon-btn danger" data-del-att="${esc(r.id)}" ` +
+                `class="tag ${r.status === 'Presente' ? 'ok' : r.status === 'Viagem' ? 'warn' : ''}">${esc(r.status || 'Presente')}</span></td><td class="ux-right">${r.hours || 0}h</td>` +
+                `<td class="ux-right">${r.extraHours ? `+${r.extraHours}h` : '—'}</td><td>${esc(r.notes || '—')}</td><td><button class="icon-btn danger" data-del-att="${esc(r.id)}" ` +
                 `title="Eliminar">×</button></td></tr>`,
             )
             .join('') ||
@@ -68,16 +68,15 @@ export function createAttendanceCloseout(ctx, h) {
         `Equipa & Clientes<textarea id="coTeam"
         rows="2" placeholder="Comentários dos montadores, recetividade dos clientes, clima de trabalho...">${esc(closeout?.teamFeedback || '')}</textarea></label>${
           supList.length
-            ? `<div class="full" style="margin-top:10px"><b>Avaliação de Fornecedores / Parceiros:</b>
-            <div style="margin-top:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px">${supList
+            ? `<div class="full ux-stack-gap"><b>Avaliação de Fornecedores / Parceiros:</b>
+            <div class="atc-rating-grid">${supList
               .slice(0, 8)
               .map((s) => {
                 const sid = String(s.id),
                   curVal = existingRatings[sid] || '5';
-                return `<div style="background:#f8fafc;border:1px solid #e2e8f0;padding:8px;border-radius:6px">
-                  <b>${esc(s.name || 'Fornecedor')}</b><br><small class="muted">${esc(s.category || 'Parceiro')}</small><div style="margin-top:6px"><select class="co-sup-rating"
-                  data-sid="${esc(sid)}"
-                  style="width:100%;padding:4px;border:1px solid #cbd5e1;border-radius:4px">${[5, 4, 3, 2, 1]
+                return `<div class="atc-rating-card">
+                  <b>${esc(s.name || 'Fornecedor')}</b><br><small class="muted">${esc(s.category || 'Parceiro')}</small><div class="atc-rating-pick"><select class="co-sup-rating atc-rating-select"
+                  data-sid="${esc(sid)}">${[5, 4, 3, 2, 1]
                     .map(
                       (num) =>
                         `<option ` +
@@ -88,7 +87,7 @@ export function createAttendanceCloseout(ctx, h) {
               })
               .join('')}</div></div>`
             : ''
-        }<div class="modal-actions full" style="margin-top:16px"><button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Guardar Encerramento</button></div></form>`,
+        }<div class="modal-actions full atc-actions"><button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Guardar Encerramento</button></div></form>`,
     );
     $('#closeoutForm').onsubmit = async (e) => {
       e.preventDefault();

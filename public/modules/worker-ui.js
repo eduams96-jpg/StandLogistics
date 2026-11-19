@@ -330,7 +330,7 @@ export function createWorkerPage(ctx) {
         class="info-line"><span>Telefone</span><b>${esc(w.phone || '—')}</b></div><div class="info-line">
         <span>Email</span><b>${esc(w.email || '—')}</b></div><div class="info-line">
         <span>Nacionalidade</span><b>${esc(w.nationality || '—')}</b></div></div></div>
-      <div class="card" style="margin-top:10px"><div class="card-head"><h4>Ficheiros</h4><button class="btn"
+      <div class="card ux-stack-gap"><div class="card-head"><h4>Ficheiros</h4><button class="btn"
         id="workerAddFile">+ Ficheiro</button></div>${
           files
             .map(
@@ -342,7 +342,7 @@ export function createWorkerPage(ctx) {
             )
             .join('') || '<div class="empty">Sem ficheiros.</div>'
         }</div>
-      <div class="grid2" style="margin-top:10px"><div class="card"><h4>Feiras</h4>${
+      <div class="grid2 ux-stack-gap"><div class="card"><h4>Feiras</h4>${
         assigned
           .map(
             (f) => `<div
@@ -359,7 +359,7 @@ export function createWorkerPage(ctx) {
           )
           .join('') || '<div class="empty">Sem viagens.</div>'
       }</div></div>
-      <div class="card" style="margin-top:10px"><h4>Documentos adicionais</h4>${
+      <div class="card ux-stack-gap"><h4>Documentos adicionais</h4>${
         docs
           .map(
             (d) => `<div

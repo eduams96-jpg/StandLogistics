@@ -8,6 +8,7 @@ import {
   bindPhaseBars,
 } from './shell.js';
 import { initialTab } from './phases.js';
+import { printPlaceholderHtml } from './print-placeholder.js';
 import { roomingGridHtml, bindRoomingGrid } from '../rooming-grid.js';
 import { fairStatus } from '../fair-status/index.js';
 import { statusPanelHtml, bindStatusPanel } from '../fair-status-panel.js';
@@ -404,9 +405,7 @@ export function createFairDetail(ctx, h) {
     $('#fairMission').onclick = () => {
       const w = window.open('about:blank', '_blank');
       if (!w) return toast('Não foi possível abrir a ficha. Verifica se as janelas estão permitidas.');
-      w.document.write(
-        '<!doctype html><meta charset="utf-8"><title>A preparar ficha de missão…</title><body style="font:14px system-ui;padding:30px">A preparar ficha de missão…</body>',
-      );
+      w.document.write(printPlaceholderHtml('A preparar ficha de missão…'));
       openFairMissionSheet(fid, w).catch((e) => {
         try {
           w.close();
@@ -417,9 +416,7 @@ export function createFairDetail(ctx, h) {
     $('#fairDossier').onclick = () => {
       const w = window.open('about:blank', '_blank');
       if (!w) return toast('Não foi possível abrir o dossier. Verifica se as janelas estão permitidas.');
-      w.document.write(
-        '<!doctype html><meta charset="utf-8"><title>A preparar dossier…</title><body style="font:14px system-ui;padding:30px">A preparar dossier…</body>',
-      );
+      w.document.write(printPlaceholderHtml('A preparar dossier…'));
       openFairDossier(fid, w).catch((e) => {
         try {
           w.close();

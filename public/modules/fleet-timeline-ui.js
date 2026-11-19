@@ -119,12 +119,12 @@ export async function openFleetTimelineModal(currentFairId = '', ctx) {
     supportVans,
   });
 
-  modal(`<div class="modal-head flt-bg-c-bb">
+  modal(`<div class="modal-head ux-modal-head-dark">
     <div>
-      <h3 class="flt-c">📅 Cronograma Global de Frotas & Trânsitos Multi-Feira</h3>
+      <h3 class="ux-modal-title-dark">📅 Cronograma Global de Frotas & Trânsitos Multi-Feira</h3>
       <small class="flt-c2">Visão panorâmica de camiões TIR e carrinhas em todas as feiras ativas</small>
     </div>
-    <button class="btn flt-c-bc" data-close>Fechar</button>
+    <button class="btn" data-close>Fechar</button>
   </div>
   <div class="flt-p16-maxh-scroll">
     ${
@@ -159,7 +159,7 @@ export async function openFleetTimelineModal(currentFairId = '', ctx) {
 
     <div class="flt-flex-between-aicenter-mb12">
       <h4 class="flt-m0-fs14-tt-ls">Cronograma de Operações Rodoviárias</h4>
-      <div class="flt-flex-gap6">
+      <div class="ux-btn-row">
         <button class="btn compact" id="fleetPrintBtn">🖨️ Imprimir Cronograma</button>
       </div>
     </div>

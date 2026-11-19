@@ -135,7 +135,7 @@ export async function openVenueHandlingModal(fid, fairDataFn, ctx) {
 
       <!-- PAINEL 1: SLOTS DE CAIS -->
       <div id="vhPane1" class="vh-pane">
-        <div class="fvh-flex-between-aicenter-mb8">
+        <div class="ux-toolbar">
           <span class="fvh-fs12-c">Janelas horárias de entrada autorizadas pela organização da feira</span>
           <button type="button" class="btn primary" id="vhAddSlotBtn">+ Registar Time-Slot</button>
         </div>
@@ -158,8 +158,8 @@ export async function openVenueHandlingModal(fid, fairDataFn, ctx) {
                 <tr>
                   <td><b>${esc(s.company)}</b><br><code class="tag">${esc(s.plate)}</code></td>
                   <td>📅 ${fmtDate(s.date)}<br>⏱️ <b>${esc(s.timeSlot)}</b></td>
-                  <td><code>${esc(s.bookingRef)}</code><br><small class="fvh-c">${esc(s.portalName)}</small></td>
-                  <td class="fvh-right">
+                  <td><code>${esc(s.bookingRef)}</code><br><small class="ux-muted">${esc(s.portalName)}</small></td>
+                  <td class="ux-right">
                     <button type="button" class="btn fvh-p2-6-fs11" data-vh-wa-slot="${esc(s.id)}" title="Enviar Guia de Cais via WhatsApp">📲</button>
                     <button type="button" class="icon-btn danger" data-vh-del-doc="${esc(s.id)}" title="Eliminar">×</button>
                   </td>
@@ -176,7 +176,7 @@ export async function openVenueHandlingModal(fid, fairDataFn, ctx) {
 
       <!-- PAINEL 2: EMPILHADORES & GRUAS -->
       <div id="vhPane2" class="vh-pane fvh-none">
-        <div class="fvh-flex-between-aicenter-mb8">
+        <div class="ux-toolbar">
           <span class="fvh-fs12-c">Agendamento de maquinaria oficial e assistência de descarga</span>
           <button type="button" class="btn primary" id="vhAddHandlingBtn">+ Registar Empilhador / Grua</button>
         </div>
@@ -199,7 +199,7 @@ export async function openVenueHandlingModal(fid, fairDataFn, ctx) {
                       .map(
                         (h) => `
                 <tr>
-                  <td><b>${esc(h.stage)}</b><br><small class="fvh-c">${esc(h.serviceType)}</small></td>
+                  <td><b>${esc(h.stage)}</b><br><small class="ux-muted">${esc(h.serviceType)}</small></td>
                   <td><span class="tag ok">${esc(h.tonnage)}</span></td>
                   <td><b>${esc(h.supplierName)}</b></td>
                   <td>📅 ${fmtDate(h.date)}<br>⏱️ ${esc(h.startTime)} → ${esc(h.endTime || '—')}</td>
@@ -218,7 +218,7 @@ export async function openVenueHandlingModal(fid, fairDataFn, ctx) {
 
       <!-- PAINEL 3: VAZIOS / EMPTIES -->
       <div id="vhPane3" class="vh-pane fvh-none">
-        <div class="fvh-flex-between-aicenter-mb8">
+        <div class="ux-toolbar">
           <span class="fvh-fs12-c">Etiquetas e guarda de embalagens vazias no armazém da feira durante o evento</span>
           <button type="button" class="btn" id="vhAddEmptyBtn">+ Registar Guarda de Vazios</button>
         </div>
@@ -246,7 +246,7 @@ export async function openVenueHandlingModal(fid, fairDataFn, ctx) {
                         (e) => `
                 <tr>
                   <td><b>${__pl(e.labelCount, 'etiqueta', 'etiquetas')}</b>${e.volumeM3 ? `<br><small>${e.volumeM3} m³</small>` : ''}</td>
-                  <td>${esc(e.packageType)}<br><small class="fvh-c">${esc(e.storageCompany)}</small></td>
+                  <td>${esc(e.packageType)}<br><small class="ux-muted">${esc(e.storageCompany)}</small></td>
                   <td><b class="fvh-c2">${esc(e.emptiesTagCode)}</b></td>
                   <td>📅 ${fmtDate(e.returnEstimatedDate)} ${esc(e.returnTime)}</td>
                   <td><span class="tag ${e.isReturned ? 'ok' : 'warn'}">${e.isReturned ? 'Devolvido ao Cais' : 'Guardado no Recinto'}</span></td>

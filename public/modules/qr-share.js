@@ -260,7 +260,7 @@ export function qrToSvg(matrix, { margin = 4, sizePx = 220 } = {}) {
       }
     }
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" width="${sizePx}" height="${sizePx}" shape-rendering="crispEdges" style="display:block;margin:0 auto;background:#fff;border-radius:12px;padding:8px;box-shadow:0 4px 12px rgba(0,0,0,0.15)">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" width="${sizePx}" height="${sizePx}" shape-rendering="crispEdges" class="qrs-code">
     <rect width="${total}" height="${total}" fill="#ffffff"/>
     <path d="${path.trim()}" fill="#0f172a"/>
   </svg>`;
@@ -372,14 +372,14 @@ export async function openMobileConnectModal(fid = '', ctx) {
       <button class="btn" data-close>Fechar</button>
     </div>
 
-    <div style="text-align:center;padding:12px 0 16px">
-      <div id="qrCodeContainer" style="margin-bottom:16px">${currentSvg}</div>
-      <p style="font-size:13px;color:#475569;margin:0 0 12px">
+    <div class="qrs-body">
+      <div id="qrCodeContainer" class="qrs-code-box">${currentSvg}</div>
+      <p class="qrs-hint">
         O telemóvel deve estar ligado ao mesmo <b>Wi-Fi / Hotspot</b> ou à <b>VPN / Tailscale</b> da sede.
       </p>
 
-      <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
-        <select id="qrNetworkSelect" style="flex:1;padding:8px 10px;border-radius:6px;border:1px solid #cbd5e1;font-size:13px">
+      <div class="qrs-network-row">
+        <select id="qrNetworkSelect" class="qrs-network-select">
           ${availableUrls
             .map(
               (u) => `<option value="${esc(u)}"
@@ -391,11 +391,11 @@ export async function openMobileConnectModal(fid = '', ctx) {
       </div>
 
       <input id="qrUrlDisplay" readonly value="${esc(currentUrl)}"
-        style="width:100%;font-size:12px;background:#f8fafc;border:1px solid #e2e8f0;padding:8px;border-radius:6px;box-sizing:border-box;color:#334155;text-align:center">
+        class="qrs-url">
     </div>
 
-    <div class="modal-actions full" style="display:flex;justify-content:space-between">
-      <button type="button" class="btn primary" id="qrShareWhatsAppBtn" style="background:#16a34a;border-color:#16a34a">📲 Enviar por WhatsApp</button>
+    <div class="modal-actions full ux-actions-spread">
+      <button type="button" class="btn primary ux-wa-btn" id="qrShareWhatsAppBtn">📲 Enviar por WhatsApp</button>
       <div>
         <button type="button" class="btn" id="qrTestBrowserBtn">Abrir no Navegador</button>
         <button type="button" class="btn" data-close>Fechar</button>
@@ -485,17 +485,17 @@ export async function openMissionWhatsAppModal(fid, ctx) {
       <button class="btn" data-close>Fechar</button>
     </div>
 
-    <div style="padding:10px 0">
-      <label style="font-size:12px;font-weight:700;color:#475569;display:block;margin-bottom:6px">Pré-visualização da Mensagem:</label>
+    <div class="qrs-preview">
+      <label class="qrs-preview-label">Pré-visualização da Mensagem:</label>
       <textarea id="waMessageText" rows="12"
-        style="width:100%;font-family:monospace;font-size:12px;padding:10px;border-radius:8px;border:1px solid #cbd5e1;box-sizing:border-box;background:#f8fafc;line-height:1.5"
+        class="qrs-preview-text"
         readonly>${esc(messageText)}</textarea>
     </div>
 
-    <div class="modal-actions full" style="display:flex;justify-content:space-between;align-items:center">
+    <div class="modal-actions full ux-row-between">
       <button type="button" class="btn" id="waCopyBtn">📋 Copiar Mensagem</button>
       <div>
-        <button type="button" class="btn primary" id="waSendBtn" style="background:#16a34a;border-color:#16a34a;font-weight:700">📲 Abrir no WhatsApp</button>
+        <button type="button" class="btn primary ux-wa-btn qrs-wa-bold" id="waSendBtn">📲 Abrir no WhatsApp</button>
         <button type="button" class="btn" data-close>Fechar</button>
       </div>
     </div>

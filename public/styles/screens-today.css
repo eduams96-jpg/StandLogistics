@@ -1,0 +1,8 @@
+/* Hoje, centro de comando e alertas: estilos que estavam em linha. */
+.empty.cmd-launch-panel{padding:40px 20px;text-align:center}
+.cmd-launch-text{margin:8px 0 16px;color:#64748b}
+.alr-weekly-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+pre.weekly-preview.alr-weekly-preview{
+  white-space:pre-wrap;font:13px/1.45 Calibri,Segoe UI,sans-serif;max-height:60vh;overflow:auto;
+  background:var(--surface-2,#f8fafc);border:1px solid var(--line,#e2e8f0);border-radius:8px;padding:12px
+}

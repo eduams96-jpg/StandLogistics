@@ -445,7 +445,7 @@ export function createFairListPage(ctx) {
         accept=".pdf,.png,.jpg,.jpeg,.webp,.dwg">${
           atts.length
             ? `<div
-        style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${atts
+        class="fls-attachments">${atts
           .map(
             (a) => `<span
         class="plan-file">📄 ${esc(a.file_name)}<button type="button" class="btn compact primary"

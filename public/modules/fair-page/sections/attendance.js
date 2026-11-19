@@ -26,7 +26,7 @@ function bodyHtml(v) {
   });
   const more =
     byWorker.size > 6
-      ? `<div class="empty" style="color:#64748b">+ ${pl(byWorker.size - 6, 'trabalhador', 'trabalhadores')} ` +
+      ? `<div class="empty ux-muted">+ ${pl(byWorker.size - 6, 'trabalhador', 'trabalhadores')} ` +
         `com registos…</div>`
       : '';
   return (
@@ -35,7 +35,7 @@ function bodyHtml(v) {
       .map((e) => workerRow(e, v))
       .join('') +
     more +
-    `<div style="margin-top:8px;padding-top:8px;border-top:1px solid #e2e8f0;font-size:11px;color:#64748b">` +
+    `<div class="atn-footnote">` +
     `Total equipa: ${sum(attendances, hours)}h trabalhadas + ${sum(attendances, extra)}h extra registadas</div>`
   );
 }

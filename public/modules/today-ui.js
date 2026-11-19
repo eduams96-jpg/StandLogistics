@@ -208,7 +208,7 @@ export function createTodayPage(ctx) {
         </div>
     ${
       unmappedActiveToday.length
-        ? `<section class="card" style="margin-top:10px">
+        ? `<section class="card ux-stack-gap">
       <h4>Outras Feiras em operação hoje</h4><div class="active-fairs">${unmappedActiveToday
         .map(
           (f) => `<div>

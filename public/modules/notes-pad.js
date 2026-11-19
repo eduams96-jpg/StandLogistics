@@ -52,7 +52,7 @@ export async function openNotesPadModal(ctx, initialFairId = '', initialNoteId =
       </div>
       <div class="npd-grid-gtc-gap14-mh">
         <div class="npd-br-pr-flex-column">
-          <div class="npd-flex-gap6">
+          <div class="ux-btn-row">
             <button type="button" class="btn primary npd-f" id="npNewBtn">+ Nova Nota</button>
           </div>
           <select id="npFilterFair" class="npd-w100pc-p7-bd-r">
@@ -100,7 +100,7 @@ export async function openNotesPadModal(ctx, initialFairId = '', initialNoteId =
               placeholder="Escreve aqui os teus apontamentos, contactos temporários, medidas, lembretes..."
               class="npd-f-w100pc-p12-bd">${esc(current.content || '')}</textarea>
             <div class="npd-flex-between-aicenter">
-              <small class="npd-c" id="npStatus">Última atualização: ${fmtDate((current.updatedAt || '').slice(0, 10)) || 'Agora'}</small>
+              <small class="ux-muted" id="npStatus">Última atualização: ${fmtDate((current.updatedAt || '').slice(0, 10)) || 'Agora'}</small>
               <div class="npd-flex-gap8">
                 <button type="button" class="btn primary" id="npSaveBtn">💾 Guardar Nota</button>
               </div>

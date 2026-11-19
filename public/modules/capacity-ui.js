@@ -90,7 +90,7 @@ export function createCapacityPage(ctx) {
               )
               .join('') || '<div class="empty">Sem Feiras.</div>'
           }</div>
-          <div class="card" style="margin-top:10px">
+          <div class="card ux-stack-gap">
           <h4>Indisponibilidades</h4>${
             d.availability
               .map(
@@ -182,7 +182,7 @@ export function createCapacityPage(ctx) {
               : ''
           }${
             x.impactedIds.length
-              ? `<div class="card" style="margin-top:10px"><h4>Pessoas atribuídas em risco</h4>${x.impactedIds
+              ? `<div class="card ux-stack-gap"><h4>Pessoas atribuídas em risco</h4>${x.impactedIds
                   .map((id) => {
                     const w = workers.find((v) => String(v.id) === String(id));
                     return `<button class="mini-row row-button"

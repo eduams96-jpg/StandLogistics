@@ -172,7 +172,7 @@ export async function openInvoiceRadarModal(ctx, { onRefresh } = {}) {
       </div>
 
       <div class="ivr-flex-between-aicenter-gap8">
-        <div class="ivr-flex-gap6">
+        <div class="ux-btn-row">
           <button type="button" class="btn ${activeTab === 'due' ? 'primary' : ''}" data-ir-tab="due">⚠️ Vencimentos Urgentes (${urgentList.length})</button>
           <button type="button" class="btn ${activeTab === 'missing' ? 'primary' : ''}" data-ir-tab="missing">📄 Custos Sem Fatura (${report.missingInvoices.length})</button>
         </div>
@@ -191,8 +191,8 @@ export async function openInvoiceRadarModal(ctx, { onRefresh } = {}) {
                 <th>Feira</th>
                 <th>Vencimento</th>
                 <th>Estado</th>
-                <th class="ivr-right">Valor</th>
-                ${canEdit ? '<th class="ivr-right">Ação Rápida</th>' : ''}
+                <th class="ux-right">Valor</th>
+                ${canEdit ? '<th class="ux-right">Ação Rápida</th>' : ''}
               </tr>
             </thead>
             <tbody>
@@ -216,10 +216,10 @@ export async function openInvoiceRadarModal(ctx, { onRefresh } = {}) {
                       <small style="color:${isOverdue ? '#dc2626' : '#d97706'};font-weight:700">${esc(badgeText)}</small>
                     </td>
                     <td><span class="tag">${esc(inv.status || 'Aguardando')}</span></td>
-                    <td class="ivr-right"><b>${euro(inv.amount)}</b></td>
+                    <td class="ux-right"><b>${euro(inv.amount)}</b></td>
                     ${
                       canEdit
-                        ? `<td class="ivr-right"><button type="button" class="btn primary ivr-p4-8-fs11"
+                        ? `<td class="ux-right"><button type="button" class="btn primary ivr-p4-8-fs11"
                       data-ir-pay="${esc(inv.id)}">✓ Marcar Paga</button></td>`
                         : ''
                     }
@@ -240,8 +240,8 @@ export async function openInvoiceRadarModal(ctx, { onRefresh } = {}) {
                 <th>Categoria / Descrição</th>
                 <th>Feira / Stand</th>
                 <th>Fase</th>
-                <th class="ivr-right">Valor</th>
-                ${canEdit ? '<th class="ivr-right">Fatura</th>' : ''}
+                <th class="ux-right">Valor</th>
+                ${canEdit ? '<th class="ux-right">Fatura</th>' : ''}
               </tr>
             </thead>
             <tbody>
@@ -255,10 +255,10 @@ export async function openInvoiceRadarModal(ctx, { onRefresh } = {}) {
                   <td><b>${esc(c.category || 'Custo')}</b>${c.description ? `<br><small class="muted">${esc(c.description)}</small>` : ''}</td>
                   <td>${esc(c.fairName)}${c.projectName ? ` · <small>${esc(c.projectName)}</small>` : ''}</td>
                   <td><span class="tag">${esc(c.costStage || 'Gasto')}</span></td>
-                  <td class="ivr-right"><b>${euro(c.amount)}</b></td>
+                  <td class="ux-right"><b>${euro(c.amount)}</b></td>
                   ${
                     canEdit
-                      ? `<td class="ivr-right"><button type="button" class="btn ivr-p4-8-fs11"
+                      ? `<td class="ux-right"><button type="button" class="btn ivr-p4-8-fs11"
                     data-ir-create-inv="${esc(c.id)}">+ Registar N.º Fatura</button></td>`
                       : ''
                   }
