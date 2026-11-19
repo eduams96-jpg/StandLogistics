@@ -475,7 +475,7 @@ export function createFinancePage(ctx) {
       <small>Planeamento estruturado de custos previstos de logística e montagem por Feira e Projeto.</small>
       </div><button class="btn" data-close>Fechar</button></div>
       <form id="budgetForm" class="form budget-redesign-form">
-        <fieldset class="fair-phase-row full" style="grid-template-columns:1fr 1fr 1fr">
+        <fieldset class="fair-phase-row full fbd-gtc">
           <legend>1. Contexto da Operação</legend>
           <label>Feira<select id="bFair" required>${selectOptions(fairs, old.fairId || $('#finFair')?.value || '', (x) => x.name)}</select></label>
           <label>Projeto / Stand<select id="bProject">${selectOptions(
@@ -492,21 +492,20 @@ export function createFinancePage(ctx) {
         </fieldset>
         ${
           !id
-            ? `<div class="full budget-mode-bar"
-              style="display:flex;justify-content:space-between;align-items:center;gap:10px;background:#f8fafc;border:1px solid #e2e8f0;padding:10px 14px;border-radius:10px">
-          <div><b style="font-size:12px">Modo de Preenchimento</b><small
-            style="display:block;color:#64748b;font-size:11px">Podes lançar uma rubrica isolada ou preencher de uma só vez a grelha logística da Feira.</small>
+            ? `<div class="full budget-mode-bar fbd-flex-between-aicenter-gap10">
+          <div><b class="fbd-fs12">Modo de Preenchimento</b><small
+            class="fbd-blk-c-fs11">Podes lançar uma rubrica isolada ou preencher de uma só vez a grelha logística da Feira.</small>
             </div>
-          <div style="display:flex;gap:6px">
+          <div class="fbd-flex-gap6">
             <button type="button" class="btn primary" id="bModeSingle">📋 Rubrica Individual</button>
             <button type="button" class="btn" id="bModeMulti">📊 Grelha Completa da Feira</button>
           </div>
         </div>`
             : ''
         }
-        <div id="bSinglePane" class="full" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div id="bSinglePane" class="full fbd-grid-gtc-gap12">
           <label class="full">Rubrica / Categoria de Orçamento
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px">
+            <div class="fbd-grid-gtc-gap8-mt4">
               <select id="bCatPreset"><option
                 value="">— Escolher rubrica padrão ou escrever ao lado —</option>${RUBRICS.map(
                   (r) => `<option
@@ -520,28 +519,28 @@ export function createFinancePage(ctx) {
           <label>Custo Unitário Previsto (€) (opcional)<input id="bUnitPrice" type="number" step="0.01"
             min="0" value="${esc(old.unitPrice || '')}"
             placeholder="Calcula o total automaticamente"></label>
-          <label class="full" style="background:#eff6ff;border:1px solid #bfdbfe;padding:12px;border-radius:10px">
-            <span style="color:#1e3a8a;font-size:12px">Valor Orçamentado Total (€) *</span>
-            <input id="bAmount" type="number" step="0.01" min="0" value="${esc(old.amount || '')}" required style="font-size:16px;font-weight:800">
+          <label class="full fbd-bg-bd-p12-r">
+            <span class="fbd-c-fs12">Valor Orçamentado Total (€) *</span>
+            <input id="bAmount" type="number" step="0.01" min="0" value="${esc(old.amount || '')}" required class="fbd-fs16-b800">
           </label>
           <label class="full">Notas / Detalhes da Rubrica<textarea id="bNotes" rows="2"
             placeholder="Observações, condições incluídas, n.º de viaturas ou quartos previstos...">${esc(old.notes || '')}</textarea></label>
         </div>
-        <div id="bMultiPane" class="full hidden" style="border:1px solid #e2e8f0;border-radius:10px;padding:12px;background:#fbfcfe">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-            <b style="font-size:13px">Rubricas de Logística & Operação (preenche apenas as aplicáveis)</b>
-            <strong id="bMultiTotal" style="font-size:15px;color:#1d4ed8">Total: € 0,00</strong>
+        <div id="bMultiPane" class="full hidden fbd-bd-r-p12-bg">
+          <div class="fbd-flex-between-aicenter-mb10">
+            <b class="fbd-fs13">Rubricas de Logística & Operação (preenche apenas as aplicáveis)</b>
+            <strong id="bMultiTotal" class="fbd-fs15-c">Total: € 0,00</strong>
           </div>
-          <div style="display:grid;gap:8px;max-height:320px;overflow-y:auto;padding-right:4px">
+          <div class="fbd-grid-gap8-maxh-scroll">
             ${RUBRICS.map(
               (r, idx) => `<div
-                style="display:grid;grid-template-columns:1.3fr 1fr 140px;gap:8px;align-items:center;background:#fff;border:1px solid #e2e8f0;padding:8px 10px;border-radius:8px"
+                class="fbd-grid-gtc-gap8-aicenter"
                 data-b-multi-row>
-              <div><b style="font-size:12px">${esc(r.cat)}</b><small style="display:block;color:#64748b;font-size:10px">${esc(r.hint)}</small></div>
-              <input data-b-multi-note placeholder="Detalhe / obs. (opcional)" style="font-size:12px;padding:6px 8px">
+              <div><b class="fbd-fs12">${esc(r.cat)}</b><small class="fbd-blk-c-fs10">${esc(r.hint)}</small></div>
+              <input data-b-multi-note placeholder="Detalhe / obs. (opcional)" class="fbd-fs12-p6-8">
               <input data-b-multi-amount data-b-multi-cat="${esc(r.cat)}" type="number" step="0.01" min="0"
                 placeholder="Valor €"
-                style="font-size:13px;font-weight:700;text-align:right;padding:6px 8px">
+                class="fbd-fs13-b700-right-p6-8">
             </div>`,
             ).join('')}
           </div>

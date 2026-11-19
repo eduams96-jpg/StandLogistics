@@ -34,6 +34,14 @@ const sources = [
   'public/styles/cargo-claims.css',
   'public/styles/subcontractor-timesheet.css',
   'public/styles/cargo-planner.css',
+  'public/styles/venue-handling.css',
+  'public/styles/capa-modal.css',
+  'public/styles/fleet-timeline.css',
+  'public/styles/budget-form.css',
+  'public/styles/conflict-radar.css',
+  'public/styles/notes-pad.css',
+  'public/styles/invoice-radar.css',
+  'public/styles/fair-kanban.css',
 ];
 const chunks = ['/* Stand Logistics runtime CSS bundle. Generated; edit source files, not this file. */'];
 for (const rel of sources) {

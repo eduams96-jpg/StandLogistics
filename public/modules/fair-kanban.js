@@ -64,7 +64,7 @@ export function renderFairKanbanHtml(
   const colKeys = KANBAN_COLUMNS.map((c) => c.key);
 
   return `
-    <div class="fair-kanban-board" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;align-items:start;margin-top:8px">
+    <div class="fair-kanban-board fkb-grid-gtc-gap12-aistart">
       ${columns
         .map((col) => {
           const colIdx = colKeys.indexOf(col.key);
@@ -74,11 +74,11 @@ export function renderFairKanbanHtml(
           return `
           <div class="kanban-col" data-kanban-drop="${esc(col.key)}"
             style="background:#f8fafc;border:1px solid #e2e8f0;border-top:3px solid ${col.tone};border-radius:8px;padding:10px;min-height:260px">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid #e2e8f0">
-              <b style="font-size:12px;color:#0f172a">${esc(col.label)}</b>
-              <span class="tag" style="font-weight:700">${col.items.length}</span>
+            <div class="fkb-flex-between-aicenter-mb10">
+              <b class="fkb-fs12-c">${esc(col.label)}</b>
+              <span class="tag fkb-b700">${col.items.length}</span>
             </div>
-            <div style="display:grid;gap:8px">
+            <div class="fkb-grid-gap8">
               ${
                 col.items.length
                   ? col.items
@@ -87,29 +87,28 @@ export function renderFairKanbanHtml(
                           f.daysToStart === null
                             ? ''
                             : f.daysToStart < 0
-                              ? `<span style="font-size:10px;color:#64748b">Há ${Math.abs(f.daysToStart)}d</span>`
+                              ? `<span class="fkb-fs10-c">Há ${Math.abs(f.daysToStart)}d</span>`
                               : f.daysToStart === 0
-                                ? '<span style="font-size:10px;color:#dc2626;font-weight:700">Hoje!</span>'
+                                ? '<span class="fkb-fs10-c-b700">Hoje!</span>'
                                 : f.daysToStart <= 14
-                                  ? `<span style="font-size:10px;color:#d97706;font-weight:700">Em ${f.daysToStart}d</span>`
-                                  : `<span style="font-size:10px;color:#475569">Em ${f.daysToStart}d</span>`;
+                                  ? `<span class="fkb-fs10-c-b7002">Em ${f.daysToStart}d</span>`
+                                  : `<span class="fkb-fs10-c2">Em ${f.daysToStart}d</span>`;
 
                         return `
-                  <article class="kanban-card" draggable="${canEdit ? 'true' : 'false'}"
-                    data-kanban-fair="${esc(f.id)}"
-                    style="background:#fff;border:1px solid #cbd5e1;border-radius:6px;padding:10px;box-shadow:0 1px 3px rgba(0,0,0,.04);cursor:pointer">
-                    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:4px">
-                      <button type="button" class="link-btn" data-open-fair="${esc(f.id)}" style="text-align:left;font-size:13px;font-weight:700;color:#0f172a">${esc(f.name || 'Feira')}</button>
+                  <article class="kanban-card fkb-bg-bd-r-p10" draggable="${canEdit ? 'true' : 'false'}"
+                    data-kanban-fair="${esc(f.id)}">
+                    <div class="fkb-flex-between-aistart-gap4">
+                      <button type="button" class="link-btn fkb-left-fs13-b700-c" data-open-fair="${esc(f.id)}">${esc(f.name || 'Feira')}</button>
                       ${badge}
                     </div>
-                    <div style="font-size:11px;color:#475569;margin-top:4px">${esc([f.city, f.country].filter(Boolean).join(' · ') || 'Local por definir')}</div>
-                    <div style="font-size:11px;color:#64748b;margin-top:3px">📅 ${fmtDate(f.start)}${f.end && f.end !== f.start ? ` → ${fmtDate(f.end)}` : ''}</div>
-                    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding-top:6px;border-top:1px dashed #e2e8f0;font-size:11px;color:#334155">
+                    <div class="fkb-fs11-c-mt4">${esc([f.city, f.country].filter(Boolean).join(' · ') || 'Local por definir')}</div>
+                    <div class="fkb-fs11-c-mt3">📅 ${fmtDate(f.start)}${f.end && f.end !== f.start ? ` → ${fmtDate(f.end)}` : ''}</div>
+                    <div class="fkb-flex-between-aicenter-mt8">
                       <span>📐 <b>${f.projectCount}</b> stand(s) · 👷 <b>${f.teamCount}</b></span>
                       ${
                         canEdit
                           ? `
-                        <span style="display:inline-flex;gap:3px">
+                        <span class="fkb-iflex-gap3">
                           ${prevState ? `<button type="button" class="icon-btn" title="Mover para ${esc(prevState)}" data-kanban-move="${esc(f.id)}|${esc(prevState)}">←</button>` : ''}
                           ${nextState ? `<button type="button" class="icon-btn" title="Avançar para ${esc(nextState)}" data-kanban-move="${esc(f.id)}|${esc(nextState)}">→</button>` : ''}
                         </span>
@@ -121,7 +120,7 @@ export function renderFairKanbanHtml(
                 `;
                       })
                       .join('')
-                  : '<div style="font-size:11px;color:#94a3b8;text-align:center;padding:24px 6px">Sem feiras nesta fase</div>'
+                  : '<div class="fkb-fs11-c-center-p24-6">Sem feiras nesta fase</div>'
               }
             </div>
           </div>

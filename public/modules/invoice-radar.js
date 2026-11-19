@@ -163,27 +163,27 @@ export async function openInvoiceRadarModal(ctx, { onRefresh } = {}) {
     const urgentList = [...report.overdueInvoices, ...report.dueSoonInvoices];
 
     return `
-      <div class="kpis" style="margin-bottom:12px">
+      <div class="kpis ivr-mb12">
         <div class="kpi"><span
-          style="color:#dc2626;font-weight:700">🔴 Faturas Vencidas (${report.overdueInvoices.length})</span><b
+          class="ivr-c-b700">🔴 Faturas Vencidas (${report.overdueInvoices.length})</span><b
           class="${report.overdueTotal > 0 ? 'bad' : ''}">${euro(report.overdueTotal)}</b></div>
-        <div class="kpi"><span style="color:#d97706;font-weight:700">🟠 A Vencer 7 Dias (${report.dueSoonInvoices.length})</span><b>${euro(report.dueSoonTotal)}</b></div>
-        <div class="kpi"><span style="color:#2563eb;font-weight:700">📄 Custos Sem Fatura (${report.missingInvoices.length})</span><b>${euro(report.missingInvoiceTotal)}</b></div>
+        <div class="kpi"><span class="ivr-c-b7002">🟠 A Vencer 7 Dias (${report.dueSoonInvoices.length})</span><b>${euro(report.dueSoonTotal)}</b></div>
+        <div class="kpi"><span class="ivr-c-b7003">📄 Custos Sem Fatura (${report.missingInvoices.length})</span><b>${euro(report.missingInvoiceTotal)}</b></div>
       </div>
 
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-        <div style="display:flex;gap:6px">
+      <div class="ivr-flex-between-aicenter-gap8">
+        <div class="ivr-flex-gap6">
           <button type="button" class="btn ${activeTab === 'due' ? 'primary' : ''}" data-ir-tab="due">⚠️ Vencimentos Urgentes (${urgentList.length})</button>
           <button type="button" class="btn ${activeTab === 'missing' ? 'primary' : ''}" data-ir-tab="missing">📄 Custos Sem Fatura (${report.missingInvoices.length})</button>
         </div>
         <button type="button" class="btn" id="irCopySummaryBtn">📋 Copiar Mapa de Pagamentos</button>
       </div>
 
-      <div style="max-height:380px;overflow-y:auto;border:1px solid #e2e8f0;border-radius:8px;background:#fff">
+      <div class="ivr-maxh-scroll-bd-r">
         ${
           activeTab === 'due'
             ? `
-          <table class="table" style="margin:0;width:100%;font-size:12px">
+          <table class="table ivr-m0-w100pc-fs12">
             <thead>
               <tr>
                 <th>Fatura</th>
@@ -191,8 +191,8 @@ export async function openInvoiceRadarModal(ctx, { onRefresh } = {}) {
                 <th>Feira</th>
                 <th>Vencimento</th>
                 <th>Estado</th>
-                <th style="text-align:right">Valor</th>
-                ${canEdit ? '<th style="text-align:right">Ação Rápida</th>' : ''}
+                <th class="ivr-right">Valor</th>
+                ${canEdit ? '<th class="ivr-right">Ação Rápida</th>' : ''}
               </tr>
             </thead>
             <tbody>
@@ -216,11 +216,10 @@ export async function openInvoiceRadarModal(ctx, { onRefresh } = {}) {
                       <small style="color:${isOverdue ? '#dc2626' : '#d97706'};font-weight:700">${esc(badgeText)}</small>
                     </td>
                     <td><span class="tag">${esc(inv.status || 'Aguardando')}</span></td>
-                    <td style="text-align:right"><b>${euro(inv.amount)}</b></td>
+                    <td class="ivr-right"><b>${euro(inv.amount)}</b></td>
                     ${
                       canEdit
-                        ? `<td style="text-align:right"><button type="button" class="btn primary"
-                      style="padding:4px 8px;font-size:11px"
+                        ? `<td class="ivr-right"><button type="button" class="btn primary ivr-p4-8-fs11"
                       data-ir-pay="${esc(inv.id)}">✓ Marcar Paga</button></td>`
                         : ''
                     }
@@ -234,15 +233,15 @@ export async function openInvoiceRadarModal(ctx, { onRefresh } = {}) {
           </table>
         `
             : `
-          <table class="table" style="margin:0;width:100%;font-size:12px">
+          <table class="table ivr-m0-w100pc-fs12">
             <thead>
               <tr>
                 <th>Fornecedor</th>
                 <th>Categoria / Descrição</th>
                 <th>Feira / Stand</th>
                 <th>Fase</th>
-                <th style="text-align:right">Valor</th>
-                ${canEdit ? '<th style="text-align:right">Fatura</th>' : ''}
+                <th class="ivr-right">Valor</th>
+                ${canEdit ? '<th class="ivr-right">Fatura</th>' : ''}
               </tr>
             </thead>
             <tbody>
@@ -256,11 +255,10 @@ export async function openInvoiceRadarModal(ctx, { onRefresh } = {}) {
                   <td><b>${esc(c.category || 'Custo')}</b>${c.description ? `<br><small class="muted">${esc(c.description)}</small>` : ''}</td>
                   <td>${esc(c.fairName)}${c.projectName ? ` · <small>${esc(c.projectName)}</small>` : ''}</td>
                   <td><span class="tag">${esc(c.costStage || 'Gasto')}</span></td>
-                  <td style="text-align:right"><b>${euro(c.amount)}</b></td>
+                  <td class="ivr-right"><b>${euro(c.amount)}</b></td>
                   ${
                     canEdit
-                      ? `<td style="text-align:right"><button type="button" class="btn"
-                    style="padding:4px 8px;font-size:11px"
+                      ? `<td class="ivr-right"><button type="button" class="btn ivr-p4-8-fs11"
                     data-ir-create-inv="${esc(c.id)}">+ Registar N.º Fatura</button></td>`
                       : ''
                   }

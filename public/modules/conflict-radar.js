@@ -245,41 +245,41 @@ export async function openConflictRadarModal(ctx, focusFairId = '') {
         </div>
       </div>
 
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px">
-        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px">
-          <small style="color:#64748b;font-size:11px;display:block">FEIRAS ATIVAS</small>
-          <b style="font-size:20px;color:#0f172a">${report.activeFairsCount}</b>
+      <div class="cfr-grid-gtc-gap10-mb14">
+        <div class="cfr-bg-bd-r-p10-12">
+          <small class="cfr-c-fs11-blk">FEIRAS ATIVAS</small>
+          <b class="cfr-fs20-c">${report.activeFairsCount}</b>
         </div>
-        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px">
-          <small style="color:#64748b;font-size:11px;display:block">FRENTES SIMULTÂNEAS</small>
+        <div class="cfr-bg-bd-r-p10-12">
+          <small class="cfr-c-fs11-blk">FRENTES SIMULTÂNEAS</small>
           <b style="font-size:20px;color:${report.concurrentFairPairs.length ? '#d97706' : '#0f172a'}">${report.concurrentFairPairs.length}</b>
         </div>
         <div style="background:${report.workerConflicts.length ? '#fef2f2' : '#f0fdf4'};border:1px solid ${report.workerConflicts.length ? '#fecaca' : '#bbf7d0'};border-radius:8px;padding:10px 12px">
-          <small style="color:#64748b;font-size:11px;display:block">CONFLITOS DE EQUIPA</small>
+          <small class="cfr-c-fs11-blk">CONFLITOS DE EQUIPA</small>
           <b style="font-size:20px;color:${report.workerConflicts.length ? '#dc2626' : '#16a34a'}">${report.workerConflicts.length}</b>
         </div>
         <div style="background:${report.truckConflicts.length ? '#fef2f2' : '#f0fdf4'};border:1px solid ${report.truckConflicts.length ? '#fecaca' : '#bbf7d0'};border-radius:8px;padding:10px 12px">
-          <small style="color:#64748b;font-size:11px;display:block">CONFLITOS DE CAMIÕES</small>
+          <small class="cfr-c-fs11-blk">CONFLITOS DE CAMIÕES</small>
           <b style="font-size:20px;color:${report.truckConflicts.length ? '#dc2626' : '#16a34a'}">${report.truckConflicts.length}</b>
         </div>
       </div>
 
-      <div style="max-height:62vh;overflow-y:auto;padding-right:4px">
-        <h4 style="margin:6px 0 8px;font-size:13px;color:#334155">1. Conflitos de Recursos Detetados (${totalConflicts})</h4>
+      <div class="cfr-maxh-scroll-pr">
+        <h4 class="cfr-m6-0-8-fs13-c">1. Conflitos de Recursos Detetados (${totalConflicts})</h4>
         ${
           totalConflicts === 0
-            ? `<div style="background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;padding:12px 14px;border-radius:8px;margin-bottom:14px;font-size:13px">
+            ? `<div class="cfr-bg-bd-c-p12-14">
                <b>✓ Sem conflitos de recursos!</b> Nenhum trabalhador ou camião está alocado em duplicado em datas sobrepostas.
              </div>`
-            : `<div style="display:grid;gap:8px;margin-bottom:16px">
+            : `<div class="cfr-grid-gap8-mb16">
                ${report.workerConflicts
                  .map(
                    (c) => `
-                 <div class="mini-row action-row" style="background:#fef2f2;border:1px solid #fecaca;padding:8px 12px;border-radius:8px">
+                 <div class="mini-row action-row cfr-bg-bd-p8-12-r">
                    <div>
-                     <b style="color:#991b1b">👷 ${esc(c.workerName)}</b>
-                     ${c.role ? `<small style="color:#7f1d1d"> (${esc(c.role)})</small>` : ''}
-                     <div style="font-size:12px;color:#7f1d1d;margin-top:2px">
+                     <b class="cfr-c">👷 ${esc(c.workerName)}</b>
+                     ${c.role ? `<small class="cfr-c2"> (${esc(c.role)})</small>` : ''}
+                     <div class="cfr-fs12-c-mt2">
                        ${
                          c.kind === 'fair_overlap'
                            ? `Alocado em simultâneo: <b>${esc(c.fairA.name)}</b> ↔ <b>${esc(c.fairB.name)}</b> (${fmt(c.overlapStart)} → ${fmt(c.overlapEnd)} · ${c.days}d)`
@@ -299,10 +299,10 @@ export async function openConflictRadarModal(ctx, focusFairId = '') {
                ${report.truckConflicts
                  .map(
                    (tc) => `
-                 <div class="mini-row action-row" style="background:#fff7ed;border:1px solid #fed7aa;padding:8px 12px;border-radius:8px">
+                 <div class="mini-row action-row cfr-bg-bd-p8-12-r2">
                    <div>
-                     <b style="color:#9a3412">🚛 Matrícula ${esc(tc.plate)}</b> <small style="color:#7c2d12">(${esc(tc.company)}${tc.driver ? ' · ' + esc(tc.driver) : ''})</small>
-                     <div style="font-size:12px;color:#7c2d12;margin-top:2px">
+                     <b class="cfr-c3">🚛 Matrícula ${esc(tc.plate)}</b> <small class="cfr-c4">(${esc(tc.company)}${tc.driver ? ' · ' + esc(tc.driver) : ''})</small>
+                     <div class="cfr-fs12-c-mt22">
                        Camião atribuído a 2 feiras concorrentes: <b>${esc(tc.fairA.name)}</b> ↔ <b>${esc(tc.fairB.name)}</b> (${fmt(tc.overlapStart)} → ${fmt(tc.overlapEnd)} · ${tc.days}d)
                      </div>
                    </div>

@@ -1,7 +1,7 @@
 // Ligação do CSS (teste de estrutura; lê public/ — está em SOURCE_READERS do no-source-text-tests-smoke):
 // 1. o index.html pede uma só folha de estilo, /styles.bundle.css;
 // 2. o bundle está em dia: cada bloco "source: /x.css" é igual ao ficheiro x.css (tools/build-css-bundle.mjs);
-// 3. as classes novas da v0.61 (prefixos fp-, mny-, trp-, fld-, cdc-, sv-, cgp-, sct-) usadas nos módulos existem como seletor no bundle.
+// 3. as classes novas da v0.61 (prefixos fp-, mny-, trp-, fld-, cdc-, sv-, cgp-, sct-, fvh-, qcp-, flt-, fbd-, cfr-, npd-, ivr-, fkb-) usadas nos módulos existem como seletor no bundle.
 // Não lista seletores de cada folha (isso fixava a forma do CSS): só garante que nenhum módulo usa uma
 // classe nova que o bundle não define. O efeito no ecrã é coberto pelo screens-sweep (e2e).
 import fs from 'node:fs';
@@ -28,7 +28,24 @@ for (const [src, text] of chunks) {
 }
 
 // Classes dos módulos (class="…" estático) com prefixo dos redesenhos; têm de existir como `.classe` no bundle.
-const PREFIXES = ['fp-', 'mny-', 'trp-', 'fld-', 'cdc-', 'sv-', 'cgp-', 'sct-'];
+const PREFIXES = [
+  'fp-',
+  'mny-',
+  'trp-',
+  'fld-',
+  'cdc-',
+  'sv-',
+  'cgp-',
+  'sct-',
+  'fvh-',
+  'qcp-',
+  'flt-',
+  'fbd-',
+  'cfr-',
+  'npd-',
+  'ivr-',
+  'fkb-',
+];
 const bundleClasses = new Set([...bundle.matchAll(/\.(-?[_a-zA-Z][\w-]*)/g)].map((m) => m[1]));
 
 function jsFiles(dir) {

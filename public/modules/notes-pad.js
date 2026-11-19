@@ -50,16 +50,16 @@ export async function openNotesPadModal(ctx, initialFairId = '', initialNoteId =
         </div>
         <button class="btn" data-close>Fechar</button>
       </div>
-      <div style="display:grid;grid-template-columns:250px minmax(0,1fr);gap:14px;min-height:420px">
-        <div style="border-right:1px solid #e2e8f0;padding-right:12px;display:flex;flex-direction:column;gap:8px">
-          <div style="display:flex;gap:6px">
-            <button type="button" class="btn primary" id="npNewBtn" style="flex:1">+ Nova Nota</button>
+      <div class="npd-grid-gtc-gap14-mh">
+        <div class="npd-br-pr-flex-column">
+          <div class="npd-flex-gap6">
+            <button type="button" class="btn primary npd-f" id="npNewBtn">+ Nova Nota</button>
           </div>
-          <select id="npFilterFair" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:7px;font-size:12px">
+          <select id="npFilterFair" class="npd-w100pc-p7-bd-r">
             <option value="">Todas as Notas (${notes.length})</option>
             ${fairs.map((f) => `<option value="${esc(f.id)}" ${String(f.id) === String(filterFair) ? 'selected' : ''}>🌍 ${esc(f.name)}</option>`).join('')}
           </select>
-          <div style="display:grid;gap:6px;overflow-y:auto;max-height:330px">
+          <div class="npd-grid-gap6-scroll-maxh">
             ${
               visible
                 .map((n) => {
@@ -68,28 +68,28 @@ export async function openNotesPadModal(ctx, initialFairId = '', initialNoteId =
                   return (
                     `<button type="button" data-np-pick="${esc(n.id)}"
                     style="text-align:left;padding:9px 10px;border-radius:8px;border:1px solid ${isAct ? '#2563eb' : '#e2e8f0'};background:${isAct ? '#eff6ff' : '#fff'};cursor:pointer">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:4px">
-                  <b style="font-size:12.5px;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${n.pinned ? '📌 ' : ''}${esc(n.title || 'Sem título')}</b>
+                <div class="npd-flex-between-aicenter-gap4">
+                  <b class="npd-fs12p5-c-o-to">${n.pinned ? '📌 ' : ''}${esc(n.title || 'Sem título')}</b>
                 </div>
-                ${fName ? `<small style="display:block;color:#2563eb;font-size:10.5px;margin-top:2px">🌍 ${esc(fName)}</small>` : ''}
+                ${fName ? `<small class="npd-blk-c-fs10p5-mt2">🌍 ${esc(fName)}</small>` : ''}
                 <small
-                  style="display:block;color:#64748b;font-size:10.5px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">` +
+                  class="npd-blk-c-fs10p5-mt22">` +
                     `${esc((n.content || '').slice(0, 45) || 'Nota vazia...')}</small>
               </button>`
                   );
                 })
-                .join('') || '<div class="empty" style="padding:16px">Sem notas neste filtro.</div>'
+                .join('') || '<div class="empty npd-p16">Sem notas neste filtro.</div>'
             }
           </div>
         </div>
-        <div style="display:flex;flex-direction:column;gap:10px">
+        <div class="npd-flex-column-gap10">
           ${
             current
               ? `
-            <div style="display:grid;grid-template-columns:1fr 190px auto auto;gap:8px;align-items:center">
+            <div class="npd-grid-gtc-gap8-aicenter">
               <input id="npTitle" value="${esc(current.title || '')}" placeholder="Título da nota..."
-                style="font-weight:700;font-size:14px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px">
-              <select id="npFair" style="padding:8px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px">
+                class="npd-b700-fs14-p8-10-bd">
+              <select id="npFair" class="npd-p8-bd-r-fs12">
                 <option value="">(Nota Geral)</option>
                 ${fairs.map((f) => `<option value="${esc(f.id)}" ${String(f.id) === String(current.fairId) ? 'selected' : ''}>🌍 ${esc(f.name)}</option>`).join('')}
               </select>
@@ -98,10 +98,10 @@ export async function openNotesPadModal(ctx, initialFairId = '', initialNoteId =
             </div>
             <textarea id="npContent" rows="13"
               placeholder="Escreve aqui os teus apontamentos, contactos temporários, medidas, lembretes..."
-              style="flex:1;width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px;font-size:13.5px;line-height:1.55;resize:vertical">${esc(current.content || '')}</textarea>
-            <div style="display:flex;justify-content:space-between;align-items:center">
-              <small style="color:#64748b" id="npStatus">Última atualização: ${fmtDate((current.updatedAt || '').slice(0, 10)) || 'Agora'}</small>
-              <div style="display:flex;gap:8px">
+              class="npd-f-w100pc-p12-bd">${esc(current.content || '')}</textarea>
+            <div class="npd-flex-between-aicenter">
+              <small class="npd-c" id="npStatus">Última atualização: ${fmtDate((current.updatedAt || '').slice(0, 10)) || 'Agora'}</small>
+              <div class="npd-flex-gap8">
                 <button type="button" class="btn primary" id="npSaveBtn">💾 Guardar Nota</button>
               </div>
             </div>

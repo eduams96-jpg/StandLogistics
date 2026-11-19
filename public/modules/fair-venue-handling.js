@@ -127,7 +127,7 @@ export async function openVenueHandlingModal(fid, fairDataFn, ctx) {
         <button class="btn" data-close>Fechar</button>
       </div>
 
-      <div style="display:flex;gap:8px;border-bottom:1px solid #cbd5e1;padding-bottom:10px;margin-bottom:14px;flex-wrap:wrap">
+      <div class="fvh-flex-gap8-bb-pb">
         <button type="button" class="btn primary" id="vhTab1Btn">🚪 1. Time-Slots & Portões (${model.timeSlots.length})</button>
         <button type="button" class="btn" id="vhTab2Btn">🚜 2. Empilhadores & Gruas (${model.handlingServices.length})</button>
         <button type="button" class="btn" id="vhTab3Btn">📦 3. Gestão de Vazios / Empties (${model.emptiesStorage.length})</button>
@@ -135,18 +135,18 @@ export async function openVenueHandlingModal(fid, fairDataFn, ctx) {
 
       <!-- PAINEL 1: SLOTS DE CAIS -->
       <div id="vhPane1" class="vh-pane">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-          <span style="font-size:12px;color:#475569">Janelas horárias de entrada autorizadas pela organização da feira</span>
+        <div class="fvh-flex-between-aicenter-mb8">
+          <span class="fvh-fs12-c">Janelas horárias de entrada autorizadas pela organização da feira</span>
           <button type="button" class="btn primary" id="vhAddSlotBtn">+ Registar Time-Slot</button>
         </div>
-        <div style="max-height:300px;overflow-y:auto;border:1px solid #e2e8f0;border-radius:6px">
-          <table class="table" style="width:100%;font-size:12px;margin:0">
+        <div class="fvh-maxh-scroll-bd-r">
+          <table class="table fvh-w100pc-fs12-m0">
             <thead>
-              <tr style="background:#f8fafc">
+              <tr class="fvh-bg">
                 <th>Viatura</th>
                 <th>Data & Horário</th>
                 <th>Código / Marcação</th>
-                <th style="width:110px;text-align:right">Ações</th>
+                <th class="fvh-w110-right">Ações</th>
               </tr>
             </thead>
             <tbody>
@@ -158,16 +158,16 @@ export async function openVenueHandlingModal(fid, fairDataFn, ctx) {
                 <tr>
                   <td><b>${esc(s.company)}</b><br><code class="tag">${esc(s.plate)}</code></td>
                   <td>📅 ${fmtDate(s.date)}<br>⏱️ <b>${esc(s.timeSlot)}</b></td>
-                  <td><code>${esc(s.bookingRef)}</code><br><small style="color:#64748b">${esc(s.portalName)}</small></td>
-                  <td style="text-align:right">
-                    <button type="button" class="btn" style="padding:2px 6px;font-size:11px" data-vh-wa-slot="${esc(s.id)}" title="Enviar Guia de Cais via WhatsApp">📲</button>
+                  <td><code>${esc(s.bookingRef)}</code><br><small class="fvh-c">${esc(s.portalName)}</small></td>
+                  <td class="fvh-right">
+                    <button type="button" class="btn fvh-p2-6-fs11" data-vh-wa-slot="${esc(s.id)}" title="Enviar Guia de Cais via WhatsApp">📲</button>
                     <button type="button" class="icon-btn danger" data-vh-del-doc="${esc(s.id)}" title="Eliminar">×</button>
                   </td>
                 </tr>
               `,
                       )
                       .join('')
-                  : '<tr><td colspan="4" class="empty" style="text-align:center;padding:24px">Sem time-slots registados.</td></tr>'
+                  : '<tr><td colspan="4" class="empty fvh-center-p24">Sem time-slots registados.</td></tr>'
               }
             </tbody>
           </table>
@@ -175,21 +175,21 @@ export async function openVenueHandlingModal(fid, fairDataFn, ctx) {
       </div>
 
       <!-- PAINEL 2: EMPILHADORES & GRUAS -->
-      <div id="vhPane2" class="vh-pane" style="display:none">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-          <span style="font-size:12px;color:#475569">Agendamento de maquinaria oficial e assistência de descarga</span>
+      <div id="vhPane2" class="vh-pane fvh-none">
+        <div class="fvh-flex-between-aicenter-mb8">
+          <span class="fvh-fs12-c">Agendamento de maquinaria oficial e assistência de descarga</span>
           <button type="button" class="btn primary" id="vhAddHandlingBtn">+ Registar Empilhador / Grua</button>
         </div>
-        <div style="max-height:300px;overflow-y:auto;border:1px solid #e2e8f0;border-radius:6px">
-          <table class="table" style="width:100%;font-size:12px;margin:0">
+        <div class="fvh-maxh-scroll-bd-r">
+          <table class="table fvh-w100pc-fs12-m0">
             <thead>
-              <tr style="background:#f8fafc">
+              <tr class="fvh-bg">
                 <th>Fase / Serviço</th>
                 <th>Capacidade / Ton.</th>
                 <th>Empresa</th>
                 <th>Data & Período</th>
                 <th>Ref. Pedido</th>
-                <th style="width:50px"></th>
+                <th class="fvh-w50"></th>
               </tr>
             </thead>
             <tbody>
@@ -199,7 +199,7 @@ export async function openVenueHandlingModal(fid, fairDataFn, ctx) {
                       .map(
                         (h) => `
                 <tr>
-                  <td><b>${esc(h.stage)}</b><br><small style="color:#64748b">${esc(h.serviceType)}</small></td>
+                  <td><b>${esc(h.stage)}</b><br><small class="fvh-c">${esc(h.serviceType)}</small></td>
                   <td><span class="tag ok">${esc(h.tonnage)}</span></td>
                   <td><b>${esc(h.supplierName)}</b></td>
                   <td>📅 ${fmtDate(h.date)}<br>⏱️ ${esc(h.startTime)} → ${esc(h.endTime || '—')}</td>
@@ -209,7 +209,7 @@ export async function openVenueHandlingModal(fid, fairDataFn, ctx) {
               `,
                       )
                       .join('')
-                  : '<tr><td colspan="6" class="empty" style="text-align:center;padding:24px">Sem serviços de handling/empilhador registados.</td></tr>'
+                  : '<tr><td colspan="6" class="empty fvh-center-p24">Sem serviços de handling/empilhador registados.</td></tr>'
               }
             </tbody>
           </table>
@@ -217,25 +217,25 @@ export async function openVenueHandlingModal(fid, fairDataFn, ctx) {
       </div>
 
       <!-- PAINEL 3: VAZIOS / EMPTIES -->
-      <div id="vhPane3" class="vh-pane" style="display:none">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-          <span style="font-size:12px;color:#475569">Etiquetas e guarda de embalagens vazias no armazém da feira durante o evento</span>
+      <div id="vhPane3" class="vh-pane fvh-none">
+        <div class="fvh-flex-between-aicenter-mb8">
+          <span class="fvh-fs12-c">Etiquetas e guarda de embalagens vazias no armazém da feira durante o evento</span>
           <button type="button" class="btn" id="vhAddEmptyBtn">+ Registar Guarda de Vazios</button>
         </div>
-        <div style="display:flex;gap:12px;margin-bottom:10px;background:#f8fafc;padding:8px 12px;border-radius:6px;font-size:12px">
+        <div class="fvh-flex-gap12-mb10-bg">
           <span>Total Etiquetas: <b>${model.totalEmptiesLabels} un</b></span>
           <span>Volume Guardado: <b>${model.totalEmptiesVolumeM3} m³</b></span>
         </div>
-        <div style="max-height:280px;overflow-y:auto;border:1px solid #e2e8f0;border-radius:6px">
-          <table class="table" style="width:100%;font-size:12px;margin:0">
+        <div class="fvh-maxh-scroll-bd-r2">
+          <table class="table fvh-w100pc-fs12-m0">
             <thead>
-              <tr style="background:#f8fafc">
+              <tr class="fvh-bg">
                 <th>N.º Etiquetas</th>
                 <th>Tipo de Embalagem</th>
                 <th>N.º Tag / Código</th>
                 <th>Devolução Prevista</th>
                 <th>Estado</th>
-                <th style="width:50px"></th>
+                <th class="fvh-w50"></th>
               </tr>
             </thead>
             <tbody>
@@ -246,8 +246,8 @@ export async function openVenueHandlingModal(fid, fairDataFn, ctx) {
                         (e) => `
                 <tr>
                   <td><b>${__pl(e.labelCount, 'etiqueta', 'etiquetas')}</b>${e.volumeM3 ? `<br><small>${e.volumeM3} m³</small>` : ''}</td>
-                  <td>${esc(e.packageType)}<br><small style="color:#64748b">${esc(e.storageCompany)}</small></td>
-                  <td><b style="color:#0284c7">${esc(e.emptiesTagCode)}</b></td>
+                  <td>${esc(e.packageType)}<br><small class="fvh-c">${esc(e.storageCompany)}</small></td>
+                  <td><b class="fvh-c2">${esc(e.emptiesTagCode)}</b></td>
                   <td>📅 ${fmtDate(e.returnEstimatedDate)} ${esc(e.returnTime)}</td>
                   <td><span class="tag ${e.isReturned ? 'ok' : 'warn'}">${e.isReturned ? 'Devolvido ao Cais' : 'Guardado no Recinto'}</span></td>
                   <td><button type="button" class="icon-btn danger" data-vh-del-doc="${esc(e.id)}" title="Eliminar">×</button></td>
@@ -255,7 +255,7 @@ export async function openVenueHandlingModal(fid, fairDataFn, ctx) {
               `,
                       )
                       .join('')
-                  : '<tr><td colspan="6" class="empty" style="text-align:center;padding:24px">Sem registos de armazenamento de vazios.</td></tr>'
+                  : '<tr><td colspan="6" class="empty fvh-center-p24">Sem registos de armazenamento de vazios.</td></tr>'
               }
             </tbody>
           </table>

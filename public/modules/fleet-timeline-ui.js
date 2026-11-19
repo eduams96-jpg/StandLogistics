@@ -119,20 +119,20 @@ export async function openFleetTimelineModal(currentFairId = '', ctx) {
     supportVans,
   });
 
-  modal(`<div class="modal-head" style="background:#0f172a;color:#fff;border-bottom:none">
+  modal(`<div class="modal-head flt-bg-c-bb">
     <div>
-      <h3 style="color:#fff">📅 Cronograma Global de Frotas & Trânsitos Multi-Feira</h3>
-      <small style="color:#94a3b8">Visão panorâmica de camiões TIR e carrinhas em todas as feiras ativas</small>
+      <h3 class="flt-c">📅 Cronograma Global de Frotas & Trânsitos Multi-Feira</h3>
+      <small class="flt-c2">Visão panorâmica de camiões TIR e carrinhas em todas as feiras ativas</small>
     </div>
-    <button class="btn" data-close style="color:#fff;border-color:#475569">Fechar</button>
+    <button class="btn flt-c-bc" data-close>Fechar</button>
   </div>
-  <div style="padding:16px;max-height:80vh;overflow-y:auto">
+  <div class="flt-p16-maxh-scroll">
     ${
       model.hasConflicts
         ? `
-      <div style="background:#fef2f2;border:1px solid #fecaca;padding:12px;border-radius:6px;margin-bottom:16px">
-        <b style="color:#991b1b;font-size:13px">⚠️ Atenção: ${__pl(model.conflicts.length, 'Conflito', 'Conflitos')} de Sobreposição de Viatura Detetado(s):</b>
-        <ul style="margin:6px 0 0;padding-left:20px;font-size:12px;color:#7f1d1d">
+      <div class="flt-bg-bd-p12-r">
+        <b class="flt-c-fs13">⚠️ Atenção: ${__pl(model.conflicts.length, 'Conflito', 'Conflitos')} de Sobreposição de Viatura Detetado(s):</b>
+        <ul class="flt-m6-0-0-pl-fs12-c">
           ${model.conflicts.map((c) => `<li><b>${esc(c.plate)}:</b> ${esc(c.description)}</li>`).join('')}
         </ul>
       </div>
@@ -140,26 +140,26 @@ export async function openFleetTimelineModal(currentFairId = '', ctx) {
         : ''
     }
 
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:16px">
-      <div style="background:#f8fafc;border:1px solid #e2e8f0;padding:10px;border-radius:6px">
-        <small style="color:#64748b;text-transform:uppercase;font-size:10px;font-weight:700">Viaturas Registadas</small>
-        <b style="font-size:20px;display:block">${model.totalVehicles}</b>
+    <div class="flt-grid-gtc-gap10-mb16">
+      <div class="flt-bg-bd-p10-r">
+        <small class="flt-c-tt-fs10-b700">Viaturas Registadas</small>
+        <b class="flt-fs20-blk">${model.totalVehicles}</b>
       </div>
-      <div style="background:#eff6ff;border:1px solid #bfdbfe;padding:10px;border-radius:6px">
-        <small style="color:#1e40af;text-transform:uppercase;font-size:10px;font-weight:700">Feiras com Transporte</small>
-        <b style="font-size:20px;display:block;color:#1d4ed8">${new Set(model.fleetOperations.map((o) => o.fairId)).size}</b>
+      <div class="flt-bg-bd-p10-r2">
+        <small class="flt-c-tt-fs10-b7002">Feiras com Transporte</small>
+        <b class="flt-fs20-blk-c">${new Set(model.fleetOperations.map((o) => o.fairId)).size}</b>
       </div>
-      <div style="background:#f8fafc;border:1px solid #e2e8f0;padding:10px;border-radius:6px">
-        <small style="color:#64748b;text-transform:uppercase;font-size:10px;font-weight:700">Estado de Conflitos</small>
+      <div class="flt-bg-bd-p10-r">
+        <small class="flt-c-tt-fs10-b700">Estado de Conflitos</small>
         <b style="font-size:18px;display:block;color:${model.hasConflicts ? '#b91c1c' : '#16a34a'}">
           ${model.hasConflicts ? `${model.conflicts.length} sobreposições` : '✓ Sem conflitos de frota'}
         </b>
       </div>
     </div>
 
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">
-      <h4 style="margin:0;font-size:14px;text-transform:uppercase;letter-spacing:.05em">Cronograma de Operações Rodoviárias</h4>
-      <div style="display:flex;gap:6px">
+    <div class="flt-flex-between-aicenter-mb12">
+      <h4 class="flt-m0-fs14-tt-ls">Cronograma de Operações Rodoviárias</h4>
+      <div class="flt-flex-gap6">
         <button class="btn compact" id="fleetPrintBtn">🖨️ Imprimir Cronograma</button>
       </div>
     </div>
@@ -188,7 +188,7 @@ export async function openFleetTimelineModal(currentFairId = '', ctx) {
           })
           .join('')}</tbody>
       </table>`
-          : '<div class="empty" style="padding:24px;text-align:center">Nenhuma viatura ou transporte registado no sistema.</div>'
+          : '<div class="empty flt-p24-center">Nenhuma viatura ou transporte registado no sistema.</div>'
       }
     </div>
   </div>`);

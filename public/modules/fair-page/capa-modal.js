@@ -24,59 +24,57 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
     const groups = [...new Set([...QI_CAPA_GROUPS, ...items.map((x) => x.group)])];
 
     modal(
-      `<div class="modal-head" style="background:#0f172a;color:#fff;border-bottom:none">
+      `<div class="modal-head qcp-bg-c-bb">
       <div>
-        <h3 style="color:#fff">📋 Capa da Feira · Requisitos & Tarefas Operacionais</h3>
-        <small style="color:#cbd5e1">${esc(fair.name || 'Feira')} ` +
+        <h3 class="qcp-c">📋 Capa da Feira · Requisitos & Tarefas Operacionais</h3>
+        <small class="qcp-c2">${esc(fair.name || 'Feira')} ` +
         `· ${completedCount}/${activeItems.length} concluídos · Alíneas com Data Limite ` +
         `sincronizam com 🔔 Alertas e ⚡ Hoje</small>
       </div>
       <button class="btn" data-close>Fechar</button>
     </div>
 
-    <div style="background:#f8fafc;padding:12px 18px;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+    <div class="qcp-bg-p12-18-bb-flex">
+      <div class="qcp-flex-gap8-aicenter-wrap">
         <button type="button" class="btn primary" id="qiAddCapaItemBtn">+ Adicionar Alínea / Ponto</button>
       </div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap">
+      <div class="qcp-flex-gap6-wrap">
         <button type="button" class="btn" id="qiPrintCapaBtn">🖨️ Imprimir Capa</button>
         <button type="button" class="btn" id="qiExportCapaCsvBtn">📊 Exportar Excel (.csv)</button>
         <button type="button" class="btn" id="qiDeliverySheetBtn">📝 Folha de Entrega Processo</button>
       </div>
     </div>
 
-    <div id="qiNewItemBar" class="hidden" style="background:#eff6ff;padding:12px 18px;border-bottom:1px solid #bfdbfe">
-      <form id="qiNewItemForm" style="display:grid;grid-template-columns:170px 1.4fr 110px 135px 1fr auto auto;gap:8px;align-items:end">
-        <label style="font-size:11px;font-weight:700">Grupo<select id="qiNewGroup" style="padding:7px;border:1px solid #cbd5e1;border-radius:6px">${QI_CAPA_GROUPS.map(
+    <div id="qiNewItemBar" class="hidden qcp-bg-p12-18-bb">
+      <form id="qiNewItemForm" class="qcp-grid-gtc-gap8-aiend">
+        <label class="qcp-fs11-b700">Grupo<select id="qiNewGroup" class="qcp-p7-bd-r">${QI_CAPA_GROUPS.map(
           (g) => `<option value="${esc(g)}">${esc(g)}</option>`,
         ).join('')}</select></label>
-        <label style="font-size:11px;font-weight:700">Alínea / Ponto Operacional<input id="qiNewTitle" placeholder="Ex: Encomendar alcatifa ` +
-        `vermelha..." required style="padding:7px;border:1px solid #cbd5e1;border-radius:6px"></label>
-        <label style="font-size:11px;font-weight:700">Trata<select id="qiNewHandledBy" style="padding:7px;border:1px solid #cbd5e1;border-radius:6px">` +
+        <label class="qcp-fs11-b700">Alínea / Ponto Operacional<input id="qiNewTitle" placeholder="Ex: Encomendar alcatifa ` +
+        `vermelha..." required class="qcp-p7-bd-r"></label>
+        <label class="qcp-fs11-b700">Trata<select id="qiNewHandledBy" class="qcp-p7-bd-r">` +
         `<option value="Nós">Nós (QI)</option><option value="Cliente">Cliente</option></select></label>
-        <label style="font-size:11px;font-weight:700">Data Limite<input id="qiNewDue" type="date" style="padding:7px;border:1px solid #cbd5e1;border-radius:6px"></label>
-        <label style="font-size:11px;font-weight:700">Notas<input id="qiNewNotes" placeholder="Observações..." style="padding:7px;border:1px solid #cbd5e1;border-radius:6px"></label>
-        <button class="btn primary" style="height:34px">Guardar</button>
-        <button type="button" class="btn" id="qiCancelNewItem" style="height:34px">Cancelar</button>
+        <label class="qcp-fs11-b700">Data Limite<input id="qiNewDue" type="date" class="qcp-p7-bd-r"></label>
+        <label class="qcp-fs11-b700">Notas<input id="qiNewNotes" placeholder="Observações..." class="qcp-p7-bd-r"></label>
+        <button class="btn primary qcp-h34">Guardar</button>
+        <button type="button" class="btn qcp-h34" id="qiCancelNewItem">Cancelar</button>
       </form>
     </div>
 
-    <div style="padding:14px 18px;max-height:70vh;overflow-y:auto;display:grid;gap:14px">
+    <div class="qcp-p14-18-maxh-scroll-grid">
       ${groups
         .map((group) => {
           const groupItems = items.filter((x) => x.group === group);
           if (!groupItems.length) return '';
-          return (
-            `
-        <div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px;box-shadow:0 1px 3px rgba(0,0,0,.03)">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-            <b style="font-size:12px;text-transform:uppercase;color:#334155;letter-spacing:0.05em">${esc(group)} (${
+          return `
+        <div class="qcp-bg-bd-r-p12-14">
+          <div class="qcp-flex-between-aicenter-mb8">
+            <b class="qcp-fs12-tt-c-ls">${esc(group)} (${
               groupItems.filter((x) => x.state === 'Concluído').length
             }/${groupItems.length})</b>
           </div>
-          <div style="display:grid;gap:6px">
-            <div style="display:grid;grid-template-columns:130px minmax(180px,1.5fr) 115px 132px minmax(140px,1fr) ` +
-            `32px;gap:8px;font-size:10.5px;font-weight:700;color:#64748b;text-transform:uppercase;padding:0 6px">
+          <div class="qcp-grid-gap6">
+            <div class="qcp-grid-gtc-gap8-fs10p5">
               <span>Estado</span>
               <span>Alínea / Descrição (editável)</span>
               <span>Quem Trata</span>
@@ -114,24 +112,21 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
                   `transparent;border-radius:6px;font-size:12.5px;font-weight:600;color:#0f172a;background:transparent;${
                     isDone ? 'text-decoration:line-through;color:#64748b' : ''
                   }" title="Clica para editar o texto da alínea">
-                <select data-capa-field="handledBy" style="padding:5px 6px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;background:#fff">
+                <select data-capa-field="handledBy" class="qcp-p5-6-bd-r-fs12">
                   <option value="Nós" ${item.handledBy !== 'Cliente' ? 'selected' : ''}>🏢 Nós (QI)</option>
                   <option value="Cliente" ${item.handledBy === 'Cliente' ? 'selected' : ''}>👤 Cliente</option>
                 </select>
                 <input type="date" data-capa-field="due" ` +
-                  `value="${esc(item.due || '')}" style="padding:5px 6px;border:1px solid ` +
-                  `#cbd5e1;border-radius:6px;font-size:12px;background:#fff" title="Data limite (gera alerta automático)">
+                  `value="${esc(item.due || '')}" class="qcp-p5-6-bd-r-fs12" title="Data limite (gera alerta automático)">
                 <input data-capa-field="notes" ` +
-                  `value="${esc(item.notes || '')}" placeholder="Notas..." style="padding:5px 8px;border:1px solid ` +
-                  `#e2e8f0;border-radius:6px;font-size:12px;background:#fff">
+                  `value="${esc(item.notes || '')}" placeholder="Notas..." class="qcp-p5-8-bd-r-fs12">
                 <button type="button" class="icon-btn danger" data-capa-del="${esc(item.key)}" title="Remover esta alínea da feira">×</button>
               </div>`
                 );
               })
               .join('')}
           </div>
-        </div>`
-          );
+        </div>`;
         })
         .join('')}
     </div>`,
