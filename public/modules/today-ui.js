@@ -1,5 +1,4 @@
 import { renderTodayNow, renderTodayFocusFair, todayOperationalHeadline } from './operational-ui.js';
-import { todayInsightsHtml, todayActivityHtml } from './execution-polish.js';
 import { selectTodayFairCards } from './review-polish.js';
 import { esc, fmtDate } from './core-ui.js';
 const __pl = (n, s, p) => `${n} ${Number(n) === 1 ? s : p}`;
@@ -18,7 +17,6 @@ export function createTodayPage(ctx) {
     openFairDetail,
     workerProfile,
     getUser,
-    getCurrent,
     setAutomationBadgeData,
   } = ctx;
   let todayHorizon = 7,
@@ -380,42 +378,6 @@ export function createTodayPage(ctx) {
           openFairDetail(b.dataset.todayFair);
         }),
     );
-    const secondary = $('.today-secondary-shell details');
-    let secondaryLoaded = false,
-      secondaryLoading = false;
-    const hydrateSecondary = async () => {
-      if (secondaryLoaded || secondaryLoading || !secondary?.open) return;
-      secondaryLoading = true;
-      try {
-        const opt = activeScope?.signal ? { signal: activeScope.signal } : {},
-          [auditRes, intelRes] = await Promise.all([
-            api('/audit?limit=30', opt).catch(() => ({ items: [] })),
-            api('/analytics', opt).catch(() => ({ insights: [] })),
-          ]);
-        if (!pageActive() || getCurrent() !== 'today') return;
-        const host = $('#todaySecondaryContent');
-        if (!host) return;
-        host.innerHTML =
-          todayInsightsHtml(intelRes.insights || [], { esc }) +
-          todayActivityHtml(auditRes.items || [], { esc });
-        secondaryLoaded = true;
-        if ($('#todayIntelligenceAll')) $('#todayIntelligenceAll').onclick = () => go('reports');
-        $$('[data-smart-fair]').forEach(
-          (b) =>
-            (b.onclick = async () => {
-              if (b.dataset.smartFair) {
-                await go('fairs');
-                openFairDetail(b.dataset.smartFair);
-              } else go('reports');
-            }),
-        );
-        if ($('#todayActivity')) $('#todayActivity').onclick = () => go('activity');
-      } finally {
-        secondaryLoading = false;
-      }
-    };
-    secondary?.addEventListener('toggle', hydrateSecondary, { passive: true });
-    activeScope?.onCleanup?.(() => secondary?.removeEventListener('toggle', hydrateSecondary));
   }
   return {
     renderToday,

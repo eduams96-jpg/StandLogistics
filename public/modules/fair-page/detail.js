@@ -68,7 +68,6 @@ export function createFairDetail(ctx, h) {
   const pageActive = () => !activeScope || activeScope.active();
   const editFairStaffingNeeds = (...args) => h.editFairStaffingNeeds(...args);
   const editPreparationCriteria = (...args) => h.editPreparationCriteria(...args);
-  const fairAttendanceGrid = (...args) => h.fairAttendanceGrid(...args);
   const fairAttendanceWorkerDetail = (...args) => h.fairAttendanceWorkerDetail(...args);
   const tfCtx = (...args) => h.tfCtx(...args);
   const fairQuickTransportDoc = (...args) => h.fairQuickTransportDoc(...args);
@@ -85,8 +84,6 @@ export function createFairDetail(ctx, h) {
   const fairQuickOccurrence = (...args) => h.fairQuickOccurrence(...args);
   const fairQuickStay = (...args) => h.fairQuickStay(...args);
   const fairQuickTravel = (...args) => h.fairQuickTravel(...args);
-  const fairQuickChecklist = (...args) => h.fairQuickChecklist(...args);
-  const fairLoadChecklistTemplate = (...args) => h.fairLoadChecklistTemplate(...args);
   const fairBulkModal = (...args) => h.fairBulkModal(...args);
   const editFairTeamRole = (...args) => h.editFairTeamRole(...args);
   const fairBulkTeam = (...args) => h.fairBulkTeam(...args);
@@ -390,7 +387,7 @@ export function createFairDetail(ctx, h) {
       };
     if ($('#fairFieldDashboardBtn'))
       $('#fairFieldDashboardBtn').onclick = async () => {
-        /* fairConnectMobile */ const m = await import('../field-lead-dashboard.js');
+        const m = await import('../field-lead-dashboard.js');
         m.openFieldLeadDashboardModal(fid, fairData, ctx);
       };
     if ($('#fairConflictsBtn'))
@@ -447,8 +444,6 @@ export function createFairDetail(ctx, h) {
     if ($('#fairAddTruck'))
       $('#fairAddTruck').onclick = () =>
         import('../transport/truck-form.js').then((m) => m.openTruckForm(fid, tfCtx()));
-    if ($('#fairLoadChecklist')) $('#fairLoadChecklist').onclick = () => fairLoadChecklistTemplate(fid);
-    if ($('#fairAddChecklist')) $('#fairAddChecklist').onclick = () => fairQuickChecklist(fid);
     $('#fairAddStay').onclick = () => fairQuickStay(fid);
     $('#fairAddTravel').onclick = () => fairQuickTravel(fid);
     $('#fairOpenFinance').onclick = () => goScoped('finance', fid);
@@ -464,8 +459,6 @@ export function createFairDetail(ctx, h) {
     );
     bindTransportSection(fid, { ...ctx, fairData }, d, openFairDetail);
     bindFairDropzone(fid);
-    if ($('#fairOpenAttendance'))
-      $('#fairOpenAttendance').onclick = () => fairAttendanceGrid(fid, d.fair_team, d.workers);
     if ($('#fairAddTransportDoc')) $('#fairAddTransportDoc').onclick = () => fairQuickTransportDoc(fid, '');
     if ($('#fairCloseoutBtn'))
       $('#fairCloseoutBtn').onclick = () => fairCloseoutModal(fid, closeout, d.suppliers, d.truck);
@@ -501,7 +494,7 @@ export function createFairDetail(ctx, h) {
         const b = e.target.closest(
           '[data-fair-setup-action],[data-fair-room],[data-stay-rooming],[data-truck-adjudicate],[data-stay-adjudicate],[data-travel-adjudicate]' +
             ',[data-truck-cargo],[data-truck-claim],[data-fair-project-clone],[data-fair-review],[data-fair-file],[data-fair-plan],[data-fair-file-del]' +
-            ',[data-fair-worker],[data-fair-role],[data-fair-project-open],[data-fair-project-edit],[data-fair-point],[data-checklist-edit],[data-fair-contact]' +
+            ',[data-fair-worker],[data-fair-role],[data-fair-project-open],[data-fair-project-edit],[data-fair-point],[data-fair-contact]' +
             ',[data-fair-occurrence],[data-fair-truck],[data-truck-add-doc],[data-transport-doc-edit],[data-att-worker],[data-fair-stay],[data-fair-travel]' +
             ',[data-fair-delete]',
         );
@@ -555,7 +548,6 @@ export function createFairDetail(ctx, h) {
           const [type, id] = b.dataset.fairPoint.split('|');
           return editFairPoint(type, id, fid);
         }
-        if (b.dataset.checklistEdit) return fairQuickChecklist(fid, b.dataset.checklistEdit);
         if (b.dataset.fairContact) return editFairContact(b.dataset.fairContact, fid);
         if (b.dataset.fairOccurrence) return editFairOccurrence(b.dataset.fairOccurrence, fid);
         if (b.dataset.fairTruck) return editFairTruck(b.dataset.fairTruck, fid);

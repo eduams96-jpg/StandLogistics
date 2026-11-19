@@ -694,22 +694,6 @@ export function createPlanningTeamPage(ctx) {
     };
     if ($('#newAvailability')) $('#newAvailability').onclick = () => editAvailability();
     if ($('#teamNewWorkerBtn')) $('#teamNewWorkerBtn').onclick = () => editWorker && editWorker();
-    if ($('#teamSubcontractorsBtn'))
-      $('#teamSubcontractorsBtn').onclick = async () => {
-        const { openSubcontractorTimesheetModal } = await loadUiModule('subcontractorTimesheet');
-        openSubcontractorTimesheetModal({
-          api,
-          modal,
-          closeModal,
-          esc,
-          toast,
-          $,
-          $$,
-          canEdit,
-          fairData,
-          fairId: '',
-        });
-      };
     paintOnInput($('#teamQ'), paint);
     $('#teamStatus').onchange = paint;
     $('#teamType').onchange = paint;

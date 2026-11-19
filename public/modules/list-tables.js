@@ -26,7 +26,6 @@ export const WORKER_COLUMNS = [
   { id: 'worker', label: 'Trabalhador', width: '1.45fr' },
   { id: 'link', label: 'Vínculo', width: '1.05fr' },
   { id: 'identity', label: 'Identificação', width: '1.2fr' },
-  /* {id:'qualifications',label:'Qualificações',width:'1.05fr'}, */
   { id: 'nextFair', label: 'Próxima Feira', width: '1.2fr' },
   { id: 'actions', label: 'Ações', width: '150px', sortable: false, configurable: false },
 ];

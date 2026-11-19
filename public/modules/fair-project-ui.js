@@ -2,7 +2,6 @@
 // através de `h` (resolvido no momento da chamada), por isso a ordem de criação não importa.
 import { createFairDetail } from './fair-page/detail.js';
 import { createEntityForms } from './fair-page/forms/entities.js';
-import { createChecklistForms } from './fair-page/forms/checklist.js';
 import { createBulkForms } from './fair-page/forms/bulk.js';
 import { createAttendanceCloseout } from './fair-page/forms/attendance-closeout.js';
 import { createCloseExport } from './fair-page/close-export.js';
@@ -14,7 +13,6 @@ export function createFairProjectPage(ctx) {
     h,
     createFairDetail(ctx, h),
     createEntityForms(ctx, h),
-    createChecklistForms(ctx, h),
     createBulkForms(ctx, h),
     createAttendanceCloseout(ctx, h),
     createCloseExport(ctx, h),
@@ -29,7 +27,6 @@ export function createFairProjectPage(ctx) {
     reopenFair: h.reopenFair,
     editFairStaffingNeeds: h.editFairStaffingNeeds,
     duplicateFair: h.duplicateFair,
-    fairAttendanceGrid: h.fairAttendanceGrid,
     fairAttendanceWorkerDetail: h.fairAttendanceWorkerDetail,
     fairQuickTransportDoc: h.fairQuickTransportDoc,
     fairCloseoutModal: h.fairCloseoutModal,
