@@ -34,7 +34,7 @@ Pasta: `D:\CODEX\StandLogistics\work\followup\StandLogistics_Development`, branc
 
 ---
 
-### Tarefa 1: Fotografia do comportamento
+### Task 1 (Tarefa 1): Fotografia do comportamento
 
 **Ficheiros:**
 - Criar `tools/snapshot-behaviour.mjs` e `tools/compare-snapshots.mjs`.
@@ -56,7 +56,7 @@ Pasta: `D:\CODEX\StandLogistics\work\followup\StandLogistics_Development`, branc
 - [ ] **Passo 4:** Correr de novo a fotografia real da mesma árvore e comparar com a primeira: **0 diferenças** (prova que a fotografia é determinística). Se houver diferenças por relógio (horas, "há X minutos"), mascará-las no `compare-snapshots` com uma lista explícita de padrões e documentá-la no topo do script.
 - [ ] **Passo 5:** Commit dos dois scripts.
 
-### Tarefa 2: Testes de texto → comportamento e estrutura (antes de formatar)
+### Task 2 (Tarefa 2): Testes de texto → comportamento e estrutura (antes de formatar)
 
 **Ficheiros:**
 - Criar `tests/no-source-text-tests-smoke.mjs`, `tests/lazy-boundaries-smoke.mjs`.
@@ -78,7 +78,7 @@ Pasta: `D:\CODEX\StandLogistics\work\followup\StandLogistics_Development`, branc
 - [ ] **Passo 6:** Prova de que os testes já não dependem da formatação: na cópia formatada da spec §9 (ou numa nova: worktree + `prettier --write` nos ficheiros antigos) correr a suite `--fast` com os testes novos copiados — só pode falhar o `structure-budget-smoke`. Apagar a cópia.
 - [ ] **Passo 7:** Commit(s) por grupo de testes, com a saída de cada asserção apagada na mensagem.
 
-### Tarefa 3: Formatação mecânica e novas medidas
+### Task 3 (Tarefa 3): Formatação mecânica e novas medidas
 
 **Ficheiros:**
 - Modificar `.prettierignore` (sai todo o código JS/MJS/CJS de `app/`, `desktop/`, `public/`, `tools/`, `tests/`; ficam os `.css`, `styles.bundle.css`, `.html`, `docs/`, `tests/*.json`, `README.md`, `package.json`, `package-lock.json`, `node_modules/`, `build/`, `.claude/launch.json`), `.prettierrc` (+ `"endOfLine": "auto"`).
@@ -97,7 +97,7 @@ Pasta: `D:\CODEX\StandLogistics\work\followup\StandLogistics_Development`, branc
 - [ ] **Passo 4:** Suite `--fast` verde, incluindo `format-check-smoke`, `structure-budget-smoke`, `no-source-text-tests-smoke`, `lazy-boundaries-smoke`. e2e `screens-sweep` e `same-numbers` verdes.
 - [ ] **Passo 5:** `node tools/snapshot-behaviour.mjs --root . --data <real> --out .superpowers/sdd/3b/after3-real.json` e `compare-snapshots before-real after3-real` → 0 diferenças.
 
-### Tarefa 4: Servidor — linhas longas, `operations.mjs` e `intelligence.mjs`
+### Task 4 (Tarefa 4): Servidor — linhas longas, `operations.mjs` e `intelligence.mjs`
 
 **Ficheiros:** `app/*.mjs` (exceto `server.mjs`), `desktop/*.cjs`, `tools/*.mjs` ainda na lista; criar `app/operations-*.mjs` e `app/intelligence-*.mjs`.
 
@@ -108,7 +108,7 @@ Pasta: `D:\CODEX\StandLogistics\work\followup\StandLogistics_Development`, branc
 - [ ] **Passo 3:** Suite `--fast` verde; `compare-snapshots` real e stress (fotografia nova) → 0 diferenças nas rotas `api`.
 - [ ] **Passo 4:** Commit(s).
 
-### Tarefa 5: `app/server.mjs` em rotas por área
+### Task 5 (Tarefa 5): `app/server.mjs` em rotas por área
 
 **Ficheiros:** `app/server.mjs`; criar `app/routes/*.mjs` e, se preciso, `app/server-context.mjs` (estado partilhado: `send`, `jsonRes`, `bad`, `readJson`, `auth`, `requireWrite`, `requireAdmin`, `okRoute`, `downloadTickets`, …) e `app/zip-stream.mjs` (crc32/zip/stream).
 
@@ -120,7 +120,7 @@ Pasta: `D:\CODEX\StandLogistics\work\followup\StandLogistics_Development`, branc
 - [ ] **Passo 4:** `server-routes-smoke` PASS; suite `--fast` verde; `compare-snapshots` real → 0 diferenças nas rotas `api`; e2e `side-panel`, `create-fair`, `money-page` verdes.
 - [ ] **Passo 5:** Commit(s).
 
-### Tarefa 6: Módulos do browser — linhas longas (exceto os 4 grandes)
+### Task 6 (Tarefa 6): Módulos do browser — linhas longas (exceto os 4 grandes)
 
 **Ficheiros:** os `public/modules/*.js` ainda na lista, **exceto** `fair-project-ui.js`, `fair-quality-impact.js`, `procurement-ui.js` e `public/app.js` (Tarefas 7–9). ~65 ficheiros, ~300 linhas longas.
 
@@ -128,7 +128,7 @@ Pasta: `D:\CODEX\StandLogistics\work\followup\StandLogistics_Development`, branc
 - [ ] **Passo 2:** Depois de cada grupo: retirar da lista os ficheiros conformes; suite `--fast` verde; `compare-snapshots` real e demo → diferenças **só** em páginas tocadas e só de espaço entre etiquetas (deve dar 0 com a normalização); `screens-sweep` verde.
 - [ ] **Passo 3:** HTML de impressão e e-mail (`fair-printables`, `qr-share`, `fair-offline-briefcase`, ficha de missão, resumos): gerar o HTML antes/depois com um pequeno script de uso único (chamar as funções exportadas com os dados demo) e comparar byte a byte depois de normalizar `>\s+<`; anotar o resultado no commit.
 
-### Tarefa 7: `fair-project-ui.js` partido
+### Task 7 (Tarefa 7): `fair-project-ui.js` partido
 
 **Ficheiros:** `public/modules/fair-project-ui.js`; criar módulos em `public/modules/fair-page/` (ex.: `fair-page/forms/*.js` para formulários e janelas: necessidades de equipa, alojamento, viagem, equipa…; `fair-page/detail.js` para `openFairDetail` e o cabeçalho), ou nas pastas de área (`people/`, `transport/`, `money/`) quando o código for da área.
 
@@ -138,7 +138,7 @@ Pasta: `D:\CODEX\StandLogistics\work\followup\StandLogistics_Development`, branc
 - [ ] **Passo 2:** `lazy-boundaries-smoke` PASS (nenhum módulo novo no arranque); suite `--fast` verde; e2e `fair-tabs`, `fair-status-panel`, `people-board`, `rooming-grid`, `trip`, `transport-panel`, `money-section`, `clone-fair`, `screens-sweep` verdes (um de cada vez); `compare-snapshots` demo e real → 0 diferenças.
 - [ ] **Passo 3:** Commit(s).
 
-### Tarefa 8: `fair-quality-impact.js` e `procurement-ui.js` partidos
+### Task 8 (Tarefa 8): `fair-quality-impact.js` e `procurement-ui.js` partidos
 
 **Ficheiros:** os dois; módulos novos nas pastas de área (`transport/`, `money-page/`, `fair-page/`) ou ao lado.
 
@@ -148,7 +148,7 @@ Pasta: `D:\CODEX\StandLogistics\work\followup\StandLogistics_Development`, branc
 - [ ] **Passo 2:** `lazy-boundaries-smoke` PASS; suite `--fast` verde; e2e `money-page`, `freight-quote`, `truck-adjudication`, `cost-rubrics`, `screens-sweep` verdes; `compare-snapshots` demo e real → 0 diferenças.
 - [ ] **Passo 3:** Commit(s).
 
-### Tarefa 9: `public/app.js` partido
+### Task 9 (Tarefa 9): `public/app.js` partido
 
 **Ficheiros:** `public/app.js`; módulos novos em `public/modules/app/` (ex.: `session.js`, `nav.js`, `records-cache.js`, `modal-helpers.js`, …).
 
@@ -158,7 +158,7 @@ Pasta: `D:\CODEX\StandLogistics\work\followup\StandLogistics_Development`, branc
 - [ ] **Passo 2:** `structure-budget-smoke` PASS (limite gzip); `lazy-boundaries-smoke` PASS; suite `--fast` verde; e2e `nav-phases`, `side-panel`, `create-fair`, `screens-sweep`, `weekly-summary` verdes; `compare-snapshots` demo e real → 0 diferenças.
 - [ ] **Passo 3:** Commit(s).
 
-### Tarefa 10: Lista vazia, prova final e notas
+### Task 10 (Tarefa 10): Lista vazia, prova final e notas
 
 **Ficheiros:** `tests/structure-legacy.json`, `release-notes/v0.60.0.txt`, `tools/audit-source.mjs` (se precisar de ajuste).
 
