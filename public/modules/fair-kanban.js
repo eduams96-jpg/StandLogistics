@@ -72,7 +72,8 @@ export function renderFairKanbanHtml(
           const nextState = colIdx >= 0 && colIdx < colKeys.length - 1 ? colKeys[colIdx + 1] : '';
 
           return `
-          <div class="kanban-col" data-kanban-drop="${esc(col.key)}" style="background:#f8fafc;border:1px solid #e2e8f0;border-top:3px solid ${col.tone};border-radius:8px;padding:10px;min-height:260px">
+          <div class="kanban-col" data-kanban-drop="${esc(col.key)}"
+            style="background:#f8fafc;border:1px solid #e2e8f0;border-top:3px solid ${col.tone};border-radius:8px;padding:10px;min-height:260px">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid #e2e8f0">
               <b style="font-size:12px;color:#0f172a">${esc(col.label)}</b>
               <span class="tag" style="font-weight:700">${col.items.length}</span>
@@ -94,7 +95,9 @@ export function renderFairKanbanHtml(
                                   : `<span style="font-size:10px;color:#475569">Em ${f.daysToStart}d</span>`;
 
                         return `
-                  <article class="kanban-card" draggable="${canEdit ? 'true' : 'false'}" data-kanban-fair="${esc(f.id)}" style="background:#fff;border:1px solid #cbd5e1;border-radius:6px;padding:10px;box-shadow:0 1px 3px rgba(0,0,0,.04);cursor:pointer">
+                  <article class="kanban-card" draggable="${canEdit ? 'true' : 'false'}"
+                    data-kanban-fair="${esc(f.id)}"
+                    style="background:#fff;border:1px solid #cbd5e1;border-radius:6px;padding:10px;box-shadow:0 1px 3px rgba(0,0,0,.04);cursor:pointer">
                     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:4px">
                       <button type="button" class="link-btn" data-open-fair="${esc(f.id)}" style="text-align:left;font-size:13px;font-weight:700;color:#0f172a">${esc(f.name || 'Feira')}</button>
                       ${badge}

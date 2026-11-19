@@ -144,12 +144,30 @@ export function qualificationIssueLabel(result = {}) {
 }
 
 function certRowHtml(row = {}, { esc = safe } = {}) {
-  return `<div class="qualification-cert-row"><input data-cert-name placeholder="Certificação" value="${esc(row.name || '')}"><input data-cert-issuer placeholder="Entidade emissora" value="${esc(row.issuer || '')}"><input data-cert-number placeholder="N.º / referência" value="${esc(row.number || '')}"><input data-cert-expiry type="date" value="${esc(row.expiry || '')}"><button type="button" class="icon-btn danger" data-cert-remove title="Remover">×</button></div>`;
+  return `<div class="qualification-cert-row"><input data-cert-name placeholder="Certificação"
+    value="${esc(row.name || '')}"><input data-cert-issuer placeholder="Entidade emissora"
+    value="${esc(row.issuer || '')}"><input data-cert-number placeholder="N.º / referência"
+    value="${esc(row.number || '')}"><input data-cert-expiry type="date"
+    value="${esc(row.expiry || '')}"><button type="button" class="icon-btn danger" data-cert-remove
+    title="Remover">×</button></div>`;
 }
 export function workerQualificationsEditorHtml(worker = {}, { esc = safe } = {}) {
   const skills = normalizeSkills(worker.skills || worker.competencies),
     certs = normalizeCertifications(worker.certifications);
-  return `<fieldset class="qualification-editor full" data-qualification-editor><legend>Competências & certificações</legend><label class="full">Competências técnicas<textarea data-worker-skills rows="2" placeholder="Ex.: Montagem, Soldadura TIG, Plataforma elevatória">${esc(skills.join(', '))}</textarea><small>Separa por vírgulas. Usa nomes consistentes para o planeamento automático.</small></label><div class="qualification-cert-head"><span>Certificação</span><span>Entidade</span><span>N.º / referência</span><span>Validade</span><span></span></div><div data-cert-rows>${(certs.length ? certs : [{}]).map((r) => certRowHtml(r, { esc })).join('')}</div><button type="button" class="btn" data-cert-add>+ Certificação</button><small class="qualification-help">Uma certificação sem data de validade é tratada como permanente. Para uma Feira, a certificação tem de permanecer válida até ao último dia operacional.</small></fieldset>`;
+  return (
+    `<fieldset class="qualification-editor full" data-qualification-editor>
+    <legend>Competências & certificações</legend><label class="full">Competências técnicas<textarea
+    data-worker-skills rows="2"
+    placeholder="Ex.: Montagem, Soldadura TIG, Plataforma elevatória">${esc(skills.join(', '))}</textarea><small>Separa por ` +
+    `vírgulas. Usa nomes consistentes para o planeamento automático.</small></label>
+    <div class="qualification-cert-head">
+    <span>Certificação</span><span>Entidade</span><span>N.º / referência</span><span>Validade</span><span></span>
+    </div><div
+    data-cert-rows>${(certs.length ? certs : [{}]).map((r) => certRowHtml(r, { esc })).join('')}</div><button
+    type="button" class="btn" data-cert-add>+ Certificação</button><small
+    class="qualification-help">Uma certificação sem data de validade é tratada como permanente. Para uma Feira, a certificação tem de permanecer válida até ao último dia operacional.</small>
+    </fieldset>`
+  );
 }
 export function bindWorkerQualificationsEditor(root) {
   const host = root?.matches?.('[data-qualification-editor]')
@@ -202,7 +220,13 @@ export function qualificationsProfileHtml(worker = {}, { esc = safe, fmtDate = (
       ? q.certifications
           .map((c) => {
             const st = certificationState(c);
-            return `<div class="qualification-profile-cert ${st.key}"><span><b>${esc(c.name)}</b><small>${[c.issuer, c.number].filter(Boolean).map(esc).join(' · ') || 'Sem referência'}</small></span><em>${c.expiry ? `${st.label} · ${fmtDate(c.expiry)}` : st.label}</em></div>`;
+            return (
+              `<div class="qualification-profile-cert ${st.key}">
+              <span><b>${esc(c.name)}</b>` +
+              `<small>${[c.issuer, c.number].filter(Boolean).map(esc).join(' · ') || 'Sem referência'}</small></span>` +
+              `<em>${c.expiry ? `${st.label} · ${fmtDate(c.expiry)}` : st.label}</em>
+              </div>`
+            );
           })
           .join('')
       : '<div class="empty">Sem certificações registadas.</div>';

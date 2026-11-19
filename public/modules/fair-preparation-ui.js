@@ -4,7 +4,17 @@ export function createPreparationEditor({ $, $$, api, modal, esc, closeModal, to
   async function editPreparationCriteria(fid) {
     const fair = (await api('/records/fair/' + encodeURIComponent(fid))).item;
     modal(
-      `<div class="modal-head"><h3>Critérios de preparação</h3><button class="btn" data-close>Fechar</button></div><form id="preparationCriteriaForm" class="form"><p class="full">Marca apenas o que esta operação não exige. Critérios com registos associados continuam a contar.</p>${PREPARATION_CRITERIA.map((c) => `<label>${esc(c.label)}<select data-preparation-key="${c.key}"><option value="yes" ${fair.preparationApplicability?.[c.key] !== false ? 'selected' : ''}>Aplicável</option><option value="no" ${fair.preparationApplicability?.[c.key] === false ? 'selected' : ''}>Não aplicável</option></select></label>`).join('')}<div class="modal-actions full"><button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Guardar critérios</button></div></form>`,
+      `<div class="modal-head"><h3>Critérios de preparação</h3><button class="btn" data-close>Fechar</button>
+        </div><form id="preparationCriteriaForm" class="form"><p
+        class="full">Marca apenas o que esta operação não exige. Critérios com registos associados continuam a contar.</p>${PREPARATION_CRITERIA.map(
+          (c) => `<label>${esc(c.label)}<select
+        data-preparation-key="${c.key}"><option value="yes"
+        ${fair.preparationApplicability?.[c.key] !== false ? 'selected' : ''}>Aplicável</option><option
+        value="no"
+        ${fair.preparationApplicability?.[c.key] === false ? 'selected' : ''}>Não aplicável</option></select>
+        </label>`,
+        ).join('')}<div class="modal-actions full"><button type="button" class="btn"
+        data-close>Cancelar</button><button class="btn primary">Guardar critérios</button></div></form>`,
     );
     $('#preparationCriteriaForm').onsubmit = async (e) => {
       e.preventDefault();

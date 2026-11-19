@@ -86,16 +86,27 @@ export function createFairListPage(ctx) {
     let lastRows = [];
     let viewMode = uiFilter('fairListMode', 'list');
     $('#view').innerHTML =
-      `<div class="page-head"><div><h3>Feiras</h3><p>Centro de entrada para toda a operação da Feira.</p></div><div class="actions"><button class="btn" id="fairFleetTimelineTop" title="Cronograma Global de Frotas">🚚 Frotas</button><button class="btn" id="fairFieldDashboardTop" title="Painel do Encarregado de Terreno">👷 Terreno</button><button class="btn" id="fairViewModeBtn">${viewMode === 'kanban' ? '📋 Vista Lista' : '📌 Vista Kanban'}</button><button class="btn" id="fairArchiveShortcut">Arquivo (${closed.length})</button><button class="btn" id="fairTemplates">🧩 Modelos</button><button class="btn" id="fairFromTemplate">A partir de modelo</button>${canEdit ? '<button class="btn primary" id="newFair">+ Nova Feira</button>' : ''}</div></div>
-    <div class="kpis kpis4"><div class="kpi"><span>Ativas</span><b>${active.length}</b></div><div class="kpi"><span>Em preparação</span><b>${active.filter((x) => x.state === 'Em preparação').length}</b></div><div class="kpi"><span>Em curso</span><b>${active.filter((x) => x.state === 'Em curso').length}</b></div><div class="kpi"><span>Arquivadas</span><b>${closed.length}</b></div></div>
-    <div class="toolbar"><input id="fairQ" placeholder="Pesquisar Feira, cidade, país..."><select id="fairState"><option value="active">Ativas</option><option value="all">Todas</option><option value="closed">Concluídas</option>${unique(
-      active.map((x) => x.state),
-    )
-      .filter(Boolean)
-      .map((x) => `<option value="${esc(x)}">${esc(x)}</option>`)
-      .join(
-        '',
-      )}</select></div><div id="fairTableTools"></div>${canEdit ? '<div id="fairBulkHost"></div>' : ''}<div class="table" id="fairTable"></div><div id="fairWindow"></div>`;
+      `<div class="page-head"><div><h3>Feiras</h3><p>Centro de entrada para toda a operação da Feira.</p>
+        </div><div class="actions"><button class="btn" id="fairFleetTimelineTop"
+        title="Cronograma Global de Frotas">🚚 Frotas</button><button class="btn" id="fairFieldDashboardTop"
+        title="Painel do Encarregado de Terreno">👷 Terreno</button><button class="btn"
+        id="fairViewModeBtn">${viewMode === 'kanban' ? '📋 Vista Lista' : '📌 Vista Kanban'}</button><button
+        class="btn" id="fairArchiveShortcut">Arquivo (${closed.length})</button><button class="btn"
+        id="fairTemplates">🧩 Modelos</button><button class="btn"
+        id="fairFromTemplate">A partir de modelo</button>${canEdit ? '<button class="btn primary" id="newFair">+ Nova Feira</button>' : ''}</div>
+        </div>
+    <div class="kpis kpis4"><div class="kpi"><span>Ativas</span><b>${active.length}</b></div><div class="kpi">
+      <span>Em preparação</span><b>${active.filter((x) => x.state === 'Em preparação').length}</b></div><div
+      class="kpi"><span>Em curso</span><b>${active.filter((x) => x.state === 'Em curso').length}</b></div>
+      <div class="kpi"><span>Arquivadas</span><b>${closed.length}</b></div></div>
+    <div class="toolbar"><input id="fairQ" placeholder="Pesquisar Feira, cidade, país..."><select
+      id="fairState"><option value="active">Ativas</option><option value="all">Todas</option><option
+      value="closed">Concluídas</option>${unique(active.map((x) => x.state))
+        .filter(Boolean)
+        .map((x) => `<option value="${esc(x)}">${esc(x)}</option>`)
+        .join(
+          '',
+        )}</select></div><div id="fairTableTools"></div>${canEdit ? '<div id="fairBulkHost"></div>' : ''}<div class="table" id="fairTable"></div><div id="fairWindow"></div>`;
     $('#fairQ').value = uiFilter('fairQ', '');
     $('#fairState').value = uiFilter('fairState', 'active');
     const filters = () => ({ q: $('#fairQ').value, state: $('#fairState').value }),
@@ -340,10 +351,20 @@ export function createFairListPage(ctx) {
     <label>País${comboInputHtml({ id: 'fCountry', category: 'countries', value: old.country || '', placeholder: 'Selecionar ou escrever país...', esc })}</label>
     <label>Cidade${comboInputHtml({ id: 'fCity', category: 'cities', value: old.city || '', placeholder: 'Selecionar ou escrever cidade...', esc })}</label>
     <label>Recinto${comboInputHtml({ id: 'fVenue', category: 'venues', value: old.venue || '', placeholder: 'Selecionar ou escrever recinto...', esc })}</label>
-    <label>Estado<select id="fState">${['Em Orçamentação', 'Adjudicado', 'Em preparação', 'Em curso', 'Concluída'].map((x) => `<option ${x === old.state ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+    <label>Estado<select
+      id="fState">${['Em Orçamentação', 'Adjudicado', 'Em preparação', 'Em curso', 'Concluída']
+        .map(
+          (x) => `<option
+      ${x === old.state ? 'selected' : ''}>${x}</option>`,
+        )
+        .join('')}</select></label>
     ${renderFairScheduleSectionHtml(old, esc)}
-    <label class="full"><span>Necessidades planeadas da equipa</span>${staffingNeedsEditorHtml(old.staffingNeeds, { esc, simple: true })}</label><label class="full">Notas<textarea id="fNotes" rows="3">${esc(old.notes || '')}</textarea></label>
-    <div class="modal-actions full"><button type="button" class="btn" data-close>Cancelar</button>${!id ? '<button class="btn" data-again="1">Guardar + nova</button>' : ''}<button class="btn primary">Guardar</button></div></form>`);
+    <label
+      class="full"><span>Necessidades planeadas da equipa</span>${staffingNeedsEditorHtml(old.staffingNeeds, { esc, simple: true })}</label><label
+      class="full">Notas<textarea id="fNotes" rows="3">${esc(old.notes || '')}</textarea></label>
+    <div class="modal-actions full"><button type="button" class="btn"
+      data-close>Cancelar</button>${!id ? '<button class="btn" data-again="1">Guardar + nova</button>' : ''}<button
+      class="btn primary">Guardar</button></div></form>`);
     const form = $('#fairForm');
     bindComboFields(form, {
       onSelect: (cat, val) => {
@@ -409,11 +430,34 @@ export function createFairListPage(ctx) {
         : Promise.resolve([]),
     ]);
     modal(
-      `<div class="modal-head"><h3>${id ? 'Editar Projeto / Stand' : 'Novo Projeto / Stand'}</h3><button class="btn" data-close>Fechar</button></div><form id="editProjectForm" class="form"><label class="full">Feira<select id="epFair" required>${selectOptions(
-        fairs.filter((f) => fairActive(f) || String(f.id) === String(old.fairId)),
-        old.fairId,
-        (x) => x.name,
-      )}</select></label><label class="full">Nome<input id="epName" value="${esc(old.projectName || old.name || '')}" required></label><label>Cliente<input id="epClient" value="${esc(old.client || '')}"></label><label>Pavilhão<input id="epHall" value="${esc(old.hall || '')}"></label><label>Stand<input id="epStand" value="${esc(old.stand || '')}"></label><label class="full">📐 Planta de Localização / Stand (PDF, Imagem)<input id="epPlanFile" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.dwg">${atts.length ? `<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${atts.map((a) => `<span class="plan-file">📄 ${esc(a.file_name)}<button type="button" class="btn compact primary" data-ep-open="${esc(a.id)}">Abrir</button><button type="button" class="btn compact" data-ep-dl="${esc(a.id)}">Descarregar</button></span>`).join('')}</div>` : ''}</label><label class="full">Notas<textarea id="epNotes" rows="2">${esc(old.notes || '')}</textarea></label><div class="modal-actions full"><button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Guardar</button></div></form>`,
+      `<div class="modal-head"><h3>${id ? 'Editar Projeto / Stand' : 'Novo Projeto / Stand'}</h3><button
+        class="btn" data-close>Fechar</button></div><form id="editProjectForm" class="form"><label
+        class="full">Feira<select id="epFair" required>${selectOptions(
+          fairs.filter((f) => fairActive(f) || String(f.id) === String(old.fairId)),
+          old.fairId,
+          (x) => x.name,
+        )}</select></label><label class="full">Nome<input id="epName"
+        value="${esc(old.projectName || old.name || '')}" required></label><label>Cliente<input id="epClient"
+        value="${esc(old.client || '')}"></label><label>Pavilhão<input id="epHall"
+        value="${esc(old.hall || '')}"></label><label>Stand<input id="epStand"
+        value="${esc(old.stand || '')}"></label><label
+        class="full">📐 Planta de Localização / Stand (PDF, Imagem)<input id="epPlanFile" type="file"
+        accept=".pdf,.png,.jpg,.jpeg,.webp,.dwg">${
+          atts.length
+            ? `<div
+        style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${atts
+          .map(
+            (a) => `<span
+        class="plan-file">📄 ${esc(a.file_name)}<button type="button" class="btn compact primary"
+        data-ep-open="${esc(a.id)}">Abrir</button><button type="button" class="btn compact"
+        data-ep-dl="${esc(a.id)}">Descarregar</button></span>`,
+          )
+          .join('')}</div>`
+            : ''
+        }</label><label
+        class="full">Notas<textarea id="epNotes" rows="2">${esc(old.notes || '')}</textarea></label><div
+        class="modal-actions full"><button type="button" class="btn" data-close>Cancelar</button><button
+        class="btn primary">Guardar</button></div></form>`,
     );
     $$('[data-ep-dl]').forEach(
       (b) =>
@@ -500,8 +544,19 @@ export function createFairListPage(ctx) {
       withSearch(x, x.projectName || x.name, x.client, fmap.get(String(x.fairId))?.name, x.hall, x.stand);
     const selected = new Set(),
       canEdit = getUser()?.role !== 'viewer';
-    $('#view').innerHTML =
-      `<div class="page-head"><div><h3>Projetos / Stands</h3><p>Agrupados por Feira. Abre a planta, edita ou duplica cada stand.</p></div></div><div class="toolbar project-toolbar"><input id="projectQ" placeholder="Pesquisar projeto, cliente, Feira..."><select id="projectFair"><option value="">Todas as Feiras</option>${f.map((x) => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select>${canEdit ? '<button class="btn primary" id="newProject">+ Projeto</button>' : ''}</div>${canEdit ? '<div id="projectBulkHost"></div>' : ''}<div id="projectGroups" class="project-groups"></div>`;
+    $('#view').innerHTML = `<div class="page-head"><div><h3>Projetos / Stands</h3>
+        <p>Agrupados por Feira. Abre a planta, edita ou duplica cada stand.</p></div></div><div
+        class="toolbar project-toolbar"><input id="projectQ"
+        placeholder="Pesquisar projeto, cliente, Feira..."><select id="projectFair"><option
+        value="">Todas as Feiras</option>${f
+          .map(
+            (x) => `<option
+        value="${esc(x.id)}">${esc(x.name)}</option>`,
+          )
+          .join(
+            '',
+          )}</select>${canEdit ? '<button class="btn primary" id="newProject">+ Projeto</button>' : ''}</div>${canEdit ? '<div id="projectBulkHost"></div>' : ''}<div
+        id="projectGroups" class="project-groups"></div>`;
     $('#projectQ').value = uiFilter('projectQ', '');
     $('#projectFair').value = uiFilter('projectFair', '');
     const refreshBulk = () => {

@@ -140,7 +140,16 @@ export function briefcaseSectionsHtml(
   const hours = (r) => [r.startTime, r.endTime].filter(Boolean).join(' – ');
   const phaseCard = (title, days, placeholder = 'horário por definir') => {
     const rows = days.filter((r) => r.date);
-    return `<div class="card"><b>${title}</b>${rows.length ? `<ul>${rows.map((r) => `<li><span>${fmtDate(r.date)}</span>${hours(r) || placeholder ? `<em>${esc(hours(r) || placeholder)}</em>` : ''}</li>`).join('')}</ul>` : '<p class="muted">Sem datas</p>'}</div>`;
+    return `<div class="card"><b>${title}</b>${
+      rows.length
+        ? `<ul>${rows
+            .map(
+              (r) => `<li>
+      <span>${fmtDate(r.date)}</span>${hours(r) || placeholder ? `<em>${esc(hours(r) || placeholder)}</em>` : ''}</li>`,
+            )
+            .join('')}</ul>`
+        : '<p class="muted">Sem datas</p>'
+    }</div>`;
   };
   const eventDays = f.eventStart
     ? [
@@ -174,7 +183,18 @@ export function briefcaseSectionsHtml(
     <table>
       <thead><tr><th>Stand / Projeto</th><th>Cliente</th><th>Pavilhão</th><th>N.º Stand</th><th>Notas</th></tr></thead>
       <tbody>
-        ${projects.length ? projects.map((p) => `<tr><td><b>${esc(p.projectName || p.name || 'Stand')}</b></td><td>${esc(p.client || '—')}</td><td>${esc(p.hall || '—')}</td><td><b>${esc(p.stand || '—')}</b></td><td>${esc(p.notes || '—')}</td></tr>`).join('') : '<tr><td colspan="5">Sem stands registados.</td></tr>'}
+        ${
+          projects.length
+            ? projects
+                .map(
+                  (p) => `<tr><td><b>${esc(p.projectName || p.name || 'Stand')}</b>
+          </td><td>${esc(p.client || '—')}</td><td>${esc(p.hall || '—')}</td><td><b>${esc(p.stand || '—')}</b>
+          </td><td>${esc(p.notes || '—')}</td>
+          </tr>`,
+                )
+                .join('')
+            : '<tr><td colspan="5">Sem stands registados.</td></tr>'
+        }
       </tbody>
     </table>`,
     team: `
@@ -187,7 +207,9 @@ export function briefcaseSectionsHtml(
             ? team
                 .map((t) => {
                   const w = t.worker;
-                  return `<tr><td><b>${esc(w.name || 'Trabalhador')}</b></td><td>${esc(t.role || w.role || 'Montador')}</td><td>${esc(w.company || '—')}</td><td>${w.phone ? `<a href="tel:${esc(w.phone)}">${esc(w.phone)}</a>` : '—'}</td></tr>`;
+                  return `<tr><td><b>${esc(w.name || 'Trabalhador')}</b></td>
+                    <td>${esc(t.role || w.role || 'Montador')}</td><td>${esc(w.company || '—')}</td>
+                    <td>${w.phone ? `<a href="tel:${esc(w.phone)}">${esc(w.phone)}</a>` : '—'}</td></tr>`;
                 })
                 .join('')
             : '<tr><td colspan="4">Sem equipa atribuída.</td></tr>'
@@ -198,7 +220,22 @@ export function briefcaseSectionsHtml(
     <table>
       <thead><tr><th>Nome / Entidade</th><th>Função</th><th>Telefone</th><th>Email</th></tr></thead>
       <tbody>
-        ${contacts.length ? contacts.map((c) => `<tr><td><b>${esc(c.name || '—')}</b></td><td>${esc(c.role || '—')}</td><td>${c.phone ? `<a href="tel:${esc(c.phone)}">${esc(c.phone)}</a>` : '—'}</td><td>${esc(c.email || '—')}</td></tr>`).join('') : '<tr><td colspan="4">Sem contactos adicionais.</td></tr>'}
+        ${
+          contacts.length
+            ? contacts
+                .map(
+                  (c) => `<tr><td><b>${esc(c.name || '—')}</b></td>
+          <td>${esc(c.role || '—')}</td><td>${
+            c.phone
+              ? `<a
+          href="tel:${esc(c.phone)}">${esc(c.phone)}</a>`
+              : '—'
+          }</td><td>${esc(c.email || '—')}</td>
+          </tr>`,
+                )
+                .join('')
+            : '<tr><td colspan="4">Sem contactos adicionais.</td></tr>'
+        }
       </tbody>
     </table>`,
     travel: `
@@ -206,14 +243,56 @@ export function briefcaseSectionsHtml(
     <table>
       <thead><tr><th>Tipo</th><th>Data / Hora</th><th>Companhia</th><th>N.º Voo</th><th>Origem → Destino</th><th>Passageiros</th></tr></thead>
       <tbody>
-        ${travels.length ? travels.map((tr) => `<tr><td><b>${esc(tr.type || 'Viagem')}</b></td><td>${fmtDate(tr.date)}${tr.time ? ` · ${esc(tr.time)}` : ''}</td><td>${esc(tr.company || '—')}</td><td><b>${esc(String(tr.flightNumber || tr.flight || '').replace(/^voo\s*/i, '') || '—')}</b></td><td><b>${esc(tr.origin || tr.from || '—')} → ${esc(tr.destination || tr.to || '—')}</b></td><td>${names(tr.workerIds || [tr.workerId])}</td></tr>`).join('') : '<tr><td colspan="6">Sem viagens registadas.</td></tr>'}
+        ${
+          travels.length
+            ? travels
+                .map(
+                  (tr) => `<tr><td><b>${esc(tr.type || 'Viagem')}</b></td>
+          <td>${fmtDate(tr.date)}${tr.time ? ` · ${esc(tr.time)}` : ''}</td><td>${esc(tr.company || '—')}</td>
+          <td><b>${esc(String(tr.flightNumber || tr.flight || '').replace(/^voo\s*/i, '') || '—')}</b></td>
+          <td><b>${esc(tr.origin || tr.from || '—')} → ${esc(tr.destination || tr.to || '—')}</b></td>
+          <td>${names(tr.workerIds || [tr.workerId])}</td>
+          </tr>`,
+                )
+                .join('')
+            : '<tr><td colspan="6">Sem viagens registadas.</td></tr>'
+        }
       </tbody>
     </table>
     <h2>Hotel (${stays.length})</h2>
     <table>
       <thead><tr><th>Hotel</th><th>Quarto</th><th>Hóspedes</th><th>Check-in</th><th>Check-out</th></tr></thead>
       <tbody>
-        ${rooms.length ? rooms.map(({ s, r, first, span }) => `<tr>${first ? `<td rowspan="${span}"><b>${esc(s.hotel || 'Hotel')}</b>${s.address ? `<br><small>${esc(s.address)}</small>` : ''}${s.bookingRef ? `<br><small>Reserva ${esc(s.bookingRef)}</small>` : ''}</td>` : ''}<td>${esc([r.label, r.type].filter((x) => x && x !== '—').join(' · ') || '—')}</td><td>${names(r.workerIds)}</td>${first ? `<td rowspan="${span}">${fmtDate(s.checkin)}</td><td rowspan="${span}">${fmtDate(s.checkout)}</td>` : ''}</tr>`).join('') : '<tr><td colspan="5">Sem alojamento registado.</td></tr>'}
+        ${
+          rooms.length
+            ? rooms
+                .map(
+                  ({ s, r, first, span }) => `<tr>${
+                    first
+                      ? `<td rowspan="${span}">
+          <b>${esc(s.hotel || 'Hotel')}</b>${
+            s.address
+              ? `<br>
+          <small>${esc(s.address)}</small>`
+              : ''
+          }${
+            s.bookingRef
+              ? `<br>
+          <small>Reserva ${esc(s.bookingRef)}</small>`
+              : ''
+          }</td>`
+                      : ''
+                  }<td>${esc([r.label, r.type].filter((x) => x && x !== '—').join(' · ') || '—')}</td>
+          <td>${names(r.workerIds)}</td>${
+            first
+              ? `<td rowspan="${span}">${fmtDate(s.checkin)}</td><td
+          rowspan="${span}">${fmtDate(s.checkout)}</td>`
+              : ''
+          }</tr>`,
+                )
+                .join('')
+            : '<tr><td colspan="5">Sem alojamento registado.</td></tr>'
+        }
       </tbody>
     </table>`,
     trucks: `
@@ -221,7 +300,19 @@ export function briefcaseSectionsHtml(
     <table>
       <thead><tr><th>Transportadora</th><th>Matrícula</th><th>Motorista</th><th>Data / Hora</th><th>Passe / Slot</th></tr></thead>
       <tbody>
-        ${trucks.length ? trucks.map((t) => `<tr><td><b>${esc(t.company || 'Viatura')}</b></td><td><code>${esc(t.plate || '—')}</code></td><td>${esc(t.driver || '—')}</td><td>${fmtDate(t.date)}${t.time ? ` · ${esc(t.time)}` : ''}</td><td>${esc(t.passStatus || '—')}${t.passSlot ? ` (${esc(t.passSlot)})` : ''}</td></tr>`).join('') : '<tr><td colspan="5">Sem viaturas registadas.</td></tr>'}
+        ${
+          trucks.length
+            ? trucks
+                .map(
+                  (t) => `<tr><td><b>${esc(t.company || 'Viatura')}</b></td><td>
+          <code>${esc(t.plate || '—')}</code></td><td>${esc(t.driver || '—')}</td>
+          <td>${fmtDate(t.date)}${t.time ? ` · ${esc(t.time)}` : ''}</td>
+          <td>${esc(t.passStatus || '—')}${t.passSlot ? ` (${esc(t.passSlot)})` : ''}</td>
+          </tr>`,
+                )
+                .join('')
+            : '<tr><td colspan="5">Sem viaturas registadas.</td></tr>'
+        }
       </tbody>
     </table>`,
   };
@@ -344,7 +435,8 @@ export function formatBriefcaseWhatsAppText(d = {}, fmtDate = (v) => v || '—')
   lines.push(`📍 *Local:* ${[f.venue, f.city, f.country].filter(Boolean).join(' · ') || '—'}`);
   if (f.address) lines.push(`🗺️ *Morada:* ${f.address}`);
   lines.push(
-    `📅 *Montagem:* ${fmtDate(f.buildStart)} → ${fmtDate(f.buildEnd)} | *Feira:* ${fmtDate(f.eventStart)} → ${fmtDate(f.eventEnd)} | *Desmontagem:* ${fmtDate(f.dismantleStart)} → ${fmtDate(f.dismantleEnd)}`,
+    `📅 *Montagem:* ${fmtDate(f.buildStart)} → ${fmtDate(f.buildEnd)} | *Feira:* ${fmtDate(f.eventStart)} ` +
+      `→ ${fmtDate(f.eventEnd)} | *Desmontagem:* ${fmtDate(f.dismantleStart)} → ${fmtDate(f.dismantleEnd)}`,
   );
   lines.push('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
 
@@ -368,7 +460,12 @@ export function formatBriefcaseWhatsAppText(d = {}, fmtDate = (v) => v || '—')
     team.forEach((t) => {
       const w = t.worker;
       lines.push(
-        `  • *${w.name || 'Trabalhador'}* (${t.role || w.role || 'Montador'}) — Passes: Montagem [${t.badgeStatus || 'Por pedir'}]${t.exhibitorBadgeStatus && t.exhibitorBadgeStatus !== 'Não aplicável' ? ` / Expositor [${t.exhibitorBadgeStatus}]` : ''}${w.phone ? ` · Tel: ${w.phone}` : ''}`,
+        `  • *${w.name || 'Trabalhador'}* (${t.role || w.role || 'Montador'}) — Passes: Montagem ` +
+          `[${t.badgeStatus || 'Por pedir'}]${
+            t.exhibitorBadgeStatus && t.exhibitorBadgeStatus !== 'Não aplicável'
+              ? ` / Expositor ` + `[${t.exhibitorBadgeStatus}]`
+              : ''
+          }${w.phone ? ` · Tel: ${w.phone}` : ''}`,
       );
     });
   }

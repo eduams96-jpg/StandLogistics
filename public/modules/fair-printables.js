@@ -120,13 +120,38 @@ export function roomingExcelTableHtml(
       const occ = r.occupants.length ? r.occupants : [null];
       occ.forEach((o, i) => {
         rows.push(
-          `<tr><td style="${td};text-align:left">${o ? esc(o.name) : '<span style="color:#94a3b8">— livre —</span>'}</td>${firstOfHotel ? `<td rowspan="${span}" style="${td}"><b>${esc(h.hotel)}</b>${h.bookingRef ? `<br><small>Reserva ${esc(h.bookingRef)}</small>` : ''}</td>` : ''}${i === 0 ? `<td rowspan="${occ.length}" style="${td};font-weight:700">${esc(r.type)}</td>` : ''}<td style="${td}">${fmtDate(o?.checkin || h.checkin)}</td><td style="${td}">${fmtDate(o?.checkout || h.checkout)}</td></tr>`,
+          `<tr><td
+            style="${td};text-align:left">${o ? esc(o.name) : '<span style="color:#94a3b8">— livre —</span>'}</td>${
+              firstOfHotel
+                ? `<td
+            rowspan="${span}" style="${td}"><b>${esc(h.hotel)}</b>${
+              h.bookingRef
+                ? `<br>
+            <small>Reserva ${esc(h.bookingRef)}</small>`
+                : ''
+            }</td>`
+                : ''
+            }${
+              i === 0
+                ? `<td
+            rowspan="${occ.length}" style="${td};font-weight:700">${esc(r.type)}</td>`
+                : ''
+            }<td
+            style="${td}">${fmtDate(o?.checkin || h.checkin)}</td><td
+            style="${td}">${fmtDate(o?.checkout || h.checkout)}</td></tr>`,
         );
         firstOfHotel = false;
       });
     }
   }
-  return `<table style="border-collapse:collapse;width:100%;font-family:'Segoe UI',Arial,sans-serif;color:#0f172a;background:#fff"><thead><tr><th style="${th}">NAME</th><th style="${th}">HOTEL</th><th style="${th}">ROOM</th><th style="${th}">CHECK-IN</th><th style="${th}">CHECK-OUT</th></tr></thead><tbody>${rows.join('') || `<tr><td colspan="5" style="${td}">Ainda sem quartos distribuídos.</td></tr>`}</tbody></table>`;
+  return `<table
+    style="border-collapse:collapse;width:100%;font-family:'Segoe UI',Arial,sans-serif;color:#0f172a;background:#fff">
+    <thead><tr><th style="${th}">NAME</th><th style="${th}">HOTEL</th><th style="${th}">ROOM</th><th
+    style="${th}">CHECK-IN</th><th style="${th}">CHECK-OUT</th></tr></thead><tbody>${
+      rows.join('') ||
+      `<tr>
+    <td colspan="5" style="${td}">Ainda sem quartos distribuídos.</td></tr>`
+    }</tbody></table>`;
 }
 
 // E-mail ao hotel com a Rooming List (quadro compacto para colar no Outlook) e a assinatura do utilizador
@@ -312,11 +337,18 @@ export async function openRoomingListModal(fid, stayId = '', fairDataFn, ctx) {
           Hotel:
           <select id="rlStaySelect" style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px">
             <option value="">Todos os hotéis (${stays.length})</option>
-            ${stays.map((s) => `<option value="${esc(s.id)}" ${String(s.id) === String(currentStayId) ? 'selected' : ''}>${esc(s.hotel || 'Hotel')} (${fmtDate(s.checkin)} → ${fmtDate(s.checkout)})</option>`).join('')}
+            ${stays
+              .map(
+                (s) => `<option value="${esc(s.id)}"
+              ${String(s.id) === String(currentStayId) ? 'selected' : ''}>${esc(s.hotel || 'Hotel')} (${fmtDate(s.checkin)} → ${fmtDate(s.checkout)})</option>`,
+              )
+              .join('')}
           </select>
         </label>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button type="button" class="btn primary" id="rlMailBtn" title="Copia o e-mail com o quadro e abre uma mensagem nova com o assunto">✉️ E-mail ao hotel</button><button type="button" class="btn" id="rlCopyBtn">📋 Copiar texto</button>
+          <button type="button" class="btn primary" id="rlMailBtn"
+            title="Copia o e-mail com o quadro e abre uma mensagem nova com o assunto">✉️ E-mail ao hotel</button><button
+            type="button" class="btn" id="rlCopyBtn">📋 Copiar texto</button>
           <button type="button" class="btn" id="rlWhatsAppBtn">📲 WhatsApp</button>
           <button type="button" class="btn" id="rlPrintBtn">🖨️ Imprimir / PDF (A4)</button>
         </div>
@@ -324,19 +356,30 @@ export async function openRoomingListModal(fid, stayId = '', fairDataFn, ctx) {
       <div style="max-height:420px;overflow-y:auto;display:grid;gap:12px">
         ${model.hotels
           .map(
-            (h) => `
+            (h) =>
+              `
           <div style="border:1px solid #e2e8f0;border-radius:8px;padding:14px;background:#f8fafc">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;margin-bottom:10px">
               <div>
                 <h4 style="margin:0;font-size:15px">🏨 ${esc(h.hotel)}</h4>
-                <small style="color:#475569">Check-in: <b>${fmtDate(h.checkin)}</b> · Check-out: <b>${fmtDate(h.checkout)}</b>${h.nights ? ` · <b>${__pl(h.nights, 'noite', 'noites')}</b>` : ''}${h.bookingRef ? ` · Reserva: <code>${esc(h.bookingRef)}</code>` : ''}</small>
+                <small
+                  style="color:#475569">Check-in: <b>${fmtDate(h.checkin)}</b> · Check-out: ` +
+              `<b>${fmtDate(h.checkout)}</b>${
+                h.nights ? ` · ` + `<b>${__pl(h.nights, 'noite', 'noites')}</b>` : ''
+              }${h.bookingRef ? ` · Reserva: ` + `<code>${esc(h.bookingRef)}</code>` : ''}</small>
               </div>
               <div style="font-size:12px;background:#fff;border:1px solid #cbd5e1;padding:4px 10px;border-radius:999px">
                 <b>${__pl(h.rooms.length, 'quarto', 'quartos')}</b> · <b>${__pl(h.totalGuests, 'hóspede', 'hóspedes')}</b>
               </div>
             </div>
             ${h.rooms.length ? roomingExcelTableHtml({ hotels: [h] }, { esc, fmtDate }) : '<div class="empty">Ainda sem quartos distribuídos no mapa de quartos.</div>'}
-            ${h.unassigned.length ? `<div style="margin-top:8px;padding:8px 10px;background:#fff7ed;border-left:3px solid #f97316;font-size:12px">⚠ <b>Sem quarto atribuído (${h.unassigned.length}):</b> ${h.unassigned.map((u) => esc(u.name)).join(', ')}</div>` : ''}
+            ${
+              h.unassigned.length
+                ? `<div
+              style="margin-top:8px;padding:8px 10px;background:#fff7ed;border-left:3px solid #f97316;font-size:12px">⚠ <b>Sem ` +
+                  `quarto atribuído (${h.unassigned.length}):</b> ${h.unassigned.map((u) => esc(u.name)).join(', ')}</div>`
+                : ''
+            }
           </div>
         `,
           )
@@ -344,7 +387,8 @@ export async function openRoomingListModal(fid, stayId = '', fairDataFn, ctx) {
       </div>
       <details style="margin-top:10px">
         <summary style="cursor:pointer;font-size:12px;color:#475569;font-weight:600">Pré-visualizar texto para Email / Reserva</summary>
-        <textarea id="rlRawText" rows="6" readonly style="width:100%;margin-top:6px;font:12px monospace;padding:8px;border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc">${esc(emailText)}</textarea>
+        <textarea id="rlRawText" rows="6" readonly
+          style="width:100%;margin-top:6px;font:12px monospace;padding:8px;border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc">${esc(emailText)}</textarea>
       </details>
     `;
   };
@@ -463,8 +507,13 @@ export async function openRoomingListModal(fid, stayId = '', fairDataFn, ctx) {
         </style></head><body>
           <div class="no-print"><button class="btn" onclick="window.print()">🖨️ Imprimir / Guardar PDF</button></div>
           <div class="head">
-            <div><small style="font-weight:700;color:#475569;text-transform:uppercase">Rooming List</small><h1>${esc(model.fairName)}</h1><div>${esc([model.venue, model.city, model.country].filter(Boolean).join(' · '))}</div></div>
-            <div style="text-align:right"><small>Emitido em ${new Date().toLocaleDateString('pt-PT')}</small><br><b>${__pl(model.totalRooms, 'quarto', 'quartos')} · ${__pl(model.totalGuests, 'hóspede', 'hóspedes')}</b></div>
+            <div><small style="font-weight:700;color:#475569;text-transform:uppercase">Rooming List</small>
+              <h1>${esc(model.fairName)}</h1>
+              <div>${esc([model.venue, model.city, model.country].filter(Boolean).join(' · '))}</div></div>
+            <div style="text-align:right"><small>Emitido em ${new Date().toLocaleDateString('pt-PT')}</small>
+              <br>
+              <b>${__pl(model.totalRooms, 'quarto', 'quartos')} · ${__pl(model.totalGuests, 'hóspede', 'hóspedes')}</b>
+              </div>
           </div>
           ${roomingExcelTableHtml(model, { esc, fmtDate })}
         </body></html>`;
@@ -545,7 +594,14 @@ export async function openTruckManifestSheet(fid, truckId = '', fairDataFn, ctx,
           <table style="margin-top:8px;margin-bottom:0;background:#fff">
             <thead><tr><th>Documento / Passe</th><th>Referência / N.º</th><th>Matrícula</th><th>Validade</th><th>Observações</th></tr></thead>
             <tbody>
-              ${t.docs.map((doc) => `<tr><td><b>${esc(doc.docType || 'Guia')}</b></td><td><code>${esc(doc.ref || '—')}</code></td><td>${esc(doc.plate || t.plate)}</td><td>${[doc.validFrom, doc.validUntil].filter(Boolean).map(fmtDate).join(' → ') || '—'}</td><td>${esc(doc.notes || '—')}</td></tr>`).join('')}
+              ${t.docs
+                .map(
+                  (doc) => `<tr><td><b>${esc(doc.docType || 'Guia')}</b></td><td>
+                <code>${esc(doc.ref || '—')}</code></td><td>${esc(doc.plate || t.plate)}</td>
+                <td>${[doc.validFrom, doc.validUntil].filter(Boolean).map(fmtDate).join(' → ') || '—'}</td>
+                <td>${esc(doc.notes || '—')}</td></tr>`,
+                )
+                .join('')}
             </tbody>
           </table>
         `

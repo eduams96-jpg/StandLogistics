@@ -59,8 +59,17 @@ export function createTravelPage(ctx) {
     const tableState = loadTableState('travel', TRAVEL_COLUMNS, { sortKey: 'date', sortDir: 'asc' }),
       renderWindow = createRenderWindow({ size: 80, step: 80, perfLabel: 'travel:table' });
     let lastRows = [];
-    $('#view').innerHTML =
-      `${travelHead(canEdit)}<div class="toolbar"><input id="travelQ" placeholder="Pesquisar Feira, pessoa, companhia..."><select id="travelFair"><option value="">Todas as Feiras</option>${fs.map((f) => `<option value="${esc(f.id)}">${esc(f.name)}</option>`).join('')}</select><select id="travelStatus"><option value="">Todos os estados</option>${TRAVEL_STATUSES.map((x) => `<option>${x}</option>`).join('')}</select></div><div id="travelTableTools"></div>${canEdit ? '<div id="travelBulkHost"></div>' : ''}<div class="table" id="travelTable"></div><div id="travelWindow"></div>`;
+    $('#view').innerHTML = `${travelHead(canEdit)}<div class="toolbar"><input id="travelQ"
+        placeholder="Pesquisar Feira, pessoa, companhia..."><select id="travelFair"><option
+        value="">Todas as Feiras</option>${fs
+          .map(
+            (f) => `<option
+        value="${esc(f.id)}">${esc(f.name)}</option>`,
+          )
+          .join('')}</select><select id="travelStatus"><option
+        value="">Todos os estados</option>${TRAVEL_STATUSES.map((x) => `<option>${x}</option>`).join('')}</select>
+        </div><div id="travelTableTools"></div>${canEdit ? '<div id="travelBulkHost"></div>' : ''}<div
+        class="table" id="travelTable"></div><div id="travelWindow"></div>`;
     $('#travelQ').value = uiFilter('travelQ', '');
     $('#travelFair').value = uiFilter('travelFair', '');
     $('#travelStatus').value = uiFilter('travelStatus', '');
@@ -247,12 +256,36 @@ export function createTravelPage(ctx) {
         old.projectId,
         (x) => x.projectName || x.name,
         'Geral da Feira',
-      )}</select></label><label>Tipo<select id="tType">${['Voo Ida', 'Voo Volta', 'Aluguer de Carro'].map((x) => `<option ${x === old.type ? 'selected' : ''}>${x}</option>`).join('')}</select></label><label>Data<input id="tDate" type="date" value="${esc(old.date || '')}"></label><label>Hora<input id="tTime" type="time" value="${esc(old.time || '')}"></label><label>Data fim<input id="tEnd" type="date" value="${esc(old.endDate || '')}"></label><label>Companhia / Fornecedor<input id="tCompany" value="${esc(old.company || '')}"></label><label>Referência<input id="tRef" value="${esc(old.ref || '')}"></label><label>Origem<input id="tFrom" value="${esc(old.from || '')}"></label><label>Destino<input id="tTo" value="${esc(old.to || '')}"></label><label>Valor Total Viagem (€)<input id="tCost" type="number" step="0.01" min="0" value="${old.costAmount || ''}" placeholder="0.00"></label><label>Estado Comercial<select id="tStatus"><option value="Em Cotação" ${initSt !== 'Adjudicado' ? 'selected' : ''}>Em Cotação / Reserva</option><option value="Adjudicado" ${initSt === 'Adjudicado' ? 'selected' : ''}>✓ Adjudicado (Lançar em Custos)</option></select></label><label class="full">Notas<textarea id="tNotes" rows="2">${esc(old.notes || '')}</textarea></label>
+      )}</select></label><label>Tipo<select
+        id="tType">${['Voo Ida', 'Voo Volta', 'Aluguer de Carro']
+          .map(
+            (x) => `<option
+        ${x === old.type ? 'selected' : ''}>${x}</option>`,
+          )
+          .join('')}</select></label><label>Data<input
+        id="tDate" type="date" value="${esc(old.date || '')}"></label><label>Hora<input id="tTime"
+        type="time" value="${esc(old.time || '')}"></label><label>Data fim<input id="tEnd" type="date"
+        value="${esc(old.endDate || '')}"></label><label>Companhia / Fornecedor<input id="tCompany"
+        value="${esc(old.company || '')}"></label><label>Referência<input id="tRef"
+        value="${esc(old.ref || '')}"></label><label>Origem<input id="tFrom"
+        value="${esc(old.from || '')}"></label><label>Destino<input id="tTo"
+        value="${esc(old.to || '')}"></label><label>Valor Total Viagem (€)<input id="tCost" type="number"
+        step="0.01" min="0" value="${old.costAmount || ''}"
+        placeholder="0.00"></label><label>Estado Comercial<select id="tStatus"><option value="Em Cotação"
+        ${initSt !== 'Adjudicado' ? 'selected' : ''}>Em Cotação / Reserva</option><option value="Adjudicado"
+        ${initSt === 'Adjudicado' ? 'selected' : ''}>✓ Adjudicado (Lançar em Custos)</option></select>
+        </label><label class="full">Notas<textarea id="tNotes"
+        rows="2">${esc(old.notes || '')}</textarea></label>
       <label class="full">Passageiros<div class="person-grid" id="travelPeople">${workers
         .filter((w) => !w.archived)
         .map((w) => {
           const st = travelStatusNormalized((old.passengerStatus || {})[String(w.id)] || 'Por tratar');
-          return `<div class="person-pick"><label><input type="checkbox" value="${esc(w.id)}" ${chosen.has(String(w.id)) ? 'checked' : ''}> ${esc(w.name)}</label><select data-status-for="${esc(w.id)}">${TRAVEL_STATUSES.map((x) => `<option ${st === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div>`;
+          return `<div class="person-pick"><label><input type="checkbox" value="${esc(w.id)}"
+            ${chosen.has(String(w.id)) ? 'checked' : ''}> ${esc(w.name)}</label><select
+            data-status-for="${esc(w.id)}">${TRAVEL_STATUSES.map(
+              (x) => `<option
+            ${st === x ? 'selected' : ''}>${x}</option>`,
+            ).join('')}</select></div>`;
         })
         .join('')}</div></label>
       <div class="modal-actions full"><button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Guardar</button></div></form>`);

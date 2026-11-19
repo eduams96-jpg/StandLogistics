@@ -99,18 +99,64 @@ export function createPlanningTeamPage(ctx) {
       canEdit = getUser()?.role !== 'viewer',
       summary = planningSummary(events, conflicts),
       focus = buildPlanningFocus(events, conflicts, new Date(), 7);
-    $('#view').innerHTML =
-      `<div class="page-head"><div><h3>Planeamento</h3><p>Agenda operacional com prioridades, conflitos e ações rápidas.</p></div><div class="planning-nav"><button class="btn" id="planPrev">←</button><button class="btn" id="planToday">Hoje</button><button class="btn" id="planNext">→</button></div></div>
+    $('#view').innerHTML = `<div class="page-head"><div><h3>Planeamento</h3>
+        <p>Agenda operacional com prioridades, conflitos e ações rápidas.</p></div><div class="planning-nav">
+        <button class="btn" id="planPrev">←</button><button class="btn" id="planToday">Hoje</button><button
+        class="btn" id="planNext">→</button></div></div>
     ${planningSummaryHtml(summary)}
     ${planningFocusHtml(focus, { esc, fmtDate, canEdit })}
-    <div class="planning-toolbar"><div class="proc-tabs"><button data-plan-view="month" class="${planningView === 'month' ? 'active' : ''}">Mês</button><button data-plan-view="week" class="${planningView === 'week' ? 'active' : ''}">Semana</button><button data-plan-view="list" class="${planningView === 'list' ? 'active' : ''}">Lista</button></div><input id="planQ" placeholder="Pesquisar evento, Feira, pessoa..."><select id="planFair"><option value="">Todas as Feiras</option>${fairs.map((f) => `<option value="${esc(f.id)}">${esc(f.name)}</option>`).join('')}</select><select id="planType"><option value="">Todos os tipos</option>${['fair', 'travel', 'stay', 'truck', 'task', 'requirement', 'document', 'availability'].map((t) => `<option value="${t}">${planningTypeLabel(t)}</option>`).join('')}</select><select id="planWindow"><option value="">Qualquer data</option><option value="overdue">Atrasados</option><option value="today">Hoje</option><option value="7">Próximos 7 dias</option><option value="30">Próximos 30 dias</option></select><button class="btn plan-clear" id="planClear">Limpar filtros</button></div><div id="planningFilterContext"></div><div id="planningHost"></div>
+    <div class="planning-toolbar"><div class="proc-tabs"><button data-plan-view="month"
+      class="${planningView === 'month' ? 'active' : ''}">Mês</button><button data-plan-view="week"
+      class="${planningView === 'week' ? 'active' : ''}">Semana</button><button data-plan-view="list"
+      class="${planningView === 'list' ? 'active' : ''}">Lista</button></div><input id="planQ"
+      placeholder="Pesquisar evento, Feira, pessoa..."><select id="planFair"><option
+      value="">Todas as Feiras</option>${fairs
+        .map(
+          (f) => `<option
+      value="${esc(f.id)}">${esc(f.name)}</option>`,
+        )
+        .join('')}</select><select id="planType"><option
+      value="">Todos os tipos</option>${[
+        'fair',
+        'travel',
+        'stay',
+        'truck',
+        'task',
+        'requirement',
+        'document',
+        'availability',
+      ]
+        .map(
+          (t) => `<option
+      value="${t}">${planningTypeLabel(t)}</option>`,
+        )
+        .join('')}</select><select id="planWindow"><option
+      value="">Qualquer data</option><option value="overdue">Atrasados</option><option
+      value="today">Hoje</option><option value="7">Próximos 7 dias</option><option
+      value="30">Próximos 30 dias</option></select><button class="btn plan-clear"
+      id="planClear">Limpar filtros</button></div><div id="planningFilterContext"></div><div
+      id="planningHost"></div>
     ${
       conflicts.length
-        ? `<section class="card planning-conflicts" id="planningConflicts"><div class="card-head"><div><h4>Conflitos detetados</h4><small>Abre diretamente a Feira ou a pessoa para resolver.</small></div></div>${conflicts
+        ? `<section class="card planning-conflicts" id="planningConflicts"><div class="card-head"><div>
+          <h4>Conflitos detetados</h4><small>Abre diretamente a Feira ou a pessoa para resolver.</small></div>
+          </div>${conflicts
             .slice(0, 16)
             .map(
               (c) =>
-                `<div class="conflict-line ${c.severity}"><div><b>${esc(c.title)}</b><span>${esc(c.meta || '')}</span></div><div class="row-actions">${c.workerId ? `<button class="btn" data-plan-conflict-worker="${esc(c.workerId)}">Pessoa</button>` : ''}${c.fairId ? `<button class="btn" data-plan-conflict-fair="${esc(c.fairId)}">Feira</button>` : ''}</div></div>`,
+                `<div class="conflict-line ${c.severity}"><div>
+                  <b>${esc(c.title)}</b><span>${esc(c.meta || '')}</span></div><div
+                  class="row-actions">${
+                    c.workerId
+                      ? `<button class="btn"
+                  data-plan-conflict-worker="${esc(c.workerId)}">Pessoa</button>`
+                      : ''
+                  }${
+                    c.fairId
+                      ? `<button
+                  class="btn" data-plan-conflict-fair="${esc(c.fairId)}">Feira</button>`
+                      : ''
+                  }</div></div>`,
             )
             .join('')}</section>`
         : ''
@@ -290,12 +336,29 @@ export function createPlanningTeamPage(ctx) {
       ]),
       old = oldRes.item || { kind: 'Férias' };
     modal(
-      `<div class="modal-head"><div><h3>${id ? 'Editar' : 'Nova'} indisponibilidade</h3><small>Férias, baixa, formação ou qualquer período em que a pessoa não pode ser escalada.</small></div><button class="btn" data-close>Fechar</button></div><form id="availabilityForm" class="form"><label class="full">Trabalhador<select id="avWorker" required>${selectOptions(
-        workers.filter((w) => !w.archived),
-        old.workerId,
-        (x) => x.name,
-        'Selecionar',
-      )}</select></label><label>Início<input id="avStart" type="date" value="${esc(old.start || old.startDate || '')}" required></label><label>Fim<input id="avEnd" type="date" value="${esc(old.end || old.endDate || old.start || '')}" required></label><label>Tipo<select id="avKind">${['Férias', 'Baixa / Indisponível', 'Formação', 'Outro'].map((x) => `<option ${x === (old.kind || old.type) ? 'selected' : ''}>${x}</option>`).join('')}</select></label><label>Motivo<input id="avReason" value="${esc(old.reason || '')}"></label><label class="full">Notas<textarea id="avNotes" rows="2">${esc(old.notes || '')}</textarea></label><div class="modal-actions full">${id ? '<button type="button" class="btn danger" id="avDelete">Eliminar</button>' : ''}<button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Guardar</button></div></form>`,
+      `<div class="modal-head"><div><h3>${id ? 'Editar' : 'Nova'} indisponibilidade</h3>
+        <small>Férias, baixa, formação ou qualquer período em que a pessoa não pode ser escalada.</small>
+        </div><button class="btn" data-close>Fechar</button></div><form id="availabilityForm" class="form">
+        <label class="full">Trabalhador<select id="avWorker" required>${selectOptions(
+          workers.filter((w) => !w.archived),
+          old.workerId,
+          (x) => x.name,
+          'Selecionar',
+        )}</select></label><label>Início<input id="avStart" type="date"
+        value="${esc(old.start || old.startDate || '')}" required></label><label>Fim<input id="avEnd"
+        type="date" value="${esc(old.end || old.endDate || old.start || '')}"
+        required></label><label>Tipo<select
+        id="avKind">${['Férias', 'Baixa / Indisponível', 'Formação', 'Outro']
+          .map(
+            (x) => `<option
+        ${x === (old.kind || old.type) ? 'selected' : ''}>${x}</option>`,
+          )
+          .join('')}</select>
+        </label><label>Motivo<input id="avReason" value="${esc(old.reason || '')}"></label><label
+        class="full">Notas<textarea id="avNotes" rows="2">${esc(old.notes || '')}</textarea></label><div
+        class="modal-actions full">${id ? '<button type="button" class="btn danger" id="avDelete">Eliminar</button>' : ''}<button
+        type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Guardar</button>
+        </div></form>`,
     );
     if (id)
       $('#avDelete').onclick = async () => {
@@ -434,9 +497,46 @@ export function createPlanningTeamPage(ctx) {
         status,
       };
     });
-    $('#view').innerHTML =
-      `<div class="page-head"><div><h3>Equipa & Disponibilidade</h3><p>Escalas futuras, cobertura, indisponibilidades, subcontratados, documentação e conflitos num único mapa.</p></div><div class="actions">${canEdit ? '<button class="btn" id="teamNewWorkerBtn">+ Trabalhador</button><button class="btn primary" id="newAvailability">+ Indisponibilidade</button>' : ''}</div></div><div class="kpis kpis4"><div class="kpi"><span>Ativos</span><b>${person.length}</b></div><div class="kpi"><span>Disponíveis</span><b>${person.filter((x) => x._status === 'ok').length}</b></div><div class="kpi"><span>Atenção</span><b>${person.filter((x) => x._status === 'attention').length}</b></div><div class="kpi"><span>Críticos / indisponíveis</span><b class="${person.some((x) => x._status === 'critical') ? 'bad' : ''}">${person.filter((x) => x._status === 'critical').length}</b></div></div>
-    <div class="proc-tabs"><button data-team-tab="people" class="${teamTab === 'people' ? 'active' : ''}">Pessoas</button><button data-team-tab="coverage" class="${teamTab === 'coverage' ? 'active' : ''}">Cobertura próxima</button><button data-team-tab="occupancy" class="${teamTab === 'occupancy' ? 'active' : ''}">Mapa de ocupação</button><button data-team-tab="availability" class="${teamTab === 'availability' ? 'active' : ''}">Indisponibilidades (${(d.availability || []).filter((x) => !x.archived).length})</button><button data-team-tab="conflicts" class="${teamTab === 'conflicts' ? 'active' : ''}">Conflitos (${conflicts.length})</button></div><div class="toolbar team-toolbar"><input id="teamQ" placeholder="Pesquisar pessoa, função, empresa ou Feira..."><select id="teamStatus"><option value="">Todos os estados</option><option value="ok">Disponível</option><option value="attention">Atenção</option><option value="critical">Crítico</option></select><select id="teamType"><option value="">Todos os vínculos</option><option>Interno</option><option>Externo</option></select><select id="teamFair"><option value="">Todas as Feiras</option>${futureFairs.map((f) => `<option value="${esc(f.id)}">${esc(f.name)}</option>`).join('')}</select><select id="teamArchive"><option value="active">Ativos</option><option value="archived">Arquivados (${allPeople.filter((w) => w.archived).length})</option><option value="all">Todos</option></select><button class="btn" id="teamClear">Limpar</button><span class="team-filter-count" id="teamFilterCount"></span></div><div id="teamHost"></div>`;
+    $('#view').innerHTML = `<div class="page-head"><div><h3>Equipa & Disponibilidade</h3>
+        <p>Escalas futuras, cobertura, indisponibilidades, subcontratados, documentação e conflitos num único mapa.</p>
+        </div><div class="actions">${
+          canEdit
+            ? '<button class="btn" id="teamNewWorkerBtn">+ ' +
+              'Trabalhador</button><button class="btn primary" id="newAvailability">+ ' +
+              'Indisponibilidade</button>'
+            : ''
+        }</div></div><div class="kpis kpis4"><div class="kpi">
+        <span>Ativos</span><b>${person.length}</b></div><div class="kpi">
+        <span>Disponíveis</span><b>${person.filter((x) => x._status === 'ok').length}</b></div><div
+        class="kpi"><span>Atenção</span><b>${person.filter((x) => x._status === 'attention').length}</b>
+        </div><div class="kpi"><span>Críticos / indisponíveis</span><b
+        class="${person.some((x) => x._status === 'critical') ? 'bad' : ''}">${person.filter((x) => x._status === 'critical').length}</b>
+        </div></div>
+    <div class="proc-tabs"><button data-team-tab="people"
+      class="${teamTab === 'people' ? 'active' : ''}">Pessoas</button><button data-team-tab="coverage"
+      class="${teamTab === 'coverage' ? 'active' : ''}">Cobertura próxima</button><button
+      data-team-tab="occupancy"
+      class="${teamTab === 'occupancy' ? 'active' : ''}">Mapa de ocupação</button><button
+      data-team-tab="availability"
+      class="${teamTab === 'availability' ? 'active' : ''}">Indisponibilidades (${(d.availability || []).filter((x) => !x.archived).length})</button><button
+      data-team-tab="conflicts"
+      class="${teamTab === 'conflicts' ? 'active' : ''}">Conflitos (${conflicts.length})</button></div><div
+      class="toolbar team-toolbar"><input id="teamQ"
+      placeholder="Pesquisar pessoa, função, empresa ou Feira..."><select id="teamStatus"><option
+      value="">Todos os estados</option><option value="ok">Disponível</option><option
+      value="attention">Atenção</option><option value="critical">Crítico</option></select><select
+      id="teamType"><option value="">Todos os vínculos</option><option>Interno</option>
+      <option>Externo</option></select><select id="teamFair"><option
+      value="">Todas as Feiras</option>${futureFairs
+        .map(
+          (f) => `<option
+      value="${esc(f.id)}">${esc(f.name)}</option>`,
+        )
+        .join('')}</select><select id="teamArchive"><option
+      value="active">Ativos</option><option
+      value="archived">Arquivados (${allPeople.filter((w) => w.archived).length})</option><option
+      value="all">Todos</option></select><button class="btn" id="teamClear">Limpar</button><span
+      class="team-filter-count" id="teamFilterCount"></span></div><div id="teamHost"></div>`;
     const setFilters = (v) => {
       const map = {
         teamQ: v.q || '',
@@ -504,7 +604,24 @@ export function createPlanningTeamPage(ctx) {
             )
             .sort((a, b) => String(a.start || '').localeCompare(String(b.start || '')));
         $('#teamHost').innerHTML = avs.length
-          ? `<div class="table"><div class="row head availability-row"><span>Pessoa</span><span>Período</span><span>Tipo / motivo</span><span>Ações</span></div>${avs.map((a) => `<div class="row availability-row"><span><button class="link-btn" data-team-worker="${esc(a.workerId)}"><b>${esc(wm.get(String(a.workerId))?.name || 'Trabalhador')}</b></button></span><span>${fmtDate(a.start)} → ${fmtDate(a.end || a.start)}</span><span><b>${esc(a.kind || 'Indisponível')}</b><small>${esc(a.reason || '')}</small></span><span>${canEdit ? `<button class="btn" data-av-edit="${esc(a.id)}">Editar</button>` : '<span class="tag">Consulta</span>'}</span></div>`).join('')}</div>`
+          ? `<div class="table"><div class="row head availability-row">
+            <span>Pessoa</span><span>Período</span><span>Tipo / motivo</span><span>Ações</span>
+            </div>${avs
+              .map(
+                (a) =>
+                  `<div class="row availability-row"><span><button class="link-btn"
+            data-team-worker="${esc(a.workerId)}"><b>${esc(wm.get(String(a.workerId))?.name || 'Trabalhador')}</b></button></span>` +
+                  `<span>${fmtDate(a.start)} → ${fmtDate(a.end || a.start)}</span><span><b>${esc(a.kind || 'Indisponível')}</b>` +
+                  `<small>${esc(a.reason || '')}</small></span><span>${
+                    canEdit
+                      ? `<button
+            class="btn"
+            data-av-edit="${esc(a.id)}">Editar</button>`
+                      : '<span class="tag">Consulta</span>'
+                  }</span>
+            </div>`,
+              )
+              .join('')}</div>`
           : '<div class="empty">Sem indisponibilidades registadas.</div>';
       } else {
         const allowed = new Set(xs.map((w) => String(w.id))),
@@ -518,7 +635,19 @@ export function createPlanningTeamPage(ctx) {
           ? cs
               .map(
                 (c) =>
-                  `<div class="conflict-card ${c.severity}"><div><b>${esc(c.title)}</b><small>${esc(c.meta || '')}</small></div><div class="row-actions">${c.workerId ? `<button class="btn" data-conflict-worker="${esc(c.workerId)}">Pessoa</button>` : ''}${c.fairId ? `<button class="btn" data-team-fair-open="${esc(c.fairId)}">Feira</button>` : ''}</div></div>`,
+                  `<div class="conflict-card ${c.severity}"><div>
+                    <b>${esc(c.title)}</b><small>${esc(c.meta || '')}</small></div><div
+                    class="row-actions">${
+                      c.workerId
+                        ? `<button class="btn"
+                    data-conflict-worker="${esc(c.workerId)}">Pessoa</button>`
+                        : ''
+                    }${
+                      c.fairId
+                        ? `<button
+                    class="btn" data-team-fair-open="${esc(c.fairId)}">Feira</button>`
+                        : ''
+                    }</div></div>`,
               )
               .join('')
           : '<div class="empty good">Sem conflitos com estes filtros.</div>';

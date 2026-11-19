@@ -25,18 +25,6 @@
       "lines": 128,
       "bytes": 7477
     },
-    "public/modules/capacity-planning.js": {
-      "lines": 413,
-      "bytes": 17577
-    },
-    "public/modules/capacity-ui.js": {
-      "lines": 196,
-      "bytes": 12083
-    },
-    "public/modules/cargo-damage-claims.js": {
-      "lines": 417,
-      "bytes": 21231
-    },
     "public/modules/command-ui.js": {
       "lines": 753,
       "bytes": 33668
@@ -72,42 +60,6 @@
     "public/modules/execution-polish.js": {
       "lines": 153,
       "bytes": 7649
-    },
-    "public/modules/fair-cargo-planner.js": {
-      "lines": 667,
-      "bytes": 29632
-    },
-    "public/modules/fair-clone.js": {
-      "lines": 462,
-      "bytes": 17596
-    },
-    "public/modules/fair-credentials-travel.js": {
-      "lines": 643,
-      "bytes": 26625
-    },
-    "public/modules/fair-form-helpers.js": {
-      "lines": 520,
-      "bytes": 17561
-    },
-    "public/modules/fair-kanban.js": {
-      "lines": 187,
-      "bytes": 8288
-    },
-    "public/modules/fair-list-ui.js": {
-      "lines": 603,
-      "bytes": 26448
-    },
-    "public/modules/fair-offline-briefcase.js": {
-      "lines": 519,
-      "bytes": 24177
-    },
-    "public/modules/fair-preparation-ui.js": {
-      "lines": 28,
-      "bytes": 1818
-    },
-    "public/modules/fair-printables.js": {
-      "lines": 629,
-      "bytes": 28056
     },
     "public/modules/fair-project-ui.js": {
       "lines": 1888,
@@ -157,14 +109,6 @@
       "lines": 59,
       "bytes": 4484
     },
-    "public/modules/planning-team-ui.js": {
-      "lines": 605,
-      "bytes": 28009
-    },
-    "public/modules/planning-team.js": {
-      "lines": 192,
-      "bytes": 11847
-    },
     "public/modules/procurement-tables.js": {
       "lines": 88,
       "bytes": 7365
@@ -177,10 +121,6 @@
       "lines": 515,
       "bytes": 17273
     },
-    "public/modules/qualification-forecast.js": {
-      "lines": 374,
-      "bytes": 16019
-    },
     "public/modules/render-window.js": {
       "lines": 75,
       "bytes": 2304
@@ -188,10 +128,6 @@
     "public/modules/review-polish.js": {
       "lines": 48,
       "bytes": 2445
-    },
-    "public/modules/rooming-grid.js": {
-      "lines": 265,
-      "bytes": 12283
     },
     "public/modules/runtime-polish.js": {
       "lines": 146,
@@ -205,21 +141,9 @@
       "lines": 205,
       "bytes": 10727
     },
-    "public/modules/staffing-planning.js": {
-      "lines": 352,
-      "bytes": 15510
-    },
-    "public/modules/subcontractor-timesheet.js": {
-      "lines": 575,
-      "bytes": 24185
-    },
     "public/modules/supplier-ui.js": {
       "lines": 266,
       "bytes": 13499
-    },
-    "public/modules/support-vans-ui.js": {
-      "lines": 409,
-      "bytes": 19115
     },
     "public/modules/table-export.js": {
       "lines": 77,
@@ -237,29 +161,9 @@
       "lines": 311,
       "bytes": 17500
     },
-    "public/modules/travel-roundtrip.js": {
-      "lines": 318,
-      "bytes": 13745
-    },
-    "public/modules/travel-ui.js": {
-      "lines": 331,
-      "bytes": 15091
-    },
-    "public/modules/trip-adjudication-map.js": {
-      "lines": 280,
-      "bytes": 13872
-    },
-    "public/modules/worker-ui.js": {
-      "lines": 346,
-      "bytes": 18164
-    },
     "public/modules/workflow-polish.js": {
       "lines": 60,
       "bytes": 2056
-    },
-    "public/modules/workforce-qualifications.js": {
-      "lines": 211,
-      "bytes": 9893
     }
   }
 }

@@ -65,7 +65,9 @@ export async function openRoundTripTravelModal(fid, ctx, { onlyWorkerIds } = {})
       ${LEGS.map((l) => FIELDS.map((f) => cell(l.key, f)).join('')).join('')}
     </tr>`;
   const cols = 1 + LEGS.length * FIELDS.length;
-  modal(`<div class="modal-head"><div><h3>Nova Deslocação · voos, hotel e rent-a-car</h3><small>Uma linha por pessoa. A primeira linha copia os valores para todos. Hotel e rent-a-car são opcionais e usam as mesmas pessoas.</small></div><button class="btn" data-close>Fechar</button></div>
+  modal(`<div class="modal-head"><div><h3>Nova Deslocação · voos, hotel e rent-a-car</h3>
+    <small>Uma linha por pessoa. A primeira linha copia os valores para todos. Hotel e rent-a-car são opcionais e usam as mesmas pessoas.</small>
+    </div><button class="btn" data-close>Fechar</button></div>
   <form id="rtForm" class="rt-form">
     <div class="rt-top">
       <label>Agência / Fornecedor<select id="rtSupplier">${selectOptions(travelSup, '', (x) => x.name, 'Sem fornecedor')}</select></label>
@@ -85,7 +87,13 @@ export async function openRoundTripTravelModal(fid, ctx, { onlyWorkerIds } = {})
     <div class="rt-extras">
       <fieldset class="rt-box" id="rtHotelBox">
         <legend>🏨 Hotel <small>opcional</small></legend>
-        <label class="rt-span2">Hotel<input id="rtHotel" list="rtHotelList" placeholder="Nome do hotel"><datalist id="rtHotelList">${hotelSup.map((s) => `<option value="${esc(s.name)}"></option>`).join('')}</datalist></label>
+        <label class="rt-span2">Hotel<input id="rtHotel" list="rtHotelList" placeholder="Nome do hotel">
+          <datalist id="rtHotelList">${hotelSup
+            .map(
+              (s) => `<option value="${esc(s.name)}">
+          </option>`,
+            )
+            .join('')}</datalist></label>
         <label>Check-in<input id="rtHotelIn" type="date"></label>
         <label>Check-out<input id="rtHotelOut" type="date"></label>
         <label>Valor (€)<input id="rtHotelCost" type="number" step="0.01" min="0" placeholder="0.00"></label>

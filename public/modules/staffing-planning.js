@@ -104,11 +104,34 @@ export function normalizeStaffingNeeds(value) {
 export function staffingNeedsEditorHtml(value, { esc = safe, simple = false } = {}) {
   const rows = normalizeStaffingNeeds(value),
     mode = simple ? ' simple' : '';
-  return `<div class="staffing-editor${mode}" data-staffing-editor data-staff-simple="${simple ? '1' : '0'}"><div class="staffing-editor-head"><span>Função</span><span>N.º</span>${simple ? '' : '<span>Competências obrigatórias</span><span>Certificações obrigatórias</span>'}<span></span></div><div data-staffing-rows>${(rows.length ? rows : [{ role: '', required: 1, skills: [], certifications: [] }]).map((r) => staffingNeedRowHtml(r, { esc, simple })).join('')}</div><button type="button" class="btn staffing-add" data-staffing-add>+ Função</button><small class="staffing-help">Seleciona na seta ▾ ou escreve uma nova função (fica guardada automaticamente para próximas feiras).</small></div>`;
+  return `<div class="staffing-editor${mode}" data-staffing-editor data-staff-simple="${simple ? '1' : '0'}">
+    <div class="staffing-editor-head">
+    <span>Função</span><span>N.º</span>${simple ? '' : '<span>Competências obrigatórias</span><span>Certificações obrigatórias</span>'}<span></span>
+    </div><div
+    data-staffing-rows>${(rows.length ? rows : [{ role: '', required: 1, skills: [], certifications: [] }]).map((r) => staffingNeedRowHtml(r, { esc, simple })).join('')}</div>
+    <button type="button" class="btn staffing-add" data-staffing-add>+ Função</button><small
+    class="staffing-help">Seleciona na seta ▾ ou escreve uma nova função (fica guardada automaticamente para próximas feiras).</small>
+    </div>`;
 }
 export function staffingNeedRowHtml(row = {}, { esc = safe, simple = false } = {}) {
   const req = normalizeRequirements(row);
-  return `<div class="staffing-editor-row${simple ? ' simple' : ''}">${comboInputHtml({ dataAttr: 'data-staff-role', category: 'roles', value: row.role || '', placeholder: 'Ex.: Montador, Carpinteiro, Eletricista...', esc })}<input data-staff-required type="number" min="1" max="999" step="1" value="${Math.max(1, Number(row.required) || 1)}">${simple ? '' : `<input data-staff-skills placeholder="Ex.: Quadros elétricos, PEMP" value="${esc(req.skills.join(', '))}"><input data-staff-certs placeholder="Ex.: Formação PEMP, SST" value="${esc(req.certifications.join(', '))}">`}<button type="button" class="icon-btn danger" data-staff-remove title="Remover">×</button></div>`;
+  return `<div
+    class="staffing-editor-row${simple ? ' simple' : ''}">${comboInputHtml({
+      dataAttr: 'data-staff-role',
+      category: 'roles',
+      value: row.role || '',
+      placeholder: 'Ex.: Montador, Carpinteiro, Eletricista...',
+      esc,
+    })}<input
+    data-staff-required type="number" min="1" max="999" step="1"
+    value="${Math.max(1, Number(row.required) || 1)}">${
+      simple
+        ? ''
+        : `<input data-staff-skills
+    placeholder="Ex.: Quadros elétricos, PEMP" value="${esc(req.skills.join(', '))}"><input data-staff-certs
+    placeholder="Ex.: Formação PEMP, SST" value="${esc(req.certifications.join(', '))}">`
+    }<button
+    type="button" class="icon-btn danger" data-staff-remove title="Remover">×</button></div>`;
 }
 export function bindStaffingNeedsEditor(root) {
   const host = root?.matches?.('[data-staffing-editor]')
@@ -347,5 +370,44 @@ export function buildFairStaffingPlan({
 export function staffingCoverageHtml(plan, { esc = safe } = {}) {
   if (!plan?.hasPlan)
     return `<div class="staffing-empty"><b>Necessidades ainda não definidas</b><span>Define quantas pessoas precisas por função para comparar automaticamente necessidade vs. cobertura.</span></div>`;
-  return `<div class="staffing-summary"><div><span>Necessário</span><b>${plan.requiredTotal}</b></div><div><span>Cobertura válida</span><b>${plan.availableAgainstNeeds}</b></div><div class="${plan.gapTotal ? 'bad' : 'good'}"><span>Em falta</span><b>${plan.gapTotal}</b></div></div><div class="staffing-role-list">${plan.needs.map((n) => `<div class="staffing-role ${n.gap ? 'gap' : 'covered'}"><span><b>${esc(n.role)}</b><small>${n.availableCount}/${n.required} com disponibilidade e requisitos válidos${n.assignedCount !== n.availableCount ? ` · ${__pl(Math.max(0, n.assignedCount - n.availableCount), 'atribuído', 'atribuídos')} não contam` : ''}</small>${n.skills?.length || n.certifications?.length ? `<span class="staffing-req-tags">${(n.skills || []).map((x) => `<span>${esc(x)}</span>`).join('')}${(n.certifications || []).map((x) => `<span class="cert">✓ ${esc(x)}</span>`).join('')}</span>` : ''}</span><strong>${n.gap ? `−${n.gap}` : '✓'}</strong></div>`).join('')}</div>${plan.qualificationImpacted?.size ? `<small class="staffing-note bad">${__pl(plan.qualificationImpacted.size, 'pessoa atribuída', 'pessoas atribuídas')} não cumprem competências/certificações exigidas.</small>` : ''}${plan.unplannedAssignments.length ? `<small class="staffing-note">${__pl(plan.unplannedAssignments.length, 'pessoa atribuída', 'pessoas atribuídas')} com função fora do plano.</small>` : ''}`;
+  return `<div class="staffing-summary"><div><span>Necessário</span><b>${plan.requiredTotal}</b></div><div>
+    <span>Cobertura válida</span><b>${plan.availableAgainstNeeds}</b></div><div
+    class="${plan.gapTotal ? 'bad' : 'good'}"><span>Em falta</span><b>${plan.gapTotal}</b></div></div><div
+    class="staffing-role-list">${plan.needs
+      .map(
+        (n) =>
+          `<div
+    class="staffing-role ${n.gap ? 'gap' : 'covered'}">
+    <span><b>${esc(n.role)}</b><small>${n.availableCount}/${n.required} com disponibilidade e requisitos ` +
+          `válidos${
+            n.assignedCount !== n.availableCount
+              ? ` ` +
+                `· ${__pl(Math.max(0, n.assignedCount - n.availableCount), 'atribuído', 'atribuídos')} não contam`
+              : ''
+          }</small>${
+            n.skills?.length || n.certifications?.length
+              ? `<span
+    class="staffing-req-tags">${(n.skills || []).map((x) => `<span>${esc(x)}</span>`).join('')}${(
+      n.certifications || []
+    )
+      .map(
+        (x) => `<span
+    class="cert">✓ ${esc(x)}</span>`,
+      )
+      .join('')}</span>`
+              : ''
+          }</span><strong>${n.gap ? `−${n.gap}` : '✓'}</strong>
+    </div>`,
+      )
+      .join('')}</div>${
+      plan.qualificationImpacted?.size
+        ? `<small
+    class="staffing-note bad">${__pl(plan.qualificationImpacted.size, 'pessoa atribuída', 'pessoas atribuídas')} não cumprem competências/certificações exigidas.</small>`
+        : ''
+    }${
+      plan.unplannedAssignments.length
+        ? `<small
+    class="staffing-note">${__pl(plan.unplannedAssignments.length, 'pessoa atribuída', 'pessoas atribuídas')} com função fora do plano.</small>`
+        : ''
+    }`;
 }

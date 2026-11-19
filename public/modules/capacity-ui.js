@@ -45,11 +45,27 @@ export function createCapacityPage(ctx) {
     const q = uiFilter('capacityQ', ''),
       type = uiFilter('capacityType', ''),
       status = uiFilter('capacityStatus', '');
-    $('#view').innerHTML =
-      `<div class="page-head"><div><h3>Capacidade Anual</h3><p>Dias em Feira por trabalhador e por mês (conta todos os dias do mês). Clica num mês ou numa célula para ver o detalhe.</p></div><div class="year-stepper"><button class="btn" id="capacityPrevYear" title="Ano anterior">‹</button><b id="capacityYearLabel">${year}</b><button class="btn" id="capacityNextYear" title="Ano seguinte">›</button></div></div>
+    $('#view').innerHTML = `<div class="page-head"><div><h3>Capacidade Anual</h3>
+        <p>Dias em Feira por trabalhador e por mês (conta todos os dias do mês). Clica num mês ou numa célula para ver o detalhe.</p>
+        </div><div class="year-stepper"><button class="btn" id="capacityPrevYear"
+        title="Ano anterior">‹</button><b id="capacityYearLabel">${year}</b><button class="btn"
+        id="capacityNextYear" title="Ano seguinte">›</button></div></div>
     <section class="capacity-panel" data-capacity-panel="load">${capacityOverviewHtml(model, { esc })}
-      <div class="capacity-toolbar"><input id="capacityQ" placeholder="Pesquisar trabalhador, função, empresa..." value="${esc(q)}"><select id="capacityType"><option value="">Todos os vínculos</option><option ${type === 'Interno' ? 'selected' : ''}>Interno</option><option ${type === 'Externo' ? 'selected' : ''}>Externo</option></select><select id="capacityStatus"><option value="">Todos os níveis</option><option value="overload" ${status === 'overload' ? 'selected' : ''}>Com sobrecarga</option><option value="attention" ${status === 'attention' ? 'selected' : ''}>Em atenção</option><option value="loaded" ${status === 'loaded' ? 'selected' : ''}>Com carga</option><option value="free" ${status === 'free' ? 'selected' : ''}>Sem Feiras no ano</option></select><button class="btn" id="capacityClear">Limpar</button><span class="capacity-filter-count" id="capacityFilterCount"></span></div>
-      <div class="capacity-wrap"><table class="capacity-table"><thead><tr><th>Trabalhador</th>${Array.from({ length: 12 }, (_, m) => `<th>${new Date(year, m, 1).toLocaleDateString('pt-PT', { month: 'short' })}</th>`).join('')}<th>Total</th></tr></thead><tbody id="capacityBody"></tbody></table></div>
+      <div class="capacity-toolbar"><input id="capacityQ"
+        placeholder="Pesquisar trabalhador, função, empresa..." value="${esc(q)}"><select id="capacityType">
+        <option value="">Todos os vínculos</option><option
+        ${type === 'Interno' ? 'selected' : ''}>Interno</option><option
+        ${type === 'Externo' ? 'selected' : ''}>Externo</option></select><select id="capacityStatus"><option
+        value="">Todos os níveis</option><option value="overload"
+        ${status === 'overload' ? 'selected' : ''}>Com sobrecarga</option><option value="attention"
+        ${status === 'attention' ? 'selected' : ''}>Em atenção</option><option value="loaded"
+        ${status === 'loaded' ? 'selected' : ''}>Com carga</option><option value="free"
+        ${status === 'free' ? 'selected' : ''}>Sem Feiras no ano</option></select><button class="btn"
+        id="capacityClear">Limpar</button><span class="capacity-filter-count"
+        id="capacityFilterCount"></span></div>
+      <div class="capacity-wrap"><table class="capacity-table"><thead><tr>
+        <th>Trabalhador</th>${Array.from({ length: 12 }, (_, m) => `<th>${new Date(year, m, 1).toLocaleDateString('pt-PT', { month: 'short' })}</th>`).join('')}<th>Total</th>
+        </tr></thead><tbody id="capacityBody"></tbody></table></div>
       ${capacityInsightsHtml(model, { esc })}
     </section>`;
     const openWorkerMonth = (wid, mx) => {
@@ -59,7 +75,31 @@ export function createCapacityPage(ctx) {
         m = d.month,
         remaining = Math.max(0, d.load.capacity - r.months[m]);
       modal(
-        `<div class="modal-head"><div><h3>${esc(r.w.name)} · ${new Date(year, m, 1).toLocaleDateString('pt-PT', { month: 'long', year: 'numeric' })}</h3><small>Leitura previsional do calendário operacional.</small></div><button class="btn" data-close>Fechar</button></div><div class="capacity-month-modal-grid"><div><span>Dias em Feira</span><b>${r.months[m]}</b></div><div><span>Utilização estimada</span><b>${Math.round(d.load.ratio * 100)}%</b></div><div><span>Margem estimada</span><b>${__pl(remaining, 'dia', 'dias')}</b></div></div><div class="card"><h4>Feiras</h4>${d.fairs.map((f) => `<button class="mini-row row-button" data-cap-detail-fair="${esc(f.id)}"><b>${esc(f.name)}</b><span>${fmtDate(fairOperationalBounds(f).start)} → ${fmtDate(fairOperationalBounds(f).end)}</span></button>`).join('') || '<div class="empty">Sem Feiras.</div>'}</div><div class="card" style="margin-top:10px"><h4>Indisponibilidades</h4>${d.availability.map((x) => `<div class="mini-row"><b>${esc(x.reason || x.kind || 'Indisponível')}</b><span>${fmtDate(x.start)} → ${fmtDate(x.end || x.start)}</span></div>`).join('') || '<div class="empty">Sem indisponibilidades.</div>'}</div>`,
+        `<div class="modal-head"><div>
+          <h3>${esc(r.w.name)} · ${new Date(year, m, 1).toLocaleDateString('pt-PT', { month: 'long', year: 'numeric' })}</h3>
+          <small>Leitura previsional do calendário operacional.</small></div><button class="btn"
+          data-close>Fechar</button></div><div class="capacity-month-modal-grid"><div>
+          <span>Dias em Feira</span><b>${r.months[m]}</b></div><div>
+          <span>Utilização estimada</span><b>${Math.round(d.load.ratio * 100)}%</b></div><div>
+          <span>Margem estimada</span><b>${__pl(remaining, 'dia', 'dias')}</b></div></div><div class="card">
+          <h4>Feiras</h4>${
+            d.fairs
+              .map(
+                (f) => `<button class="mini-row row-button"
+          data-cap-detail-fair="${esc(f.id)}"><b>${esc(f.name)}</b><span>${fmtDate(fairOperationalBounds(f).start)} → ${fmtDate(fairOperationalBounds(f).end)}</span></button>`,
+              )
+              .join('') || '<div class="empty">Sem Feiras.</div>'
+          }</div>
+          <div class="card" style="margin-top:10px">
+          <h4>Indisponibilidades</h4>${
+            d.availability
+              .map(
+                (x) => `<div class="mini-row">
+          <b>${esc(x.reason || x.kind || 'Indisponível')}</b><span>${fmtDate(x.start)} → ${fmtDate(x.end || x.start)}</span>
+          </div>`,
+              )
+              .join('') || '<div class="empty">Sem indisponibilidades.</div>'
+          }</div>`,
       );
       $$('[data-cap-detail-fair]').forEach(
         (b) =>
@@ -74,15 +114,23 @@ export function createCapacityPage(ctx) {
       const rows = capacityMonthWorkers(model, m),
         sum = model.months[m];
       modal(
-        `<div class="modal-head"><div><h3>${new Date(year, m, 1).toLocaleDateString('pt-PT', { month: 'long', year: 'numeric' })}</h3><small>${Math.round(sum.utilization * 100)}% de utilização estimada · ${__pl(sum.overloaded, 'sobrecarga', 'sobrecargas')}</small></div><button class="btn" data-close>Fechar</button></div><div class="capacity-month-modal-grid"><div><span>Dias-equipa</span><b>${sum.scheduled}</b></div><div><span>Indisponibilidade</span><b>${sum.off}</b></div><div><span>Sem Feira</span><b>${sum.free}</b></div></div><div class="card"><h4>Carga por trabalhador</h4>${
-          rows
-            .slice(0, 30)
-            .map(
-              (x) =>
-                `<button class="mini-row row-button" data-cap-month-worker="${esc(x.row.w.id)}"><b>${esc(x.row.w.name)}</b><span>${x.fairDays} dias · ${Math.round(x.load.ratio * 100)}%${x.offDays ? ` · ${x.offDays} ind.` : ''}</span></button>`,
-            )
-            .join('') || '<div class="empty">Sem trabalhadores.</div>'
-        }</div>`,
+        `<div class="modal-head"><div>
+          <h3>${new Date(year, m, 1).toLocaleDateString('pt-PT', { month: 'long', year: 'numeric' })}</h3>
+          <small>${Math.round(sum.utilization * 100)}% de utilização estimada · ${__pl(sum.overloaded, 'sobrecarga', 'sobrecargas')}</small>
+          </div><button class="btn" data-close>Fechar</button></div><div class="capacity-month-modal-grid">
+          <div><span>Dias-equipa</span><b>${sum.scheduled}</b></div><div>
+          <span>Indisponibilidade</span><b>${sum.off}</b></div><div><span>Sem Feira</span><b>${sum.free}</b>
+          </div></div><div class="card"><h4>Carga por trabalhador</h4>${
+            rows
+              .slice(0, 30)
+              .map(
+                (x) =>
+                  `<button class="mini-row row-button"
+                  data-cap-month-worker="${esc(x.row.w.id)}"><b>${esc(x.row.w.name)}</b><span>${x.fairDays} dias ` +
+                  `· ${Math.round(x.load.ratio * 100)}%${x.offDays ? ` · ${x.offDays} ind.` : ''}</span></button>`,
+              )
+              .join('') || '<div class="empty">Sem trabalhadores.</div>'
+          }</div>`,
       );
       $$('[data-cap-month-worker]').forEach(
         (b) =>
@@ -98,33 +146,60 @@ export function createCapacityPage(ctx) {
       const plan = x.staffingPlan,
         roleGaps = plan?.needs?.filter((n) => n.gap > 0) || [];
       modal(
-        `<div class="modal-head"><div><h3>${esc(x.fair.name || 'Feira')}</h3><small>${fmtDate(fairOperationalBounds(x.fair).start)} → ${fmtDate(fairOperationalBounds(x.fair).end)} · ${__pl(x.days, 'dia', 'dias')}</small></div><button class="btn" data-close>Fechar</button></div><div class="capacity-month-modal-grid"><div><span>Necessário</span><b>${plan?.hasPlan ? plan.requiredTotal : '—'}</b></div><div><span>Cobertura válida</span><b>${plan?.hasPlan ? plan.availableAgainstNeeds : (plan?.availableAssignedTotal ?? x.assignedIds.length)}</b></div><div><span>Em falta</span><b class="${plan?.gapTotal ? 'bad' : 'good'}">${plan?.hasPlan ? plan.gapTotal : '—'}</b></div></div>${!plan?.hasPlan ? '<div class="health-list warn"><b>Necessidades por função ainda não definidas</b><span>Define o plano mínimo desta Feira para o sistema conseguir calcular faltas reais e sugerir reforços compatíveis.</span></div>' : ''}${
-          roleGaps.length
-            ? `<div class="card"><h4>Vagas por preencher</h4><div class="capacity-role-gaps">${roleGaps
-                .map(
-                  (n) =>
-                    `<div class="capacity-role-gap"><span><b>${esc(n.role)}</b><small>${n.availableCount}/${n.required} cobertura válida · ${__pl(n.candidateCount, 'candidato qualificado livre', 'candidatos qualificados livres')}</small></span><strong>−${n.gap}</strong><div class="capacity-role-candidates">${
-                      n.candidates
-                        .slice(0, 6)
-                        .map(
-                          (w) =>
-                            `<button data-cap-candidate="${esc(w.id)}" title="${esc(w.role || '')}">${esc(w.name || 'Trabalhador')}</button>`,
-                        )
-                        .join('') || '<small>Sem candidatos qualificados livres.</small>'
-                    }</div></div>`,
-                )
-                .join('')}</div></div>`
-            : ''
-        }${
-          x.impactedIds.length
-            ? `<div class="card" style="margin-top:10px"><h4>Pessoas atribuídas em risco</h4>${x.impactedIds
-                .map((id) => {
-                  const w = workers.find((v) => String(v.id) === String(id));
-                  return `<button class="mini-row row-button" data-cap-risk-worker="${esc(id)}"><b>${esc(w?.name || 'Trabalhador')}</b><span>${esc(x.impactReasons.get(String(id)) || 'Conflito')}</span></button>`;
-                })
-                .join('')}</div>`
-            : ''
-        }${plan?.unplannedAssignments?.length ? `<div class="health-list"><b>${__pl(plan.unplannedAssignments.length, 'pessoa', 'pessoas')} fora das funções planeadas</b><span>Estão atribuídas à Feira, mas a função usada na atribuição não corresponde a nenhuma necessidade do plano.</span></div>` : ''}<div class="modal-actions"><button class="btn" data-cap-plan-fair="${esc(x.fair.id)}">${plan?.hasPlan ? 'Editar necessidades' : 'Definir necessidades'}</button><button class="btn primary" data-cap-open-fair="${esc(x.fair.id)}">Abrir Feira</button></div>`,
+        `<div class="modal-head"><div><h3>${esc(x.fair.name || 'Feira')}</h3>
+          <small>${fmtDate(fairOperationalBounds(x.fair).start)} → ${fmtDate(fairOperationalBounds(x.fair).end)} · ${__pl(x.days, 'dia', 'dias')}</small>
+          </div><button class="btn" data-close>Fechar</button></div><div class="capacity-month-modal-grid">
+          <div><span>Necessário</span><b>${plan?.hasPlan ? plan.requiredTotal : '—'}</b></div><div>
+          <span>Cobertura válida</span><b>${plan?.hasPlan ? plan.availableAgainstNeeds : (plan?.availableAssignedTotal ?? x.assignedIds.length)}</b>
+          </div><div><span>Em falta</span><b
+          class="${plan?.gapTotal ? 'bad' : 'good'}">${plan?.hasPlan ? plan.gapTotal : '—'}</b></div>
+          </div>${
+            !plan?.hasPlan
+              ? '<div class="health-list warn"><b>Necessidades por função ainda não ' +
+                'definidas</b><span>Define o plano mínimo desta Feira para o sistema conseguir calcular faltas reais ' +
+                'e sugerir reforços compatíveis.</span></div>'
+              : ''
+          }${
+            roleGaps.length
+              ? `<div class="card"><h4>Vagas por preencher</h4><div class="capacity-role-gaps">${roleGaps
+                  .map(
+                    (n) =>
+                      `<div class="capacity-role-gap">
+                      <span><b>${esc(n.role)}</b><small>${n.availableCount}/${n.required} cobertura válida ` +
+                      `· ${__pl(n.candidateCount, 'candidato qualificado livre', 'candidatos qualificados livres')}</small>` +
+                      `</span><strong>−${n.gap}</strong>
+                      <div class="capacity-role-candidates">${
+                        n.candidates
+                          .slice(0, 6)
+                          .map(
+                            (w) =>
+                              `<button data-cap-candidate="${esc(w.id)}" title="${esc(w.role || '')}">${esc(w.name || 'Trabalhador')}</button>`,
+                          )
+                          .join('') || '<small>Sem candidatos qualificados livres.</small>'
+                      }</div></div>`,
+                  )
+                  .join('')}</div></div>`
+              : ''
+          }${
+            x.impactedIds.length
+              ? `<div class="card" style="margin-top:10px"><h4>Pessoas atribuídas em risco</h4>${x.impactedIds
+                  .map((id) => {
+                    const w = workers.find((v) => String(v.id) === String(id));
+                    return `<button class="mini-row row-button"
+                    data-cap-risk-worker="${esc(id)}"><b>${esc(w?.name || 'Trabalhador')}</b><span>${esc(x.impactReasons.get(String(id)) || 'Conflito')}</span></button>`;
+                  })
+                  .join('')}</div>`
+              : ''
+          }${
+            plan?.unplannedAssignments?.length
+              ? `<div class="health-list">
+          <b>${__pl(plan.unplannedAssignments.length, 'pessoa', 'pessoas')} fora das funções planeadas</b><span>Estão atribuídas ` +
+                `à Feira, mas a função usada na atribuição não corresponde a nenhuma necessidade do plano.</span>
+          </div>`
+              : ''
+          }<div class="modal-actions"><button class="btn"
+          data-cap-plan-fair="${esc(x.fair.id)}">${plan?.hasPlan ? 'Editar necessidades' : 'Definir necessidades'}</button><button
+          class="btn primary" data-cap-open-fair="${esc(x.fair.id)}">Abrir Feira</button></div>`,
       );
       $$('[data-cap-risk-worker],[data-cap-candidate]').forEach(
         (b) =>

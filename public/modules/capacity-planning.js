@@ -341,11 +341,25 @@ export function capacityOverviewHtml(model, { esc = safe } = {}) {
     unplanned = risk.filter((x) => !x.hasPlan).length;
   return `<div class="capacity-forecast-kpis">
     <article><span>Trabalhadores ativos</span><b>${model.workers.length}</b><small>${model.calendarFree30.length} sem Feira/indisponibilidade nos próximos 30 dias</small></article>
-    <article class="${model.overloadedWorkerMonths ? 'attention' : ''}"><span>Sobrecargas</span><b>${model.overloadedWorkerMonths}</b><small>${__pl(model.attentionWorkerMonths, 'mês', 'meses')}-pessoa em atenção</small></article>
-    <article class="${risk.length ? 'attention' : ''}"><span>Feiras a rever</span><b>${risk.length}</b><small>${__pl(gaps, 'vaga', 'vagas')} em falta · ${unplanned} sem plano · ${unstaffed} sem equipa</small></article>
+    <article class="${model.overloadedWorkerMonths ? 'attention' : ''}">
+      <span>Sobrecargas</span><b>${model.overloadedWorkerMonths}</b><small>${__pl(model.attentionWorkerMonths, 'mês', 'meses')}-pessoa em atenção</small>
+      </article>
+    <article class="${risk.length ? 'attention' : ''}">
+      <span>Feiras a rever</span><b>${risk.length}</b><small>${__pl(gaps, 'vaga', 'vagas')} em falta · ${unplanned} sem plano · ${unstaffed} sem equipa</small>
+      </article>
     <article><span>Pico anual</span><b>${monthName(model.year, peak.month ?? 0, 'long')}</b><small>${Math.round((peak.utilization || 0) * 100)}% da capacidade operacional estimada</small></article>
   </div>
-  <div class="capacity-month-forecast" aria-label="Previsão mensal de capacidade">${model.months.map((x) => `<button data-capacity-month="${x.month}" class="${x.state}"><span>${monthName(model.year, x.month)}</span><b>${Math.round(x.utilization * 100)}%</b><small>${x.scheduled} dias · ${x.overloaded} sobrecarga${x.overloaded === 1 ? '' : 's'}</small><i style="--capacity-load:${Math.min(1.25, x.utilization)}"></i></button>`).join('')}</div>`;
+  <div class="capacity-month-forecast"
+    aria-label="Previsão mensal de capacidade">${model.months
+      .map(
+        (x) =>
+          `<button
+    data-capacity-month="${x.month}"
+    class="${x.state}"><span>${monthName(model.year, x.month)}</span><b>${Math.round(x.utilization * 100)}%</b>` +
+          `<small>${x.scheduled} dias · ${x.overloaded} sobrecarga${x.overloaded === 1 ? '' : 's'}</small><i
+    style="--capacity-load:${Math.min(1.25, x.utilization)}"></i></button>`,
+      )
+      .join('')}</div>`;
 }
 
 export function capacityInsightsHtml(model, { esc = safe } = {}) {
@@ -356,7 +370,20 @@ export function capacityInsightsHtml(model, { esc = safe } = {}) {
         .slice(0, 6)
         .map(
           (x) =>
-            `<button data-capacity-fair="${esc(x.fair.id)}" class="${x.state}"><span><b>${esc(x.fair.name || 'Feira')}</b><small>${!x.hasPlan ? 'Necessidades por função ainda não definidas' : x.gapTotal ? `${__pl(x.gapTotal, 'vaga', 'vagas')} em falta para ${x.requiredTotal} planeadas` : x.impactedIds.length ? `${__pl(x.impactedIds.length, 'pessoa', 'pessoas')} em conflito/indisponíveis` : 'Cobertura planeada completa'}</small></span><strong>${x.hasPlan ? `${__pl(x.candidateCount, 'reforço', 'reforços')}*` : 'Definir plano'}</strong></button>`,
+            `<button data-capacity-fair="${esc(x.fair.id)}"
+              class="${x.state}"><span><b>${esc(x.fair.name || 'Feira')}</b>` +
+            `<small>${
+              !x.hasPlan
+                ? 'Necessidades por função ainda não definidas'
+                : x.gapTotal
+                  ? `${__pl(x.gapTotal, 'vaga', 'vagas')} ` +
+                    `em falta para ${x.requiredTotal} ` +
+                    `planeadas`
+                  : x.impactedIds.length
+                    ? `${__pl(x.impactedIds.length, 'pessoa', 'pessoas')} em ` + `conflito/indisponíveis`
+                    : 'Cobertura planeada completa'
+            }</small></span>` +
+            `<strong>${x.hasPlan ? `${__pl(x.candidateCount, 'reforço', 'reforços')}*` : 'Definir plano'}</strong></button>`,
         )
         .join('') ||
       '<div class="empty compact">Nenhuma Feira próxima com falhas de cobertura detetadas.</div>'
@@ -381,7 +408,10 @@ export function capacityTableRowsHtml(rows = [], year, { esc = safe } = {}) {
           `<tr><td><b>${esc(r.w.name)}</b><small>${esc(r.w.role || '')}</small>${r.overloadMonths ? `<em>${r.overloadMonths} sobrecarga${r.overloadMonths === 1 ? '' : 's'}</em>` : ''}</td>${r.months
             .map((v, m) => {
               const l = r.monthLoad[m];
-              return `<td class="capacity-cell ${l.state} ${r.offMonths[m] ? 'has-off' : ''}" data-capacity-cell="${esc(r.w.id)}|${m}"><b>${v || '—'}</b><small>${v ? `${Math.round(l.ratio * 100)}%` : ''}${r.offMonths[m] ? `${v ? ' · ' : ''}−${r.offMonths[m]} ind.` : ''}</small></td>`;
+              return `<td class="capacity-cell ${l.state} ${r.offMonths[m] ? 'has-off' : ''}"
+                data-capacity-cell="${esc(r.w.id)}|${m}">
+                <b>${v || '—'}</b><small>${v ? `${Math.round(l.ratio * 100)}%` : ''}${r.offMonths[m] ? `${v ? ' · ' : ''}−${r.offMonths[m]} ind.` : ''}</small>
+                </td>`;
             })
             .join(
               '',

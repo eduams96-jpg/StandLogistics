@@ -341,9 +341,46 @@ export function buildQualificationForecast({
 export function qualificationForecastHtml(model, { esc = safe, fmtDate = (x) => x } = {}) {
   const top = model.scarcity.filter((x) => x.status !== 'ok').slice(0, 10),
     exp = model.expiryAlerts.slice(0, 10);
-  return `<div class="qualification-forecast-kpis"><article class="${model.criticalScarcity ? 'critical' : ''}"><span>Escassez crítica</span><b>${model.criticalScarcity}</b><small>perfil(is) sem margem estrutural</small></article><article class="${model.attentionScarcity ? 'attention' : ''}"><span>Em atenção</span><b>${model.attentionScarcity}</b><small>perfil(is) com margem curta</small></article><article class="${model.blockingExpiries ? 'critical' : ''}"><span>Validades bloqueantes</span><b>${model.blockingExpiries}</b><small>certificado(s) expiram antes de Feira atribuída</small></article><article><span>Horizonte</span><b>${model.futureFairs.length}</b><small>Feiras analisadas nos próximos ${model.horizonDays} dias</small></article></div>
-  <div class="qualification-forecast-grid"><section class="card"><div class="card-head"><div><b>Perfis mais escassos</b><small>Pico simultâneo vs. pessoas tecnicamente aptas</small></div></div><div class="qualification-scarcity-list">${top.map((p) => `<button class="${p.status}" data-qual-profile="${esc(p.signature)}"><span><b>${esc(p.role)}</b><small>${esc([...(p.skills || []), ...(p.certifications || []).map((x) => `✓ ${x}`)].join(' · ') || 'Sem requisito técnico adicional')}</small></span><span class="qualification-scarcity-metrics"><strong>${p.demandPeak} / ${p.qualifiedPool}</strong><small>pico / pool · margem ${p.buffer >= 0 ? '+' : ''}${p.buffer}</small></span></button>`).join('') || '<div class="empty compact">Sem escassez estrutural detetada no horizonte atual.</div>'}</div></section>
-  <section class="card"><div class="card-head"><div><b>Certificações a caducar</b><small>Prioridade às que comprometem Feiras já atribuídas</small></div></div><div class="qualification-expiry-list">${exp.map((x) => `<button class="${x.state}" data-qual-worker="${esc(x.worker.id)}"><span><b>${esc(x.worker.name)}</b><small>${esc(x.cert.name)} · ${fmtDate(x.cert.expiry)}</small></span><strong>${x.affectedFairs.length ? `${__pl(x.affectedFairs.length, 'Feira afetada', 'Feiras afetadas')}` : x.days <= 0 ? 'Hoje' : `${x.days}d`}</strong></button>`).join('') || '<div class="empty compact">Sem certificações a caducar neste horizonte.</div>'}</div></section></div>`;
+  return `<div class="qualification-forecast-kpis"><article
+    class="${model.criticalScarcity ? 'critical' : ''}">
+    <span>Escassez crítica</span><b>${model.criticalScarcity}</b><small>perfil(is) sem margem estrutural</small>
+    </article><article class="${model.attentionScarcity ? 'attention' : ''}">
+    <span>Em atenção</span><b>${model.attentionScarcity}</b><small>perfil(is) com margem curta</small>
+    </article><article class="${model.blockingExpiries ? 'critical' : ''}">
+    <span>Validades bloqueantes</span><b>${model.blockingExpiries}</b><small>certificado(s) expiram antes de Feira atribuída</small>
+    </article><article>
+    <span>Horizonte</span><b>${model.futureFairs.length}</b><small>Feiras analisadas nos próximos ${model.horizonDays} dias</small>
+    </article></div>
+  <div class="qualification-forecast-grid"><section class="card"><div class="card-head"><div>
+    <b>Perfis mais escassos</b><small>Pico simultâneo vs. pessoas tecnicamente aptas</small></div></div><div
+    class="qualification-scarcity-list">${
+      top
+        .map(
+          (p) =>
+            `<button class="${p.status}"
+    data-qual-profile="${esc(p.signature)}"><span><b>${esc(p.role)}</b>` +
+            `<small>${esc([...(p.skills || []), ...(p.certifications || []).map((x) => `✓ ${x}`)].join(' · ') || 'Sem requisito técnico adicional')}</small>` +
+            `</span><span
+    class="qualification-scarcity-metrics"><strong>${p.demandPeak} / ${p.qualifiedPool}</strong><small>pico / pool · margem ${p.buffer >= 0 ? '+' : ''}${p.buffer}</small></span></button>`,
+        )
+        .join('') || '<div class="empty compact">Sem escassez estrutural detetada no horizonte atual.</div>'
+    }</div>
+    </section>
+  <section class="card"><div class="card-head"><div>
+    <b>Certificações a caducar</b><small>Prioridade às que comprometem Feiras já atribuídas</small></div>
+    </div><div class="qualification-expiry-list">${
+      exp
+        .map(
+          (x) =>
+            `<button class="${x.state}"
+    data-qual-worker="${esc(x.worker.id)}"><span><b>${esc(x.worker.name)}</b><small>${esc(x.cert.name)} ` +
+            `· ${fmtDate(x.cert.expiry)}</small></span>` +
+            `<strong>${x.affectedFairs.length ? `${__pl(x.affectedFairs.length, 'Feira afetada', 'Feiras afetadas')}` : x.days <= 0 ? 'Hoje' : `${x.days}d`}</strong>` +
+            `</button>`,
+        )
+        .join('') || '<div class="empty compact">Sem certificações a caducar neste horizonte.</div>'
+    }</div>
+    </section></div>`;
 }
 
 export function qualificationMatrixHtml(model, { query = '', esc = safe, limitColumns = 14 } = {}) {
@@ -352,20 +389,37 @@ export function qualificationMatrixHtml(model, { query = '', esc = safe, limitCo
     rows = model.matrixRows.filter(
       (r) => !q || key(`${r.worker.name || ''} ${r.worker.role || ''} ${r.worker.company || ''}`).includes(q),
     );
-  return `<div class="qualification-matrix-meta"><span>${__pl(rows.length, 'trabalhador', 'trabalhadores')}</span><span>${columns.length} qualificações visíveis${model.columns.length > columns.length ? ` de ${model.columns.length}` : ''}</span><span>Prioridade: procura futura → menor cobertura</span></div><div class="qualification-matrix-wrap"><table class="qualification-matrix"><thead><tr><th>Trabalhador</th>${columns.map((c) => `<th title="${esc(c.type === 'cert' ? 'Certificação' : 'Competência')}: ${esc(c.name)}"><span>${c.type === 'cert' ? 'Cert.' : 'Comp.'}</span><b>${esc(c.name)}</b><small>${__pl(c.holders, 'pessoa', 'pessoas')} · procura ${c.demand}</small></th>`).join('')}</tr></thead><tbody>${
-    rows
+  return (
+    `<div class="qualification-matrix-meta">
+    <span>${__pl(rows.length, 'trabalhador', 'trabalhadores')}</span><span>${columns.length} qualificações ` +
+    `visíveis${model.columns.length > columns.length ? ` de ${model.columns.length}` : ''}</span><span>Prioridade: procura ` +
+    `futura → menor cobertura</span>
+    </div><div class="qualification-matrix-wrap"><table class="qualification-matrix"><thead><tr>
+    <th>Trabalhador</th>${columns
       .map(
-        (r) =>
-          `<tr><td><b>${esc(r.worker.name || 'Trabalhador')}</b><small>${esc(r.worker.role || 'Sem função')}</small></td>${columns
-            .map((c) => {
-              const cell = r.cells.get(c.id) || { state: 'empty', label: '—' };
-              return `<td class="qual-cell ${esc(cell.state)}" title="${esc(cell.label)}">${cell.state === 'ok' || cell.state === 'permanent' ? '✓' : cell.state === 'soon' ? '!' : cell.state === 'expired' ? '×' : '—'}</td>`;
-            })
-            .join('')}</tr>`,
+        (c) => `<th
+    title="${esc(c.type === 'cert' ? 'Certificação' : 'Competência')}: ${esc(c.name)}">
+    <span>${c.type === 'cert' ? 'Cert.' : 'Comp.'}</span><b>${esc(c.name)}</b><small>${__pl(c.holders, 'pessoa', 'pessoas')} · procura ${c.demand}</small>
+    </th>`,
       )
-      .join('') ||
-    `<tr><td colspan="${columns.length + 1}">Sem trabalhadores para a pesquisa atual.</td></tr>`
-  }</tbody></table></div><div class="qualification-matrix-legend"><span><i class="ok">✓</i> válido / competência</span><span><i class="soon">!</i> caduca ≤60 dias</span><span><i class="expired">×</i> caducada</span><span><i>—</i> não registada</span></div>`;
+      .join('')}</tr></thead><tbody>${
+      rows
+        .map(
+          (r) =>
+            `<tr><td><b>${esc(r.worker.name || 'Trabalhador')}</b><small>${esc(r.worker.role || 'Sem função')}</small></td>${columns
+              .map((c) => {
+                const cell = r.cells.get(c.id) || { state: 'empty', label: '—' };
+                return `<td class="qual-cell ${esc(cell.state)}"
+                title="${esc(cell.label)}">${cell.state === 'ok' || cell.state === 'permanent' ? '✓' : cell.state === 'soon' ? '!' : cell.state === 'expired' ? '×' : '—'}</td>`;
+              })
+              .join('')}</tr>`,
+        )
+        .join('') ||
+      `<tr><td colspan="${columns.length + 1}">Sem trabalhadores para a pesquisa atual.</td></tr>`
+    }</tbody></table></div><div class="qualification-matrix-legend"><span><i
+    class="ok">✓</i> válido / competência</span><span><i class="soon">!</i> caduca ≤60 dias</span><span><i
+    class="expired">×</i> caducada</span><span><i>—</i> não registada</span></div>`
+  );
 }
 
 export function qualificationProfileDetail(model, signature) {

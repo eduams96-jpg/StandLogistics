@@ -95,7 +95,8 @@ export function formatCargoClaimOfficialSheet({ fair = {}, claim = {}, truck = {
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;');
-  return `<!doctype html>
+  return (
+    `<!doctype html>
 <html>
 <head>
   <meta charset="utf-8">
@@ -144,12 +145,19 @@ export function formatCargoClaimOfficialSheet({ fair = {}, claim = {}, truck = {
     <div class="alert-box">
       <b>TIPO DE OCORRÊNCIA: ${esc(claim.incidentType)}</b>
       <p style="margin:4px 0 0;font-size:12px;color:#7f1d1d">
-        ${claim.cmrReservationMade ? `✓ <b>RESERVA FORMAL REGISTADA NO CMR:</b> "${esc(claim.cmrReservationText || 'Averbadas reservas de danos na cópia da transportadora.')}"` : '⚠ SEM RESERVA NO CMR NO ATO DA DESCARGA (Comunicação imediata por via eletrónica).'}
+        ${
+          claim.cmrReservationMade
+            ? `✓ <b>RESERVA FORMAL REGISTADA NO CMR:</b> ` +
+              `"${esc(claim.cmrReservationText || 'Averbadas reservas de danos na cópia da transportadora.')}"`
+            : '⚠ SEM RESERVA NO CMR NO ATO DA DESCARGA (Comunicação imediata por via eletrónica).'
+        }
       </p>
     </div>
 
     <div class="sec-title">1. Descrição Pormenorizada dos Danos & Causas Prováveis</div>
-    <p style="font-size:12px;line-height:1.5;background:#fff;border:1px solid #e2e8f0;padding:10px;border-radius:4px;white-space:pre-wrap">${esc(claim.description || 'Danos observados na abertura do camião.')}</p>
+    <p
+      style="font-size:12px;line-height:1.5;background:#fff;border:1px solid ` +
+    `#e2e8f0;padding:10px;border-radius:4px;white-space:pre-wrap">${esc(claim.description || 'Danos observados na abertura do camião.')}</p>
 
     <div class="sec-title">2. Estruturas e Stands Afetados</div>
     <p style="font-size:12px">${esc(claim.affectedStands || 'Todos os stands transportados nesta viatura.')}</p>
@@ -160,7 +168,8 @@ export function formatCargoClaimOfficialSheet({ fair = {}, claim = {}, truck = {
     </div>
 
     <p style="font-size:10px;color:#64748b;margin-top:20px">
-      O presente auto destina-se a instruir o processo de sinistro ao abrigo da Convenção relativa ao Contrato de Transporte Internacional de Mercadorias por Estrada (CMR), para efeitos de regularização junto da seguradora da transportadora.
+      O presente auto destina-se a instruir o processo de sinistro ao abrigo da Convenção relativa ao Contrato de Transporte ` +
+    `Internacional de Mercadorias por Estrada (CMR), para efeitos de regularização junto da seguradora da transportadora.
     </p>
 
     <div class="signatures">
@@ -175,7 +184,8 @@ export function formatCargoClaimOfficialSheet({ fair = {}, claim = {}, truck = {
     </div>
   </div>
 </body>
-</html>`;
+</html>`
+  );
 }
 
 export async function openCargoDamageClaimsModal(fid, initialTruckId = '', fairDataFn, ctx) {
@@ -229,7 +239,11 @@ export async function openCargoDamageClaimsModal(fid, initialTruckId = '', fairD
               <div>
                 <b style="font-size:14px;color:#991b1b">${esc(c.incidentType)}</b>
                 <span class="tag" style="background:#fee2e2;color:#991b1b;margin-left:6px">${esc(c.status)}</span>
-                ${c.cmrReservationMade ? '<span class="tag" style="background:#dcfce7;color:#166534">✓ Reserva CMR Averbada</span>' : '<span class="tag" style="background:#fef3c7;color:#92400e">⚠ Sem Reserva CMR</span>'}
+                ${
+                  c.cmrReservationMade
+                    ? '<span class="tag" style="background:#dcfce7;color:#166534">✓ Reserva CMR Averbada</span>'
+                    : '<span class="tag" style="background:#fef3c7;color:#92400e">⚠ Sem Reserva CMR</span>'
+                }
               </div>
               <div style="display:flex;gap:4px">
                 <button class="btn compact" data-claim-sheet="${esc(c.id)}" title="Gerar Auto Oficial A4 para Seguradora">🖨️ Auto A4</button>
@@ -326,7 +340,12 @@ export async function openCargoDamageClaimsModal(fid, initialTruckId = '', fairD
       <label>Camião / Viatura Envolvida
         <select id="clmTruck">
           <option value="">(Transporte Geral / Sem viatura específica)</option>
-          ${trucks.map((t) => `<option value="${esc(t.id)}" ${String(t.id) === String(selTruckId) ? 'selected' : ''}>${esc(t.company || t.type || 'Viatura')} (${esc(t.plate || 'Sem matrícula')})</option>`).join('')}
+          ${trucks
+            .map(
+              (t) => `<option value="${esc(t.id)}"
+            ${String(t.id) === String(selTruckId) ? 'selected' : ''}>${esc(t.company || t.type || 'Viatura')} (${esc(t.plate || 'Sem matrícula')})</option>`,
+            )
+            .join('')}
         </select>
       </label>
       <label>Tipo de Não-Conformidade
@@ -363,7 +382,9 @@ export async function openCargoDamageClaimsModal(fid, initialTruckId = '', fairD
         <input id="clmStands" value="${esc(claim?.affectedStands || '')}" placeholder="Ex: Stand Hall 4 / B12 (Revigrés) - Painéis lacados">
       </label>
       <label class="full">Descrição dos Danos & Circunstâncias
-        <textarea id="clmDesc" rows="3" placeholder="Descrever como foi encontrada a carga ao abrir o camião, embalagens partidas, água no piso, etc." required>${esc(claim?.description || '')}</textarea>
+        <textarea id="clmDesc" rows="3"
+          placeholder="Descrever como foi encontrada a carga ao abrir o camião, embalagens partidas, água no piso, etc."
+          required>${esc(claim?.description || '')}</textarea>
       </label>
 
       <div class="modal-actions full">

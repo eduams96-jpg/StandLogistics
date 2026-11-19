@@ -248,7 +248,13 @@ export async function openSubcontractorTimesheetModal(fid, fairDataFn, ctx) {
               <span>Subcontratado Existente (opcional)</span>
               <select id="subPickWorker">
                 <option value="">— Novo subcontratado ou escolher externo da lista —</option>
-                ${allSubWorkers.map((w) => `<option value="${esc(w.id)}" data-name="${esc(w.name)}" data-comp="${esc(w.company || '')}" data-role="${esc(w.role || 'Montador')}">${esc(w.name)} (${esc(w.company || w.workerType || 'Subcontratado')})</option>`).join('')}
+                ${allSubWorkers
+                  .map(
+                    (w) => `<option value="${esc(w.id)}" data-name="${esc(w.name)}"
+                  data-comp="${esc(w.company || '')}"
+                  data-role="${esc(w.role || 'Montador')}">${esc(w.name)} (${esc(w.company || w.workerType || 'Subcontratado')})</option>`,
+                  )
+                  .join('')}
               </select>
             </label>
             <label>
@@ -314,7 +320,18 @@ export async function openSubcontractorTimesheetModal(fid, fairDataFn, ctx) {
                   <tr>
                     <td><b>${esc(w.name)}</b></td>
                     <td>${esc(w.role)}</td>
-                    <td><small style="color:#334155">${w.entries.length ? w.entries.map((e) => `<span class="tag" style="margin:1px">${fmtDate(e.date)}</span>`).join(' ') : 'Sem dias apontados'}</small></td>
+                    <td><small style="color:#334155">${
+                      w.entries.length
+                        ? w.entries
+                            .map(
+                              (e) => `<span
+                      class="tag"
+                      style="margin:1px">${fmtDate(e.date)}</span>`,
+                            )
+                            .join(' ')
+                        : 'Sem dias apontados'
+                    }</small>
+                      </td>
                     <td style="text-align:center"><b>${w.presentDays}d</b></td>
                     <td style="text-align:right"><b>${w.totalHours}h</b></td>
                   </tr>
@@ -327,7 +344,9 @@ export async function openSubcontractorTimesheetModal(fid, fairDataFn, ctx) {
         `,
                 )
                 .join('')
-            : `<div class="empty">Sem subcontratados apontados nesta feira. Clica em <b>"➕ Identificar Subcontratado & Apontar Dias"</b> para indicar quem vai estar na feira e gerar a folha de assinaturas para o responsável no local.</div>`
+            : `<div
+              class="empty">Sem subcontratados apontados nesta feira. Clica em <b>"➕ Identificar Subcontratado & Apontar ` +
+              `Dias"</b> para indicar quem vai estar na feira e gerar a folha de assinaturas para o responsável no local.</div>`
         }
       </div>
     `;
@@ -469,7 +488,10 @@ export async function openSubcontractorTimesheetModal(fid, fairDataFn, ctx) {
           w.extraHours,
           w.totalHours,
         ]);
-        const html = `<html><head><meta charset="utf-8"></head><body><table border="1"><thead><tr>${headers.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((v) => `<td>${esc(String(v ?? ''))}</td>`).join('')}</tr>`).join('')}</tbody></table></body></html>`;
+        const html = `<html><head><meta charset="utf-8"></head><body><table border="1"><thead>
+          <tr>${headers.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead>
+          <tbody>${rows.map((r) => `<tr>${r.map((v) => `<td>${esc(String(v ?? ''))}</td>`).join('')}</tr>`).join('')}</tbody>
+          </table></body></html>`;
         if (downloadText) {
           downloadText(
             `mapa-horas-subcontratados-${new Date().toISOString().slice(0, 10)}.xls`,
@@ -504,7 +526,10 @@ export async function openSubcontractorTimesheetModal(fid, fairDataFn, ctx) {
         </style></head><body>
           <div class="no-print"><button class="btn" onclick="window.print()">🖨️ Imprimir Folha de Horas & Assinaturas / Guardar PDF</button></div>
           <div class="head">
-            <div><small style="font-weight:700;color:#334155;letter-spacing:.04em">MAPA DE HORAS DE SUBCONTRATADOS · FOLHA DE OBRA E ASSINATURAS</small><h1>${esc(model.fairName)}</h1><div>${esc([d.fair?.venue, model.city, model.country].filter(Boolean).join(' · '))}</div></div>
+            <div><small
+              style="font-weight:700;color:#334155;letter-spacing:.04em">MAPA DE HORAS DE SUBCONTRATADOS · FOLHA DE OBRA E ASSINATURAS</small>
+              <h1>${esc(model.fairName)}</h1>
+              <div>${esc([d.fair?.venue, model.city, model.country].filter(Boolean).join(' · '))}</div></div>
             <div style="text-align:right"><b>Folha de Controlo do Responsável no Local</b><br><small>Emitido em ${new Date().toLocaleDateString('pt-PT')}</small></div>
           </div>
           ${model.companies

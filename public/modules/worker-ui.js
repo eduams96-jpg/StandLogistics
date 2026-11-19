@@ -70,10 +70,24 @@ export function createWorkerPage(ctx) {
         w.nationality,
       );
     });
-    $('#view').innerHTML =
-      `<div class="page-head"><div><h3>Trabalhadores</h3><p>Ficha individual, identificação, vínculo e próxima operação.</p></div>${canEdit ? '<button class="btn primary" id="newWorker">+ Trabalhador</button>' : ''}</div>
-      <div class="kpis kpis4"><div class="kpi"><span>Ativos</span><b>${enriched.filter((x) => !x.archived).length}</b></div><div class="kpi"><span>Externos</span><b>${enriched.filter((x) => !x.archived && x.workerType === 'Externo').length}</b></div><div class="kpi"><span>Identificação em dia</span><b>${enriched.filter((x) => !x.archived && x._overall === 'ok').length}</b></div><div class="kpi"><span>Atenção</span><b>${enriched.filter((x) => !x.archived && x._overall !== 'ok').length}</b></div></div>
-      <div class="toolbar"><input id="workerQ" placeholder="Pesquisar nome, função, empresa, nacionalidade..."><select id="workerArchive"><option value="active">Ativos</option><option value="archived">Arquivados</option><option value="all">Todos</option></select><select id="workerType"><option value="">Todos os vínculos</option><option>Interno</option><option>Externo</option></select></div><div id="workerTableTools"></div>${canEdit ? '<div id="workerBulkHost"></div>' : ''}<div class="table" id="workerTable"></div><div id="workerWindow"></div>`;
+    $('#view').innerHTML = `<div class="page-head"><div><h3>Trabalhadores</h3>
+        <p>Ficha individual, identificação, vínculo e próxima operação.</p>
+        </div>${canEdit ? '<button class="btn primary" id="newWorker">+ Trabalhador</button>' : ''}</div>
+      <div class="kpis kpis4"><div class="kpi">
+        <span>Ativos</span><b>${enriched.filter((x) => !x.archived).length}</b></div><div class="kpi">
+        <span>Externos</span><b>${enriched.filter((x) => !x.archived && x.workerType === 'Externo').length}</b>
+        </div><div class="kpi">
+        <span>Identificação em dia</span><b>${enriched.filter((x) => !x.archived && x._overall === 'ok').length}</b>
+        </div><div class="kpi">
+        <span>Atenção</span><b>${enriched.filter((x) => !x.archived && x._overall !== 'ok').length}</b></div>
+        </div>
+      <div class="toolbar"><input id="workerQ"
+        placeholder="Pesquisar nome, função, empresa, nacionalidade..."><select id="workerArchive"><option
+        value="active">Ativos</option><option value="archived">Arquivados</option><option
+        value="all">Todos</option></select><select id="workerType"><option
+        value="">Todos os vínculos</option><option>Interno</option><option>Externo</option></select></div>
+        <div id="workerTableTools"></div>${canEdit ? '<div id="workerBulkHost"></div>' : ''}<div class="table"
+        id="workerTable"></div><div id="workerWindow"></div>`;
     $('#workerQ').value = uiFilter('workerQ', '');
     $('#workerArchive').value = uiFilter('workerArchive', 'active');
     $('#workerType').value = uiFilter('workerType', '');
@@ -215,7 +229,9 @@ export function createWorkerPage(ctx) {
     modal(`<div class="modal-head"><h3>${id ? 'Editar trabalhador' : 'Novo trabalhador'}</h3><button class="btn" data-close>Fechar</button></div><form id="workerForm" class="form">
       <label class="full">Nome<input id="wName" value="${esc(old.name || '')}" required></label>
       <label>Função${comboInputHtml({ id: 'wRole', category: 'roles', value: old.role || '', placeholder: 'Selecionar ou escrever função...', esc })}</label>
-      <label>Vínculo<select id="wType"><option ${old.workerType === 'Interno' ? 'selected' : ''}>Interno</option><option ${old.workerType === 'Externo' ? 'selected' : ''}>Externo</option></select></label>
+      <label>Vínculo<select id="wType"><option
+        ${old.workerType === 'Interno' ? 'selected' : ''}>Interno</option><option
+        ${old.workerType === 'Externo' ? 'selected' : ''}>Externo</option></select></label>
       <label>Empresa<input id="wCompany" value="${esc(old.company || internalCompany)}"></label>
       <label>Nacionalidade${comboInputHtml({ id: 'wNationality', category: 'nationalities', value: old.nationality || '', placeholder: 'Selecionar ou escrever nacionalidade...', esc })}</label>
       <label>Data nascimento<input id="wBirth" type="date" value="${esc(old.birthDate || '')}"></label>
@@ -223,9 +239,13 @@ export function createWorkerPage(ctx) {
       <label>Email<input id="wEmail" type="email" value="${esc(old.email || '')}"></label>
       <label>Estado<select id="wArchived"><option value="0" ${!old.archived ? 'selected' : ''}>Ativo</option><option value="1" ${old.archived ? 'selected' : ''}>Arquivado</option></select></label>
       <label>N.º CC<input id="wCc" value="${esc(old.ccNumber || '')}"></label><label>Validade CC<input id="wCcExp" type="date" value="${esc(old.ccExpiry || '')}"></label>
-      <label>N.º Passaporte<input id="wPass" value="${esc(old.passportNumber || '')}"></label><label>Validade Passaporte<input id="wPassExp" type="date" value="${esc(old.passportExpiry || '')}"></label>
+      <label>N.º Passaporte<input id="wPass"
+        value="${esc(old.passportNumber || '')}"></label><label>Validade Passaporte<input id="wPassExp"
+        type="date" value="${esc(old.passportExpiry || '')}"></label>
       <label class="full">Notas<textarea id="wNotes" rows="3">${esc(old.notes || '')}</textarea></label>
-      <div class="modal-actions full"><button type="button" class="btn" data-close>Cancelar</button>${!id ? '<button class="btn" data-again="1">Guardar + novo</button>' : ''}<button class="btn primary">Guardar</button></div></form>`);
+      <div class="modal-actions full"><button type="button" class="btn"
+        data-close>Cancelar</button>${!id ? '<button class="btn" data-again="1">Guardar + novo</button>' : ''}<button
+        class="btn primary">Guardar</button></div></form>`);
     bindComboFields($('#workerForm'));
     const syncCompany = () => {
       if ($('#wType').value === 'Interno') {
@@ -293,10 +313,45 @@ export function createWorkerPage(ctx) {
         w.passportNumber || w.passportExpiry
           ? statusExpiry(w.passportExpiry, !!w.passportNumber)
           : { key: 'muted', label: 'Não aplicável' };
-    modal(`<div class="modal-head"><div><h3>${esc(w.name || 'Trabalhador')} ${w.archived ? '<span class="tag warn">Arquivado</span>' : ''}</h3><small>${esc(w.role || '')} · ${esc(w.workerType || 'Interno')} · ${esc(w.company || '')}${w.nationality ? ` · ${esc(w.nationality)}` : ''}</small></div><div class="actions">${getUser()?.role !== 'viewer' ? `<button class="btn" id="workerArchiveToggleBtn">${w.archived ? '♻️ Reativar' : '🗄️ Arquivar'}</button><button class="btn primary" id="workerEditBtn">Editar ficha</button>` : ''}<button class="btn" data-close>Fechar</button></div></div>
-      <div class="profile-grid"><div class="card"><h4>Identificação</h4><div class="info-line"><span>CC</span><b>${esc(w.ccNumber || '—')}</b><em class="${cc.key}">${cc.label}</em></div><div class="info-line"><span>Passaporte</span><b>${esc(w.passportNumber || '—')}</b><em class="${pp.key}">${pp.label}</em></div></div><div class="card"><h4>Contacto & Dados</h4><div class="info-line"><span>Telefone</span><b>${esc(w.phone || '—')}</b></div><div class="info-line"><span>Email</span><b>${esc(w.email || '—')}</b></div><div class="info-line"><span>Nacionalidade</span><b>${esc(w.nationality || '—')}</b></div></div></div>
-      <div class="card" style="margin-top:10px"><div class="card-head"><h4>Ficheiros</h4><button class="btn" id="workerAddFile">+ Ficheiro</button></div>${files.map((a) => `<div class="file-item"><div><b>${esc(a.file_name)}</b><small>${esc(a.category || 'Documento')} · ${(a.size / 1024).toFixed(1)} KB</small></div><button class="btn" data-profile-download="${esc(a.id)}">Download</button><button class="btn danger" data-profile-del="${esc(a.id)}">Arquivar</button></div>`).join('') || '<div class="empty">Sem ficheiros.</div>'}</div>
-      <div class="grid2" style="margin-top:10px"><div class="card"><h4>Feiras</h4>${assigned.map((f) => `<div class="mini-row"><b>${esc(f.name)}</b><span>${fmtDate(f.eventStart)}</span></div>`).join('') || '<div class="empty">Sem Feiras.</div>'}</div><div class="card"><h4>Viagens</h4>${
+    modal(`<div class="modal-head"><div>
+      <h3>${esc(w.name || 'Trabalhador')} ${w.archived ? '<span class="tag warn">Arquivado</span>' : ''}</h3>
+      <small>${esc(w.role || '')} · ${esc(w.workerType || 'Interno')} · ${esc(w.company || '')}${w.nationality ? ` · ${esc(w.nationality)}` : ''}</small>
+      </div><div class="actions">${
+        getUser()?.role !== 'viewer'
+          ? `<button class="btn"
+      id="workerArchiveToggleBtn">${w.archived ? '♻️ Reativar' : '🗄️ Arquivar'}</button><button
+      class="btn primary" id="workerEditBtn">Editar ficha</button>`
+          : ''
+      }<button class="btn"
+      data-close>Fechar</button></div></div>
+      <div class="profile-grid"><div class="card"><h4>Identificação</h4><div class="info-line">
+        <span>CC</span><b>${esc(w.ccNumber || '—')}</b><em class="${cc.key}">${cc.label}</em></div><div
+        class="info-line"><span>Passaporte</span><b>${esc(w.passportNumber || '—')}</b><em
+        class="${pp.key}">${pp.label}</em></div></div><div class="card"><h4>Contacto & Dados</h4><div
+        class="info-line"><span>Telefone</span><b>${esc(w.phone || '—')}</b></div><div class="info-line">
+        <span>Email</span><b>${esc(w.email || '—')}</b></div><div class="info-line">
+        <span>Nacionalidade</span><b>${esc(w.nationality || '—')}</b></div></div></div>
+      <div class="card" style="margin-top:10px"><div class="card-head"><h4>Ficheiros</h4><button class="btn"
+        id="workerAddFile">+ Ficheiro</button></div>${
+          files
+            .map(
+              (a) => `<div class="file-item"><div>
+        <b>${esc(a.file_name)}</b><small>${esc(a.category || 'Documento')} · ${(a.size / 1024).toFixed(1)} KB</small>
+        </div><button class="btn" data-profile-download="${esc(a.id)}">Download</button><button
+        class="btn danger" data-profile-del="${esc(a.id)}">Arquivar</button>
+        </div>`,
+            )
+            .join('') || '<div class="empty">Sem ficheiros.</div>'
+        }</div>
+      <div class="grid2" style="margin-top:10px"><div class="card"><h4>Feiras</h4>${
+        assigned
+          .map(
+            (f) => `<div
+        class="mini-row"><b>${esc(f.name)}</b><span>${fmtDate(f.eventStart)}</span>
+        </div>`,
+          )
+          .join('') || '<div class="empty">Sem Feiras.</div>'
+      }</div><div class="card"><h4>Viagens</h4>${
         trips
           .slice(0, 12)
           .map(
@@ -305,7 +360,16 @@ export function createWorkerPage(ctx) {
           )
           .join('') || '<div class="empty">Sem viagens.</div>'
       }</div></div>
-      <div class="card" style="margin-top:10px"><h4>Documentos adicionais</h4>${docs.map((d) => `<div class="mini-row"><b>${esc(d.type || 'Documento')}</b><span>${fmtDate(d.expiry)} · ${statusExpiry(d.expiry, true).label}</span></div>`).join('') || '<div class="empty">Sem documentos adicionais.</div>'}</div>`);
+      <div class="card" style="margin-top:10px"><h4>Documentos adicionais</h4>${
+        docs
+          .map(
+            (d) => `<div
+        class="mini-row">
+        <b>${esc(d.type || 'Documento')}</b><span>${fmtDate(d.expiry)} · ${statusExpiry(d.expiry, true).label}</span>
+        </div>`,
+          )
+          .join('') || '<div class="empty">Sem documentos adicionais.</div>'
+      }</div>`);
     $('#workerAddFile').onclick = () => {
       closeModal();
       uploadEntityFile('worker', id, { workerId: id });

@@ -145,7 +145,10 @@ export function buildTravelAgencyRequestText(
       const route = tr.origin || tr.destination ? ` · ${tr.origin || '?'} → ${tr.destination || '?'}` : '';
       const pax = (tr.workerIds || [tr.workerId]).filter(Boolean).map((id) => wm.get(String(id))?.name || id);
       lines.push(
-        `  • ${tr.type || 'Viagem'} ${fmtDate(tr.date)}${tr.time ? ` às ${tr.time}` : ''} — ${tr.company || 'Companhia'}${flight ? ` ${flight}` : ''}${route}${tr.ref ? ` [Ref: ${tr.ref}]` : ''}${pax.length ? ` (${pax.length}: ${pax.join(', ')})` : ''}`,
+        `  • ${tr.type || 'Viagem'} ${fmtDate(tr.date)}${tr.time ? ` às ${tr.time}` : ''} ` +
+          `— ${tr.company || 'Companhia'}${flight ? ` ${flight}` : ''}${route}${tr.ref ? ` [Ref: ${tr.ref}]` : ''}${
+            pax.length ? ` ` + `(${pax.length}: ${pax.join(', ')})` : ''
+          }`,
       );
     }
   }
@@ -261,7 +264,11 @@ export async function openCredentialsMatrixModal(fid, fairDataFn, ctx) {
             ? 'na'
             : 'todo';
     const sel = (cls, label, value) =>
-      `<select class="${cls} cred-state" data-state="${stateCls(value)}" aria-label="${label}">${BADGE_STATUSES.map((s) => `<option value="${s}" ${s === value ? 'selected' : ''}>${s}</option>`).join('')}</select>`;
+      `<select class="${cls} cred-state" data-state="${stateCls(value)}"
+        aria-label="${label}">${BADGE_STATUSES.map(
+          (s) => `<option value="${s}"
+        ${s === value ? 'selected' : ''}>${s}</option>`,
+        ).join('')}</select>`;
     const allSel = (id, label) =>
       `<select class="cred-all" id="${id}" aria-label="${label}"><option value="">Aplicar a todos…</option>${BADGE_STATUSES.map((s) => `<option value="${s}">${s}</option>`).join('')}</select>`;
     const chip = (label, done, total) =>
@@ -295,8 +302,14 @@ export async function openCredentialsMatrixModal(fid, fairDataFn, ctx) {
               <tr data-cred-team-id="${esc(r.teamRecordId)}" data-cred-exh-id="${esc(r.teamRecordId)}">
                 <td><b>${esc(r.name)}</b><small>${esc([r.role, r.company].filter(Boolean).join(' · '))}</small></td>
                 <td class="${r.docNumber === 'Sem doc.' ? 'muted' : ''}">${r.docNumber === 'Sem doc.' ? '—' : esc(r.docNumber)}</td>
-                <td><div class="cred-pair">${sel('cred-team-status', 'Estado da credencial de montagem', r.badgeStatus)}<input type="text" class="cred-team-ref" value="${esc(r.badgeRef)}" placeholder="N.º passe" aria-label="Número do passe de montagem"></div></td>
-                <td><div class="cred-pair">${sel('cred-exh-status', 'Estado do passe de expositor', r.exhibitorBadgeStatus)}<input type="text" class="cred-exh-ref" value="${esc(r.exhibitorBadgeRef)}" placeholder="N.º passe" aria-label="Número do passe de expositor"></div></td>
+                <td><div
+                  class="cred-pair">${sel('cred-team-status', 'Estado da credencial de montagem', r.badgeStatus)}<input
+                  type="text" class="cred-team-ref" value="${esc(r.badgeRef)}" placeholder="N.º passe"
+                  aria-label="Número do passe de montagem"></div></td>
+                <td><div
+                  class="cred-pair">${sel('cred-exh-status', 'Estado do passe de expositor', r.exhibitorBadgeStatus)}<input
+                  type="text" class="cred-exh-ref" value="${esc(r.exhibitorBadgeRef)}"
+                  placeholder="N.º passe" aria-label="Número do passe de expositor"></div></td>
               </tr>
             `,
                     )
@@ -523,7 +536,16 @@ export async function openTravelAgencyAndItinerariesModal(fid, fairDataFn, ctx) 
                         return `
                   <tr>
                     <td><b>${esc(w.name || 'Trabalhador')}</b><br><small class="muted">${esc(t.role || w.role || '')}</small></td>
-                    <td>${myTravels.length ? myTravels.map((tr) => `<div><b>${esc(tr.type || 'Voo')}</b> · ${fmtDate(tr.date)} ${esc(tr.time || '')}</div>`).join('') : '<span class="muted">Sem voo</span>'}</td>
+                    <td>${
+                      myTravels.length
+                        ? myTravels
+                            .map(
+                              (tr) => `<div>
+                      <b>${esc(tr.type || 'Voo')}</b> · ${fmtDate(tr.date)} ${esc(tr.time || '')}</div>`,
+                            )
+                            .join('')
+                        : '<span class="muted">Sem voo</span>'
+                    }</td>
                     <td>${
                       myStays.length
                         ? myStays

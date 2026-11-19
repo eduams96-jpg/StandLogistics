@@ -266,7 +266,8 @@ export function formatCargoPlanSummaryText(plan, fairName = 'Feira') {
   lines.push('\nORDEM DE CARGA / ESTIVA (FUNDO → PORTA / LIFO):');
   plan.items.forEach((it, i) => {
     lines.push(
-      `  ${i + 1}. [${it.stowageOrder}] ${it.title} (${it.quantity}x ${it.lengthM}×${it.widthM}×${it.heightM}m) — ${it.ldm} LDM | ${it.totalWeightKg} kg | Destino: ${it.projectName} ${it.hall ? `(${it.hall}/${it.stand})` : ''}`,
+      `  ${i + 1}. [${it.stowageOrder}] ${it.title} (${it.quantity}x ${it.lengthM}×${it.widthM}×${it.heightM}m) — ${it.ldm} LDM ` +
+        `| ${it.totalWeightKg} kg | Destino: ${it.projectName} ${it.hall ? `(${it.hall}/${it.stand})` : ''}`,
     );
   });
   return lines.join('\n');
@@ -314,9 +315,16 @@ export async function openCargoPlannerModal(fid, truckId, fairDataFn, ctx) {
           Math.min(100 - topPct, (b.widthM / (plan.vehicleWidth || 2.45)) * 100),
         );
         const bg = b.isOverLength || b.isOverHeight ? '#dc2626' : b.color;
-        return `<div title="Ordem ${b.order}: ${esc(b.title)} (${b.lengthM}m × ${b.rawWidthM}m × ${b.heightM}m alt.)" style="position:absolute;left:${leftPct}%;top:${topPct}%;width:${widthPct}%;height:${heightPct}%;background:${bg};border:1px solid rgba(255,255,255,0.85);border-radius:3px;color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;padding:0 2px;box-sizing:border-box;box-shadow:0 1px 2px rgba(0,0,0,0.2)">
+        return (
+          `<div
+          title="Ordem ${b.order}: ${esc(b.title)} (${b.lengthM}m × ${b.rawWidthM}m × ${b.heightM}m alt.)"
+          style="position:absolute;left:${leftPct}%;top:${topPct}%;width:${widthPct}%;height:${heightPct}%;background:${bg};border:1px ` +
+          `solid ` +
+          `rgba(255,255,255,0.85);border-radius:3px;color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;padding:0 ` +
+          `2px;box-sizing:border-box;box-shadow:0 1px 2px rgba(0,0,0,0.2)">
         <span>${b.order}. ${esc(b.title.slice(0, 10))}</span>
-      </div>`;
+      </div>`
+        );
       })
       .join('');
 
@@ -328,9 +336,14 @@ export async function openCargoPlannerModal(fid, truckId, fairDataFn, ctx) {
         const widthPct = Math.max(1.8, (b.lengthM / maxLen) * 100);
         const hPct = Math.min(100, Math.max(10, (b.heightM / maxHei) * 100));
         const bg = b.isOverHeight ? '#dc2626' : b.color;
-        return `<div title="${esc(b.title)} — Altura: ${b.heightM}m / ${plan.vehicleHeight}m" style="position:absolute;left:${leftPct}%;bottom:0;width:${widthPct}%;height:${hPct}%;background:${bg};opacity:0.88;border:1px solid rgba(255,255,255,0.85);border-radius:3px 3px 0 0;color:#fff;font-size:9px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;padding-bottom:2px;box-sizing:border-box">
+        return (
+          `<div title="${esc(b.title)} — Altura: ${b.heightM}m / ${plan.vehicleHeight}m"
+          style="position:absolute;left:${leftPct}%;bottom:0;width:${widthPct}%;height:${hPct}%;background:${bg};opacity:0.88;border:1px ` +
+          `solid rgba(255,255,255,0.85);border-radius:3px 3px 0 ` +
+          `0;color:#fff;font-size:9px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;padding-bottom:2px;box-sizing:border-box">
         <span>${b.heightM}m</span>
-      </div>`;
+      </div>`
+        );
       })
       .join('');
 
@@ -350,7 +363,12 @@ export async function openCargoPlannerModal(fid, truckId, fairDataFn, ctx) {
           <div style="position:absolute;left:0;top:0;bottom:0;width:${truckBoxPct}%;background:#ffffff;border-right:2px dashed #dc2626;box-sizing:border-box"></div>
           <div style="position:absolute;left:6px;top:4px;font-size:9px;color:#94a3b8;font-weight:700;pointer-events:none;z-index:2">CABINE / FUNDO (0m)</div>
           <div style="position:absolute;right:6px;top:4px;font-size:9px;color:#94a3b8;font-weight:700;pointer-events:none;z-index:2">PORTAS (${plan.vehicleLength}m)</div>
-          ${topBlocksHtml || '<div style="display:flex;height:100%;align-items:center;justify-content:center;color:#94a3b8;font-size:12px">Adiciona paletes/volumes para visualizar a disposição 2D no camião</div>'}
+          ${
+            topBlocksHtml ||
+            '<div ' +
+              'style="display:flex;height:100%;align-items:center;justify-content:center;color:#94a3b8;font-size:12px">Adiciona ' +
+              'paletes/volumes para visualizar a disposição 2D no camião</div>'
+          }
         </div>
 
         <!-- Corte Lateral de Altura -->
@@ -388,7 +406,12 @@ export async function openCargoPlannerModal(fid, truckId, fairDataFn, ctx) {
       <div class="cp-toolbar">
         <label class="cp-f cp-wide"><span>Camião</span>
           <select id="cpTruckSelect">
-            ${trucks.map((t) => `<option value="${esc(t.id)}" ${String(t.id) === String(currentTruck.id) ? 'selected' : ''}>${esc(t.company || 'Camião')} (${esc(t.plate || 'Sem matrícula')})</option>`).join('')}
+            ${trucks
+              .map(
+                (t) => `<option value="${esc(t.id)}"
+              ${String(t.id) === String(currentTruck.id) ? 'selected' : ''}>${esc(t.company || 'Camião')} (${esc(t.plate || 'Sem matrícula')})</option>`,
+              )
+              .join('')}
           </select>
         </label>
         <label class="cp-f cp-wide"><span>Tipo de viatura</span>
@@ -407,9 +430,23 @@ export async function openCargoPlannerModal(fid, truckId, fairDataFn, ctx) {
       </div>
 
       <div class="cp-meters">
-        <div class="cp-meter"><span>Metros de chão</span><b style="color:${ldmColor}">${plan.totalLdm} <small>/ ${plan.vehicleLength} m</small></b><div class="cp-bar"><i style="width:${Math.min(100, plan.ldmOccupancyPct)}%;background:${ldmColor}"></i></div><small>${plan.ldmOccupancyPct}% ocupado · livres ${Math.max(0, Math.round((plan.vehicleLength - plan.totalLdm) * 100) / 100)} m</small></div>
-        <div class="cp-meter"><span>Peso</span><b style="color:${weightColor}">${plan.totalWeightKg} <small>/ ${plan.vehicleMaxPayload} kg</small></b><div class="cp-bar"><i style="width:${Math.min(100, plan.weightOccupancyPct)}%;background:${weightColor}"></i></div><small>${plan.weightOccupancyPct}% da carga útil</small></div>
-        <div class="cp-meter"><span>Volume</span><b>${plan.totalVolumeM3 ?? 0} <small>/ ${plan.vehicleVolume ?? ''} m³</small></b><div class="cp-bar"><i style="width:${Math.min(100, plan.volumeOccupancyPct)}%;background:#0284c7"></i></div><small>${__pl(plan.totalVolumesCount, 'volume', 'volumes')} · alt. máx. ${plan.maxItemHeightM || 0} m</small></div>
+        <div class="cp-meter"><span>Metros de chão</span><b
+          style="color:${ldmColor}">${plan.totalLdm} <small>/ ${plan.vehicleLength} m</small></b><div
+          class="cp-bar"><i style="width:${Math.min(100, plan.ldmOccupancyPct)}%;background:${ldmColor}"></i>
+          </div>
+          <small>${plan.ldmOccupancyPct}% ocupado · livres ${Math.max(0, Math.round((plan.vehicleLength - plan.totalLdm) * 100) / 100)} m</small>
+          </div>
+        <div class="cp-meter"><span>Peso</span><b
+          style="color:${weightColor}">${plan.totalWeightKg} <small>/ ${plan.vehicleMaxPayload} kg</small></b>
+          <div class="cp-bar"><i
+          style="width:${Math.min(100, plan.weightOccupancyPct)}%;background:${weightColor}"></i></div>
+          <small>${plan.weightOccupancyPct}% da carga útil</small></div>
+        <div class="cp-meter">
+          <span>Volume</span><b>${plan.totalVolumeM3 ?? 0} <small>/ ${plan.vehicleVolume ?? ''} m³</small></b>
+          <div class="cp-bar"><i
+          style="width:${Math.min(100, plan.volumeOccupancyPct)}%;background:#0284c7"></i></div>
+          <small>${__pl(plan.totalVolumesCount, 'volume', 'volumes')} · alt. máx. ${plan.maxItemHeightM || 0} m</small>
+          </div>
       </div>
 
       ${render2DVisualHtml(plan)}
@@ -426,7 +463,12 @@ export async function openCargoPlannerModal(fid, truckId, fairDataFn, ctx) {
           .join('')}</div>
         <div class="cp-add-row">
           <input id="cpNewTitle" placeholder="Descrição (ex.: Palete painéis)" required>
-          <select id="cpNewProj"><option value="">Geral</option>${(d.project || []).map((p) => `<option value="${esc(p.id)}">${esc(p.projectName || p.name || 'Stand')}${p.stand ? ` · ${esc(p.stand)}` : ''}</option>`).join('')}</select>
+          <select id="cpNewProj"><option value="">Geral</option>${(d.project || [])
+            .map(
+              (p) => `<option
+            value="${esc(p.id)}">${esc(p.projectName || p.name || 'Stand')}${p.stand ? ` · ${esc(p.stand)}` : ''}</option>`,
+            )
+            .join('')}</select>
           <label title="Quantidade"><span>Qtd</span><input type="number" id="cpNewQty" value="1" min="1"></label>
           <label title="Comprimento (m)"><span>C</span><input type="number" step="0.05" id="cpNewLen" value="1.20"></label>
           <label title="Largura (m)"><span>L</span><input type="number" step="0.05" id="cpNewWid" value="0.80"></label>

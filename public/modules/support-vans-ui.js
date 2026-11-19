@@ -157,7 +157,10 @@ export async function openSupportVansModal(fid, fairDataFn, ctx) {
       </div>
 
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">
-        <div class="van-tabs"><button type="button" class="${vanTab === 'own' ? 'active' : ''}" data-van-tab="own">🚐 Carrinhas próprias (${model.vans.filter((v) => !isRent(v)).length})</button><button type="button" class="${vanTab === 'rent' ? 'active' : ''}" data-van-tab="rent">🔑 Rent-a-Car (${model.vans.filter(isRent).length})</button></div>
+        <div class="van-tabs"><button type="button" class="${vanTab === 'own' ? 'active' : ''}"
+          data-van-tab="own">🚐 Carrinhas próprias (${model.vans.filter((v) => !isRent(v)).length})</button><button
+          type="button" class="${vanTab === 'rent' ? 'active' : ''}"
+          data-van-tab="rent">🔑 Rent-a-Car (${model.vans.filter(isRent).length})</button></div>
         <button class="btn primary" id="addVanBtn">${vanTab === 'rent' ? '+ Novo aluguer Rent-a-Car' : '+ Nova carrinha própria'}</button>
       </div>
 
@@ -171,7 +174,8 @@ export async function openSupportVansModal(fid, fairDataFn, ctx) {
               <div>
                 <b style="font-size:15px;color:#0f172a">${esc(v.plate)}</b>
                 <span class="tag" style="background:#f1f5f9;margin-left:6px">${esc(v.vanType)}</span>
-                <span class="tag" style="background:${v.ownership.includes('Aluguer') ? '#fef3c7' : '#e0e7ff'};color:${v.ownership.includes('Aluguer') ? '#92400e' : '#3730a3'}">${esc(v.ownership)}</span>
+                <span class="tag"
+                  style="background:${v.ownership.includes('Aluguer') ? '#fef3c7' : '#e0e7ff'};color:${v.ownership.includes('Aluguer') ? '#92400e' : '#3730a3'}">${esc(v.ownership)}</span>
                 ${v.isOverCapacity ? '<span class="tag danger">⚠ Lotação Excedida</span>' : ''}
               </div>
               <div style="display:flex;gap:4px">
@@ -226,7 +230,8 @@ export async function openSupportVansModal(fid, fairDataFn, ctx) {
           </div>`;
             })
             .join('') ||
-          `<div class="empty" style="padding:24px;text-align:center">${vanTab === 'rent' ? 'Nenhum aluguer Rent-a-Car registado nesta Feira.' : 'Nenhuma carrinha própria registada nesta Feira.'}</div>`
+          `<div class="empty"
+            style="padding:24px;text-align:center">${vanTab === 'rent' ? 'Nenhum aluguer Rent-a-Car registado nesta Feira.' : 'Nenhuma carrinha própria registada nesta Feira.'}</div>`
         }
       </div>
     </div>`);
@@ -310,7 +315,8 @@ export async function openSupportVansModal(fid, fairDataFn, ctx) {
       </label>
 
       <!-- Campos de Rent-a-Car -->
-      <div id="rentalFields" class="full" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;background:#f8fafc;border:1px solid #e2e8f0;padding:10px;border-radius:6px">
+      <div id="rentalFields" class="full"
+        style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;background:#f8fafc;border:1px solid #e2e8f0;padding:10px;border-radius:6px">
         <label>Empresa de Rent-a-Car
           <input id="vanRentalCo" value="${esc(van?.rentalCompany || '')}" placeholder="Ex: Sixt, Europcar, Hertz">
         </label>

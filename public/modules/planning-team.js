@@ -80,12 +80,15 @@ export function planningSummaryHtml(s = {}) {
     <button data-plan-window="today"><span>Hoje</span><b>${Number(s.today || 0)}</b><small>eventos ativos</small></button>
     <button data-plan-window="7"><span>Próximos 7 dias</span><b>${Number(s.next7 || 0)}</b><small>itens no radar</small></button>
     <button data-plan-window="overdue" class="${Number(s.overdue || 0) ? 'attention' : ''}"><span>Atrasados</span><b>${Number(s.overdue || 0)}</b><small>tarefas / documentos</small></button>
-    <button data-plan-conflicts class="${Number(s.conflicts || 0) ? 'critical' : ''}"><span>Conflitos</span><b>${Number(s.conflicts || 0)}</b><small>${Number(s.critical || 0)} críticos</small></button>
+    <button data-plan-conflicts
+      class="${Number(s.conflicts || 0) ? 'critical' : ''}"><span>Conflitos</span><b>${Number(s.conflicts || 0)}</b><small>${Number(s.critical || 0)} críticos</small></button>
   </div>`;
 }
 
 const eventButton = (e, esc = safe) =>
-  `<button class="calendar-event ${safe(e.type)} ${e.phase ? `phase-${safe(e.phase)}` : ''}" data-plan-event="${esc(e.id)}" title="${esc(e.title)}${e.meta ? ` · ${esc(e.meta)}` : ''}">${esc(e.title)}</button>`;
+  `<button class="calendar-event ${safe(e.type)} ${e.phase ? `phase-${safe(e.phase)}` : ''}"
+    data-plan-event="${esc(e.id)}"
+    title="${esc(e.title)}${e.meta ? ` · ${esc(e.meta)}` : ''}">${esc(e.title)}</button>`;
 
 export function planningMonthHtml(events = [], cursor = new Date(), { esc = safe } = {}) {
   const y = cursor.getFullYear(),
@@ -96,18 +99,22 @@ export function planningMonthHtml(events = [], cursor = new Date(), { esc = safe
     end = plus(last, 6 - ((last.getDay() + 6) % 7)),
     days = [];
   for (let d = new Date(start); d <= end; d = plus(d, 1)) days.push(new Date(d));
-  return `<div class="calendar-head"><b>${first.toLocaleDateString('pt-PT', { month: 'long', year: 'numeric' })}</b></div><div class="month-grid"><div class="weekday">Seg</div><div class="weekday">Ter</div><div class="weekday">Qua</div><div class="weekday">Qui</div><div class="weekday">Sex</div><div class="weekday">Sáb</div><div class="weekday">Dom</div>${days
-    .map((d) => {
-      const date = iso(d),
-        ev = events.filter((e) => overlaps(e.date, e.end || e.date, date, date)),
-        other = d.getMonth() !== m,
-        today = date === iso(new Date());
-      return `<div class="calendar-day ${other ? 'other' : ''} ${today ? 'today' : ''}"><span>${d.getDate()}</span>${ev
-        .slice(0, 4)
-        .map((e) => eventButton(e, esc))
-        .join('')}${ev.length > 4 ? `<small>+${ev.length - 4}</small>` : ''}</div>`;
-    })
-    .join('')}</div>`;
+  return `<div class="calendar-head">
+    <b>${first.toLocaleDateString('pt-PT', { month: 'long', year: 'numeric' })}</b></div><div
+    class="month-grid"><div class="weekday">Seg</div><div class="weekday">Ter</div><div
+    class="weekday">Qua</div><div class="weekday">Qui</div><div class="weekday">Sex</div><div
+    class="weekday">Sáb</div><div class="weekday">Dom</div>${days
+      .map((d) => {
+        const date = iso(d),
+          ev = events.filter((e) => overlaps(e.date, e.end || e.date, date, date)),
+          other = d.getMonth() !== m,
+          today = date === iso(new Date());
+        return `<div class="calendar-day ${other ? 'other' : ''} ${today ? 'today' : ''}"><span>${d.getDate()}</span>${ev
+          .slice(0, 4)
+          .map((e) => eventButton(e, esc))
+          .join('')}${ev.length > 4 ? `<small>+${ev.length - 4}</small>` : ''}</div>`;
+      })
+      .join('')}</div>`;
 }
 
 export function planningWeekHtml(events = [], cursor = new Date(), { esc = safe } = {}) {
@@ -117,7 +124,17 @@ export function planningWeekHtml(events = [], cursor = new Date(), { esc = safe 
     .map((d) => {
       const date = iso(d),
         ev = events.filter((e) => overlaps(e.date, e.end || e.date, date, date));
-      return `<div class="week-day"><header><b>${d.toLocaleDateString('pt-PT', { weekday: 'short' })}</b><span>${d.getDate()}</span></header>${ev.map((e) => `<button class="week-event ${esc(e.type)} ${e.phase ? `phase-${esc(e.phase)}` : ''}" data-plan-event="${esc(e.id)}"><b>${esc(e.title)}</b><small>${esc(e.meta || '')}</small></button>`).join('') || '<small class="muted">Sem eventos</small>'}</div>`;
+      return `<div class="week-day"><header>
+        <b>${d.toLocaleDateString('pt-PT', { weekday: 'short' })}</b><span>${d.getDate()}</span>
+        </header>${
+          ev
+            .map(
+              (e) => `<button
+        class="week-event ${esc(e.type)} ${e.phase ? `phase-${esc(e.phase)}` : ''}"
+        data-plan-event="${esc(e.id)}"><b>${esc(e.title)}</b><small>${esc(e.meta || '')}</small></button>`,
+            )
+            .join('') || '<small class="muted">Sem eventos</small>'
+        }</div>`;
     })
     .join('')}</div>`;
 }
@@ -133,12 +150,45 @@ export function planningListHtml(
       const d = day(e.date);
       return d && d >= from && d <= to;
     });
-  return `<div class="table"><div class="row head plan-list-row"><span>Data</span><span>Tipo</span><span>Evento</span><span>Informação</span><span>Ações</span></div>${xs.map((e) => `<div class="row plan-list-row"><span>${fmtDate(e.date)}${e.end && e.end !== e.date ? ` → ${fmtDate(e.end)}` : ''}</span><span><span class="tag">${esc(typeLabel(e.type))}</span></span><span><button class="link-btn" data-plan-event="${esc(e.id)}"><b>${esc(e.title)}</b></button></span><span>${esc(e.meta || '')}</span><span class="row-actions"><button class="btn" data-plan-event="${esc(e.id)}">Abrir</button>${canEdit && ['task', 'requirement'].includes(e.type) ? `<button class="btn plan-snooze" data-plan-snooze="${esc(e.id)}" title="Adiar 1 dia"></button><button class="btn primary" data-plan-complete="${esc(e.id)}">Concluir</button>` : ''}</span></div>`).join('') || '<div class="empty">Sem eventos.</div>'}</div>`;
+  return `<div class="table"><div class="row head plan-list-row">
+    <span>Data</span><span>Tipo</span><span>Evento</span><span>Informação</span><span>Ações</span>
+    </div>${
+      xs
+        .map(
+          (e) => `<div class="row plan-list-row">
+    <span>${fmtDate(e.date)}${e.end && e.end !== e.date ? ` → ${fmtDate(e.end)}` : ''}</span><span><span
+    class="tag">${esc(typeLabel(e.type))}</span></span><span><button class="link-btn"
+    data-plan-event="${esc(e.id)}"><b>${esc(e.title)}</b></button></span><span>${esc(e.meta || '')}</span><span
+    class="row-actions"><button class="btn"
+    data-plan-event="${esc(e.id)}">Abrir</button>${
+      canEdit && ['task', 'requirement'].includes(e.type)
+        ? `<button
+    class="btn plan-snooze" data-plan-snooze="${esc(e.id)}" title="Adiar 1 dia"></button><button
+    class="btn primary" data-plan-complete="${esc(e.id)}">Concluir</button>`
+        : ''
+    }</span>
+    </div>`,
+        )
+        .join('') || '<div class="empty">Sem eventos.</div>'
+    }</div>`;
 }
 
 export function teamCoverageHtml(rows = [], { esc = safe, fmtDate = (x) => x } = {}) {
   if (!rows.length) return '<div class="empty">Sem Feiras futuras.</div>';
-  return `<div class="team-coverage-grid">${rows.map((r) => `<article class="team-coverage-card ${esc(r.status || 'ok')}"><div class="team-coverage-head"><div><span>${esc(r.status === 'critical' ? 'Crítico' : r.status === 'attention' ? 'Atenção' : 'Cobertura OK')}</span><h4>${esc(r.name || 'Feira')}</h4><small>${fmtDate(r.start)} → ${fmtDate(r.end)}</small></div><b>${Number(r.assigned || 0)}</b></div><div class="team-coverage-metrics"><span><b>${Number(r.unavailable || 0)}</b> indisponíveis</span><span><b>${Number(r.docRisk || 0)}</b> doc. em risco</span><span><b>${Number(r.conflicts || 0)}</b> conflitos</span><span><b>${Number(r.travelPending || 0)}</b> viagens pend.</span></div><div class="actions"><button class="btn primary" data-team-fair-open="${esc(r.id)}">Abrir Feira</button></div></article>`).join('')}</div>`;
+  return `<div class="team-coverage-grid">${rows
+    .map(
+      (r) =>
+        `<article
+    class="team-coverage-card ${esc(r.status || 'ok')}"><div class="team-coverage-head"><div>
+    <span>${esc(r.status === 'critical' ? 'Crítico' : r.status === 'attention' ? 'Atenção' : 'Cobertura OK')}</span>
+    <h4>${esc(r.name || 'Feira')}</h4><small>${fmtDate(r.start)} → ${fmtDate(r.end)}</small></div>
+    <b>${Number(r.assigned || 0)}</b></div><div class="team-coverage-metrics">
+    <span><b>${Number(r.unavailable || 0)}</b> indisponíveis</span><span><b>${Number(r.docRisk || 0)}</b> doc. em risco</span>` +
+        `<span><b>${Number(r.conflicts || 0)}</b> conflitos</span><span><b>${Number(r.travelPending || 0)}</b> viagens pend.</span>
+    </div><div class="actions"><button class="btn primary"
+    data-team-fair-open="${esc(r.id)}">Abrir Feira</button></div></article>`,
+    )
+    .join('')}</div>`;
 }
 
 export function teamPeopleHtml(items = [], { esc = safe, fmtDate = (x) => x, canEdit = true } = {}) {
@@ -153,7 +203,47 @@ export function teamPeopleHtml(items = [], { esc = safe, fmtDate = (x) => x, can
           : w._status === 'attention'
             ? 'Atenção'
             : 'Crítico';
-  return `<div class="team-list"><div class="team-list-head"><span>Estado</span><span>Pessoa</span><span>Vínculo</span><span>Próxima Feira</span><span>Alertas</span><span></span></div>${items.map((w) => `<div class="team-list-row ${esc(w.archived ? 'muted' : w._status)}"><span class="team-state">${label(w)}</span><button class="link-btn team-name" data-team-worker="${esc(w.id)}" title="Abrir ficha"><b>${esc(w.name)}</b><small>${esc(w.role || '—')}</small></button><span class="team-bond">${esc(w.workerType || 'Interno')}${w.company ? `<small>${esc(w.company)}</small>` : ''}</span>${w._next ? `<button class="link-btn team-next-link" data-team-next-fair="${esc(w._next.id)}"><b>${esc(w._next.name)}</b><small>${fmtDate(w._nextStart || w._next?.eventStart || '')}</small></button>` : '<span class="muted">Sem Feira futura</span>'}<span class="team-flags">${(w._unavailable || []).map((a) => `<span class="bad">⛔ ${esc(a.reason || a.kind || 'Indisponível')} até ${fmtDate(a.end || a.start)}</span>`).join('')}${w._travelPending ? '<span class="warn">✈ Viagem pendente</span>' : ''}${w._conflicts?.length ? `<span class="bad">⚠ ${__pl(w._conflicts.length, 'conflito', 'conflitos')}</span>` : ''}</span><span class="row-actions">${canEdit ? `<button class="icon-btn" title="Editar" data-team-worker-edit="${esc(w.id)}">✎</button>${!w.archived ? `<button class="icon-btn" title="Registar indisponibilidade" data-team-absence="${esc(w.id)}">⛔</button>` : ''}<button class="icon-btn" title="${w.archived ? 'Reativar' : 'Arquivar'}" data-team-worker-archive="${esc(w.id)}">${w.archived ? '↺' : '🗄'}</button>` : ''}</span></div>`).join('')}</div>`;
+  return `<div class="team-list"><div class="team-list-head">
+    <span>Estado</span><span>Pessoa</span><span>Vínculo</span><span>Próxima Feira</span><span>Alertas</span><span></span>
+    </div>${items
+      .map(
+        (w) => `<div class="team-list-row ${esc(w.archived ? 'muted' : w._status)}"><span
+    class="team-state">${label(w)}</span><button class="link-btn team-name" data-team-worker="${esc(w.id)}"
+    title="Abrir ficha"><b>${esc(w.name)}</b><small>${esc(w.role || '—')}</small></button><span
+    class="team-bond">${esc(w.workerType || 'Interno')}${w.company ? `<small>${esc(w.company)}</small>` : ''}</span>${
+      w._next
+        ? `<button
+    class="link-btn team-next-link"
+    data-team-next-fair="${esc(w._next.id)}"><b>${esc(w._next.name)}</b><small>${fmtDate(w._nextStart || w._next?.eventStart || '')}</small></button>`
+        : '<span class="muted">Sem Feira futura</span>'
+    }<span
+    class="team-flags">${(w._unavailable || [])
+      .map(
+        (a) => `<span
+    class="bad">⛔ ${esc(a.reason || a.kind || 'Indisponível')} até ${fmtDate(a.end || a.start)}</span>`,
+      )
+      .join('')}${w._travelPending ? '<span class="warn">✈ Viagem pendente</span>' : ''}${
+      w._conflicts?.length
+        ? `<span
+    class="bad">⚠ ${__pl(w._conflicts.length, 'conflito', 'conflitos')}</span>`
+        : ''
+    }</span><span
+    class="row-actions">${
+      canEdit
+        ? `<button class="icon-btn" title="Editar"
+    data-team-worker-edit="${esc(w.id)}">✎</button>${
+      !w.archived
+        ? `<button class="icon-btn"
+    title="Registar indisponibilidade" data-team-absence="${esc(w.id)}">⛔</button>`
+        : ''
+    }<button
+    class="icon-btn" title="${w.archived ? 'Reativar' : 'Arquivar'}"
+    data-team-worker-archive="${esc(w.id)}">${w.archived ? '↺' : '🗄'}</button>`
+        : ''
+    }</span>
+    </div>`,
+      )
+      .join('')}</div>`;
 }
 export function occupancyHtml(
   workers = [],
@@ -175,17 +265,26 @@ export function occupancyHtml(
           !a.archived &&
           overlaps(a.start, a.end || a.start, fairBounds(f).start, fairBounds(f).end),
       );
-  return `<div class="occupancy-legend"><span><i class="busy"></i> Atribuído</span><span><i class="unavailable"></i> Indisponível</span><span><i class="collision"></i> Conflito</span></div><div class="occupancy-wrap"><table class="occupancy"><thead><tr><th>Trabalhador</th>${fairs.map((f) => `<th><button class="link-btn" data-team-fair-open="${esc(f.id)}"><b>${esc(f.name)}</b></button><small>${fmtDate(fairBounds(f).start)}</small></th>`).join('')}</tr></thead><tbody>${workers
-    .map(
-      (w) =>
-        `<tr><td><button class="link-btn" data-team-worker="${esc(w.id)}"><b>${esc(w.name)}</b></button><small>${esc(w.role || '')}</small></td>${fairs
-          .map((f) => {
-            const busy = map.has(`${w.id}|${f.id}`),
-              off = unavailable(w, f),
-              collision = busy && off;
-            return `<td class="${collision ? 'collision' : busy ? 'busy' : off ? 'unavailable' : ''}">${collision ? '⚠' : busy ? '✓' : off ? '—' : ''}</td>`;
-          })
-          .join('')}</tr>`,
-    )
-    .join('')}</tbody></table></div>`;
+  return `<div class="occupancy-legend"><span><i class="busy"></i> Atribuído</span><span><i
+    class="unavailable"></i> Indisponível</span><span><i class="collision"></i> Conflito</span></div><div
+    class="occupancy-wrap"><table class="occupancy"><thead><tr><th>Trabalhador</th>${fairs
+      .map(
+        (f) => `<th>
+    <button class="link-btn"
+    data-team-fair-open="${esc(f.id)}"><b>${esc(f.name)}</b></button><small>${fmtDate(fairBounds(f).start)}</small>
+    </th>`,
+      )
+      .join('')}</tr></thead><tbody>${workers
+      .map(
+        (w) =>
+          `<tr><td><button class="link-btn" data-team-worker="${esc(w.id)}"><b>${esc(w.name)}</b></button><small>${esc(w.role || '')}</small></td>${fairs
+            .map((f) => {
+              const busy = map.has(`${w.id}|${f.id}`),
+                off = unavailable(w, f),
+                collision = busy && off;
+              return `<td class="${collision ? 'collision' : busy ? 'busy' : off ? 'unavailable' : ''}">${collision ? '⚠' : busy ? '✓' : off ? '—' : ''}</td>`;
+            })
+            .join('')}</tr>`,
+      )
+      .join('')}</tbody></table></div>`;
 }

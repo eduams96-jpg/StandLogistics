@@ -215,7 +215,9 @@ export function comboInputHtml({
   const listId = `dl_${category}_${id || Math.random().toString(36).slice(2, 7)}`;
   const items = getDynamicList(category, [value, ...extraValues]);
   return `<div class="combo-field" data-combo-field="${esc(category)}">
-    <input ${id ? `id="${esc(id)}"` : ''} ${dataAttr} list="${esc(listId)}" value="${esc(value || '')}" placeholder="${esc(placeholder || 'Selecionar ou escrever...')}" ${required ? 'required' : ''} autocomplete="off">
+    <input ${id ? `id="${esc(id)}"` : ''} ${dataAttr} list="${esc(listId)}" value="${esc(value || '')}"
+      placeholder="${esc(placeholder || 'Selecionar ou escrever...')}" ${required ? 'required' : ''}
+      autocomplete="off">
     <button type="button" class="combo-arrow-btn" data-combo-toggle title="Ver opções disponíveis" tabindex="-1">▾</button>
     <datalist id="${esc(listId)}">${items.map((x) => `<option value="${esc(x)}"></option>`).join('')}</datalist>
     <div class="combo-dropdown hidden" data-combo-menu>
@@ -380,7 +382,9 @@ export function renderFairScheduleSectionHtml(old = {}, esc = safe) {
 
   const phaseBox = (title, sub, phaseKey, prefix, days) => `
     <section class="phase-card phase-days-box" data-phase-box="${esc(phaseKey)}" data-phase-prefix="${esc(prefix)}">
-      <div class="phase-card-head"><b>${title}</b>${sub ? `<small>${esc(sub)}</small>` : ''}<button type="button" class="btn compact phase-add-day-btn" data-phase-add-day="${esc(phaseKey)}">+ Dia</button></div>
+      <div class="phase-card-head"><b>${title}</b>${sub ? `<small>${esc(sub)}</small>` : ''}<button
+        type="button" class="btn compact phase-add-day-btn"
+        data-phase-add-day="${esc(phaseKey)}">+ Dia</button></div>
       <div class="phase-day-cols"><span>Data</span><span>Início</span><span>Fim</span><span></span></div>
       <div class="phase-days-list" data-phase-days-list="${esc(phaseKey)}">
         ${days.map((r, i) => renderPhaseDayRow(prefix, r, i, esc)).join('')}

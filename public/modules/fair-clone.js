@@ -333,7 +333,8 @@ export async function openFairCloneModal(fid, fairDataFn, ctx) {
   const defaultName = suggestNextFairName(f.name);
   const defaultNextDate = suggestNextFairStartDate(baseStart, 'calendar');
 
-  modal(`
+  modal(
+    `
     <div class="modal-head">
       <div>
         <h3>🔄 Duplicar Feira para Nova Edição</h3>
@@ -360,12 +361,26 @@ export async function openFairCloneModal(fid, fairDataFn, ctx) {
       <div class="full" style="margin-top:4px">
         <span style="display:block;font-weight:700;font-size:12px;margin-bottom:8px;color:#334155">O que desejas copiar para a nova edição?</span>
         <div class="bulk-list compact" style="max-height:220px">
-          <label><input type="checkbox" id="cloneOptProjects" checked> <span><b>Stands / Projetos & Orçamentos Base</b><small>${__pl((d.project || []).length, 'projeto', 'projetos')} e ${__pl((d.budget || []).length, 'orçamento', 'orçamentos')} planeados</small></span></label>
-          <label><input type="checkbox" id="cloneOptChecklist" checked> <span><b>Checklist de Carga & Material</b><small>${__pl((d.fair_checklist || []).length, 'item', 'itens')} de conferência (reiniciados como pendentes)</small></span></label>
-          <label><input type="checkbox" id="cloneOptTasks" checked> <span><b>Requisitos, Tarefas & Docs de Transporte</b><small>${__pl((d.requirement || []).length + (d.task || []).length + (d.fair_transport_doc || []).filter((x) => !isRentACarDoc(x)).length, 'registo', 'registos')} com prazos ajustados</small></span></label>
-          <label><input type="checkbox" id="cloneOptTeam" checked> <span><b>Equipa Habitual & Plano de Funções</b><small>${__pl((d.fair_team || []).length, 'elemento', 'elementos')} atribuídos à feira</small></span></label>
-          <label><input type="checkbox" id="cloneOptLogistics" checked> <span><b>Transportadoras & Contactos</b><small>${__pl((d.truck || []).length, 'camião', 'camiões')} e ${__pl((d.contact || []).length, 'contacto', 'contactos')}</small></span></label>
-          <label><input type="checkbox" id="cloneOptTravel" checked> <span><b>Viagens & Alojamento</b><small>${__pl((d.travel || []).length, 'voo', 'voos')}, ${__pl((d.accommodation || []).length, 'hotel', 'hotéis')} com quartos e ${__pl((d.fair_transport_doc || []).filter(isRentACarDoc).length, 'rent-a-car', 'rent-a-cars')} — mesmas pessoas, datas ajustadas, sem valores nem adjudicação</small></span></label>
+          <label><input type="checkbox" id="cloneOptProjects"
+            checked> <span><b>Stands / Projetos & Orçamentos Base</b>` +
+      `<small>${__pl((d.project || []).length, 'projeto', 'projetos')} ` +
+      `e ${__pl((d.budget || []).length, 'orçamento', 'orçamentos')} planeados</small></span></label>
+          <label><input type="checkbox" id="cloneOptChecklist"
+            checked> <span><b>Checklist de Carga & Material</b><small>${__pl((d.fair_checklist || []).length, 'item', 'itens')} de conferência (reiniciados como pendentes)</small></span></label>
+          <label><input type="checkbox" id="cloneOptTasks"
+            checked> <span><b>Requisitos, Tarefas & Docs de Transporte</b>` +
+      `<small>${__pl((d.requirement || []).length + (d.task || []).length + (d.fair_transport_doc || []).filter((x) => !isRentACarDoc(x)).length, 'registo', 'registos')} ` +
+      `com prazos ajustados</small></span></label>
+          <label><input type="checkbox" id="cloneOptTeam"
+            checked> <span><b>Equipa Habitual & Plano de Funções</b><small>${__pl((d.fair_team || []).length, 'elemento', 'elementos')} atribuídos à feira</small></span></label>
+          <label><input type="checkbox" id="cloneOptLogistics"
+            checked> <span><b>Transportadoras & Contactos</b><small>${__pl((d.truck || []).length, 'camião', 'camiões')} ` +
+      `e ${__pl((d.contact || []).length, 'contacto', 'contactos')}</small></span></label>
+          <label><input type="checkbox" id="cloneOptTravel"
+            checked> <span><b>Viagens & Alojamento</b>` +
+      `<small>${__pl((d.travel || []).length, 'voo', 'voos')}, ${__pl((d.accommodation || []).length, 'hotel', 'hotéis')} ` +
+      `com quartos e ${__pl((d.fair_transport_doc || []).filter(isRentACarDoc).length, 'rent-a-car', 'rent-a-cars')} — ` +
+      `mesmas pessoas, datas ajustadas, sem valores nem adjudicação</small></span></label>
         </div>
       </div>
 
@@ -374,7 +389,8 @@ export async function openFairCloneModal(fid, fairDataFn, ctx) {
         <button type="submit" class="btn primary" id="cloneSubmitBtn">🚀 Criar Nova Edição</button>
       </div>
     </form>
-  `);
+  `,
+  );
 
   const updatePreview = () => {
     const previewEl = $('#cloneTimelinePreview');
@@ -396,9 +412,23 @@ export async function openFairCloneModal(fid, fairDataFn, ctx) {
     ].filter(([, a, z]) => a || z);
     const fmt = (v) => (fmtDate ? fmtDate(String(v || '').slice(0, 10)) : String(v || '').slice(0, 10));
     previewEl.innerHTML =
-      `<div style="font-weight:700;color:#1e293b;margin-bottom:4px">📅 Pré-visualização de Datas ${delta ? `<span style="color:#2563eb;font-weight:600">(${delta > 0 ? '+' : ''}${delta} dias)</span>` : ''}</div>` +
+      `<div
+        style="font-weight:700;color:#1e293b;margin-bottom:4px">📅 Pré-visualização de Datas ${
+          delta
+            ? `<span
+        style="color:#2563eb;font-weight:600">(${delta > 0 ? '+' : ''}${delta} dias)</span>`
+            : ''
+        }</div>` +
       (phases.length
-        ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px">${phases.map(([lbl, a, z]) => `<div><small style="color:#64748b;display:block">${esc(lbl)}</small><b>${fmt(a)}${z && z !== a ? ` → ${fmt(z)}` : ''}</b></div>`).join('')}</div>`
+        ? `<div
+          style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px">${phases
+            .map(
+              ([lbl, a, z]) => `<div>
+          <small
+          style="color:#64748b;display:block">${esc(lbl)}</small><b>${fmt(a)}${z && z !== a ? ` → ${fmt(z)}` : ''}</b>
+          </div>`,
+            )
+            .join('')}</div>`
         : `<div style="color:#64748b">Início previsto: <b>${newStart ? fmt(newStart) : 'Sem data definida'}</b></div>`);
   };
 

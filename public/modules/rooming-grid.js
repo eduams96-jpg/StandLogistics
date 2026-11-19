@@ -60,7 +60,12 @@ export function roomingGridHtml(
   const isAdj = stay.status === 'Adjudicado';
   const total = roomsTotal(rooms);
   const options = (sel) =>
-    `<option value="">—</option>${people.map((p) => `<option value="${esc(p.id)}" ${String(p.id) === String(sel) ? 'selected' : ''}>${esc(p.name || 'Trabalhador')}${assigned.has(String(p.id)) && String(p.id) !== String(sel) ? ' ✓' : ''}</option>`).join('')}`;
+    `<option value="">—</option>${people
+      .map(
+        (p) => `<option value="${esc(p.id)}"
+      ${String(p.id) === String(sel) ? 'selected' : ''}>${esc(p.name || 'Trabalhador')}${assigned.has(String(p.id)) && String(p.id) !== String(sel) ? ' ✓' : ''}</option>`,
+      )
+      .join('')}`;
   const body = rooms
     .map((r, ri) => {
       const slots = Math.max(roomSlots(r.type), r.workerIds.length);
@@ -73,7 +78,11 @@ export function roomingGridHtml(
         ${
           si === 0
             ? `<td rowspan="${slots}" class="rg-val"><input type="number" min="0" step="0.01" data-rg-price value="${r.price ?? ''}" placeholder="€" aria-label="Valor do quarto"></td>
-        <td rowspan="${slots}" class="rg-type"><select data-rg-type aria-label="Tipo de quarto">${ROOM_TYPES.map((t) => `<option ${t === r.type ? 'selected' : ''}>${t}</option>`).join('')}</select></td>`
+        <td rowspan="${slots}" class="rg-type"><select data-rg-type
+          aria-label="Tipo de quarto">${ROOM_TYPES.map(
+            (t) => `<option
+          ${t === r.type ? 'selected' : ''}>${t}</option>`,
+          ).join('')}</select></td>`
             : ''
         }
         <td class="${changed ? 'rg-changed' : ''}"><input type="date" data-rg-in value="${esc(wid ? dt.checkin : '')}" ${wid ? '' : 'disabled'} aria-label="Check-in"></td>
@@ -83,16 +92,43 @@ export function roomingGridHtml(
       }).join('');
     })
     .join('');
-  return `<div class="rg-hotel" data-rg-stay="${esc(stay.id)}">
+  return (
+    `<div class="rg-hotel" data-rg-stay="${esc(stay.id)}">
     <div class="rg-head">
-      <div class="rg-title"><b>${esc(stay.hotel || 'Hotel')}</b><span>${fmtDate(stay.checkin)} → ${fmtDate(stay.checkout)}${nights(stay.checkin, stay.checkout) ? ` · ${nights(stay.checkin, stay.checkout)} noites` : ''}</span></div>
+      <div class="rg-title">
+        <b>${esc(stay.hotel || 'Hotel')}</b><span>${fmtDate(stay.checkin)} ` +
+    `→ ${fmtDate(stay.checkout)}${
+      nights(stay.checkin, stay.checkout) ? ` · ${nights(stay.checkin, stay.checkout)} ` + `noites` : ''
+    }</span>
+        </div>
       <span class="tag ${isAdj ? 'ok' : 'warn'}">${isAdj ? 'Adjudicado' : 'Em cotação'}</span>
       <b class="rg-total" title="${total ? 'Soma dos quartos' : 'Valor do alojamento'}">${total ? euro(total) : Number(stay.costAmount) > 0 ? euro(stay.costAmount) : ''}</b>
-      <div class="row-actions">${!isAdj ? `<button class="btn compact primary" title="Adjudicar e lançar em Custos" data-stay-adjudicate="${esc(stay.id)}">✓ Adjudicar</button>` : ''}<button class="icon-btn" title="Rooming List para o hotel (e-mail / PDF)" data-stay-rooming="${esc(stay.id)}">🏨</button><button class="icon-btn" title="Editar hotel, datas e valor" data-fair-stay="${esc(stay.id)}">✎</button><button class="icon-btn danger" title="Apagar alojamento" data-fair-delete="accommodation|${esc(stay.id)}|Alojamento">×</button></div>
+      <div class="row-actions">${
+        !isAdj
+          ? `<button class="btn compact primary"
+        title="Adjudicar e lançar em Custos"
+        data-stay-adjudicate="${esc(stay.id)}">✓ Adjudicar</button>`
+          : ''
+      }<button class="icon-btn"
+        title="Rooming List para o hotel (e-mail / PDF)"
+        data-stay-rooming="${esc(stay.id)}">🏨</button><button class="icon-btn"
+        title="Editar hotel, datas e valor" data-fair-stay="${esc(stay.id)}">✎</button><button
+        class="icon-btn danger" title="Apagar alojamento"
+        data-fair-delete="accommodation|${esc(stay.id)}|Alojamento">×</button></div>
     </div>
     <table class="rg-table">
       <thead><tr><th>Name</th><th>Valor</th><th>Room</th><th>Check-in</th><th>Check-out</th><th></th></tr></thead>
-      <tbody>${body || `<tr><td colspan="6" class="rg-empty">Sem quartos. ${stayPeople.length ? `Usa "Sugerir quartos" para distribuir ${stayPeople.length} ${stayPeople.length === 1 ? 'pessoa' : 'pessoas'}, ou` : 'Usa'} + Twin / + Single.</td></tr>`}</tbody>
+      <tbody>${
+        body ||
+        `<tr><td colspan="6"
+        class="rg-empty">Sem quartos. ${
+          stayPeople.length
+            ? `Usa "Sugerir quartos" para ` +
+              `distribuir ${stayPeople.length} ${stayPeople.length === 1 ? 'pessoa' : 'pessoas'}, ou`
+            : 'Usa'
+        } + Twin / + Single.</td>
+        </tr>`
+      }</tbody>
     </table>
     <div class="rg-foot">
       <button type="button" class="btn compact" data-rg-add="TWIN">+ Twin</button>
@@ -101,7 +137,8 @@ export function roomingGridHtml(
       ${stayPeople.length ? `<button type="button" class="btn compact" data-rg-suggest>Sugerir quartos</button>` : ''}
       ${missing.length ? `<small class="bad">Sem quarto: ${missing.map((id) => esc(nameOf.get(id) || 'Trabalhador')).join(', ')}</small>` : ''}
     </div>
-  </div>`;
+  </div>`
+  );
 }
 
 // Liga o quadro. ctx: { stays, people, api, toast, esc, fmtDate, euro, accommodationRooms, onSaved(stay, previous) }
