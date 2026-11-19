@@ -5,9 +5,9 @@
 .fld-bar{background:#f1f5f9;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;border-bottom:1px solid #cbd5e1}
 .fld-date-row{display:flex;align-items:center;gap:8px}
 .fld-date-label{font-weight:700;font-size:12px;color:#334155}
-.fld-date-input{padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px;font-weight:600}
+input.fld-date-input{padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px;font-weight:600}
 .fld-bar-actions{display:flex;gap:6px}
-.btn.fld-wa-btn{background:#16a34a;color:#fff;border:none}
+.btn.compact.fld-wa-btn:not(:disabled){background:#16a34a;color:#fff;border:none}
 .fld-body{padding:16px;max-height:75vh;overflow-y:auto;display:grid;gap:14px}
 .fld-grid-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
 .fld-card{background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:12px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
