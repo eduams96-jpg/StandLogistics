@@ -350,33 +350,33 @@ export async function openCargoPlannerModal(fid, truckId, fairDataFn, ctx) {
     const heightLimitBottomPct = Math.min(100, (plan.vehicleHeight / maxHei) * 100);
 
     return `
-      <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:12px;margin-bottom:14px">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:8px">
-          <b style="font-size:12px;color:#0f172a;text-transform:uppercase">📐 Planta 2D de Chão (Vista Superior: ${plan.vehicleLength}m Comp. × ${plan.vehicleWidth}m Larg.)</b>
+      <div class="cgp-plan">
+        <div class="cgp-plan-head">
+          <b class="cgp-plan-title">📐 Planta 2D de Chão (Vista Superior: ${plan.vehicleLength}m Comp. × ${plan.vehicleWidth}m Larg.)</b>
           <span style="font-size:11px;color:${plan.usedFloorLengthM > plan.vehicleLength ? '#dc2626;font-weight:700' : '#475569'}">
             Comprimento ocupado: <b>${plan.usedFloorLengthM}m</b> / ${plan.vehicleLength}m
-            ${plan.isOverHeight ? ` · <span style="color:#dc2626;font-weight:700">⚠️ Altura máx. excedida (${plan.maxItemHeightM}m > ${plan.vehicleHeight}m)</span>` : ''}
+            ${plan.isOverHeight ? ` · <span class="cgp-warn">⚠️ Altura máx. excedida (${plan.maxItemHeightM}m > ${plan.vehicleHeight}m)</span>` : ''}
           </span>
         </div>
         <!-- Caixa Planta 2D Superior -->
-        <div style="position:relative;height:110px;background:#e2e8f0;border:2px solid #334155;border-radius:4px;overflow:hidden;margin-bottom:10px">
+        <div class="cgp-top">
           <div style="position:absolute;left:0;top:0;bottom:0;width:${truckBoxPct}%;background:#ffffff;border-right:2px dashed #dc2626;box-sizing:border-box"></div>
-          <div style="position:absolute;left:6px;top:4px;font-size:9px;color:#94a3b8;font-weight:700;pointer-events:none;z-index:2">CABINE / FUNDO (0m)</div>
-          <div style="position:absolute;right:6px;top:4px;font-size:9px;color:#94a3b8;font-weight:700;pointer-events:none;z-index:2">PORTAS (${plan.vehicleLength}m)</div>
+          <div class="cgp-label-left">CABINE / FUNDO (0m)</div>
+          <div class="cgp-label-right">PORTAS (${plan.vehicleLength}m)</div>
           ${
             topBlocksHtml ||
             '<div ' +
-              'style="display:flex;height:100%;align-items:center;justify-content:center;color:#94a3b8;font-size:12px">Adiciona ' +
+              'class="cgp-nodata">Adiciona ' +
               'paletes/volumes para visualizar a disposição 2D no camião</div>'
           }
         </div>
 
         <!-- Corte Lateral de Altura -->
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-          <b style="font-size:11px;color:#334155;text-transform:uppercase">Corte Lateral de Altura (Teto útil: ${plan.vehicleHeight}m)</b>
-          <small style="font-size:11px;color:#64748b">Altura máxima da carga: <b>${plan.maxItemHeightM || 0}m</b></small>
+        <div class="cgp-side-head">
+          <b class="cgp-side-title">Corte Lateral de Altura (Teto útil: ${plan.vehicleHeight}m)</b>
+          <small class="cgp-side-max">Altura máxima da carga: <b>${plan.maxItemHeightM || 0}m</b></small>
         </div>
-        <div style="position:relative;height:68px;background:#ffffff;border:1px solid #94a3b8;border-bottom:3px solid #334155;border-radius:4px;overflow:hidden">
+        <div class="cgp-side">
           <div style="position:absolute;left:0;right:0;bottom:${heightLimitBottomPct}%;border-top:2px dashed #dc2626;z-index:2;pointer-events:none"></div>
           ${sideBlocksHtml}
         </div>
@@ -483,14 +483,14 @@ export async function openCargoPlannerModal(fid, truckId, fairDataFn, ctx) {
         <table class="cp-table">
           <thead>
             <tr>
-              <th style="width:50px;text-align:center">Ordem</th>
+              <th class="cgp-th-order">Ordem</th>
               <th>Volume / Descrição</th>
               <th>Stand / Destino</th>
-              <th style="text-align:right">Dimensões (C×L×A)</th>
-              <th style="text-align:right">Qtd</th>
-              <th style="text-align:right">LDM</th>
-              <th style="text-align:right">Peso Tot.</th>
-              <th style="width:90px"></th>
+              <th class="cgp-right">Dimensões (C×L×A)</th>
+              <th class="cgp-right">Qtd</th>
+              <th class="cgp-right">LDM</th>
+              <th class="cgp-right">Peso Tot.</th>
+              <th class="cgp-th-actions"></th>
             </tr>
           </thead>
           <tbody>
@@ -500,18 +500,18 @@ export async function openCargoPlannerModal(fid, truckId, fairDataFn, ctx) {
                     .map(
                       (it) => `
               <tr>
-                <td style="text-align:center"><span class="tag" style="font-weight:700">${it.stowageOrder}</span></td>
+                <td class="cgp-center"><span class="tag cgp-bold">${it.stowageOrder}</span></td>
                 <td>
                   <b>${esc(it.title)}</b>
-                  ${it.isStackable ? ' <span class="tag ok" style="font-size:9px">Empilhável</span>' : ''}
-                  ${it.isItemOverHeight ? ` <span class="tag bad" style="font-size:9px">Altura ${it.stackedHeightM}m > ${plan.vehicleHeight}m</span>` : ''}
+                  ${it.isStackable ? ' <span class="tag ok cgp-tag-small">Empilhável</span>' : ''}
+                  ${it.isItemOverHeight ? ` <span class="tag bad cgp-tag-small">Altura ${it.stackedHeightM}m > ${plan.vehicleHeight}m</span>` : ''}
                 </td>
                 <td>${esc(it.projectName)}${it.hall ? ` <small class="muted">(${esc(it.hall)}/${esc(it.stand)})</small>` : ''}</td>
-                <td style="text-align:right">${it.lengthM} × ${it.widthM} × ${it.heightM} m</td>
-                <td style="text-align:right"><b>${it.quantity}</b></td>
-                <td style="text-align:right;color:#0284c7;font-weight:700">${it.ldm} m</td>
-                <td style="text-align:right">${it.totalWeightKg ? `${it.totalWeightKg} kg` : '—'}</td>
-                <td style="text-align:right;white-space:nowrap">
+                <td class="cgp-right">${it.lengthM} × ${it.widthM} × ${it.heightM} m</td>
+                <td class="cgp-right"><b>${it.quantity}</b></td>
+                <td class="cgp-ldm">${it.ldm} m</td>
+                <td class="cgp-right">${it.totalWeightKg ? `${it.totalWeightKg} kg` : '—'}</td>
+                <td class="cgp-right-nowrap">
                   <button type="button" class="icon-btn" data-cp-move-up="${esc(it.id)}" title="Mover para o fundo">↑</button>
                   <button type="button" class="icon-btn" data-cp-move-down="${esc(it.id)}" title="Mover para a porta">↓</button>
                   <button type="button" class="icon-btn danger" data-cp-del="${esc(it.id)}" title="Remover volume">×</button>
@@ -520,7 +520,7 @@ export async function openCargoPlannerModal(fid, truckId, fairDataFn, ctx) {
             `,
                     )
                     .join('')
-                : '<tr><td colspan="8" style="padding:20px;text-align:center;color:#64748b">Sem volumes. Escolhe um tipo acima (ex.: Europalete), indica a quantidade e carrega em Enter.</td></tr>'
+                : '<tr><td colspan="8" class="cgp-empty-row">Sem volumes. Escolhe um tipo acima (ex.: Europalete), indica a quantidade e carrega em Enter.</td></tr>'
             }
           </tbody>
         </table>

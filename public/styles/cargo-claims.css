@@ -1,0 +1,35 @@
+.modal-box>.modal-head.cdc-head{background:#450a0a;color:#fff;border-bottom:none}
+.modal-head .cdc-head-title{color:#fff}
+.modal-head .cdc-head-sub{color:#fca5a5}
+.modal-head>.btn[data-close].cdc-head-close{color:#fff;border-color:#7f1d1d}
+.cdc-body{padding:16px;max-height:78vh;overflow-y:auto}
+.cdc-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:16px}
+.cdc-box-red{background:#fef2f2;border:1px solid #fecaca;padding:10px;border-radius:6px}
+.cdc-kpi-label-red{color:#991b1b;text-transform:uppercase;font-size:10px;font-weight:700}
+.cdc-kpi-val-red{font-size:20px;display:block;color:#b91c1c}
+.cdc-kpi-orange{background:#fff7ed;border:1px solid #fed7aa;padding:10px;border-radius:6px}
+.cdc-kpi-label-orange{color:#9a3412;text-transform:uppercase;font-size:10px;font-weight:700}
+.cdc-kpi-val-orange{font-size:20px;display:block;color:#c2410c}
+.cdc-kpi-gray{background:#f8fafc;border:1px solid #e2e8f0;padding:10px;border-radius:6px}
+.cdc-kpi-label-gray{color:#64748b;text-transform:uppercase;font-size:10px;font-weight:700}
+.cdc-kpi-val-gray{font-size:20px;display:block;color:#0f172a}
+.cdc-toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px}
+.cdc-list-title{margin:0;font-size:14px;text-transform:uppercase;letter-spacing:.05em}
+.btn.cdc-btn-danger{background:#b91c1c;border-color:#991b1b}
+.cdc-list{display:grid;gap:10px}
+.cdc-card{background:#fff;border:1px solid #e2e8f0;border-left:4px solid #dc2626;border-radius:8px;padding:12px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.cdc-card-head{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px}
+.cdc-type{font-size:14px;color:#991b1b}
+.tag.cdc-tag-status{background:#fee2e2;color:#991b1b;margin-left:6px}
+.tag.cdc-tag-ok{background:#dcfce7;color:#166534}
+.tag.cdc-tag-warn{background:#fef3c7;color:#92400e}
+.cdc-actions{display:flex;gap:4px}
+.cdc-details{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-top:10px;font-size:12px}
+.cdc-muted{color:#64748b}
+.cdc-amount{color:#b91c1c;font-size:13px}
+.cdc-desc{margin-top:8px;padding-top:8px;border-top:1px dashed #e2e8f0;font-size:12px;color:#334155}
+.cdc-reservation{margin-top:4px;color:#991b1b;font-style:italic}
+.empty.cdc-empty{padding:24px;text-align:center}
+.form.cdc-form{padding:16px}
+.form label.cdc-chk-label{display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:700;color:#991b1b}
+.form label.cdc-label-gap{margin-top:6px}

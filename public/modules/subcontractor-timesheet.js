@@ -1,5 +1,6 @@
 const __pl = (n, s, p) => `${n} ${Number(n) === 1 ? s : p}`;
 // Stand Logistics — Mapa de Conferência de Horas de Subcontratados (Validação de Faturas de Equipas Externas)
+import { formatSubcontractorTimesheetSheet } from './subcontractor-timesheet-sheet.js';
 
 export function isSubcontractorWorker(w = {}, defaultInternalCompany = '') {
   if (!w) return false;
@@ -216,22 +217,22 @@ export async function openSubcontractorTimesheetModal(fid, fairDataFn, ctx) {
     );
 
     return `
-      <div class="kpis" style="margin-bottom:12px">
+      <div class="kpis sct-kpis">
         <div class="kpi"><span>Empresas Subcontratadas</span><b>${model.totalCompanies}</b></div>
         <div class="kpi"><span>Elementos Identificados</span><b>${model.totalWorkers}</b></div>
         <div class="kpi"><span>Dias Apontados na Feira</span><b>${model.totalPresentDays}d</b><small>${model.totalTravelDays}d viagem</small></div>
         <div class="kpi"><span>Horas Registadas</span><b>${model.totalNormalHours}h</b><small>+${model.totalExtraHours}h extra</small></div>
       </div>
 
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <div class="sct-toolbar">
+        <div class="sct-toolbar-left">
           <button type="button" class="btn ${showAddPanel ? '' : 'primary'}" id="subToggleAddBtn">➕ Identificar Subcontratado & Apontar Dias</button>
-          <label style="margin:0;display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer">
+          <label class="sct-only-label">
             <input type="checkbox" id="subOnlyToggle" ${onlySub ? 'checked' : ''}>
             <span>Apenas <b>Subcontratados</b></span>
           </label>
         </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <div class="sct-toolbar-actions">
           <button type="button" class="btn" id="subCopyTextBtn">📋 Copiar Resumo</button>
           <button type="button" class="btn" id="subExportXlsBtn">📊 Excel (.xls)</button>
           <button type="button" class="btn primary" id="subPrintA4Btn">🖨️ Folha A4 de Horas & Assinaturas</button>
@@ -241,9 +242,9 @@ export async function openSubcontractorTimesheetModal(fid, fairDataFn, ctx) {
       ${
         showAddPanel
           ? `
-        <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:14px;margin-bottom:14px">
-          <b style="display:block;font-size:13px;color:#1e3a8a;margin-bottom:8px">👷 Identificar Subcontratado e Apontar Dias em que Estará na Feira</b>
-          <div class="form" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px">
+        <div class="sct-add">
+          <b class="sct-add-title">👷 Identificar Subcontratado e Apontar Dias em que Estará na Feira</b>
+          <div class="form sct-add-form">
             <label>
               <span>Subcontratado Existente (opcional)</span>
               <select id="subPickWorker">
@@ -278,7 +279,7 @@ export async function openSubcontractorTimesheetModal(fid, fairDataFn, ctx) {
               <input type="date" id="subEndDate" value="${esc(defaultEnd)}">
             </label>
           </div>
-          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px">
+          <div class="sct-add-actions">
             <button type="button" class="btn" id="subCancelAddBtn">Cancelar</button>
             <button type="button" class="btn primary" id="subConfirmAddBtn">✓ Guardar Subcontratado e Apontar Dias</button>
           </div>
@@ -287,30 +288,30 @@ export async function openSubcontractorTimesheetModal(fid, fairDataFn, ctx) {
           : ''
       }
 
-      <div style="max-height:380px;overflow-y:auto;display:grid;gap:12px">
+      <div class="sct-list">
         ${
           model.companies.length
             ? model.companies
                 .map(
                   (c) => `
-          <div style="border:1px solid #e2e8f0;border-radius:8px;padding:12px;background:#f8fafc">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px">
+          <div class="sct-company">
+            <div class="sct-company-head">
               <div>
-                <b style="font-size:14px">🏢 ${esc(c.company)}</b>
-                <span class="tag" style="margin-left:6px">${__pl(c.workersCount, 'pessoa', 'pessoas')}</span>
+                <b class="sct-company-name">🏢 ${esc(c.company)}</b>
+                <span class="tag sct-count-tag">${__pl(c.workersCount, 'pessoa', 'pessoas')}</span>
               </div>
-              <div style="font-size:12px;color:#0f172a">
+              <div class="sct-company-totals">
                 <b>${c.presentDays}</b> dia(s) apontados · <b>${c.normalHours}h</b> + <b>${c.extraHours}h</b> extra = <b>${c.totalHours}h</b>
               </div>
             </div>
-            <table class="table" style="margin:0;background:#fff;width:100%;font-size:12px">
+            <table class="table sct-table">
               <thead>
                 <tr>
                   <th>Trabalhador</th>
                   <th>Função</th>
                   <th>Dias Apontados na Feira</th>
-                  <th style="text-align:center">Total Dias</th>
-                  <th style="text-align:right">Total Horas</th>
+                  <th class="sct-center">Total Dias</th>
+                  <th class="sct-right">Total Horas</th>
                 </tr>
               </thead>
               <tbody>
@@ -320,20 +321,19 @@ export async function openSubcontractorTimesheetModal(fid, fairDataFn, ctx) {
                   <tr>
                     <td><b>${esc(w.name)}</b></td>
                     <td>${esc(w.role)}</td>
-                    <td><small style="color:#334155">${
+                    <td><small class="sct-days">${
                       w.entries.length
                         ? w.entries
                             .map(
                               (e) => `<span
-                      class="tag"
-                      style="margin:1px">${fmtDate(e.date)}</span>`,
+                      class="tag sct-day-tag">${fmtDate(e.date)}</span>`,
                             )
                             .join(' ')
                         : 'Sem dias apontados'
                     }</small>
                       </td>
-                    <td style="text-align:center"><b>${w.presentDays}d</b></td>
-                    <td style="text-align:right"><b>${w.totalHours}h</b></td>
+                    <td class="sct-center"><b>${w.presentDays}d</b></td>
+                    <td class="sct-right"><b>${w.totalHours}h</b></td>
                   </tr>
                 `,
                   )
@@ -509,83 +509,13 @@ export async function openSubcontractorTimesheetModal(fid, fairDataFn, ctx) {
         const w = window.open('about:blank', '_blank');
         if (!w) return toast('Permite a abertura de janelas para imprimir.');
         const fallbackDays = getFairDatesList(defaultStart, defaultEnd).slice(0, 8);
-        const html = `<!doctype html><html><head><meta charset="utf-8"><title>Mapa de Horas de Subcontratados - ${esc(model.fairName)}</title><style>
-          body{font:12.5px "Segoe UI",Arial,sans-serif;color:#0f172a;margin:0;padding:20px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-          .head{border-bottom:2px solid #0f172a;padding-bottom:10px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:flex-end}
-          h1{font-size:20px;margin:4px 0}
-          .comp-box{border:1px solid #94a3b8;border-radius:6px;padding:12px;margin-bottom:16px;break-inside:avoid}
-          table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
-          th,td{border:1px solid #1e293b;padding:8px;text-align:left}
-          th{background:#e2e8f0;text-transform:uppercase;font-size:10.5px}
-          .sign-cell{height:30px;min-width:140px}
-          .sig-footer{display:grid;grid-template-columns:1fr 1fr;gap:32px;margin-top:18px;padding-top:10px}
-          .sig-line{border-top:1px solid #0f172a;padding-top:6px;margin-top:28px;font-size:11px;text-align:center}
-          .no-print{margin-bottom:14px;text-align:right}
-          .btn{background:#2563eb;color:#fff;border:none;padding:8px 16px;border-radius:6px;cursor:pointer;font-weight:600}
-          @media print{.no-print{display:none}@page{size:A4;margin:10mm}}
-        </style></head><body>
-          <div class="no-print"><button class="btn" onclick="window.print()">🖨️ Imprimir Folha de Horas & Assinaturas / Guardar PDF</button></div>
-          <div class="head">
-            <div><small
-              style="font-weight:700;color:#334155;letter-spacing:.04em">MAPA DE HORAS DE SUBCONTRATADOS · FOLHA DE OBRA E ASSINATURAS</small>
-              <h1>${esc(model.fairName)}</h1>
-              <div>${esc([d.fair?.venue, model.city, model.country].filter(Boolean).join(' · '))}</div></div>
-            <div style="text-align:right"><b>Folha de Controlo do Responsável no Local</b><br><small>Emitido em ${new Date().toLocaleDateString('pt-PT')}</small></div>
-          </div>
-          ${model.companies
-            .flatMap((c) =>
-              c.workers.map((wk) => {
-                const daysList = wk.entries.length
-                  ? wk.entries.map((e) => ({ date: e.date, hours: e.hours, extra: e.extraHours }))
-                  : fallbackDays.map((dt) => ({ date: dt, hours: '', extra: '' }));
-                return `
-              <div class="comp-box">
-                <div style="display:flex;justify-content:space-between;align-items:center">
-                  <div><b style="font-size:13.5px">Subcontratado: ${esc(wk.name)}</b> · <span style="color:#334155">Função: ${esc(wk.role)}</span></div>
-                  <div><b>Empresa: ${esc(c.company)}</b></div>
-                </div>
-                <table>
-                  <thead>
-                    <tr>
-                      <th style="width:95px">Data / Dia</th>
-                      <th style="width:75px">Hora Entrada</th>
-                      <th style="width:75px">Hora Saída</th>
-                      <th style="width:65px">Almoço</th>
-                      <th style="width:75px">Total Horas</th>
-                      <th style="width:75px">Horas Extra</th>
-                      <th>Assinatura do Trabalhador (Subcontratado)</th>
-                      <th style="width:95px">Rubrica Resp.</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    ${daysList
-                      .map(
-                        (dy) => `
-                      <tr>
-                        <td><b>${fmtDate(dy.date)}</b></td>
-                        <td></td>
-                        <td></td>
-                        <td></td>
-                        <td></td>
-                        <td></td>
-                        <td class="sign-cell"></td>
-                        <td></td>
-                      </tr>
-                    `,
-                      )
-                      .join('')}
-                  </tbody>
-                </table>
-                <div class="sig-footer">
-                  <div class="sig-line"><b>Assinatura do Trabalhador Subcontratado</b><br><small>${esc(wk.name)} (${esc(c.company)})</small></div>
-                  <div class="sig-line"><b>Assinatura do Responsável no Local</b><br><small>Conferência de Horas em Obra</small></div>
-                </div>
-              </div>
-            `;
-              }),
-            )
-            .join('')}
-        </body></html>`;
+        const html = formatSubcontractorTimesheetSheet({
+          model,
+          venue: d.fair?.venue,
+          fallbackDays,
+          esc,
+          fmtDate,
+        });
         w.document.open();
         w.document.write(html);
         w.document.close();

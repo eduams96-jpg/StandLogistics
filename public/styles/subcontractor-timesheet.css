@@ -1,0 +1,20 @@
+.kpis.sct-kpis{margin-bottom:12px}
+.sct-toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.sct-toolbar-left{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sct-only-label{margin:0;display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer}
+.sct-toolbar-actions{display:flex;gap:6px;flex-wrap:wrap}
+.sct-add{background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:14px;margin-bottom:14px}
+.sct-add-title{display:block;font-size:13px;color:#1e3a8a;margin-bottom:8px}
+.form.sct-add-form{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.sct-add-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
+.sct-list{max-height:380px;overflow-y:auto;display:grid;gap:12px}
+.sct-company{border:1px solid #e2e8f0;border-radius:8px;padding:12px;background:#f8fafc}
+.sct-company-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px}
+.sct-company-name{font-size:14px}
+.tag.sct-count-tag{margin-left:6px}
+.sct-company-totals{font-size:12px;color:#0f172a}
+.table.sct-table{margin:0;background:#fff;width:100%;font-size:12px}
+.sct-center{text-align:center}
+.sct-right{text-align:right}
+.sct-days{color:#334155}
+.tag.sct-day-tag{margin:1px}

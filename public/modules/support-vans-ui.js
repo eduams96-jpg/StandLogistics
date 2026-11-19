@@ -140,23 +140,23 @@ export async function openSupportVansModal(fid, fairDataFn, ctx) {
       </div>
       <button class="btn" data-close>Fechar</button>
     </div>
-    <div style="padding:16px;max-height:78vh;overflow-y:auto">
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:16px">
-        <div style="background:#f8fafc;border:1px solid #e2e8f0;padding:10px;border-radius:6px">
-          <small style="color:#64748b;text-transform:uppercase;font-size:10px;font-weight:700">Viaturas de Apoio</small>
-          <b style="font-size:20px;display:block">${model.totalVans}</b>
+    <div class="sv-body">
+      <div class="sv-kpis">
+        <div class="sv-kpi">
+          <small class="sv-kpi-label">Viaturas de Apoio</small>
+          <b class="sv-kpi-val">${model.totalVans}</b>
         </div>
-        <div style="background:#f8fafc;border:1px solid #e2e8f0;padding:10px;border-radius:6px">
-          <small style="color:#64748b;text-transform:uppercase;font-size:10px;font-weight:700">Lotação / Pessoas em Rota</small>
-          <b style="font-size:20px;display:block;color:#2563eb">${model.totalTraveling} / ${model.totalSeats} lugares</b>
+        <div class="sv-kpi">
+          <small class="sv-kpi-label">Lotação / Pessoas em Rota</small>
+          <b class="sv-kpi-val-blue">${model.totalTraveling} / ${model.totalSeats} lugares</b>
         </div>
-        <div style="background:#f8fafc;border:1px solid #e2e8f0;padding:10px;border-radius:6px">
-          <small style="color:#64748b;text-transform:uppercase;font-size:10px;font-weight:700">Custos de Rent-a-Car</small>
-          <b style="font-size:18px;display:block;color:#0f172a">${euro(model.totalRentalCosts)}</b>
+        <div class="sv-kpi">
+          <small class="sv-kpi-label">Custos de Rent-a-Car</small>
+          <b class="sv-kpi-val-cost">${euro(model.totalRentalCosts)}</b>
         </div>
       </div>
 
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+      <div class="sv-toolbar">
         <div class="van-tabs"><button type="button" class="${vanTab === 'own' ? 'active' : ''}"
           data-van-tab="own">🚐 Carrinhas próprias (${model.vans.filter((v) => !isRent(v)).length})</button><button
           type="button" class="${vanTab === 'rent' ? 'active' : ''}"
@@ -164,43 +164,43 @@ export async function openSupportVansModal(fid, fairDataFn, ctx) {
         <button class="btn primary" id="addVanBtn">${vanTab === 'rent' ? '+ Novo aluguer Rent-a-Car' : '+ Nova carrinha própria'}</button>
       </div>
 
-      <div style="display:grid;gap:10px">
+      <div class="sv-list">
         ${
           model.vans
             .filter((v) => (vanTab === 'rent') === isRent(v))
             .map((v) => {
               return `<div style="background:#fff;border:1px solid ${v.isOverCapacity ? '#f87171' : '#e2e8f0'};border-radius:8px;padding:12px;box-shadow:0 1px 3px rgba(0,0,0,.04)">
-            <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px">
+            <div class="sv-card-head">
               <div>
-                <b style="font-size:15px;color:#0f172a">${esc(v.plate)}</b>
-                <span class="tag" style="background:#f1f5f9;margin-left:6px">${esc(v.vanType)}</span>
+                <b class="sv-plate">${esc(v.plate)}</b>
+                <span class="tag sv-type-tag">${esc(v.vanType)}</span>
                 <span class="tag"
                   style="background:${v.ownership.includes('Aluguer') ? '#fef3c7' : '#e0e7ff'};color:${v.ownership.includes('Aluguer') ? '#92400e' : '#3730a3'}">${esc(v.ownership)}</span>
                 ${v.isOverCapacity ? '<span class="tag danger">⚠ Lotação Excedida</span>' : ''}
               </div>
-              <div style="display:flex;gap:4px">
+              <div class="sv-actions">
                 <button class="btn compact" data-wa-van="${esc(v.id)}" title="Enviar Roteiro por WhatsApp">📲 Rota WhatsApp</button>
                 <button class="icon-btn" data-edit-van="${esc(v.id)}" title="Editar">✏️</button>
                 <button class="icon-btn danger" data-del-van="${esc(v.id)}" title="Eliminar">🗑️</button>
               </div>
             </div>
 
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-top:10px;font-size:12px">
+            <div class="sv-details">
               <div>
-                <span style="color:#64748b">Condutor:</span> <b>${esc(v.driverName)}</b>
-                ${v.driverPhone ? `<br><a href="tel:${esc(v.driverPhone)}" style="color:#2563eb;text-decoration:none">📞 ${esc(v.driverPhone)}</a>` : ''}
-                ${v.coDriverName ? `<br><span style="color:#64748b">2º Condutor:</span> ${esc(v.coDriverName)}` : ''}
+                <span class="sv-muted">Condutor:</span> <b>${esc(v.driverName)}</b>
+                ${v.driverPhone ? `<br><a href="tel:${esc(v.driverPhone)}" class="sv-call">📞 ${esc(v.driverPhone)}</a>` : ''}
+                ${v.coDriverName ? `<br><span class="sv-muted">2º Condutor:</span> ${esc(v.coDriverName)}` : ''}
               </div>
               <div>
-                <span style="color:#64748b">Itinerário / Rota:</span>
+                <span class="sv-muted">Itinerário / Rota:</span>
                 <b>${esc(v.route)}</b>
-                ${v.fuelCard ? `<br><small style="color:#64748b">💳 ${esc(v.fuelCard)}</small>` : ''}
+                ${v.fuelCard ? `<br><small class="sv-muted">💳 ${esc(v.fuelCard)}</small>` : ''}
               </div>
               ${
                 v.ownership.includes('Aluguer')
                   ? `
               <div>
-                <span style="color:#64748b">Rent-a-Car:</span> <b>${esc(v.rentalCompany || '—')}</b> (${euro(v.rentalCost)})
+                <span class="sv-muted">Rent-a-Car:</span> <b>${esc(v.rentalCompany || '—')}</b> (${euro(v.rentalCost)})
                 <br><small>Lev.: ${esc(v.pickupLocation)} (${fmtDate(v.pickupDate)})</small>
                 <br><small>Dev.: ${esc(v.returnLocation)} (${fmtDate(v.returnDate)})</small>
               </div>`
@@ -208,30 +208,29 @@ export async function openSupportVansModal(fid, fairDataFn, ctx) {
               }
             </div>
 
-            <div style="margin-top:10px;padding-top:8px;border-top:1px dashed #e2e8f0;font-size:12px">
-              <span style="color:#64748b">Passageiros Atribuídos (${v.passengers.length}):</span>
-              <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">
+            <div class="sv-pax">
+              <span class="sv-muted">Passageiros Atribuídos (${v.passengers.length}):</span>
+              <div class="sv-pax-list">
                 ${
                   v.passengers
                     .map(
                       (p) => `
-                  <span style="background:#f1f5f9;border:1px solid #cbd5e1;padding:2px 8px;border-radius:12px;font-size:11px">
-                    👤 <b>${esc(p.name)}</b> <small style="color:#64748b">${esc(p.role || '')}</small>
+                  <span class="sv-pax-chip">
+                    👤 <b>${esc(p.name)}</b> <small class="sv-muted">${esc(p.role || '')}</small>
                   </span>
                 `,
                     )
                     .join('') ||
-                  '<span style="color:#94a3b8;font-style:italic">Nenhum passageiro adicional (apenas condutor).</span>'
+                  '<span class="sv-pax-none">Nenhum passageiro adicional (apenas condutor).</span>'
                 }
               </div>
             </div>
 
-            ${v.notes ? `<div style="margin-top:8px;font-size:11px;color:#64748b;background:#f8fafc;padding:6px;border-radius:4px">📝 ${esc(v.notes)}</div>` : ''}
+            ${v.notes ? `<div class="sv-notes">📝 ${esc(v.notes)}</div>` : ''}
           </div>`;
             })
             .join('') ||
-          `<div class="empty"
-            style="padding:24px;text-align:center">${vanTab === 'rent' ? 'Nenhum aluguer Rent-a-Car registado nesta Feira.' : 'Nenhuma carrinha própria registada nesta Feira.'}</div>`
+          `<div class="empty sv-empty">${vanTab === 'rent' ? 'Nenhum aluguer Rent-a-Car registado nesta Feira.' : 'Nenhuma carrinha própria registada nesta Feira.'}</div>`
         }
       </div>
     </div>`);
@@ -284,7 +283,7 @@ export async function openSupportVansModal(fid, fairDataFn, ctx) {
       <h3>${van ? 'Editar Carrinha de Apoio' : 'Nova Carrinha de Apoio / Furgão'}</h3>
       <button class="btn" data-close>Fechar</button>
     </div>
-    <form id="vanForm" class="form" style="padding:16px">
+    <form id="vanForm" class="form sv-form">
       <label>Matrícula / Identificação
         <input id="vanPlate" value="${esc(van?.plate || '')}" placeholder="Ex: 45-XP-89" required>
       </label>
@@ -315,8 +314,7 @@ export async function openSupportVansModal(fid, fairDataFn, ctx) {
       </label>
 
       <!-- Campos de Rent-a-Car -->
-      <div id="rentalFields" class="full"
-        style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;background:#f8fafc;border:1px solid #e2e8f0;padding:10px;border-radius:6px">
+      <div id="rentalFields" class="full sv-rental">
         <label>Empresa de Rent-a-Car
           <input id="vanRentalCo" value="${esc(van?.rentalCompany || '')}" placeholder="Ex: Sixt, Europcar, Hertz">
         </label>
@@ -328,22 +326,22 @@ export async function openSupportVansModal(fid, fairDataFn, ctx) {
         </label>
         <label>Levantamento (Local / Data)
           <input id="vanPickupLoc" value="${esc(van?.pickupLocation || '')}" placeholder="Ex: Aeroporto Lisboa">
-          <input id="vanPickupDate" type="date" value="${van?.pickupDate || ''}" style="margin-top:4px">
+          <input id="vanPickupDate" type="date" value="${van?.pickupDate || ''}" class="sv-date-input">
         </label>
         <label>Devolução (Local / Data)
           <input id="vanReturnLoc" value="${esc(van?.returnLocation || '')}" placeholder="Ex: Aeroporto Lisboa">
-          <input id="vanReturnDate" type="date" value="${van?.returnDate || ''}" style="margin-top:4px">
+          <input id="vanReturnDate" type="date" value="${van?.returnDate || ''}" class="sv-date-input">
         </label>
       </div>
 
       <label class="full">Passageiros Atribuídos a esta Carrinha
-        <div class="bulk-list compact" style="max-height:160px;overflow-y:auto;border:1px solid #cbd5e1;padding:8px;border-radius:6px">
+        <div class="bulk-list compact sv-bulk">
           ${workers
             .map(
               (w) => `
-            <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
+            <label class="sv-pax-opt">
               <input type="checkbox" class="van-passenger-chk" value="${esc(w.id)}" ${selectedPassengerSet.has(String(w.id)) ? 'checked' : ''}>
-              <span><b>${esc(w.name)}</b> <small style="color:#64748b">${esc(w.role || '')}</small></span>
+              <span><b>${esc(w.name)}</b> <small class="sv-muted">${esc(w.role || '')}</small></span>
             </label>
           `,
             )

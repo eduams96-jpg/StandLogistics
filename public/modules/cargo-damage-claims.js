@@ -1,4 +1,7 @@
 // Stand Logistics — Registo de Não-Conformidades de Carga & Danos de Transporte (CMR)
+import { formatCargoClaimOfficialSheet } from './cargo-damage-claim-sheet.js';
+
+export { formatCargoClaimOfficialSheet };
 
 export const CLAIM_INCIDENT_TYPES = [
   'Danos Físicos na Carga / Quebra',
@@ -89,105 +92,6 @@ export function formatCargoClaimWhatsAppText({ fair = {}, claim = {}, truck = {}
   return lines.join('\n');
 }
 
-export function formatCargoClaimOfficialSheet({ fair = {}, claim = {}, truck = {} } = {}) {
-  const esc = (s) =>
-    String(s ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;');
-  return (
-    `<!doctype html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <title>Auto de Não-Conformidade de Carga - ${esc(fair.name || 'Feira')}</title>
-  <style>
-    body{font:12px/1.4 Arial,sans-serif;color:#0f172a;margin:0;padding:24px}
-    .sheet{max-width:820px;margin:auto;border:1px solid #cbd5e1;padding:28px;border-radius:4px}
-    .header{display:flex;justify-content:space-between;border-bottom:2px solid #0f172a;padding-bottom:12px;margin-bottom:16px}
-    .title{font-size:20px;font-weight:800;color:#b91c1c;margin:0}
-    .meta-box{display:grid;grid-template-columns:1fr 1fr;gap:12px;background:#f8fafc;padding:12px;border:1px solid #e2e8f0;margin-bottom:14px;border-radius:4px}
-    .meta-item b{display:block;color:#64748b;font-size:10px;text-transform:uppercase}
-    .meta-item span{font-size:13px;font-weight:600}
-    .alert-box{background:#fef2f2;border:1px solid #fecaca;padding:12px;border-radius:4px;margin-bottom:14px}
-    .alert-box b{color:#991b1b;display:block;font-size:13px}
-    .sec-title{font-size:12px;font-weight:700;text-transform:uppercase;color:#334155;border-bottom:1px solid #cbd5e1;padding-bottom:4px;margin:16px 0 8px}
-    .signatures{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:36px;padding-top:14px}
-    .sig-line{border-top:1px solid #0f172a;padding-top:6px;font-size:11px}
-    @media print{.no-print{display:none}@page{size:A4;margin:12mm}}
-  </style>
-</head>
-<body>
-  <div class="sheet">
-    <div class="no-print" style="margin-bottom:16px;text-align:right">
-      <button onclick="window.print()" style="padding:6px 14px;font-weight:600;background:#2563eb;color:#fff;border:none;border-radius:4px;cursor:pointer">🖨️ Imprimir / Guardar PDF</button>
-    </div>
-    <div class="header">
-      <div>
-        <h1 class="title">AUTO DE NÃO-CONFORMIDADE E SINISTRO DE TRANSPORTE</h1>
-        <small style="color:#64748b;font-weight:700">STAND LOGISTICS · PROCESSO DE RECLAMAÇÃO CMR</small>
-      </div>
-      <div style="text-align:right">
-        <b>Data:</b> ${esc(claim.incidentDate || new Date().toISOString().slice(0, 10))}<br>
-        <small>Ref: ${esc(claim.id || 'INC-001')}</small>
-      </div>
-    </div>
-
-    <div class="meta-box">
-      <div class="meta-item"><b>Feira / Destino</b><span>${esc(fair.name || 'Feira')} (${esc(fair.city || '')})</span></div>
-      <div class="meta-item"><b>Recinto / Cais de Descarga</b><span>${esc(fair.venue || 'Pavilhão do Recinto')}</span></div>
-      <div class="meta-item"><b>Transportadora / Subcontratado</b><span>${esc(claim.carrier || truck.company || '—')}</span></div>
-      <div class="meta-item"><b>Matrícula / Viatura</b><span>${esc(claim.plate || truck.plate || '—')}</span></div>
-      <div class="meta-item"><b>Guia CMR / Carta de Porte</b><span>${esc(claim.cmrRef || '—')}</span></div>
-      <div class="meta-item"><b>Condutor / Motorista</b><span>${esc(claim.driver || truck.driver || '—')}</span></div>
-    </div>
-
-    <div class="alert-box">
-      <b>TIPO DE OCORRÊNCIA: ${esc(claim.incidentType)}</b>
-      <p style="margin:4px 0 0;font-size:12px;color:#7f1d1d">
-        ${
-          claim.cmrReservationMade
-            ? `✓ <b>RESERVA FORMAL REGISTADA NO CMR:</b> ` +
-              `"${esc(claim.cmrReservationText || 'Averbadas reservas de danos na cópia da transportadora.')}"`
-            : '⚠ SEM RESERVA NO CMR NO ATO DA DESCARGA (Comunicação imediata por via eletrónica).'
-        }
-      </p>
-    </div>
-
-    <div class="sec-title">1. Descrição Pormenorizada dos Danos & Causas Prováveis</div>
-    <p
-      style="font-size:12px;line-height:1.5;background:#fff;border:1px solid ` +
-    `#e2e8f0;padding:10px;border-radius:4px;white-space:pre-wrap">${esc(claim.description || 'Danos observados na abertura do camião.')}</p>
-
-    <div class="sec-title">2. Estruturas e Stands Afetados</div>
-    <p style="font-size:12px">${esc(claim.affectedStands || 'Todos os stands transportados nesta viatura.')}</p>
-
-    <div class="sec-title">3. Estimativa de Prejuízo Material / Mão de Obra de Reparação</div>
-    <div style="font-size:14px;font-weight:700;color:#0f172a;background:#f8fafc;padding:10px;border:1px solid #e2e8f0">
-      Valor Estimado dos Danos: €${(Number(claim.estimatedDamageEuro) || 0).toFixed(2)}
-    </div>
-
-    <p style="font-size:10px;color:#64748b;margin-top:20px">
-      O presente auto destina-se a instruir o processo de sinistro ao abrigo da Convenção relativa ao Contrato de Transporte ` +
-    `Internacional de Mercadorias por Estrada (CMR), para efeitos de regularização junto da seguradora da transportadora.
-    </p>
-
-    <div class="signatures">
-      <div class="sig-line">
-        <b>O Encarregado de Montagem / Recetor no Pavilhão:</b><br><br><br>
-        Assinatura: _____________________________________
-      </div>
-      <div class="sig-line">
-        <b>O Motorista / Representante da Transportadora:</b><br><br><br>
-        Assinatura: _____________________________________
-      </div>
-    </div>
-  </div>
-</body>
-</html>`
-  );
-}
-
 export async function openCargoDamageClaimsModal(fid, initialTruckId = '', fairDataFn, ctx) {
   const { $, $$, esc, euro, fmtDate, api, modal, closeModal, toast, openFairDetail } = ctx;
   const d = await fairDataFn(fid);
@@ -202,50 +106,50 @@ export async function openCargoDamageClaimsModal(fid, initialTruckId = '', fairD
       fair,
     });
 
-    modal(`<div class="modal-head" style="background:#450a0a;color:#fff;border-bottom:none">
+    modal(`<div class="modal-head cdc-head">
       <div>
-        <h3 style="color:#fff">⚠️ Registo de Não-Conformidades & Danos de Carga</h3>
-        <small style="color:#fca5a5">${esc(fair.name || 'Feira')} · Gestão de avarias, quebras no transporte e reservas no CMR</small>
+        <h3 class="cdc-head-title">⚠️ Registo de Não-Conformidades & Danos de Carga</h3>
+        <small class="cdc-head-sub">${esc(fair.name || 'Feira')} · Gestão de avarias, quebras no transporte e reservas no CMR</small>
       </div>
-      <button class="btn" data-close style="color:#fff;border-color:#7f1d1d">Fechar</button>
+      <button class="btn cdc-head-close" data-close>Fechar</button>
     </div>
-    <div style="padding:16px;max-height:78vh;overflow-y:auto">
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:16px">
-        <div style="background:#fef2f2;border:1px solid #fecaca;padding:10px;border-radius:6px">
-          <small style="color:#991b1b;text-transform:uppercase;font-size:10px;font-weight:700">Sinistros / Ocorrências</small>
-          <b style="font-size:20px;display:block;color:#b91c1c">${model.totalClaims}</b>
+    <div class="cdc-body">
+      <div class="cdc-kpis">
+        <div class="cdc-box-red">
+          <small class="cdc-kpi-label-red">Sinistros / Ocorrências</small>
+          <b class="cdc-kpi-val-red">${model.totalClaims}</b>
         </div>
-        <div style="background:#fff7ed;border:1px solid #fed7aa;padding:10px;border-radius:6px">
-          <small style="color:#9a3412;text-transform:uppercase;font-size:10px;font-weight:700">Processos Pendentes</small>
-          <b style="font-size:20px;display:block;color:#c2410c">${model.pendingClaimsCount}</b>
+        <div class="cdc-kpi-orange">
+          <small class="cdc-kpi-label-orange">Processos Pendentes</small>
+          <b class="cdc-kpi-val-orange">${model.pendingClaimsCount}</b>
         </div>
-        <div style="background:#f8fafc;border:1px solid #e2e8f0;padding:10px;border-radius:6px">
-          <small style="color:#64748b;text-transform:uppercase;font-size:10px;font-weight:700">Prejuízo Material Estimado</small>
-          <b style="font-size:20px;display:block;color:#0f172a">${euro(model.totalEstimatedPrejudice)}</b>
+        <div class="cdc-kpi-gray">
+          <small class="cdc-kpi-label-gray">Prejuízo Material Estimado</small>
+          <b class="cdc-kpi-val-gray">${euro(model.totalEstimatedPrejudice)}</b>
         </div>
       </div>
 
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">
-        <h4 style="margin:0;font-size:14px;text-transform:uppercase;letter-spacing:.05em">Lista de Ocorrências e Danos</h4>
-        <button class="btn primary danger" id="addClaimBtn" style="background:#b91c1c;border-color:#991b1b">+ Novo Registo de Dano / Sinistro</button>
+      <div class="cdc-toolbar">
+        <h4 class="cdc-list-title">Lista de Ocorrências e Danos</h4>
+        <button class="btn primary danger cdc-btn-danger" id="addClaimBtn">+ Novo Registo de Dano / Sinistro</button>
       </div>
 
-      <div style="display:grid;gap:10px">
+      <div class="cdc-list">
         ${
           model.claims
             .map((c) => {
-              return `<div style="background:#fff;border:1px solid #e2e8f0;border-left:4px solid #dc2626;border-radius:8px;padding:12px;box-shadow:0 1px 3px rgba(0,0,0,.04)">
-            <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px">
+              return `<div class="cdc-card">
+            <div class="cdc-card-head">
               <div>
-                <b style="font-size:14px;color:#991b1b">${esc(c.incidentType)}</b>
-                <span class="tag" style="background:#fee2e2;color:#991b1b;margin-left:6px">${esc(c.status)}</span>
+                <b class="cdc-type">${esc(c.incidentType)}</b>
+                <span class="tag cdc-tag-status">${esc(c.status)}</span>
                 ${
                   c.cmrReservationMade
-                    ? '<span class="tag" style="background:#dcfce7;color:#166534">✓ Reserva CMR Averbada</span>'
-                    : '<span class="tag" style="background:#fef3c7;color:#92400e">⚠ Sem Reserva CMR</span>'
+                    ? '<span class="tag cdc-tag-ok">✓ Reserva CMR Averbada</span>'
+                    : '<span class="tag cdc-tag-warn">⚠ Sem Reserva CMR</span>'
                 }
               </div>
-              <div style="display:flex;gap:4px">
+              <div class="cdc-actions">
                 <button class="btn compact" data-claim-sheet="${esc(c.id)}" title="Gerar Auto Oficial A4 para Seguradora">🖨️ Auto A4</button>
                 <button class="btn compact" data-claim-wa="${esc(c.id)}" title="Notificar Transportadora via WhatsApp">📲 WhatsApp</button>
                 <button class="icon-btn" data-claim-edit="${esc(c.id)}" title="Editar">✏️</button>
@@ -253,25 +157,25 @@ export async function openCargoDamageClaimsModal(fid, initialTruckId = '', fairD
               </div>
             </div>
 
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-top:10px;font-size:12px">
+            <div class="cdc-details">
               <div>
-                <span style="color:#64748b">Viatura / Matrícula:</span> <b>${esc(c.plate)}</b> (${esc(c.carrier)})
-                <br><span style="color:#64748b">CMR:</span> <code>${esc(c.cmrRef)}</code> · Data: ${fmtDate(c.incidentDate)}
+                <span class="cdc-muted">Viatura / Matrícula:</span> <b>${esc(c.plate)}</b> (${esc(c.carrier)})
+                <br><span class="cdc-muted">CMR:</span> <code>${esc(c.cmrRef)}</code> · Data: ${fmtDate(c.incidentDate)}
               </div>
               <div>
-                <span style="color:#64748b">Prejuízo Estimado:</span> <b style="color:#b91c1c;font-size:13px">${euro(c.estimatedDamageEuro)}</b>
-                ${c.affectedStands ? `<br><span style="color:#64748b">Stands:</span> ${esc(c.affectedStands)}` : ''}
+                <span class="cdc-muted">Prejuízo Estimado:</span> <b class="cdc-amount">${euro(c.estimatedDamageEuro)}</b>
+                ${c.affectedStands ? `<br><span class="cdc-muted">Stands:</span> ${esc(c.affectedStands)}` : ''}
               </div>
             </div>
 
-            <div style="margin-top:8px;padding-top:8px;border-top:1px dashed #e2e8f0;font-size:12px;color:#334155">
+            <div class="cdc-desc">
               ${c.description ? `<b>Descrição:</b> ${esc(c.description)}` : ''}
-              ${c.cmrReservationText ? `<div style="margin-top:4px;color:#991b1b;font-style:italic"><b>Texto da Reserva CMR:</b> "${esc(c.cmrReservationText)}"</div>` : ''}
+              ${c.cmrReservationText ? `<div class="cdc-reservation"><b>Texto da Reserva CMR:</b> "${esc(c.cmrReservationText)}"</div>` : ''}
             </div>
           </div>`;
             })
             .join('') ||
-          '<div class="empty" style="padding:24px;text-align:center">Sem registos de danos ou não-conformidades de transporte.</div>'
+          '<div class="empty cdc-empty">Sem registos de danos ou não-conformidades de transporte.</div>'
         }
       </div>
     </div>`);
@@ -336,7 +240,7 @@ export async function openCargoDamageClaimsModal(fid, initialTruckId = '', fairD
       <h3>${claim ? 'Editar Ocorrência de Dano de Carga' : 'Novo Registo de Dano / Sinistro de Transporte'}</h3>
       <button class="btn" data-close>Fechar</button>
     </div>
-    <form id="claimForm" class="form" style="padding:16px">
+    <form id="claimForm" class="form cdc-form">
       <label>Camião / Viatura Envolvida
         <select id="clmTruck">
           <option value="">(Transporte Geral / Sem viatura específica)</option>
@@ -368,12 +272,12 @@ export async function openCargoDamageClaimsModal(fid, initialTruckId = '', fairD
         </select>
       </label>
 
-      <div class="full" style="background:#fef2f2;border:1px solid #fecaca;padding:10px;border-radius:6px">
-        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:700;color:#991b1b">
+      <div class="full cdc-box-red">
+        <label class="cdc-chk-label">
           <input type="checkbox" id="clmReservationChk" ${claim?.cmrReservationMade !== false ? 'checked' : ''}>
           <span>Foi lavrada reserva escrita no CMR antes do motorista sair?</span>
         </label>
-        <label style="margin-top:6px">Texto exato escrito na Guia CMR
+        <label class="cdc-label-gap">Texto exato escrito na Guia CMR
           <input id="clmReservationText" value="${esc(claim?.cmrReservationText || '')}" placeholder="Ex: Reservas: 2 paletes tombadas, painéis riscados e cantos esmagados.">
         </label>
       </div>
@@ -389,7 +293,7 @@ export async function openCargoDamageClaimsModal(fid, initialTruckId = '', fairD
 
       <div class="modal-actions full">
         <button type="button" class="btn" data-close>Cancelar</button>
-        <button class="btn primary danger" style="background:#b91c1c;border-color:#991b1b">Guardar Registo</button>
+        <button class="btn primary danger cdc-btn-danger">Guardar Registo</button>
       </div>
     </form>`);
 

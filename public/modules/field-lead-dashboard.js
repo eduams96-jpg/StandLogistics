@@ -132,67 +132,66 @@ export async function openFieldLeadDashboardModal(fid, fairDataFn, ctx) {
       selectedDate: currentDate,
     });
 
-    modal(`<div class="modal-head" style="background:#0f172a;color:#fff;border-bottom:none">
+    modal(`<div class="modal-head fld-head">
       <div>
-        <h3 style="color:#fff">👷 Painel do Encarregado de Terreno</h3>
-        <small style="color:#94a3b8">${esc(fair.name || 'Feira')} · Modo Rápido "Dia de Montagem / Obra"</small>
+        <h3 class="fld-head-title">👷 Painel do Encarregado de Terreno</h3>
+        <small class="fld-head-sub">${esc(fair.name || 'Feira')} · Modo Rápido "Dia de Montagem / Obra"</small>
       </div>
-      <button class="btn" data-close style="color:#fff;border-color:#475569">Fechar</button>
+      <button class="btn fld-head-close" data-close>Fechar</button>
     </div>
 
-    <div style="background:#f1f5f9;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;border-bottom:1px solid #cbd5e1">
-      <div style="display:flex;align-items:center;gap:8px">
-        <label style="font-weight:700;font-size:12px;color:#334155">Dia de Operação:</label>
-        <input type="date" id="fieldDayDate" value="${model.selectedDate}" style="padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px;font-weight:600">
+    <div class="fld-bar">
+      <div class="fld-date-row">
+        <label class="fld-date-label">Dia de Operação:</label>
+        <input type="date" id="fieldDayDate" value="${model.selectedDate}" class="fld-date-input">
       </div>
-      <div style="display:flex;gap:6px">
-        <button class="btn compact" id="fieldShareWaBtn" style="background:#16a34a;color:#fff;border:none">📲 Resumo WhatsApp</button>
+      <div class="fld-bar-actions">
+        <button class="btn compact fld-wa-btn" id="fieldShareWaBtn">📲 Resumo WhatsApp</button>
         <button class="btn compact" id="fieldPrintBtn">🖨️ Imprimir Dia</button>
       </div>
     </div>
 
-    <div style="padding:16px;max-height:75vh;overflow-y:auto;display:grid;gap:14px">
+    <div class="fld-body">
       <!-- 1. Alertas de Cais e Camiões -->
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px">
+      <div class="fld-grid-cards">
         <!-- Camiões do Dia -->
-        <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:12px;box-shadow:0 1px 3px rgba(0,0,0,.05)">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-            <b style="font-size:13px;color:#0f172a;text-transform:uppercase">🚛 Camiões / Chegadas</b>
+        <div class="fld-card">
+          <div class="fld-card-head">
+            <b class="fld-card-title">🚛 Camiões / Chegadas</b>
             <span class="tag">${__pl(model.trucks.length, 'viatura', 'viaturas')}</span>
           </div>
           ${
             model.trucks
               .map(
                 (t) => `
-            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:8px;margin-bottom:6px;font-size:12px">
-              <div style="display:flex;justify-content:space-between">
+            <div class="fld-truck">
+              <div class="fld-truck-head">
                 <b>${esc(t.company || 'Transporte')}</b>
-                <span class="mono-badge" style="background:#e2e8f0;padding:1px 5px;border-radius:4px;font-weight:700">${esc(t.plate || 'Sem matrícula')}</span>
+                <span class="mono-badge fld-plate">${esc(t.plate || 'Sem matrícula')}</span>
               </div>
-              <div style="color:#64748b;margin:4px 0">
+              <div class="fld-truck-meta">
                 ⏱️ ${t.time ? `Previsão: ${t.time}` : 'Hora flexível'} · 👤 ${esc(t.driver || 'Sem condutor atribuído')}
               </div>
-              ${t.driverPhone ? `<a href="tel:${esc(t.driverPhone)}" style="color:#2563eb;text-decoration:none;font-weight:600">📞 Ligar ${esc(t.driverPhone)}</a>` : ''}
+              ${t.driverPhone ? `<a href="tel:${esc(t.driverPhone)}" class="fld-call-link">📞 Ligar ${esc(t.driverPhone)}</a>` : ''}
             </div>
           `,
               )
-              .join('') ||
-            '<p style="color:#94a3b8;font-size:12px;margin:8px 0">Sem camiões registados para esta data.</p>'
+              .join('') || '<p class="fld-empty">Sem camiões registados para esta data.</p>'
           }
         </div>
 
         <!-- Empilhadores -->
-        <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:12px;box-shadow:0 1px 3px rgba(0,0,0,.05)">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-            <b style="font-size:13px;color:#0f172a;text-transform:uppercase">🏗️ Empilhadores</b>
+        <div class="fld-card">
+          <div class="fld-card-head">
+            <b class="fld-card-title">🏗️ Empilhadores</b>
             <span class="tag">${__pl(model.slots.length + model.handling.length, 'registo', 'registos')}</span>
           </div>
           ${model.slots
             .map(
               (s) => `
-            <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;padding:8px;margin-bottom:6px;font-size:12px">
+            <div class="fld-slot">
               <b>🚪 Portão: ${esc(s.gate || 'Portão Principal')} · Descarga: ${esc(s.dock || 'Geral')}</b>
-              <div style="color:#1e3a8a;margin-top:2px">
+              <div class="fld-slot-meta">
                 ⏱️ Slot: ${esc(s.timeSlot || '—')} · Ref: <code>${esc(s.bookingRef || s.ref || '—')}</code>
               </div>
             </div>
@@ -202,74 +201,74 @@ export async function openFieldLeadDashboardModal(fid, fairDataFn, ctx) {
           ${model.handling
             .map(
               (h) => `
-            <div style="background:#fefce8;border:1px solid #fef08a;border-radius:6px;padding:8px;margin-bottom:6px;font-size:12px">
+            <div class="fld-handling">
               <b>🚜 Empilhador: ${esc(h.tonnage || '3.5t')}</b>
-              <div style="color:#854d0e;margin-top:2px">
+              <div class="fld-handling-meta">
                 Horário: ${esc(h.startTime || '')} - ${esc(h.endTime || '')} · Concessionária: ${esc(h.supplierName || 'Recinto')}
               </div>
             </div>
           `,
             )
             .join('')}
-          ${!model.slots.length && !model.handling.length ? '<p style="color:#94a3b8;font-size:12px;margin:8px 0">Sem empilhadores ou horários marcados para este dia.</p>' : ''}
+          ${!model.slots.length && !model.handling.length ? '<p class="fld-empty">Sem empilhadores ou horários marcados para este dia.</p>' : ''}
         </div>
       </div>
 
       <!-- 2. Stands a Montar nesta Feira -->
-      <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:12px;box-shadow:0 1px 3px rgba(0,0,0,.05)">
-        <b style="font-size:13px;color:#0f172a;text-transform:uppercase;display:block;margin-bottom:8px">📐 Stands em Execução (${model.projects.length})</b>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px">
+      <div class="fld-card">
+        <b class="fld-card-title-block">📐 Stands em Execução (${model.projects.length})</b>
+        <div class="fld-grid-projects">
           ${
             model.projects
               .map(
                 (p) => `
-            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:8px;font-size:12px">
-              <b style="color:#0f172a;font-size:13px">${esc(p.projectName || p.name || 'Stand')}</b>
-              <div style="color:#475569;margin-top:2px">
+            <div class="fld-project">
+              <b class="fld-project-name">${esc(p.projectName || p.name || 'Stand')}</b>
+              <div class="fld-project-meta">
                 🏛️ <b>Hall ${esc(p.hall || '—')}</b> · Stand <b>${esc(p.stand || '—')}</b>
               </div>
-              <small style="color:#64748b">${esc(p.client || 'Cliente')}</small>
+              <small class="fld-muted">${esc(p.client || 'Cliente')}</small>
             </div>
           `,
               )
-              .join('') || '<p style="color:#94a3b8;font-size:12px">Sem projetos associados.</p>'
+              .join('') || '<p class="fld-empty-plain">Sem projetos associados.</p>'
           }
         </div>
       </div>
 
       <!-- 3. Equipa no Terreno & Telefones Rápidos -->
-      <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:12px;box-shadow:0 1px 3px rgba(0,0,0,.05)">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-          <b style="font-size:13px;color:#0f172a;text-transform:uppercase">👥 Equipa de Montagem (${model.team.length})</b>
+      <div class="fld-card">
+        <div class="fld-card-head">
+          <b class="fld-card-title">👥 Equipa de Montagem (${model.team.length})</b>
         </div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px">
+        <div class="fld-grid-team">
           ${
             model.team
               .map(
                 (m) => `
-            <div style="display:flex;justify-content:space-between;align-items:center;background:#f8fafc;border:1px solid #e2e8f0;padding:6px 10px;border-radius:6px;font-size:12px">
+            <div class="fld-member">
               <div>
-                <b>${esc(m.name)}</b> ${m.isLead ? '<span style="background:#dbeafe;color:#1e40af;font-size:10px;padding:1px 4px;border-radius:3px">Líder</span>' : ''}
-                <br><small style="color:#64748b">${esc(m.role)}</small>
+                <b>${esc(m.name)}</b> ${m.isLead ? '<span class="fld-lead-tag">Líder</span>' : ''}
+                <br><small class="fld-muted">${esc(m.role)}</small>
               </div>
-              ${m.phone ? `<a href="tel:${esc(m.phone)}" class="btn compact" style="text-decoration:none">📞 Ligar</a>` : '<span style="color:#cbd5e1;font-size:11px">—</span>'}
+              ${m.phone ? `<a href="tel:${esc(m.phone)}" class="btn compact fld-nolink">📞 Ligar</a>` : '<span class="fld-nophone">—</span>'}
             </div>
           `,
               )
-              .join('') || '<p style="color:#94a3b8;font-size:12px">Sem equipa atribuída à feira.</p>'
+              .join('') || '<p class="fld-empty-plain">Sem equipa atribuída à feira.</p>'
           }
         </div>
       </div>
 
       <!-- 4. Checklist Rápida com 1 Toque -->
-      <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:12px;box-shadow:0 1px 3px rgba(0,0,0,.05)">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-          <b style="font-size:13px;color:#0f172a;text-transform:uppercase">☑️ Checklist Operacional de Terreno</b>
+      <div class="fld-card">
+        <div class="fld-card-head">
+          <b class="fld-card-title">☑️ Checklist Operacional de Terreno</b>
           <span style="font-size:11px;font-weight:700;color:${model.pendingChecklistCount ? '#d97706' : '#16a34a'}">
             ${model.completedChecklistCount}/${model.checklist.length} conferidos
           </span>
         </div>
-        <div style="display:grid;gap:6px">
+        <div class="fld-list">
           ${
             model.checklist
               .map(
@@ -278,16 +277,16 @@ export async function openFieldLeadDashboardModal(fid, fairDataFn, ctx) {
             <label
               style="display:flex;align-items:flex-start;gap:8px;background:${c.checked ? '#f0fdf4' : '#fff'};border:1px ` +
                   `solid ${c.checked ? '#bbf7d0' : '#e2e8f0'};padding:8px 10px;border-radius:6px;cursor:pointer;font-size:12px">
-              <input type="checkbox" class="field-chk-item" data-chk-id="${esc(c.id)}" ${c.checked ? 'checked' : ''} style="margin-top:2px;cursor:pointer">
-              <div style="flex:1">
+              <input type="checkbox" class="field-chk-item fld-chk-input" data-chk-id="${esc(c.id)}" ${c.checked ? 'checked' : ''}>
+              <div class="fld-grow">
                 <span
                   style="font-weight:${c.checked ? '400' : '600'};text-decoration:${c.checked ? 'line-through' : 'none'};color:${c.checked ? '#64748b' : '#0f172a'}">${esc(c.title || 'Item')}</span>
-                <span style="color:#94a3b8;font-size:11px;display:block">${esc(c.stage || 'Montagem')} · ${esc(c.category || 'Geral')} ${c.quantity ? `(${esc(c.quantity)})` : ''}</span>
+                <span class="fld-item-meta">${esc(c.stage || 'Montagem')} · ${esc(c.category || 'Geral')} ${c.quantity ? `(${esc(c.quantity)})` : ''}</span>
               </div>
             </label>
           `,
               )
-              .join('') || '<p style="color:#94a3b8;font-size:12px">Nenhum item na checklist desta feira.</p>'
+              .join('') || '<p class="fld-empty-plain">Nenhum item na checklist desta feira.</p>'
           }
         </div>
       </div>
