@@ -2,15 +2,15 @@
   "ok": true,
   "readinessBefore": 58,
   "readinessAfter": 72,
-  "openActions": 7,
+  "openActions": 11,
   "procurement": {
     "planned": 5000,
     "awarded": 2500,
     "spent": 0,
     "invoiced": 2550,
     "paid": 2550,
-    "committed": 2500,
-    "remaining": 2500
+    "remaining": 2500,
+    "committed": 2500
   },
   "editions": 2,
   "aggressiveChanges": true,
