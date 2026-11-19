@@ -256,6 +256,7 @@ await e2e('Ligações dos ecrãs (administrador)', async ({ api, open, server })
 
   // Documentação e Viagens (feedback-ronda-geral, ui-table-tools-v0395).
   // Página com erro do servidor: "Voltar ao Hoje" volta a Hoje (ui-foundation-v040).
+  const errorsBefore500 = consoleErrors.length;
   await page.route('**/api/ui/workspace/documents', (r) =>
     r.fulfill({ status: 500, body: '{"error":"teste"}' }),
   );
@@ -264,7 +265,12 @@ await e2e('Ligações dos ecrãs (administrador)', async ({ api, open, server })
   await page.unroute('**/api/ui/workspace/documents');
   await page.locator('#view [data-view-home]').click();
   await page.locator('body[data-page="today"]').waitFor({ state: 'attached' });
-  consoleErrors.length = 0; // o erro 500 provocado fica na consola
+  // Só os erros provocados por este 500 saem da lista; os de antes continuam a fazer falhar o teste.
+  const provoked = consoleErrors.splice(errorsBefore500);
+  assert(
+    provoked.every((e) => /500|Internal Server Error|teste/i.test(e)),
+    `Erros inesperados durante o passo do 500: ${provoked.join(' | ')}`,
+  );
 
   await goPage(page, 'documents');
   await has(page, '#docStatus option[value="no_upload"]', 'Filtro "Sem upload de ficheiro" em falta');
@@ -360,6 +366,7 @@ await e2e('Ligações dos ecrãs (administrador)', async ({ api, open, server })
     await page.locator(`[data-plan-view="${view}"]`).click();
     await page.waitForLoadState('networkidle');
     const [inView, total2] = await visibleCount();
+    assert(typeof total2 === 'number' && total2 > 0, `Vista ${view} sem contagem visível (${total2})`);
     assert(inView === total2, `Vista ${view} filtrada pela janela de datas: ${inView} de ${total2}`);
   }
   await page.locator('[data-plan-view="list"]').click();
@@ -411,19 +418,32 @@ await e2e('Ligações dos ecrãs (administrador)', async ({ api, open, server })
   await closeModal(page);
 
   // Pesquisa global: um camião abre a ficha na secção Transportes (spotlight-search).
-  await page.keyboard.press('Control+k');
-  await page.locator('#modal input').first().fill('CMR-77');
-  const hit = page.locator('#modal [data-search-type="fair_transport_doc"], #modal .global-result').first();
-  await hit.waitFor();
-  await hit.click();
+  const searchHit = async (q, label) => {
+    await page.keyboard.press('Control+k');
+    await page.locator('#modal input').first().fill(q);
+    const hit = page
+      .locator('#modal [data-search-index]')
+      .filter({ has: page.locator(`span:text-is("${label}")`) });
+    await hit.first().waitFor();
+    await hit.first().click();
+  };
+  // A secção pedida fica no ecrã (fez scroll até ela).
+  const inViewport = (sel) =>
+    page.waitForFunction((q) => {
+      const r = document.querySelector(q)?.getBoundingClientRect();
+      return r && r.bottom > 0 && r.top < window.innerHeight;
+    }, sel);
+  await hasNot(page, '.fair-page');
+  await searchHit('CMR-77', 'Doc. Transporte');
   await page.locator('.fair-page #fairSecTransport').waitFor();
+  await inViewport('.fair-page #fairSecTransport');
   // Um alojamento abre a ficha na secção Alojamento (spotlight-search).
-  await page.keyboard.press('Control+k');
-  await page.locator('#modal input').first().fill('Ibis Roissy');
-  const stay = page.locator('#modal [data-search-type="accommodation"], #modal .global-result').first();
-  await stay.waitFor();
-  await stay.click();
+  await goPage(page, 'today');
+  await has(page, '#view .today-kpi-action', 'Hoje por desenhar');
+  await hasNot(page, '.fair-page');
+  await searchHit('Ibis Roissy', 'Hotel');
   await page.locator('.fair-page #fairSecStay').waitFor();
+  await inViewport('.fair-page #fairSecStay');
 
   // Ficha da Feira (feedback-ronda-geral, feedback-round3/4, fair-checklist, fair-attendance, fair-closeout,
   // fair-transport-doc, mission-sheet, qr-share, pacote3, ui-flow-polish-v03918).
@@ -580,6 +600,7 @@ await e2e('Ligações dos ecrãs (administrador)', async ({ api, open, server })
   await field.close();
 
   // Sair e entrar como leitor na mesma janela: nada do administrador fica (ui-core-slim-v03926).
+  const errorsBeforeLogout = consoleErrors.length;
   await page.locator('#logoutBtn').click();
   await page.locator('#loginEmail').waitFor();
   await page.locator('#loginEmail').fill(s.viewerLogin.email);
@@ -591,6 +612,12 @@ await e2e('Ligações dos ecrãs (administrador)', async ({ api, open, server })
   await hasNot(page, '#view [data-bulk-select]');
   await hasNot(page, '#newFair');
   await hasNot(page, '#modal');
+  const logoutNoise = consoleErrors.splice(errorsBeforeLogout);
+  assert(
+    logoutNoise.every((e) => /401|Unauthorized/i.test(e)),
+    `Erros de consola ao sair/entrar: ${logoutNoise.join(' | ')}`,
+  );
+  assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
 });
 
 await e2e('Ligações dos ecrãs (leitor e entrada)', async ({ server, api, open }) => {

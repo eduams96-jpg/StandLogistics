@@ -25,6 +25,7 @@ const pick = (extra = {}) => {
     {
       cwd: root,
       encoding: 'utf8',
+      timeout: 30000,
       env: {
         ...process.env,
         STAND_PORT: '0',
@@ -39,6 +40,7 @@ const pick = (extra = {}) => {
       },
     },
   );
+  assert.ok(!r.error, `updateHelperSource não terminou: ${r.error?.message}`);
   const line = r.stdout.split(/\r?\n/).find((l) => l.startsWith('PICK='));
   assert.ok(line, `updateHelperSource não respondeu: ${r.stdout}${r.stderr}`);
   return line.slice(5);
