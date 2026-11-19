@@ -1,12 +1,9 @@
-import fs from 'node:fs';
 import {normalizeTableState,tableToolsHtml} from '../public/modules/table-tools.js';
 import {csvFromRows,xlsFromRows,exportableColumns} from '../public/modules/table-export.js';
 import {dueMatches,rfqBulkPlan,invoiceStatusPlan} from '../public/modules/procurement-ops.js';
 import {RFQ_COLUMNS,INVOICE_COLUMNS,rfqTable,invoiceTable} from '../public/modules/procurement-tables.js';
+// Ligação no Dinheiro (seleção, filtros, exportação, estado da fatura): e2e ui-contracts. CSS: css-bundle-smoke.
 
-const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
-const procurementUi=fs.readFileSync(new URL('../public/modules/procurement-ui.js',import.meta.url),'utf8');
-const css=fs.readFileSync(new URL('../public/styles/table-tools.css',import.meta.url),'utf8');
 const esc=x=>String(x??'');
 
 const rfqState=normalizeTableState(RFQ_COLUMNS,{visible:['service','fair','due','status','actions'],sortKey:'due'});
@@ -36,6 +33,4 @@ const invState=normalizeTableState(INVOICE_COLUMNS,{}, {sortKey:'due'});
 const invoice=invoiceTable([{id:'i1',number:'FT1',amount:120,status:'Recebida',fairId:'f1',supplierId:'s1'}],{esc,euro:x=>`${x}€`,fmtDate:esc,fairMap:new Map([['f1',{name:'Expo'}]]),supplierMap:new Map([['s1',{name:'Hotel'}]]),costMap:new Map(),state:invState,canEdit:true,selected:new Set(['i1'])});
 if(!invoice.includes('data-bulk-select="i1"')||!invoice.includes('data-bulk-select-all'))throw new Error('invoice bulk selection missing');
 
-for(const token of ['rfqBulkHost','invoiceBulkHost','rfqFair','rfqSupplier','rfqDue','invoiceFair','invoiceSupplier','invoiceDue','exportRoot:\'#rfqTable\'','exportRoot:\'#invoiceTable\'','invoiceStatusPlan'])if(!procurementUi.includes(token))throw new Error('v0.39.7 procurement integration missing '+token);
-for(const token of ['.table-export-tools','.toolbar.procurement-filters','.filter-count'])if(!css.includes(token))throw new Error('v0.39.7 css missing '+token);
 console.log('PASS',JSON.stringify({bulkProcurement:true,advancedFilters:true,viewExport:true,costSync:true}));

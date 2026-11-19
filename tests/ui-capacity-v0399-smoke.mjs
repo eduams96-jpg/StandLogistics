@@ -1,10 +1,5 @@
-import fs from 'node:fs';
 import {buildCapacityModel,filterCapacityRows,capacityOverviewHtml,capacityInsightsHtml,capacityTableRowsHtml,capacityMonthDetail,capacityMonthWorkers,monthOverlapDays} from '../public/modules/capacity-planning.js';
-const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
-const capacityUi=fs.readFileSync(new URL('../public/modules/capacity-ui.js',import.meta.url),'utf8');
-const integration=app+'\n'+capacityUi;
-const index=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
-const css=fs.readFileSync(new URL('../public/styles/capacity-planning.css',import.meta.url),'utf8');
+// Ligação no ecrã: e2e ui-contracts. CSS e folha no bundle: css-bundle-smoke.
 const workers=[
   {id:'w1',name:'Ana',role:'Montagem',workerType:'Interno'},
   {id:'w2',name:'Bruno',role:'Chefe',workerType:'Interno'},
@@ -32,7 +27,4 @@ const overview=capacityOverviewHtml(model)+capacityInsightsHtml(model); // v0.50
 const table=capacityTableRowsHtml(model.rows,2026);if(!table.includes('data-capacity-cell="w1|9"')||!table.includes('sobrecarga'))throw new Error('capacity table UI regression');
 const detail=capacityMonthDetail(model,'w1',9);if(!detail||detail.fairs.length!==2||detail.load.state!=='overload')throw new Error('capacity month detail regression');
 const monthRows=capacityMonthWorkers(model,9);if(monthRows[0].row.w.id!=='w1')throw new Error('capacity month ranking regression');
-for(const token of ['buildCapacityModel','capacityOverviewHtml','capacityStatus','data-capacity-fair','Vagas por preencher','Capacidade Anual'])if(!integration.includes(token))throw new Error('v0.39.9 app integration missing '+token);
-if(!index.includes('/styles/capacity-planning.css'))throw new Error('capacity stylesheet not loaded');
-for(const token of ['.capacity-forecast-kpis','.capacity-month-forecast','.capacity-predictive-grid','.capacity-risk-list','.capacity-cell.overload'])if(!css.includes(token))throw new Error('capacity css missing '+token);
 console.log('PASS',JSON.stringify({predictiveCapacity:true,overloadDetection:true,fairReinforcement:true,calendarCandidates:true,persistentFilters:true,moduleSplit:true}));

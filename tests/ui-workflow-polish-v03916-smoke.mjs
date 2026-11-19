@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs';import path from 'node:path';import {fileURLToPath} from 'node:url';
+// Ligação no ecrã: e2e ui-contracts. CSS e folha no bundle: css-bundle-smoke.
 import {quickStatusSelectHtml,nextIsoDay,fairContextMetrics,filterCountText} from '../public/modules/workflow-polish.js';
 import {costTable} from '../public/modules/logistics-tables.js';
 import {rfqTable,invoiceTable} from '../public/modules/procurement-tables.js';
 import {planningListHtml} from '../public/modules/planning-team.js';
 import {planningFocusHtml} from '../public/modules/daily-ux.js';
-const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),esc=s=>String(s??'');
+const esc=s=>String(s??'');
 assert.equal(nextIsoDay('2026-09-30',1),'2026-10-01');
 assert.equal(filterCountText(3,3,'custos'),'3 custos');assert.equal(filterCountText(2,5,'custos'),'2 de 5 custos');
 assert.deepEqual(fairContextMetrics({projects:2,files:4,budget:1000,committed:900,start:'2026-09-25',today:new Date('2026-09-22T12:00:00')}),{projects:2,files:4,budget:1000,committed:900,daysToStart:3});
@@ -21,8 +21,4 @@ const invHtml=invoiceTable([{id:'i1',number:'FT1',status:'Recebida',amount:10}],
 const event={id:'task:1',type:'task',date:'2026-09-22',title:'Confirmar montagem'};
 assert.match(planningListHtml([event],new Date('2026-09-22T12:00:00'),{esc,fmtDate:x=>x,typeLabel:x=>x,canEdit:true}),/data-plan-snooze="task:1"/);
 assert.match(planningFocusHtml([{...event,_focusKind:'event',_tone:'attention',_when:'Hoje'}],{esc,fmtDate:x=>x,canEdit:true}),/data-plan-focus-snooze="task:1"/);
-const app=fs.readFileSync(path.join(root,'public','app.js'),'utf8'),planningUi=fs.readFileSync(path.join(root,'public','modules','planning-team-ui.js'),'utf8'),fairUi=fs.readFileSync(path.join(root,'public','modules','fair-project-ui.js'),'utf8'),integration=app+'\n'+fairUi+'\n'+planningUi,financeUi=fs.readFileSync(path.join(root,'public','modules','finance-ui.js'),'utf8'),procurementUi=fs.readFileSync(path.join(root,'public','modules','procurement-ui.js'),'utf8'),index=fs.readFileSync(path.join(root,'public','index.html'),'utf8'),css=fs.readFileSync(path.join(root,'public','styles','workflow-polish.css'),'utf8');
-for(const token of ['postponePlanningEvent','fairContextMetrics'])assert.ok(integration.includes(token),`app missing ${token}`);
-for(const token of ['data-quick-cost-status','finFilterCount'])assert.ok(financeUi.includes(token),`finance UI missing ${token}`);for(const token of ['data-quick-rfq-status','data-quick-invoice-status'])assert.ok(procurementUi.includes(token),`procurement UI missing ${token}`);
-assert.ok(index.includes('/styles/workflow-polish.css'));for(const token of ['.quick-status','.kpi-action','.fair-command-clear','.fair-context-strip'])assert.ok(css.includes(token));
 console.log('PASS',JSON.stringify({inlineStatus:true,planningSnooze:true,fairDedup:true,viewerSafe:true,schemaChanged:false}));

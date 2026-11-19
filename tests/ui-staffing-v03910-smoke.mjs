@@ -1,8 +1,6 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import {fileURLToPath} from 'node:url';
 import {normalizeStaffingNeeds,canonicalRole,roleMatches,buildFairStaffingPlan,staffingCoverageHtml} from '../public/modules/staffing-planning.js';
-const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+import {buildCapacityModel} from '../public/modules/capacity-planning.js';
+// Ligação no ecrã: e2e ui-contracts. CSS e folha no bundle: css-bundle-smoke.
 const fair={id:'f1',name:'Expo',buildStart:'2026-10-10',eventStart:'2026-10-11',eventEnd:'2026-10-13',dismantleEnd:'2026-10-14',staffingNeeds:[{role:'Montagem',required:2},{role:'Eletricista',required:1}]};
 const other={id:'f2',name:'Outra',buildStart:'2026-10-12',eventEnd:'2026-10-15'};
 const workers=[
@@ -29,9 +27,8 @@ if(!mont||mont.availableCount!==2||mont.gap!==0)throw new Error('assignment role
 if(!elec||elec.availableCount!==0||elec.gap!==1||elec.candidateCount!==1||elec.candidates[0]?.id!=='w3')throw new Error('role candidate planning failed');
 if(plan.gapTotal!==1||plan.impacted.get('w2')?.includes('Indisponível')!==true)throw new Error('availability gap failed');
 const html=staffingCoverageHtml(plan);if(!html.includes('Eletricista')||!html.includes('−1'))throw new Error('coverage html failed');
-const app=fs.readFileSync(path.join(root,'public','app.js'),'utf8'),fairUi=fs.readFileSync(path.join(root,'public','modules','fair-project-ui.js'),'utf8'),templatesUi=fs.readFileSync(path.join(root,'public','modules','templates-ui.js'),'utf8'),integration=app+'\n'+fairUi+'\n'+templatesUi,index=fs.readFileSync(path.join(root,'public','index.html'),'utf8'),css=fs.readFileSync(path.join(root,'public','styles','staffing-planning.css'),'utf8'),cap=fs.readFileSync(path.join(root,'public','modules','capacity-planning.js'),'utf8');
-for(const token of ['staffingNeedsEditorHtml','editFairStaffingNeeds','buildFairStaffingPlan','data-fair-role','tplStaffing'])if(!integration.includes(token))throw new Error('app integration missing '+token);
-if(!index.includes('/styles/staffing-planning.css'))throw new Error('staffing stylesheet missing');
-for(const token of ['.staffing-editor','.staffing-summary','.staffing-role','.capacity-role-gaps'])if(!css.includes(token))throw new Error('staffing css missing '+token);
-if(!cap.includes("from './staffing-planning.js'")||!cap.includes('staffingPlan:plan'))throw new Error('capacity staffing integration missing');
+// A Capacidade usa o plano de equipa de cada Feira (antes: capacity-planning.js importa staffing-planning.js).
+const capModel=buildCapacityModel({fairs:[fair,other],workers,team,availability,year:2026,today:'2026-09-22'});
+const capRisk=capModel.fairRisks.find(x=>x.fair.id==='f1');
+if(!capRisk?.staffingPlan?.hasPlan||capRisk.staffingPlan.requiredTotal!==3)throw new Error('capacity staffing integration missing');
 console.log('PASS',JSON.stringify({planned:plan.requiredTotal,gap:plan.gapTotal,impacted:plan.impactedIds.length,elecCandidates:elec.candidateCount,overrideRole:true}));

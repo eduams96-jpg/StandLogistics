@@ -1,11 +1,6 @@
-import fs from 'node:fs';
 import {normalizeTableState,sortRows,tableGrid,tableToolsHtml} from '../public/modules/table-tools.js';
 import {DOCUMENT_COLUMNS,TRAVEL_COLUMNS,BUDGET_COLUMNS,COST_COLUMNS,documentTable,travelTable} from '../public/modules/logistics-tables.js';
-const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
-const documents=fs.readFileSync(new URL('../public/modules/documents-ui.js',import.meta.url),'utf8');
-const travelUi=fs.readFileSync(new URL('../public/modules/travel-ui.js',import.meta.url),'utf8');
-const financeUi=fs.readFileSync(new URL('../public/modules/finance-ui.js',import.meta.url),'utf8');
-const css=fs.readFileSync(new URL('../public/styles/table-tools.css',import.meta.url),'utf8');
+// Ligação nos ecrãs (Documentação, Viagens, Dinheiro): e2e ui-contracts. CSS: css-bundle-smoke.
 const state=normalizeTableState(DOCUMENT_COLUMNS,{visible:['worker','expiry','actions'],sortKey:'expiry',sortDir:'desc'});
 if(!state.visible.includes('actions')||state.sortKey!=='expiry'||state.sortDir!=='desc')throw new Error('table state normalization failed');
 const sorted=sortRows([{n:'B',v:2},{n:'A',v:10}],{sortKey:'v',sortDir:'desc'},{v:x=>x.v});
@@ -18,9 +13,5 @@ if(!doc.includes('data-bulk-select="d1"')||!doc.includes('data-doc-edit="d1"'))t
 const travelState=normalizeTableState(TRAVEL_COLUMNS,{}, {sortKey:'date'});
 const travel=travelTable([{id:'t1',date:'2026-10-01',type:'Voo',workerIds:['w1'],passengerStatus:{w1:'Confirmada'},fairId:'f1'}],{esc:String,fmtDate:String,fairMap:new Map([['f1',{name:'Feira'}]]),workerMap:new Map([['w1',{name:'Ana'}]]),projectMap:new Map(),statusNormalized:x=>x,statusClass:()=> 'confirmed',state:travelState,canEdit:true,selected:new Set()});
 if(!travel.includes('data-bulk-select="t1"')||!travel.includes('Confirmada'))throw new Error('travel bulk table failed');
-for(const token of ['budgetBulkHost','costBulkHost','finance-budget','finance-cost'])if(!financeUi.includes(token))throw new Error('missing finance integration '+token);
-for(const token of ['docBulkHost','tableToolsHtml','bindTableTools'])if(!documents.includes(token)&&!app.includes(token))throw new Error('missing documents integration '+token);
-for(const token of ['travelBulkHost','tableToolsHtml','bindTableTools'])if(!travelUi.includes(token)&&!app.includes(token))throw new Error('missing travel integration '+token);
-for(const token of ['.table-tools','.table-columns','.finance-table-card','@media(max-width:1250px)'])if(!css.includes(token))throw new Error('missing table tools style '+token);
 for(const cols of [BUDGET_COLUMNS,COST_COLUMNS])if(!cols.some(c=>c.id==='actions'&&c.configurable===false))throw new Error('fixed finance action column missing');
 console.log('PASS',JSON.stringify({tableViews:true,documents:true,travel:true,finance:true,bulk:true}));

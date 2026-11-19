@@ -1,12 +1,6 @@
-import fs from 'node:fs';
 import {selectionCell,selectionHead,bulkActionBar,syncVisibleSelection} from '../public/modules/bulk-table.js';
-const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
-const fairUi=fs.readFileSync(new URL('../public/modules/fair-project-ui.js',import.meta.url),'utf8');
-const fairList=fs.readFileSync(new URL('../public/modules/fair-list-ui.js',import.meta.url),'utf8');
-const integration=app+'\n'+fairUi+'\n'+fairList;
-const workers=fs.readFileSync(new URL('../public/modules/worker-ui.js',import.meta.url),'utf8');
-const css=fs.readFileSync(new URL('../public/styles/bulk-table.css',import.meta.url),'utf8');
-const lists=fs.readFileSync(new URL('../public/modules/list-tables.js',import.meta.url),'utf8');
+import {fairListTable,projectGroupsHtml,workerListTable} from '../public/modules/list-tables.js';
+// Ligação nos ecrãs (seleção em massa em Feiras/Projetos/Trabalhadores): e2e ui-contracts. CSS: css-bundle-smoke.
 const selected=new Set(['a','b','hidden']);
 syncVisibleSelection(selected,['a','b','c']);
 if(selected.has('hidden')||selected.size!==2)throw new Error('visible selection sync failed');
@@ -14,10 +8,6 @@ if(!selectionCell('a',{checked:true,label:'Selecionar A'}).includes('checked'))t
 if(!selectionHead({all:true}).includes('data-bulk-select-all'))throw new Error('selection head failed');
 const bar=bulkActionBar({count:2,noun:'Projeto',actions:[{id:'delete',label:'Eliminar',tone:'danger'}]});
 if(!bar.includes('2')||!bar.includes('data-bulk-action="delete"')||!bar.includes('danger'))throw new Error('bulk action bar failed');
-for(const token of ['fairBulkHost','projectBulkHost'])if(!integration.includes(token))throw new Error('missing integration '+token);
-for(const token of ['workerBulkHost','bindBulkSelection','syncVisibleSelection'])if(!workers.includes(token)&&!integration.includes(token))throw new Error('missing worker integration '+token);
-for(const token of ['fair-list-row.has-select','project-row.has-select','worker-row.has-select','.bulk-action-bar'])if(!css.includes(token))throw new Error('missing style '+token);
-// v0.50: Projetos passaram a uma lista agrupada por Feira (projectGroupsHtml), sem a tabela configurável
-for(const token of ['fairListTable','projectGroupsHtml'])if(!lists.includes(token)||!integration.includes(token))throw new Error('missing list module '+token);
-if(!lists.includes('workerListTable')||!workers.includes('workerListTable'))throw new Error('missing worker list module integration');
-console.log('PASS',JSON.stringify({module:true,listModule:true,fairs:true,projects:true,workers:true,viewerGuard:integration.includes("getUser()?.role!=='viewer'")||integration.includes("user?.role!=='viewer'")}));
+// v0.50: Projetos passaram a uma lista agrupada por Feira (projectGroupsHtml).
+for(const [name,fn] of Object.entries({fairListTable,projectGroupsHtml,workerListTable}))if(typeof fn!=='function')throw new Error('missing list module '+name);
+console.log('PASS',JSON.stringify({module:true,listModule:true}));

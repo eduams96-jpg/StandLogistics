@@ -1,15 +1,7 @@
-import fs from 'node:fs';
 import {normalizeTableState,sortRows,tableToolsHtml} from '../public/modules/table-tools.js';
 import {FAIR_COLUMNS,PROJECT_COLUMNS,WORKER_COLUMNS,fairListTable,projectListTable,workerListTable} from '../public/modules/list-tables.js';
 import {SUPPLIER_COLUMNS,RFQ_COLUMNS,INVOICE_COLUMNS,supplierTable,rfqTable,invoiceTable} from '../public/modules/procurement-tables.js';
-const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
-const fairUi=fs.readFileSync(new URL('../public/modules/fair-project-ui.js',import.meta.url),'utf8');
-const fairList=fs.readFileSync(new URL('../public/modules/fair-list-ui.js',import.meta.url),'utf8');
-const integration=app+'\n'+fairUi+'\n'+fairList;
-const workers=fs.readFileSync(new URL('../public/modules/worker-ui.js',import.meta.url),'utf8');
-const suppliers=fs.readFileSync(new URL('../public/modules/supplier-ui.js',import.meta.url),'utf8');
-const procurementUi=fs.readFileSync(new URL('../public/modules/procurement-ui.js',import.meta.url),'utf8');
-const css=fs.readFileSync(new URL('../public/styles/table-tools.css',import.meta.url),'utf8');
+// Ligação nos ecrãs (Feiras, Trabalhadores, Fornecedores, Dinheiro): e2e ui-contracts. CSS: css-bundle-smoke.
 const esc=x=>String(x??'');
 for(const [key,cols] of [['fairs',FAIR_COLUMNS],['projects',PROJECT_COLUMNS],['workers',WORKER_COLUMNS],['suppliers',SUPPLIER_COLUMNS],['rfq',RFQ_COLUMNS],['invoice',INVOICE_COLUMNS]]){
   const state=normalizeTableState(cols,{}, {sortKey:cols[0].id});
@@ -32,10 +24,4 @@ if(!rfqTable([{id:'r1',service:'Hotel',fairId:'f1',supplierIds:['s1'],status:'Ab
 const invState=normalizeTableState(INVOICE_COLUMNS,{}, {sortKey:'due'});
 if(!invoiceTable([{id:'i1',number:'FT1',amount:100,status:'Recebida',fairId:'f1',supplierId:'s1'}],{esc,euro:x=>`${x}€`,fmtDate:esc,fairMap:new Map([['f1',{name:'Expo'}]]),supplierMap:new Map([['s1',{name:'Hotel X'}]]),costMap:new Map(),state:invState,canEdit:true}).includes('data-inv-edit="i1"'))throw new Error('invoice table failed');
 const sorted=sortRows([{name:'B',n:2},{name:'A',n:9}],{sortKey:'n',sortDir:'desc'},{n:x=>x.n});if(sorted[0].n!==9)throw new Error('sort regression');
-// v0.50: a página Projetos é uma lista agrupada por Feira, sem ferramentas de tabela
-for(const token of ['fairTableTools'])if(!integration.includes(token))throw new Error('app integration missing '+token);
-for(const token of ['rfqTableTools','invoiceTableTools','procurement-rfq','procurement-invoices'])if(!procurementUi.includes(token))throw new Error('procurement integration missing '+token);
-for(const token of ['workerTableTools'])if(!workers.includes(token))throw new Error('worker integration missing '+token);
-for(const token of ['supplierTableTools','supplierBulkHost'])if(!suppliers.includes(token))throw new Error('supplier integration missing '+token);
-for(const token of ['.supplier-row.configurable','.procurement-row.configurable','.invoice-row.configurable'])if(!css.includes(token))throw new Error('css missing '+token);
 console.log('PASS',JSON.stringify({coreTables:true,suppliers:true,procurement:true,savedViews:true,bulkSuppliers:true}));

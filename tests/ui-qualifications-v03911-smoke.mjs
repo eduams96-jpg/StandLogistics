@@ -1,9 +1,6 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import {fileURLToPath} from 'node:url';
 import {normalizeSkills,normalizeCertifications,workerMeetsRequirements,qualificationSummary,certificationValidThrough,qualificationsProfileHtml} from '../public/modules/workforce-qualifications.js';
-import {buildFairStaffingPlan,normalizeStaffingNeeds,canonicalRole} from '../public/modules/staffing-planning.js';
-const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+import {buildFairStaffingPlan,normalizeStaffingNeeds,canonicalRole,staffingNeedsEditorHtml} from '../public/modules/staffing-planning.js';
+// CSS e folha no bundle: css-bundle-smoke.
 const fair={id:'f1',name:'Expo Técnica',buildStart:'2026-10-10',eventEnd:'2026-10-13',dismantleEnd:'2026-10-14',staffingNeeds:[
   {role:'Eletricista',required:1,skills:['Quadros elétricos'],certifications:['PEMP']},
   {role:'Montagem',required:1,skills:['Soldadura TIG']}
@@ -30,9 +27,7 @@ if(!plan.qualificationImpacted.get('w2')?.includes('PEMP'))throw new Error('qual
 if(!mont||mont.availableCount!==1||mont.gap!==0)throw new Error('skill coverage failed');
 const summary=qualificationSummary(workers[1],new Date('2026-10-14T12:00:00'));if(summary.expired!==1)throw new Error('qualification summary expiry failed');
 if(!qualificationsProfileHtml(workers[0]).includes('Quadros elétricos'))throw new Error('profile html missing skill');
-const app=fs.readFileSync(path.join(root,'public','app.js'),'utf8'),workerUi=fs.readFileSync(path.join(root,'public','modules','worker-ui.js'),'utf8'),index=fs.readFileSync(path.join(root,'public','index.html'),'utf8'),staff=fs.readFileSync(path.join(root,'public','modules','staffing-planning.js'),'utf8'),list=fs.readFileSync(path.join(root,'public','modules','list-tables.js'),'utf8');
-for(const token of ['workerQualificationsEditorHtml','readWorkerQualifications','qualificationsProfileHtml','qualificationSummary'])if(!workerUi.includes(token)&&!app.includes(token))throw new Error('worker qualification integration missing '+token);
-for(const token of ['data-staff-skills','data-staff-certs','workerMeetsRequirements','qualificationImpacted'])if(!staff.includes(token))throw new Error('staffing qualification integration missing '+token);
-if(!index.includes('/styles/workforce-qualifications.css'))throw new Error('qualification stylesheet missing');
-if(!list.includes("id:'qualifications'"))throw new Error('worker qualification column missing');
+// Editor de necessidades com competências e certificações.
+const editor=staffingNeedsEditorHtml(fair.staffingNeeds,{esc:x=>String(x??'')});
+if(!editor.includes('data-staff-skills')||!editor.includes('data-staff-certs'))throw new Error('staffing qualification editor missing');
 console.log('PASS',JSON.stringify({gap:plan.gapTotal,qualifiedCandidates:elec.candidateCount,qualificationImpacted:plan.qualificationImpacted.size,workerCertExpired:summary.expired}));

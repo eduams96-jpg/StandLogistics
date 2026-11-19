@@ -1,10 +1,5 @@
-import fs from 'node:fs';
 import {filterPlanningEvents,planningSummary,planningSummaryHtml,planningMonthHtml,planningWeekHtml,planningListHtml,teamCoverageHtml,teamPeopleHtml,occupancyHtml} from '../public/modules/planning-team.js';
-const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
-const planningUi=fs.readFileSync(new URL('../public/modules/planning-team-ui.js',import.meta.url),'utf8');
-const integration=app+'\n'+planningUi;
-const index=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
-const css=fs.readFileSync(new URL('../public/styles/planning-team.css',import.meta.url),'utf8');
+// Ligação no ecrã: e2e ui-contracts. CSS e folha no bundle: css-bundle-smoke.
 const events=[
   {id:'task:t1',entityId:'t1',type:'task',date:'2026-09-20',title:'Atrasada',fairId:'f1'},
   {id:'req:r1',entityId:'r1',type:'requirement',date:'2026-09-22',title:'Hoje',fairId:'f1'},
@@ -23,7 +18,4 @@ const people=teamPeopleHtml([{id:'w1',name:'Ana',role:'Montagem',company:'QI',_s
 if(!people.includes('data-team-next-fair="f1"')||people.includes('data-team-absence'))throw new Error('team viewer permissions regression');
 const occupancy=occupancyHtml([{id:'w1',name:'Ana',role:'Montagem'}],[{id:'f1',name:'Expo',eventStart:'2026-10-01',eventEnd:'2026-10-02'}],[{workerId:'w1',fairId:'f1'}],[]);
 if(!occupancy.includes('data-team-worker="w1"')||!occupancy.includes('data-team-fair-open="f1"')||!occupancy.includes('class="busy"'))throw new Error('occupancy quick navigation regression');
-for(const token of ['planWindow','data-plan-conflict-fair','teamTab=uiFilter','data-team-tab="coverage"','teamFair','Modo Consulta: não podes alterar indisponibilidades','teamCoverageHtml','planningListHtml'])if(!integration.includes(token))throw new Error('v0.39.8 app integration missing '+token);
-if(!index.includes('/styles/planning-team.css'))throw new Error('planning/team stylesheet not loaded');
-for(const token of ['.planning-summary','.team-coverage-grid','.team-toolbar','.plan-list-row'])if(!css.includes(token))throw new Error('planning/team css missing '+token);
 console.log('PASS',JSON.stringify({planningPriorities:true,quickActions:true,teamCoverage:true,persistentFilters:true,viewerSafe:true,moduleSplit:true}));

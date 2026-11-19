@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs';import path from 'node:path';import {fileURLToPath} from 'node:url';
+// Ligação no ecrã: e2e ui-contracts. CSS e folha no bundle: css-bundle-smoke.
 import {selectTodayFairCards,planningFilterContext,planningFilterContextHtml} from '../public/modules/review-polish.js';
-const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),esc=s=>String(s??'');
+const esc=s=>String(s??'');
 const fairs=[
   {fairId:'r1',name:'Pronta amanhã',readiness:'ready',days:1},
   {fairId:'c1',name:'Crítica depois',readiness:'critical',days:10},
@@ -10,7 +10,4 @@ const fairs=[
 ];
 const selected=selectTodayFairCards(fairs,3);assert.deepEqual(selected.selected.map(x=>x.fairId),['c1','a1','r2']);assert.equal(selected.hiddenReady,2);
 const fm=new Map([['f1',{name:'Lisboa Expo'}]]),ctx=planningFilterContext({filters:{q:'voo',fair:'f1',type:'travel',window:'7'},visible:4,total:22,fairMap:fm});assert.equal(ctx.chips.length,4);const html=planningFilterContextHtml(ctx,{esc});assert.match(html,/Feira: Lisboa Expo/);assert.match(html,/data-clear-plan-filter="window"/);
-const app=fs.readFileSync(path.join(root,'public','app.js'),'utf8'),planningUi=fs.readFileSync(path.join(root,'public','modules','planning-team-ui.js'),'utf8'),fairUi=fs.readFileSync(path.join(root,'public','modules','fair-project-ui.js'),'utf8'),todayUi=fs.readFileSync(path.join(root,'public','modules','today-ui.js'),'utf8'),integration=app+'\n'+fairUi+'\n'+planningUi+'\n'+todayUi,index=fs.readFileSync(path.join(root,'public','index.html'),'utf8'),css=fs.readFileSync(path.join(root,'public','styles','review-polish.css'),'utf8');
-for(const token of ['selectTodayFairCards','planningFilterContextHtml','data-clear-plan-filter','todayFairCards'])assert.ok(integration.includes(token),`app missing ${token}`);
-assert.ok(index.includes('/styles/review-polish.css'));for(const token of ['.fair-setup-queue','.planning-filter-context','.today-fair-summary'])assert.ok(css.includes(token));
 console.log('PASS',JSON.stringify({todayRiskFirst:true,fairEmptyCardsCondensed:true,planningFilterChips:true,schemaChanged:false}));

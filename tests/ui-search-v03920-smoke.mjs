@@ -1,18 +1,10 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs';import path from 'node:path';import {fileURLToPath} from 'node:url';
+// Pesquisa no servidor, criação rápida à vez, menu e acesso à configuração base: e2e page-requests / ui-contracts.
+// Cores base (--surface…): css-bundle-smoke. core-ui no arranque: lazy-boundaries-smoke (STARTUP_MODULES).
 import {debounce,searchResultPresentation,commandMatches} from '../public/modules/search-ui.js';
 import {euro,bytes,esc,d0,isoDay,addDays,daysBetween,statusExpiry,selectOptions} from '../public/modules/core-ui.js';
-const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 assert.equal(searchResultPresentation('worker',{name:'Ana',role:'Eletricista'}).title,'Ana');
 assert.equal(commandMatches({label:'Nova Feira',terms:'criar feira'},'feira'),true);
 assert.match(euro(12.5),/12/);assert.equal(bytes(1024),'1.0 KB');assert.equal(esc('<x>'),'&lt;x&gt;');assert.equal(isoDay(addDays('2026-09-22',1)),'2026-09-23');assert.equal(daysBetween('2026-09-22','2026-09-24'),2);assert.equal(statusExpiry('2020-01-01',true,new Date('2026-09-22')).key,'expired');assert.match(selectOptions([{id:'1',name:'A&B'}],'1'),/A&amp;B/);assert.ok(d0('2026-09-22'));
 let called=0;const d=debounce(()=>called++,5);d();d();await new Promise(r=>setTimeout(r,15));assert.equal(called,1);
-const app=fs.readFileSync(path.join(root,'public','app.js'),'utf8'),commandUi=fs.readFileSync(path.join(root,'public','modules','command-ui.js'),'utf8'),searchIntegration=app+'\n'+commandUi,settingsUi=fs.readFileSync(path.join(root,'public','modules','settings-ui.js'),'utf8'),index=fs.readFileSync(path.join(root,'public','index.html'),'utf8'),css=fs.readFileSync(path.join(root,'public','styles.css'),'utf8');
-assert.ok(searchIntegration.includes("api(`/search?q="),'global search should use server endpoint');
-assert.ok(!searchIntegration.includes("Promise.all(types.map(async t=>cache[t]=await records"),'global search must not preload entire record collections');
-assert.ok(searchIntegration.includes('Os dados necessários só são carregados depois da escolha.'),'quick create should be lazy');
-assert.ok(!index.includes('data-page="dashboard"'),'duplicate dashboard nav should be removed');assert.ok(!index.includes('data-page="setup"'),'setup should not stay in primary nav');
-assert.ok((app+'\n'+settingsUi).includes('id="openSetupConfig"'),'settings must keep access to base configuration');
-for(const token of ['--surface:#ffffff','--border:#e2e8f0','--good-soft:#ecfdf5','--danger:#b91c1c'])assert.ok(css.includes(token),`missing token ${token}`);
-assert.ok(index.includes('/styles/search-ui.css'));assert.ok(app.includes("from './modules/core-ui.js'"));
 console.log('PASS',JSON.stringify({serverSideSearch:true,lazyQuickCreate:true,navSimplified:true,coreUtilities:true,cssTokens:true,schemaChanged:false}));
