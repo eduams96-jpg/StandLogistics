@@ -47,7 +47,7 @@ async function goAny(page, name) {
     b.remove();
   }, name);
   await page.waitForLoadState('networkidle');
-  await page.locator(`body[data-page="${name}"]`).waitFor();
+  await page.locator(`body[data-page="${name}"]`).waitFor({ state: 'attached' });
 }
 async function openFair(page, fairId) {
   await goPage(page, 'fairs');
