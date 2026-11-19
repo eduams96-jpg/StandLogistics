@@ -14,8 +14,10 @@ export function moneyOverview({ today = localDay() } = {}) {
   const invoices = listRecords('invoice').filter((x) => !x.archived);
   const withMoney = new Set([...budgets, ...costs, ...invoices].filter(hasFair).map((x) => String(x.fairId)));
   const shared = sharedWorkspaceLists();
+  // Feiras arquivadas contam (têm dinheiro); registos com feira que já não existe vão para "sem feira".
+  const known = new Set(shared.allFairs.map((f) => String(f.id)));
   const fairs = shared.allFairs
-    .filter((f) => !f.archived && withMoney.has(String(f.id)))
+    .filter((f) => withMoney.has(String(f.id)))
     .map((f) => ({
       fairId: String(f.id),
       name: f.name || 'Feira',
@@ -23,10 +25,11 @@ export function moneyOverview({ today = localDay() } = {}) {
       money: fairMoney(fairWorkspace(f.id, { shared }), { today }),
     }))
     .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const orphan = (x) => !hasFair(x) || !known.has(String(x.fairId));
   const semFeira = {
-    budgets: budgets.filter((x) => !hasFair(x)),
-    costs: costs.filter((x) => !hasFair(x)),
-    invoices: invoices.filter((x) => !hasFair(x)),
+    budgets: budgets.filter(orphan),
+    costs: costs.filter(orphan),
+    invoices: invoices.filter(orphan),
   };
   return {
     totals: moneyTotals(

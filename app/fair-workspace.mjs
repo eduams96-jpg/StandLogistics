@@ -11,14 +11,12 @@ const CAPA_IDS = new Set(QI_CAPA_ITEMS.map((c) => c.id));
 // Contagens que o cartão do Hoje mostra, a partir do modelo (sem tarefas "Não aplicável").
 function todayCounts(d) {
   const capa = d.capa.filter((r) => CAPA_IDS.has(r.qiCapaId) && r.state !== 'Não aplicável');
-  const missing = new Set(d.missingStay);
+  const teamSet = new Set(d.teamIds);
   return {
     openPoints: d.points - d.pointsDone,
     pendingTravel: d.pendingTravel,
     missingStay: d.missingStay.length,
-    missingRoom: d.accommodationApplicable
-      ? d.teamIds.filter((id) => !missing.has(id) && !d.roomed.has(id)).length
-      : 0,
+    missingRoom: d.accommodationApplicable ? d.roomUnassigned.filter((id) => teamSet.has(id)).length : 0,
     capaTotal: capa.length,
     capaDone: capa.filter((r) => r.completed).length,
   };

@@ -265,7 +265,7 @@ await e2e('Faturas a partir da ficha', async ({ api, open }) => {
   const all = (await api.call('/records/invoice')).items;
   assert(
     all.some((x) => x.number === 'FT 9/2026' && x.amount === 50),
-    'Compras & Faturas não gravou a fatura',
+    'Dinheiro não gravou a fatura',
   );
   assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
 });

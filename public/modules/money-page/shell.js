@@ -101,14 +101,20 @@ export function createMoneyPage(ctx) {
     extras.id = 'moneyExtras';
     extras.className = 'money-extras';
     host.append(extras);
-    await renderProcurementExtras(extras, {
-      api,
-      esc,
-      euro,
-      supplierProfile,
-      signal: sub.signal,
-      active: sub.active,
-    });
+    try {
+      await renderProcurementExtras(extras, {
+        api,
+        esc,
+        euro,
+        supplierProfile,
+        signal: sub.signal,
+        active: sub.active,
+      });
+    } catch (e) {
+      if (e?.name === 'AbortError') throw e;
+      console.warn('Extras do Dinheiro indisponíveis', e);
+      extras.replaceChildren();
+    }
   }
 
   function openTab(tab, focus = false) {

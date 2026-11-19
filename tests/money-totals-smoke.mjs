@@ -120,6 +120,31 @@ try {
   assert.equal(money.totals.orcamentado, 1100);
   assert.equal(money.totals.saldo, 500);
   assert.equal(money.totals.porPagar, 200);
+  // Feira arquivada com orçamento e custo de feira inexistente também contam nos totais
+  await call('/records/fair', {
+    id: 'mt_f2',
+    name: 'Feira Arquivada',
+    eventStart: '2026-01-10',
+    archived: true,
+  });
+  await call('/records/budget', { id: 'mt_b3', fairId: 'mt_f2', category: 'Hotel', amount: 500 });
+  await call('/records/cost', {
+    id: 'mt_c2',
+    fairId: 'mt_apagada',
+    category: 'Hotel',
+    amount: 40,
+    costStage: 'Gasto',
+  });
+  const money2 = await call('/money/overview');
+  assert.ok(
+    money2.fairs.some((f) => f.fairId === 'mt_f2' && f.money.totais.orcamentado === 500),
+    'arquivada',
+  );
+  assert.equal(money2.totals.orcamentado, 1600);
+  assert.equal(money2.totals.gasto, 40);
+  assert.equal(money2.totals.comprometido, 640);
+  const proc2 = await call('/procurement/overview');
+  assert.equal(proc2.totals.planned, 1600);
   assert.equal((await fetch(server.apiUrl + '/money/overview')).status, 401);
 } finally {
   await server?.stop();
