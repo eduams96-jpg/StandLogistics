@@ -65,13 +65,18 @@ export async function openNotesPadModal(ctx, initialFairId = '', initialNoteId =
                 .map((n) => {
                   const fName = fairMap.get(String(n.fairId))?.name || '';
                   const isAct = String(n.id) === String(current?.id);
-                  return `<button type="button" data-np-pick="${esc(n.id)}" style="text-align:left;padding:9px 10px;border-radius:8px;border:1px solid ${isAct ? '#2563eb' : '#e2e8f0'};background:${isAct ? '#eff6ff' : '#fff'};cursor:pointer">
+                  return (
+                    `<button type="button" data-np-pick="${esc(n.id)}"
+                    style="text-align:left;padding:9px 10px;border-radius:8px;border:1px solid ${isAct ? '#2563eb' : '#e2e8f0'};background:${isAct ? '#eff6ff' : '#fff'};cursor:pointer">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:4px">
                   <b style="font-size:12.5px;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${n.pinned ? '📌 ' : ''}${esc(n.title || 'Sem título')}</b>
                 </div>
                 ${fName ? `<small style="display:block;color:#2563eb;font-size:10.5px;margin-top:2px">🌍 ${esc(fName)}</small>` : ''}
-                <small style="display:block;color:#64748b;font-size:10.5px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc((n.content || '').slice(0, 45) || 'Nota vazia...')}</small>
-              </button>`;
+                <small
+                  style="display:block;color:#64748b;font-size:10.5px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">` +
+                    `${esc((n.content || '').slice(0, 45) || 'Nota vazia...')}</small>
+              </button>`
+                  );
                 })
                 .join('') || '<div class="empty" style="padding:16px">Sem notas neste filtro.</div>'
             }
@@ -82,7 +87,8 @@ export async function openNotesPadModal(ctx, initialFairId = '', initialNoteId =
             current
               ? `
             <div style="display:grid;grid-template-columns:1fr 190px auto auto;gap:8px;align-items:center">
-              <input id="npTitle" value="${esc(current.title || '')}" placeholder="Título da nota..." style="font-weight:700;font-size:14px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px">
+              <input id="npTitle" value="${esc(current.title || '')}" placeholder="Título da nota..."
+                style="font-weight:700;font-size:14px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px">
               <select id="npFair" style="padding:8px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px">
                 <option value="">(Nota Geral)</option>
                 ${fairs.map((f) => `<option value="${esc(f.id)}" ${String(f.id) === String(current.fairId) ? 'selected' : ''}>🌍 ${esc(f.name)}</option>`).join('')}
@@ -90,7 +96,9 @@ export async function openNotesPadModal(ctx, initialFairId = '', initialNoteId =
               <button type="button" class="btn" id="npPinBtn" title="Fixar no topo">${current.pinned ? '📌 Fixada' : '📍 Fixar'}</button>
               <button type="button" class="btn danger" id="npDelBtn" title="Eliminar nota">🗑️</button>
             </div>
-            <textarea id="npContent" rows="13" placeholder="Escreve aqui os teus apontamentos, contactos temporários, medidas, lembretes..." style="flex:1;width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px;font-size:13.5px;line-height:1.55;resize:vertical">${esc(current.content || '')}</textarea>
+            <textarea id="npContent" rows="13"
+              placeholder="Escreve aqui os teus apontamentos, contactos temporários, medidas, lembretes..."
+              style="flex:1;width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px;font-size:13.5px;line-height:1.55;resize:vertical">${esc(current.content || '')}</textarea>
             <div style="display:flex;justify-content:space-between;align-items:center">
               <small style="color:#64748b" id="npStatus">Última atualização: ${fmtDate((current.updatedAt || '').slice(0, 10)) || 'Agora'}</small>
               <div style="display:flex;gap:8px">

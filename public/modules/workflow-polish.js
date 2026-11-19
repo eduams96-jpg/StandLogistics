@@ -17,7 +17,13 @@ export function quickStatusSelectHtml({
   if (locked) return `<span class="tag quick-status-locked">${esc(current || '—')}</span>`;
   const xs = [...new Set(options.map(String).filter(Boolean))];
   if (current && !xs.includes(current)) xs.unshift(current);
-  return `<select class="quick-status" data-quick-${esc(scope)}-status="${esc(id)}" aria-label="${esc(label)}">${xs.map((x) => `<option value="${esc(x)}" ${x === current ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
+  return `<select class="quick-status" data-quick-${esc(scope)}-status="${esc(id)}"
+    aria-label="${esc(label)}">${xs
+      .map(
+        (x) => `<option value="${esc(x)}"
+    ${x === current ? 'selected' : ''}>${esc(x)}</option>`,
+      )
+      .join('')}</select>`;
 }
 
 export function nextIsoDay(value, days = 1) {

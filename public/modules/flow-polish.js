@@ -18,7 +18,11 @@ export function fairReviewModel(fairs = [], currentId = '') {
 
 export function fairReviewNavHtml(model, { esc = (s) => String(s ?? '') } = {}) {
   if (!model?.total || model.total < 2) return '';
-  return `<div class="fair-review-nav"><button type="button" class="btn" data-fair-review="${esc(model.prev?.id || '')}" ${model.prev ? '' : 'disabled'} title="Feira anterior">←</button><span><b>${model.position}/${model.total}</b><small>Feiras ativas</small></span><button type="button" class="btn" data-fair-review="${esc(model.next?.id || '')}" ${model.next ? '' : 'disabled'} title="Feira seguinte">→</button></div>`;
+  return `<div class="fair-review-nav"><button type="button" class="btn"
+    data-fair-review="${esc(model.prev?.id || '')}" ${model.prev ? '' : 'disabled'}
+    title="Feira anterior">←</button><span><b>${model.position}/${model.total}</b><small>Feiras ativas</small></span><button
+    type="button" class="btn" data-fair-review="${esc(model.next?.id || '')}" ${model.next ? '' : 'disabled'}
+    title="Feira seguinte">→</button></div>`;
 }
 
 export function financeVisibleSummary({ budgets = [], costs = [] } = {}) {
@@ -40,7 +44,14 @@ export function financeVisibleSummary({ budgets = [], costs = [] } = {}) {
 }
 
 export function financeVisibleSummaryHtml(model, { euro = (n) => String(n ?? 0) } = {}) {
-  return `<div class="filtered-summary"><span><small>Vista atual</small><b>${__pl(model.budgetRows, 'orçamento', 'orçamentos')} · ${__pl(model.costRows, 'custo', 'custos')}</b></span><span><small>Orçamento visível</small><b>${euro(model.budget)}</b></span><span><small>Adjudicado</small><b>${euro(model.awarded)}</b></span><span><small>Gasto</small><b>${euro(model.spent)}</b></span><span><small>Comprometido</small><b>${euro(model.committed)}</b></span></div>`;
+  return (
+    `<div class="filtered-summary">
+    <span><small>Vista atual</small><b>${__pl(model.budgetRows, 'orçamento', 'orçamentos')} ` +
+    `· ${__pl(model.costRows, 'custo', 'custos')}</b></span><span><small>Orçamento visível</small><b>${euro(model.budget)}</b>` +
+    `</span><span><small>Adjudicado</small><b>${euro(model.awarded)}</b></span><span><small>Gasto</small>` +
+    `<b>${euro(model.spent)}</b></span><span><small>Comprometido</small><b>${euro(model.committed)}</b></span>
+    </div>`
+  );
 }
 
 const dueLabel = (v) =>
@@ -75,5 +86,16 @@ export function procurementFilterContext({
 
 export function procurementFilterContextHtml(model, { esc = (s) => String(s ?? '') } = {}) {
   const noun = model.kind === 'invoice' ? 'faturas' : 'pedidos';
-  return `<div class="filter-context ${model.chips.length ? 'active' : ''}"><span><b>${model.visible}</b> de ${model.total} ${noun}</span>${model.chips.length ? `<div>${model.chips.map((x) => `<button type="button" data-clear-proc-filter="${esc(x.key)}" title="Remover filtro">${esc(x.label)} ×</button>`).join('')}</div>` : '<small>Sem filtros ativos</small>'}</div>`;
+  return `<div class="filter-context ${model.chips.length ? 'active' : ''}">
+    <span><b>${model.visible}</b> de ${model.total} ${noun}</span>${
+      model.chips.length
+        ? `<div>${model.chips
+            .map(
+              (x) => `<button
+    type="button" data-clear-proc-filter="${esc(x.key)}"
+    title="Remover filtro">${esc(x.label)} ×</button>`,
+            )
+            .join('')}</div>`
+        : '<small>Sem filtros ativos</small>'
+    }</div>`;
 }

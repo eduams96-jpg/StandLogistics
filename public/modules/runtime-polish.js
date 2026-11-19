@@ -68,7 +68,11 @@ export function frameCoalesce(
 }
 
 export function pageErrorHtml(label, message) {
-  return `<section class="view-error" role="alert"><div class="view-error-icon">!</div><div><span>Não foi possível abrir</span><h3>${escapeHtml(label || 'esta área')}</h3><p>${escapeHtml(message || 'Ocorreu um erro inesperado.')}</p><div class="actions"><button class="btn primary" data-view-retry>Tentar novamente</button><button class="btn" data-view-home>Voltar ao Hoje</button></div></div></section>`;
+  return `<section class="view-error" role="alert"><div class="view-error-icon">!</div><div>
+    <span>Não foi possível abrir</span><h3>${escapeHtml(label || 'esta área')}</h3>
+    <p>${escapeHtml(message || 'Ocorreu um erro inesperado.')}</p><div class="actions"><button
+    class="btn primary" data-view-retry>Tentar novamente</button><button class="btn"
+    data-view-home>Voltar ao Hoje</button></div></div></section>`;
 }
 
 export function enhanceView(root, { page = '', label = '' } = {}) {

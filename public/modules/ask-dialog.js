@@ -4,7 +4,9 @@ export function askText(label, defaultValue = '') {
   return new Promise((resolve) => {
     const overlay = document.createElement('div');
     overlay.className = 'ask-dialog-overlay';
-    overlay.innerHTML = `<form class="ask-dialog" role="dialog" aria-modal="true"><label></label><input type="text" autocomplete="off"><div class="ask-dialog-actions"><button type="button" class="btn" data-ask-cancel>Cancelar</button><button type="submit" class="btn primary">OK</button></div></form>`;
+    overlay.innerHTML = `<form class="ask-dialog" role="dialog" aria-modal="true"><label></label><input
+      type="text" autocomplete="off"><div class="ask-dialog-actions"><button type="button" class="btn"
+      data-ask-cancel>Cancelar</button><button type="submit" class="btn primary">OK</button></div></form>`;
     const form = overlay.querySelector('form'),
       input = overlay.querySelector('input');
     const labelEl = overlay.querySelector('label');

@@ -43,7 +43,10 @@ export function csvFromRows(headers = [], rows = []) {
   return '\uFEFF' + [headers, ...rows].map((row) => row.map(csvCell).join(';')).join('\r\n');
 }
 export function xlsFromRows(headers = [], rows = []) {
-  return `<html><head><meta charset="utf-8"></head><body><table border="1"><thead><tr>${headers.map((h) => `<th>${excelCell(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((v) => `<td>${excelCell(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></body></html>`;
+  return `<html><head><meta charset="utf-8"></head><body><table border="1"><thead>
+    <tr>${headers.map((h) => `<th>${excelCell(h)}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map((row) => `<tr>${row.map((v) => `<td>${excelCell(v)}</td>`).join('')}</tr>`).join('')}</tbody>
+    </table></body></html>`;
 }
 
 function download(name, body, type) {

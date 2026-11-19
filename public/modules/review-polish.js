@@ -43,5 +43,16 @@ export function planningFilterContext({ filters = {}, visible = 0, total = 0, fa
 }
 
 export function planningFilterContextHtml(model, { esc = str } = {}) {
-  return `<div class="planning-filter-context ${model.chips.length ? 'active' : ''}"><span><b>${model.visible}</b> de ${model.total} eventos</span>${model.chips.length ? `<div>${model.chips.map((x) => `<button type="button" data-clear-plan-filter="${esc(x.key)}">${esc(x.label)} ×</button>`).join('')}</div>` : '<small>Sem filtros ativos</small>'}</div>`;
+  return `<div class="planning-filter-context ${model.chips.length ? 'active' : ''}">
+    <span><b>${model.visible}</b> de ${model.total} eventos</span>${
+      model.chips.length
+        ? `<div>${model.chips
+            .map(
+              (x) => `<button
+    type="button"
+    data-clear-plan-filter="${esc(x.key)}">${esc(x.label)} ×</button>`,
+            )
+            .join('')}</div>`
+        : '<small>Sem filtros ativos</small>'
+    }</div>`;
 }

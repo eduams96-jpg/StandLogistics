@@ -114,10 +114,33 @@ export function tableToolsHtml({ tableKey, columns, state, views = savedTableVie
   const configurable = columns.filter((c) => c.configurable !== false),
     sortable = columns.filter((c) => c.sortable !== false);
   return `<div class="table-tools" data-table-tools="${esc(tableKey)}">
-    <div class="table-tool-group"><span>Ordenar</span><select data-table-sort>${sortable.map((c) => `<option value="${esc(c.id)}" ${state.sortKey === c.id ? 'selected' : ''}>${esc(c.label)}</option>`).join('')}</select><button class="btn icon-btn" data-table-dir title="Inverter ordenação">${state.sortDir === 'desc' ? '↓' : '↑'}</button></div>
-    <details class="table-columns"><summary>Colunas</summary><div>${configurable.map((c) => `<label><input type="checkbox" data-table-column="${esc(c.id)}" ${(state.visible || []).includes(c.id) ? 'checked' : ''}> ${esc(c.label)}</label>`).join('')}</div></details>
+    <div class="table-tool-group"><span>Ordenar</span><select data-table-sort>${sortable
+      .map(
+        (c) => `<option
+      value="${esc(c.id)}"
+      ${state.sortKey === c.id ? 'selected' : ''}>${esc(c.label)}</option>`,
+      )
+      .join('')}</select><button
+      class="btn icon-btn" data-table-dir
+      title="Inverter ordenação">${state.sortDir === 'desc' ? '↓' : '↑'}</button></div>
+    <details class="table-columns"><summary>Colunas</summary><div>${configurable
+      .map(
+        (c) => `<label><input
+      type="checkbox" data-table-column="${esc(c.id)}"
+      ${(state.visible || []).includes(c.id) ? 'checked' : ''}> ${esc(c.label)}</label>`,
+      )
+      .join('')}</div>
+      </details>
     <div class="table-tool-group table-export-tools"><span>Exportar vista</span><button class="btn" data-table-export="csv">CSV</button><button class="btn" data-table-export="xls">Excel</button></div>
-    <div class="table-tool-group saved-views"><span>Vista</span><select data-table-view><option value="">Atual</option>${views.map((v) => `<option value="${esc(v.name)}">${esc(v.name)}</option>`).join('')}</select><button class="btn" data-view-save>Guardar</button><button class="btn" data-view-delete title="Apagar vista guardada" disabled>Apagar</button></div>
+    <div class="table-tool-group saved-views"><span>Vista</span><select data-table-view><option
+      value="">Atual</option>${views
+        .map(
+          (v) => `<option
+      value="${esc(v.name)}">${esc(v.name)}</option>`,
+        )
+        .join('')}</select><button class="btn"
+      data-view-save>Guardar</button><button class="btn" data-view-delete title="Apagar vista guardada"
+      disabled>Apagar</button></div>
   </div>`;
 }
 

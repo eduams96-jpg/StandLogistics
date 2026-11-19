@@ -273,11 +273,15 @@ export async function openFieldLeadDashboardModal(fid, fairDataFn, ctx) {
           ${
             model.checklist
               .map(
-                (c) => `
-            <label style="display:flex;align-items:flex-start;gap:8px;background:${c.checked ? '#f0fdf4' : '#fff'};border:1px solid ${c.checked ? '#bbf7d0' : '#e2e8f0'};padding:8px 10px;border-radius:6px;cursor:pointer;font-size:12px">
+                (c) =>
+                  `
+            <label
+              style="display:flex;align-items:flex-start;gap:8px;background:${c.checked ? '#f0fdf4' : '#fff'};border:1px ` +
+                  `solid ${c.checked ? '#bbf7d0' : '#e2e8f0'};padding:8px 10px;border-radius:6px;cursor:pointer;font-size:12px">
               <input type="checkbox" class="field-chk-item" data-chk-id="${esc(c.id)}" ${c.checked ? 'checked' : ''} style="margin-top:2px;cursor:pointer">
               <div style="flex:1">
-                <span style="font-weight:${c.checked ? '400' : '600'};text-decoration:${c.checked ? 'line-through' : 'none'};color:${c.checked ? '#64748b' : '#0f172a'}">${esc(c.title || 'Item')}</span>
+                <span
+                  style="font-weight:${c.checked ? '400' : '600'};text-decoration:${c.checked ? 'line-through' : 'none'};color:${c.checked ? '#64748b' : '#0f172a'}">${esc(c.title || 'Item')}</span>
                 <span style="color:#94a3b8;font-size:11px;display:block">${esc(c.stage || 'Montagem')} · ${esc(c.category || 'Geral')} ${c.quantity ? `(${esc(c.quantity)})` : ''}</span>
               </div>
             </label>
@@ -359,7 +363,15 @@ export async function openFieldLeadFromHeader(ctx) {
       openFairDetail,
     });
   modal(
-    `<div class="modal-head"><div><h3>👷 Painel do Encarregado de Terreno</h3><small>Escolhe a Feira para abrir o Modo "Dia de Montagem / Obra":</small></div><button class="btn" data-close>Fechar</button></div><div class="quick-create-grid">${fairs.map((f) => `<button type="button" data-pick-field-fair="${esc(f.id)}"><span>👷</span><b>${esc(f.name)}</b><small>${esc([f.city, f.country, fmtDate(f.buildStart || f.eventStart)].filter(Boolean).join(' · '))}</small></button>`).join('')}</div>`,
+    `<div class="modal-head"><div><h3>👷 Painel do Encarregado de Terreno</h3>
+      <small>Escolhe a Feira para abrir o Modo "Dia de Montagem / Obra":</small></div><button class="btn"
+      data-close>Fechar</button></div><div class="quick-create-grid">${fairs
+        .map(
+          (f) => `<button
+      type="button"
+      data-pick-field-fair="${esc(f.id)}"><span>👷</span><b>${esc(f.name)}</b><small>${esc([f.city, f.country, fmtDate(f.buildStart || f.eventStart)].filter(Boolean).join(' · '))}</small></button>`,
+        )
+        .join('')}</div>`,
   );
   $$('[data-pick-field-fair]').forEach((b) => {
     b.onclick = () => {

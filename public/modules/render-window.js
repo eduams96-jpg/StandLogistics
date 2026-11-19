@@ -41,7 +41,14 @@ export function createRenderWindow({
     const n = Math.max(0, Number(total) || 0),
       shown = Math.min(limit, n);
     if (n <= base) return '';
-    return `<div class="table-window-controls" data-table-window><span><b>${shown}</b> de ${n} ${label}</span>${shown < n ? `<div class="actions"><button class="btn" data-window-more>+ ${Math.min(increment, n - shown)}</button><button class="btn" data-window-all>Mostrar tudo</button></div>` : '<span class="tag">Tudo visível</span>'}</div>`;
+    return `<div class="table-window-controls" data-table-window>
+      <span><b>${shown}</b> de ${n} ${label}</span>${
+        shown < n
+          ? `<div class="actions"><button class="btn"
+      data-window-more>+ ${Math.min(increment, n - shown)}</button><button class="btn"
+      data-window-all>Mostrar tudo</button></div>`
+          : '<span class="tag">Tudo visível</span>'
+      }</div>`;
   };
   const bind = (root, total, onChange) => {
     if (!root) return;

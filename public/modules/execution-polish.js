@@ -79,7 +79,26 @@ export function procurementFocusModel({ rfqs = [], invoices = [], now = new Date
 
 export function procurementFocusHtml(model, { esc = (s) => String(s ?? '') } = {}) {
   const active = model.items.filter((x) => x.count > 0);
-  return `<section class="execution-focus ${active.length ? 'has-attention' : 'is-clear'}"><div class="execution-focus-head"><div><b>${active.length ? 'Tratar agora' : 'Compras em ordem'}</b><small>${active.length ? `${__pl(model.openCount, 'ocorrência', 'ocorrências')} em ${__pl(model.attentionCount, 'grupo', 'grupos')}` : 'Sem atrasos ou pendências críticas detetadas'}</small></div>${active.length ? '<span class="tag">prioridades</span>' : '<span class="tag good">sem bloqueios</span>'}</div><div class="execution-focus-grid">${(active.length ? active : model.items.slice(0, 3)).map((x) => `<button type="button" class="execution-focus-item ${x.tone}" data-proc-focus="${esc(x.key)}"><span>${esc(x.label)}</span><b>${x.count}</b></button>`).join('')}</div></section>`;
+  return (
+    `<section class="execution-focus ${active.length ? 'has-attention' : 'is-clear'}"><div
+    class="execution-focus-head"><div>
+    <b>${active.length ? 'Tratar agora' : 'Compras em ordem'}</b>` +
+    `<small>${
+      active.length
+        ? `${__pl(model.openCount, 'ocorrência', 'ocorrências')} ` +
+          `em ${__pl(model.attentionCount, 'grupo', 'grupos')}`
+        : 'Sem atrasos ou pendências críticas detetadas'
+    }</small>
+    </div>${active.length ? '<span class="tag">prioridades</span>' : '<span class="tag good">sem bloqueios</span>'}</div>
+    <div class="execution-focus-grid">${(active.length ? active : model.items.slice(0, 3))
+      .map(
+        (x) => `<button
+    type="button" class="execution-focus-item ${x.tone}"
+    data-proc-focus="${esc(x.key)}"><span>${esc(x.label)}</span><b>${x.count}</b></button>`,
+      )
+      .join('')}</div>
+    </section>`
+  );
 }
 
 export function financeAttentionModel({ budgets = [], costs = [], fairs = [] } = {}) {
@@ -108,12 +127,30 @@ export function financeAttentionHtml(
   { esc = (s) => String(s ?? ''), euro = (n) => String(n ?? 0) } = {},
 ) {
   if (!model.riskCount)
-    return `<div class="finance-attention-clear"><span>✓</span><div><b>Sem desvios estruturais detetados</b><small>Nenhuma Feira está acima do orçamento e não existem custos sem orçamento.</small></div></div>`;
+    return `<div class="finance-attention-clear"><span>✓</span><div>
+      <b>Sem desvios estruturais detetados</b><small>Nenhuma Feira está acima do orçamento e não existem custos sem orçamento.</small>
+      </div></div>`;
   const cards = [
     ...model.over.slice(0, 3).map((x) => ({ ...x, kind: 'over' })),
     ...model.unbudgeted.slice(0, 2).map((x) => ({ ...x, kind: 'unbudgeted' })),
   ];
-  return `<section class="finance-attention"><div class="execution-focus-head"><div><b>Financeiro · atenção</b><small>${__pl(model.over.length, 'Feira', 'Feiras')} acima do orçamento · ${model.unbudgeted.length} com custos sem orçamento</small></div><span class="tag">${model.riskCount}</span></div><div class="finance-attention-list">${cards.map((x) => `<button type="button" data-fin-risk-fair="${esc(x.fairId)}"><span><b>${esc(x.name)}</b><small>${x.kind === 'over' ? `Excesso ${euro(Math.abs(x.remaining))}` : `Sem orçamento · ${euro(x.committed)} comprometido`}</small></span><strong class="${x.kind === 'over' ? 'bad' : 'warn'}">${x.kind === 'over' ? 'Acima' : 'Sem orçamento'}</strong></button>`).join('')}</div></section>`;
+  return `<section class="finance-attention"><div class="execution-focus-head"><div>
+    <b>Financeiro · atenção</b><small>${__pl(model.over.length, 'Feira', 'Feiras')} acima do orçamento · ${model.unbudgeted.length} com custos sem orçamento</small>
+    </div><span class="tag">${model.riskCount}</span></div><div
+    class="finance-attention-list">${cards
+      .map(
+        (x) =>
+          `<button type="button"
+    data-fin-risk-fair="${esc(x.fairId)}"><span><b>${esc(x.name)}</b>` +
+          `<small>${
+            x.kind === 'over'
+              ? `Excesso ${euro(Math.abs(x.remaining))}`
+              : `Sem orçamento · ${euro(x.committed)} ` + `comprometido`
+          }</small></span><strong
+    class="${x.kind === 'over' ? 'bad' : 'warn'}">${x.kind === 'over' ? 'Acima' : 'Sem orçamento'}</strong></button>`,
+      )
+      .join('')}</div>
+    </section>`;
 }
 
 export function scopedFiltersForFair(page, fairId) {
@@ -130,23 +167,26 @@ export function todayInsightsHtml(insights = [], { esc = (s) => String(s ?? '') 
     .slice(0, 3)
     .map(
       (x) =>
-        `<button data-smart-fair="${esc(x.fairId || '')}"><span class="${esc(x.severity || 'low')}">${x.severity === 'high' ? '!' : x.severity === 'medium' ? '•' : 'i'}</span><b>${esc(x.title)}</b><small>${esc(x.detail)}</small></button>`,
+        `<button data-smart-fair="${esc(x.fairId || '')}"><span
+          class="${esc(x.severity || 'low')}">${x.severity === 'high' ? '!' : x.severity === 'medium' ? '•' : 'i'}</span><b>${esc(x.title)}</b><small>${esc(x.detail)}</small></button>`,
     )
     .join('')}</div></div>`;
 }
 
 export function todayActivityHtml(items = [], { esc = (s) => String(s ?? '') } = {}) {
-  return `<section class="card today-secondary-card"><div class="card-head"><div><h4>Atividade recente</h4><small>Alterações recentes, sem competir com as prioridades operacionais.</small></div><button class="btn" id="todayActivity">Ver atividade</button></div><div class="activity-list">${
-    items
-      .slice(0, 6)
-      .map(
-        (a) =>
-          `<div><span>${esc(a.action || 'alteração')}</span><b>${esc(a.user_name || a.user_email || 'Sistema')} · ${esc(a.entity_type || 'registo')} · ${esc(a.entity_id || '')}</b><small>${esc(
-            String(a.created_at || '')
-              .replace('T', ' ')
-              .slice(0, 19),
-          )}</small></div>`,
-      )
-      .join('') || '<div class="empty">Ainda sem atividade.</div>'
-  }</div></section>`;
+  return `<section class="card today-secondary-card"><div class="card-head"><div><h4>Atividade recente</h4>
+    <small>Alterações recentes, sem competir com as prioridades operacionais.</small></div><button class="btn"
+    id="todayActivity">Ver atividade</button></div><div class="activity-list">${
+      items
+        .slice(0, 6)
+        .map(
+          (a) =>
+            `<div><span>${esc(a.action || 'alteração')}</span><b>${esc(a.user_name || a.user_email || 'Sistema')} · ${esc(a.entity_type || 'registo')} · ${esc(a.entity_id || '')}</b><small>${esc(
+              String(a.created_at || '')
+                .replace('T', ' ')
+                .slice(0, 19),
+            )}</small></div>`,
+        )
+        .join('') || '<div class="empty">Ainda sem atividade.</div>'
+    }</div></section>`;
 }

@@ -168,7 +168,9 @@ export async function openFleetTimelineModal(currentFairId = '', ctx) {
       ${
         model.fleetOperations.length
           ? `<table class="table fleet-table">
-        <thead><tr><th>Viatura</th><th>Feira</th><th>Transportadora · Condutor</th><th>📦 Carga Armazém</th><th>🏗️ Descarga Pavilhão</th><th>🔄 Carga Desmontagem</th><th>🏁 Retorno Armazém</th><th>Estado</th></tr></thead>
+        <thead><tr><th>Viatura</th><th>Feira</th><th>Transportadora · Condutor</th><th>📦 Carga Armazém</th>
+          <th>🏗️ Descarga Pavilhão</th><th>🔄 Carga Desmontagem</th><th>🏁 Retorno Armazém</th>
+          <th>Estado</th></tr></thead>
         <tbody>${model.fleetOperations
           .map((op) => {
             const isCurrent = String(op.fairId) === String(currentFairId);

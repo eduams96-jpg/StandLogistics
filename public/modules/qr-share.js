@@ -380,12 +380,18 @@ export async function openMobileConnectModal(fid = '', ctx) {
 
       <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
         <select id="qrNetworkSelect" style="flex:1;padding:8px 10px;border-radius:6px;border:1px solid #cbd5e1;font-size:13px">
-          ${availableUrls.map((u) => `<option value="${esc(u)}" ${u === initialBase ? 'selected' : ''}>${u.includes('100.') ? '🔒 Tailscale VPN' : '📶 Rede Local Wi-Fi'}: ${esc(u)}</option>`).join('')}
+          ${availableUrls
+            .map(
+              (u) => `<option value="${esc(u)}"
+            ${u === initialBase ? 'selected' : ''}>${u.includes('100.') ? '🔒 Tailscale VPN' : '📶 Rede Local Wi-Fi'}: ${esc(u)}</option>`,
+            )
+            .join('')}
         </select>
         <button class="btn" id="qrCopyUrlBtn" title="Copiar link para a área de transferência">📋 Copiar Link</button>
       </div>
 
-      <input id="qrUrlDisplay" readonly value="${esc(currentUrl)}" style="width:100%;font-size:12px;background:#f8fafc;border:1px solid #e2e8f0;padding:8px;border-radius:6px;box-sizing:border-box;color:#334155;text-align:center">
+      <input id="qrUrlDisplay" readonly value="${esc(currentUrl)}"
+        style="width:100%;font-size:12px;background:#f8fafc;border:1px solid #e2e8f0;padding:8px;border-radius:6px;box-sizing:border-box;color:#334155;text-align:center">
     </div>
 
     <div class="modal-actions full" style="display:flex;justify-content:space-between">
@@ -481,7 +487,9 @@ export async function openMissionWhatsAppModal(fid, ctx) {
 
     <div style="padding:10px 0">
       <label style="font-size:12px;font-weight:700;color:#475569;display:block;margin-bottom:6px">Pré-visualização da Mensagem:</label>
-      <textarea id="waMessageText" rows="12" style="width:100%;font-family:monospace;font-size:12px;padding:10px;border-radius:8px;border:1px solid #cbd5e1;box-sizing:border-box;background:#f8fafc;line-height:1.5" readonly>${esc(messageText)}</textarea>
+      <textarea id="waMessageText" rows="12"
+        style="width:100%;font-family:monospace;font-size:12px;padding:10px;border-radius:8px;border:1px solid #cbd5e1;box-sizing:border-box;background:#f8fafc;line-height:1.5"
+        readonly>${esc(messageText)}</textarea>
     </div>
 
     <div class="modal-actions full" style="display:flex;justify-content:space-between;align-items:center">

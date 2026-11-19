@@ -24,12 +24,26 @@ export function fairOpsBarHtml({ readiness = {}, staffingPlan = {}, canEdit = tr
   const metric = (label, value, jump, tone = '') =>
     `<button class="fair-ops-metric ${tone}" data-fair-jump="${jump}"><span>${esc(label)}</span><b>${esc(value)}</b></button>`;
   return `<div class="fair-ops-bar" aria-label="Ações rápidas da Feira"><div class="fair-ops-status">
-    ${metric('Cobertura', staffingPlan?.hasPlan ? `${Math.max(0, Number(staffingPlan.requiredTotal || 0) - staffingGap)}/${Number(staffingPlan.requiredTotal || 0)}` : team, 'fairSecStaffing', staffingPlan?.hasPlan ? (staffingGap ? 'bad' : 'good') : team ? 'good' : 'bad')}
+    ${metric(
+      'Cobertura',
+      staffingPlan?.hasPlan
+        ? `${Math.max(0, Number(staffingPlan.requiredTotal || 0) - staffingGap)}/${Number(staffingPlan.requiredTotal || 0)}`
+        : team,
+      'fairSecStaffing',
+      staffingPlan?.hasPlan ? (staffingGap ? 'bad' : 'good') : team ? 'good' : 'bad',
+    )}
     ${metric('Documentos', docs ? `${docs} em falta` : 'OK', 'fairSecDocs', docs ? 'bad' : 'good')}
     ${metric('Pontos', points || '0', 'fairSecTasks', points ? 'warn' : 'good')}
     ${metric('Bilhetes', travel || '0', 'fairSecTravel', travel ? 'warn' : 'good')}
     ${metric('Alojamento', stay || '0', 'fairSecStay', stay ? 'warn' : 'good')}
-  </div>${canEdit ? `<div class="fair-ops-actions"><button class="btn primary" id="fairQuickPoint">＋ Ponto</button><button class="btn" id="fairQuickTravel">✈ Viagem</button><button class="btn" id="fairQuickCost">€ Custo</button><button class="btn" id="fairQuickFile">＋ Ficheiro</button></div>` : ''}</div>`;
+  </div>${
+    canEdit
+      ? `<div class="fair-ops-actions"><button class="btn primary"
+    id="fairQuickPoint">＋ Ponto</button><button class="btn" id="fairQuickTravel">✈ Viagem</button><button
+    class="btn" id="fairQuickCost">€ Custo</button><button class="btn" id="fairQuickFile">＋ Ficheiro</button>
+    </div>`
+      : ''
+  }</div>`;
 }
 
 export function buildPlanningFocus(events = [], conflicts = [], todayValue = new Date(), limit = 6) {
@@ -86,7 +100,48 @@ export function buildPlanningFocus(events = [], conflicts = [], todayValue = new
 }
 
 export function planningFocusHtml(items = [], { esc = safe, fmtDate = (x) => x, canEdit = true } = {}) {
-  return `<section class="planning-focus card"><div class="card-head"><div><span class="eyebrow">Prioridade diária</span><h4>Foco agora</h4><small>${items.length ? 'O que merece ação primeiro, sem percorrer o calendário inteiro.' : 'Nada urgente no radar imediato.'}</small></div><span class="planning-focus-count">${items.length}</span></div><div class="planning-focus-list">${items.length ? items.map((e, i) => `<article class="planning-focus-item ${esc(e._tone || 'normal')}"><span class="planning-focus-rank">${i + 1}</span><div class="planning-focus-copy"><div><b>${esc(e.title || 'Evento')}</b><span>${esc(e._when || '')}</span></div><small>${esc(e.meta || '')}${e.date ? ` · ${fmtDate(e.date)}` : ''}</small></div><div class="planning-focus-actions">${e.workerId ? `<button class="btn" data-plan-focus-worker="${esc(e.workerId)}">Pessoa</button>` : ''}${e.fairId ? `<button class="btn" data-plan-focus-fair="${esc(e.fairId)}">Feira</button>` : ''}${e._focusKind === 'event' ? `<button class="btn" data-plan-focus-open="${esc(e.id)}">Abrir</button>` : ''}${canEdit && e._focusKind === 'event' && ['task', 'requirement'].includes(e.type) ? `<button class="btn" data-plan-focus-snooze="${esc(e.id)}" title="Adiar 1 dia">+1d</button><button class="btn primary" data-plan-focus-complete="${esc(e.id)}">Concluir</button>` : ''}</div></article>`).join('') : '<div class="today-clear"><span>✓</span><div><b>Sem urgências imediatas</b><small>O calendário continua disponível abaixo para planeamento futuro.</small></div></div>'}</div></section>`;
+  return `<section class="planning-focus card"><div class="card-head"><div><span
+    class="eyebrow">Prioridade diária</span><h4>Foco agora</h4>
+    <small>${items.length ? 'O que merece ação primeiro, sem percorrer o calendário inteiro.' : 'Nada urgente no radar imediato.'}</small>
+    </div><span class="planning-focus-count">${items.length}</span></div><div
+    class="planning-focus-list">${
+      items.length
+        ? items
+            .map(
+              (e, i) => `<article
+    class="planning-focus-item ${esc(e._tone || 'normal')}"><span class="planning-focus-rank">${i + 1}</span>
+    <div class="planning-focus-copy"><div><b>${esc(e.title || 'Evento')}</b><span>${esc(e._when || '')}</span>
+    </div><small>${esc(e.meta || '')}${e.date ? ` · ${fmtDate(e.date)}` : ''}</small></div><div
+    class="planning-focus-actions">${
+      e.workerId
+        ? `<button class="btn"
+    data-plan-focus-worker="${esc(e.workerId)}">Pessoa</button>`
+        : ''
+    }${
+      e.fairId
+        ? `<button class="btn"
+    data-plan-focus-fair="${esc(e.fairId)}">Feira</button>`
+        : ''
+    }${
+      e._focusKind === 'event'
+        ? `<button
+    class="btn"
+    data-plan-focus-open="${esc(e.id)}">Abrir</button>`
+        : ''
+    }${
+      canEdit && e._focusKind === 'event' && ['task', 'requirement'].includes(e.type)
+        ? `<button
+    class="btn" data-plan-focus-snooze="${esc(e.id)}" title="Adiar 1 dia">+1d</button><button
+    class="btn primary" data-plan-focus-complete="${esc(e.id)}">Concluir</button>`
+        : ''
+    }</div>
+    </article>`,
+            )
+            .join('')
+        : '<div class="today-clear"><span>✓</span><div><b>Sem urgências imediatas</b>' +
+          '<small>O calendário continua disponível abaixo para planeamento futuro.</small></div></div>'
+    }</div>
+    </section>`;
 }
 
 export function paletteMoveIndex(current, delta, count) {

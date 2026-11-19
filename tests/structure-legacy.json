@@ -5,18 +5,6 @@
       "lines": 1779,
       "bytes": 49723
     },
-    "public/modules/ask-dialog.js": {
-      "lines": 44,
-      "bytes": 1787
-    },
-    "public/modules/daily-ux.js": {
-      "lines": 133,
-      "bytes": 6862
-    },
-    "public/modules/execution-polish.js": {
-      "lines": 153,
-      "bytes": 7649
-    },
     "public/modules/fair-project-ui.js": {
       "lines": 1888,
       "bytes": 96947
@@ -25,69 +13,9 @@
       "lines": 1074,
       "bytes": 52322
     },
-    "public/modules/field-lead-dashboard.js": {
-      "lines": 382,
-      "bytes": 17022
-    },
-    "public/modules/fleet-timeline-ui.js": {
-      "lines": 196,
-      "bytes": 8897
-    },
-    "public/modules/flow-polish.js": {
-      "lines": 80,
-      "bytes": 4185
-    },
-    "public/modules/list-tables.js": {
-      "lines": 126,
-      "bytes": 9424
-    },
-    "public/modules/logistics-tables.js": {
-      "lines": 116,
-      "bytes": 9171
-    },
-    "public/modules/notes-pad.js": {
-      "lines": 196,
-      "bytes": 8905
-    },
-    "public/modules/operational-ui.js": {
-      "lines": 59,
-      "bytes": 4484
-    },
-    "public/modules/procurement-tables.js": {
-      "lines": 88,
-      "bytes": 7365
-    },
     "public/modules/procurement-ui.js": {
       "lines": 815,
       "bytes": 37597
-    },
-    "public/modules/qr-share.js": {
-      "lines": 515,
-      "bytes": 17273
-    },
-    "public/modules/render-window.js": {
-      "lines": 75,
-      "bytes": 2304
-    },
-    "public/modules/review-polish.js": {
-      "lines": 48,
-      "bytes": 2445
-    },
-    "public/modules/runtime-polish.js": {
-      "lines": 146,
-      "bytes": 4241
-    },
-    "public/modules/table-export.js": {
-      "lines": 77,
-      "bytes": 2810
-    },
-    "public/modules/table-tools.js": {
-      "lines": 246,
-      "bytes": 9621
-    },
-    "public/modules/workflow-polish.js": {
-      "lines": 60,
-      "bytes": 2056
     }
   }
 }
