@@ -69,7 +69,10 @@ export async function renderAreaBlock(host, ctx, { area, selectId, selectedFairI
     }
     const go = e.target.closest('[data-area-go]');
     const fairId = go?.closest('[data-area-fair]')?.dataset.areaFair;
-    if (fairId) openFairAt(ctx, fairId, targets[go.dataset.areaGo] || {}).catch(() => {});
+    if (fairId)
+      openFairAt(ctx, fairId, targets[go.dataset.areaGo] || {}).catch((err) =>
+        ctx.toast?.(err?.message || 'Não foi possível abrir a feira.'),
+      );
   };
   // O filtro/seletor da página só destaca a linha (o bloco não filtra a tabela da página).
   const select = document.getElementById(selectId);

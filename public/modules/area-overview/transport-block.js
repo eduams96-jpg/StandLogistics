@@ -12,7 +12,7 @@ const pl = (n, s, p) => `${n} ${n === 1 ? s : p}`;
 
 function legCell(leg = {}, perna, esc) {
   const label = perna === 'volta' ? 'recolha' : 'carga';
-  const text = `${leg.texto || '—'}${leg.data ? ` · ${label} ${dayMonth(leg.data)}` : ''}`;
+  const text = `${leg.texto || '—'}${leg.aplicavel && leg.data ? ` · ${label} ${dayMonth(leg.data)}` : ''}`;
   const inner = leg.aplicavel
     ? `<button type="button" class="area-overview-link" data-area-go="${perna}">${esc(text)}</button>`
     : esc(text);
