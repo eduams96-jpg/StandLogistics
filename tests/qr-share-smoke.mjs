@@ -1,12 +1,5 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import assert from 'node:assert';
 import { generateQrMatrix, qrToSvg, formatMissionWhatsAppText } from '../public/modules/qr-share.js';
-
-const root = path.resolve(import.meta.dirname, '..');
-const fairProjectUi = fs.readFileSync(path.join(root, 'public', 'modules', 'fair-project-ui.js'), 'utf8');
-const indexHtml = fs.readFileSync(path.join(root, 'public', 'index.html'), 'utf8');
-const appJs = fs.readFileSync(path.join(root, 'public', 'app.js'), 'utf8');
 
 // 1. QR Code Matrix & SVG Generation
 const testUrl = 'http://192.168.1.100:3030/field.html?fairId=fair_batimat2026';
@@ -45,11 +38,7 @@ assert.ok(waText.includes('Ibis Paris Expo'), 'Text must include hotel');
 assert.ok(waText.includes('+351912345678'), 'Text must include emergency contact');
 assert.ok(waText.includes(mobileUrl), 'Text must include mobile URL');
 
-// 3. UI Integration
-assert.ok(fairProjectUi.includes('fairConnectMobile'), 'fair-project-ui must have fairConnectMobile reference');
-assert.ok(fairProjectUi.includes('missionWhatsApp'), 'fair-project-ui must have missionWhatsApp button');
-assert.ok(fairProjectUi.includes('qr-share.js'), 'fair-project-ui must import qr-share.js');
-assert.ok(!indexHtml.includes('headerQrBtn'), 'index.html must not have removed headerQrBtn');
-assert.ok(appJs.includes('headerFieldBtn'), 'app.js must wire headerFieldBtn');
+// 3. Ligação na ficha e no cabeçalho (resumo WhatsApp na ficha de missão, #headerFieldBtn, sem #headerQrBtn):
+// e2e ui-contracts. import('./qr-share.js') resolve e exporta formatMissionWhatsAppText: lazy-boundaries-smoke.
 
 console.log('qr-share smoke: ok');

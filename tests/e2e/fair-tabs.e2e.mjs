@@ -362,6 +362,15 @@ await e2e('Separadores: feira sem datas e feira encerrada', async ({ api, open }
   for (const id of ['fairSecCloseout', 'fairSecFinance', 'fairSecTransport', 'fairCloseoutEdit'])
     assert(await isVisible(page, `#${id}`), `${id} devia estar visível em Fechar`);
   assert(!(await isVisible(page, '#fairSecTeam')), 'Equipa devia estar escondida em Fechar');
+  // Janela de encerramento com avaliação de fornecedores e materiais (antigo fair-closeout).
+  await page.locator('#fairCloseoutEdit').click();
+  await page.locator('#modal').waitFor();
+  assert(
+    (await page.locator('#modal .co-sup-rating, #modal #coMaterial').count()) > 0,
+    'Encerramento sem avaliação de fornecedores nem materiais',
+  );
+  await page.keyboard.press('Escape');
+  await page.locator('#modal').waitFor({ state: 'detached' });
   // Ao imprimir saem todas as secções, seja qual for o separador.
   await page.emulateMedia({ media: 'print' });
   assert(await isVisible(page, '#fairSecTeam'), 'Equipa escondida ao imprimir em Fechar');

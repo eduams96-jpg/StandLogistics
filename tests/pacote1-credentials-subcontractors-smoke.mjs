@@ -1,7 +1,4 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import {
   buildCredentialsModel,
   buildTravelAgencyRequestText,
@@ -13,8 +10,6 @@ import {
   formatSubcontractorTimesheetText
 } from '../public/modules/subcontractor-timesheet.js';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const rootDir = path.resolve(__dirname, '..');
 
 // 1. Test buildCredentialsModel
 const fair = { id: 'f1', name: 'Cersaie 2026', city: 'Bologna', country: 'IT', venue: 'BolognaFiere', buildStart: '2026-09-18', dismantleEnd: '2026-09-26' };
@@ -108,10 +103,6 @@ assert.ok(subText.includes('MAPA DE CONFERÊNCIA DE SUBCONTRATADOS'), 'Subcontra
 assert.ok(subText.includes('SubCarp Lda'), 'Company present');
 assert.ok(subText.includes('Marco Silva'), 'Worker present');
 
-// 4. Verify UI wiring in fair-project-ui.js
-const fairProjectUiSrc = fs.readFileSync(path.join(rootDir, 'public/modules/fair-project-ui.js'), 'utf8');
-assert.ok(fairProjectUiSrc.includes('fairCredMatrixBtn'), 'fairCredMatrixBtn wired in fair-project-ui.js');
-assert.ok(fairProjectUiSrc.includes('fairTravelAgencyBtn'), 'fairTravelAgencyBtn wired in fair-project-ui.js');
-assert.ok(fairProjectUiSrc.includes('fairSubTimesheetBtn'), 'fairSubTimesheetBtn wired in fair-project-ui.js');
+// 4. Botões #fairCredMatrixBtn, #fairTravelAgencyBtn, #fairSubTimesheetBtn na ficha: e2e fair-tabs (CATALOG).
 
 console.log('pacote1-credentials-subcontractors-smoke: OK');

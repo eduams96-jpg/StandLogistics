@@ -1,7 +1,4 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import {
   KANBAN_COLUMNS,
   buildFairKanbanColumns,
@@ -12,8 +9,6 @@ import {
   buildOfflineBriefcaseHtml
 } from '../public/modules/fair-offline-briefcase.js';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const rootDir = path.resolve(__dirname, '..');
 
 // 1. Test Fair Kanban Board
 assert.equal(KANBAN_COLUMNS.length, 5, 'Should have 5 operational columns');
@@ -116,11 +111,6 @@ assert.ok(briefcaseHtml.includes('Cerâmica Luso'), 'Includes stand client name'
 
 assert.ok(briefcaseHtml.includes('function showTab(id,btn)'), 'Includes interactive offline tab script');
 
-// 4. Verify wiring in fair-list-ui.js & fair-project-ui.js
-const fairListUiSrc = fs.readFileSync(path.join(rootDir, 'public/modules/fair-list-ui.js'), 'utf8');
-assert.ok(fairListUiSrc.includes('fairViewModeBtn'), 'Kanban toggle button wired in fair-list-ui.js');
-const fairProjectUiSrc = fs.readFileSync(path.join(rootDir, 'public/modules/fair-project-ui.js'), 'utf8');
-assert.ok(fairProjectUiSrc.includes('fairOfflineBriefcase'), 'Offline briefcase button wired in fair-project-ui.js');
-assert.ok(fairProjectUiSrc.includes('data-fair-project-clone'), 'Clone stand button wired in fair-project-ui.js');
+// 4. #fairViewModeBtn (kanban), #fairOfflineBriefcase e [data-fair-project-clone]: e2e ui-contracts.
 
 console.log('pacote3-kanban-briefcase-smoke: OK');

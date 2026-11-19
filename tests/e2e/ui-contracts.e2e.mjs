@@ -1,0 +1,433 @@
+// Ligações dos ecrãs que os antigos testes de texto verificavam no código (ids, botões, textos, filtros,
+// seleção em massa, separadores retirados, ficha de missão, modo terreno, foco do teclado e leitor).
+// Cada passo diz de que teste antigo vem; o mapa completo está em .superpowers/sdd/…/text-tests.md.
+import { e2e, goPage, assert, showFairTab } from './helpers/session.mjs';
+import { seedDemoFair } from './helpers/demo-fair.mjs';
+import { createFair, createWorker, createSupplier, assignToFair, isoInDays } from './helpers/fixtures.mjs';
+
+const count = (page, sel) => page.locator(sel).count();
+async function has(page, sel, msg) {
+  const found = await page
+    .locator(sel)
+    .first()
+    .waitFor({ state: 'attached', timeout: 5000 })
+    .then(
+      () => true,
+      () => false,
+    );
+  assert(found, msg || `${sel} em falta`);
+}
+async function hasNot(page, sel, msg) {
+  assert((await count(page, sel)) === 0, msg || `${sel} não devia existir`);
+}
+const viewText = (page) => page.locator('#view').innerText();
+async function closeModal(page) {
+  if (await count(page, '#modal')) {
+    await page.keyboard.press('Escape');
+    await page.locator('#modal').waitFor({ state: 'detached' });
+  }
+}
+// Seleciona a primeira linha da tabela e espera pela barra de ações em massa no anfitrião `host`.
+async function bulkBar(page, host) {
+  const boxes = `#${host} ~ * [data-bulk-select]:not([data-bulk-select-all])`;
+  await has(page, boxes, `${host}: sem caixas de seleção`);
+  await page.locator(boxes).first().check();
+  await page.locator(`#${host} .bulk-action-bar`).waitFor({ timeout: 5000 });
+}
+// Páginas fora do menu (ex.: Trabalhadores, aberta a partir da Capacidade e da Equipa): o mesmo go() do menu,
+// com um botão temporário em #nav (o menu trata os cliques por delegação).
+async function goAny(page, name) {
+  if (await count(page, `#nav [data-page="${name}"]`)) return goPage(page, name);
+  await page.evaluate((n) => {
+    const b = document.createElement('button');
+    b.dataset.page = n;
+    b.id = 'e2eGo';
+    document.getElementById('nav').append(b);
+    b.click();
+    b.remove();
+  }, name);
+  await page.waitForLoadState('networkidle');
+  await page.locator(`body[data-page="${name}"]`).waitFor();
+}
+async function openFair(page, fairId) {
+  await goPage(page, 'fairs');
+  await page.locator(`#view [data-open-fair="${fairId}"]`).click();
+  await page.locator('.fair-page .fair-tabs').waitFor();
+}
+
+async function seed(api) {
+  const demo = await seedDemoFair(api);
+  const { fairId } = demo;
+  const post = (type, json) => api.call(`/records/${type}`, { method: 'POST', json });
+  const phoneWorker = await createWorker(api, { name: 'Telma Telefone', phone: '+351912345678' });
+  await assignToFair(api, fairId, phoneWorker.id);
+  await post('fair_attendance', { fairId, workerId: phoneWorker.id, date: isoInDays(27), hours: 8 });
+  await post('fair_checklist', { fairId, title: 'Projetores LED', stage: 'Carga Armazém', checked: true });
+  await post('fair_transport_doc', { fairId, docType: 'Guia CMR', ref: 'CMR-77', validUntil: isoInDays(40) });
+  const other = await createFair(api, {
+    name: 'Feira Segunda Ação',
+    eventStart: isoInDays(50),
+    eventEnd: isoInDays(52),
+  });
+  const supplier = await createSupplier(api, { name: 'Fornecedor Contrato' });
+  await post('budget', { fairId, category: 'Camiões', amount: 1000 });
+  await post('cost', {
+    fairId,
+    category: 'Camiões',
+    amount: 500,
+    costStage: 'Adjudicado',
+    supplierId: supplier.id,
+  });
+  await post('rfq', {
+    fairId,
+    service: 'Eletricidade',
+    status: 'Aberto',
+    supplierIds: [],
+    dueDate: isoInDays(-2),
+  });
+  await post('invoice', { fairId, number: 'FT 9', amount: 120, status: 'Recebida', supplierId: supplier.id });
+  await post('document', { workerId: phoneWorker.id, type: 'Formação', expiry: isoInDays(200) });
+  await post('task', { fairId, title: 'Enviar planta', due: isoInDays(1), state: 'Por fazer' });
+  // Feira encerrada com fotografia no Arquivo (criada antes de abrir a app: a lista de feiras tem cache).
+  const closed = await createFair(api, {
+    name: 'Feira Encerrada Ação',
+    eventStart: isoInDays(-60),
+    eventEnd: isoInDays(-58),
+    isClosed: true,
+    state: 'Concluída',
+  });
+  await post('fair_archive', {
+    fairId: closed.id,
+    fairName: closed.name,
+    closedAt: new Date().toISOString(),
+  });
+  return { ...demo, fairId, other, closed, supplier, phoneWorker };
+}
+
+await e2e('Ligações dos ecrãs (administrador)', async ({ api, open, server }) => {
+  const s = await seed(api);
+  const { page, context, consoleErrors } = await open();
+  page.on('dialog', (d) => d.dismiss());
+
+  // Cabeçalho e menu (feedback-ronda-geral, qr-share, review-fixes-v048, ui-search-v03920, ui-foundation-v040).
+  await has(page, '#headerFieldBtn', 'Botão Terreno em falta no cabeçalho');
+  await hasNot(page, '#headerQrBtn');
+  const body = await page.locator('body').innerText();
+  assert(!body.includes('SQLite local'), 'Texto "SQLite local" visível');
+  assert(!body.includes('📱 Conectar Móvel'), 'Botão "Conectar Móvel" visível');
+  const labels = await page.locator('.btn-label').allTextContents();
+  for (const l of ['Terreno', 'Conflitos', 'Notas'])
+    assert(labels.includes(l), `Etiqueta recolhível em falta: ${l}`);
+  await has(page, '#headerFieldBtn[data-field-url="/field.html"]', 'Ligação ao Modo Terreno em falta');
+  await hasNot(page, '#nav [data-page="dashboard"]');
+  await hasNot(page, '#nav [data-page="setup"]');
+  assert(
+    (await page.locator('.nav-label').allTextContents()).includes('Sistema'),
+    'Grupo Sistema em falta no menu',
+  );
+  await has(page, 'a.skip-link[href="#view"]', 'Ligação "saltar para o conteúdo" em falta');
+  await has(page, '#view[tabindex="-1"][aria-live="polite"]', '#view sem foco/aria-live');
+
+  // Página no body e vista melhorada (ui-experience-v03935).
+  await goPage(page, 'today');
+  assert((await page.locator('body').getAttribute('data-page')) === 'today', 'body sem data-page');
+  await has(page, '#view.ux-enhanced', '#view sem ux-enhanced');
+
+  // Navegar pelo teclado passa o foco para o conteúdo (ui-foundation-v040).
+  await page.locator('#nav [data-page="fairs"]').focus();
+  await page.keyboard.press('Enter');
+  await page.waitForLoadState('networkidle');
+  await page
+    .waitForFunction(() => document.activeElement?.id === 'view', null, { timeout: 5000 })
+    .catch(async () =>
+      assert(
+        false,
+        `Foco não passou para o conteúdo: ${await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 80))}`,
+      ),
+    );
+  assert((await page.locator('body').getAttribute('data-page')) === 'fairs', 'body sem data-page=fairs');
+
+  // Botão Terreno abre o painel de terreno (feedback-ronda-geral).
+  await page.locator('#headerFieldBtn').click();
+  await page.locator('#modal').waitFor();
+  await closeModal(page);
+
+  // Feiras: Modelos, kanban, ferramentas de tabela, seleção em massa (fair-corrections-v0401, pacote3,
+  // ui-bulk-table-v0394, ui-table-tools-v0396).
+  await has(page, '#fairTableTools [data-table-sort]', 'Feiras sem ferramentas de tabela');
+  await bulkBar(page, 'fairBulkHost');
+  await page.locator('#fairViewModeBtn').click();
+  await has(page, '[data-kanban-drop]', 'Vista kanban das Feiras em falta');
+  await page.locator('#fairViewModeBtn').click();
+  await page.locator('#fairTemplates').click();
+  await page.waitForLoadState('networkidle');
+  assert(
+    (await page.locator('body').getAttribute('data-page')) === 'templates',
+    'Atalho Modelos não abre Modelos',
+  );
+
+  // Editor de Feira: horas nas fases, setas nas listas, dias extra (fair-corrections-v0401, feedback-ronda-geral).
+  await goPage(page, 'fairs');
+  await page.locator('#newFair').click();
+  await page.locator('#modal').waitFor();
+  await has(page, '#modal input[type="time"]', 'Editor de Feira sem horas');
+  await has(page, '#modal .combo-arrow-btn', 'Editor de Feira sem setas nas listas');
+  for (const phase of ['anticipation', 'build', 'dismantle'])
+    await has(page, `#modal [data-phase-add-day="${phase}"]`, `Sem "+ dia" em ${phase}`);
+  await closeModal(page);
+
+  // Trabalhadores (feedback-ronda-geral, ui-bulk-table-v0394, ui-table-tools-v0396, upgrade-framework).
+  await goAny(page, 'workers');
+  await has(page, '#workerTableTools [data-table-sort]', 'Trabalhadores sem ferramentas de tabela');
+  assert(!(await viewText(page)).includes('Todas as qualificações'), 'Filtro de qualificações ainda visível');
+  await bulkBar(page, 'workerBulkHost');
+  await page.locator('#newWorker').click();
+  await page.locator('#modal').waitFor();
+  const workerForm = await page.locator('#modal').innerText();
+  assert(!workerForm.includes('Contacto de emergência'), 'Contacto de emergência no formulário');
+  assert(!workerForm.includes('Competências & certificações'), 'Competências no formulário');
+  assert(workerForm.includes('Guardar + novo'), 'Trabalhador sem "Guardar + novo"');
+  await has(page, '#modal .combo-arrow-btn', 'Nacionalidade sem seta');
+  await closeModal(page);
+
+  // Documentação e Viagens (feedback-ronda-geral, ui-table-tools-v0395).
+  await goPage(page, 'documents');
+  await has(page, '#docStatus option[value="no_upload"]', 'Filtro "Sem upload de ficheiro" em falta');
+  assert(
+    (await page.locator('#docStatus option[value="no_upload"]').innerText()).includes(
+      'Sem upload de ficheiro',
+    ),
+    'Filtro "Sem upload de ficheiro" sem o texto',
+  );
+  await has(page, '#view [data-table-sort]', 'Documentação sem ferramentas de tabela');
+  await bulkBar(page, 'docBulkHost');
+  await goPage(page, 'travel');
+  await has(page, '#view [data-table-sort]', 'Viagens sem ferramentas de tabela');
+  await bulkBar(page, 'travelBulkHost');
+
+  // Fornecedores (ui-table-tools-v0396, upgrade-framework).
+  await goPage(page, 'suppliers');
+  await has(page, '#supplierTableTools [data-table-sort]', 'Fornecedores sem ferramentas de tabela');
+  await bulkBar(page, 'supplierBulkHost');
+  await page.locator('#newSupplier').click();
+  await page.locator('#modal').waitFor();
+  assert(
+    (await page.locator('#modal').innerText()).includes('Guardar + novo'),
+    'Fornecedor sem "Guardar + novo"',
+  );
+  await closeModal(page);
+
+  // Dinheiro (ui-table-tools-v0395, ui-procurement-v0397, ui-workflow-polish-v03916, ui-execution-polish-v03917,
+  // ui-flow-polish-v03918, feedback-ronda-geral).
+  await goPage(page, 'money');
+  const moneyTab = async (tab) => {
+    await page.locator(`[data-money-tab="${tab}"]`).click();
+    await page.locator(`[data-money-tab="${tab}"][aria-selected="true"]`).waitFor();
+    await page.waitForLoadState('networkidle');
+  };
+  await hasNot(page, '#finInvoiceRadarBtn');
+  await hasNot(page, '#procInvoiceRadarBtn');
+  await moneyTab('budget');
+  await bulkBar(page, 'budgetBulkHost');
+  await moneyTab('cost');
+  await bulkBar(page, 'costBulkHost');
+  await has(page, '#view [data-quick-cost-status]', 'Custos sem estado rápido');
+  await has(page, '#view [data-fin-risk-fair]', 'Custos sem atalho de risco por feira');
+  await moneyTab('rfq');
+  for (const id of ['rfqFair', 'rfqSupplier', 'rfqDue']) await has(page, `#${id}`, `Filtro ${id} em falta`);
+  await has(page, '#view [data-table-export="csv"]', 'Pedidos sem exportação CSV');
+  await has(page, '#view [data-proc-focus]', 'Pedidos sem foco de compras');
+  await bulkBar(page, 'rfqBulkHost');
+  await page.locator('#rfqFair').selectOption(s.fairId);
+  await has(page, '#view [data-clear-proc-filter="fair"]', 'Filtro de feira sem etiqueta para limpar');
+  await moneyTab('inv');
+  for (const id of ['invoiceFair', 'invoiceSupplier', 'invoiceDue'])
+    await has(page, `#${id}`, `Filtro ${id} em falta`);
+  await has(page, '#view [data-quick-invoice-status]', 'Faturas sem estado rápido');
+  await bulkBar(page, 'invoiceBulkHost');
+  await page.locator('#newBudget').click();
+  await page.locator('#modal').waitFor();
+  assert(
+    (await page.locator('#modal').innerText()).includes('Grelha Completa da Feira'),
+    'Orçamento sem grelha',
+  );
+  await closeModal(page);
+
+  // Planeamento (ui-planning-team-v0398, ui-daily-ux-v03913, ui-review-polish-v03919).
+  await goPage(page, 'planning');
+  await has(page, '#planWindow', 'Planeamento sem janela de datas');
+  assert((await viewText(page)).includes('Foco agora'), 'Planeamento sem "Foco agora"');
+  await page.locator('#planWindow').selectOption({ index: 1 });
+  await has(page, '#view [data-clear-plan-filter]', 'Filtro do planeamento sem etiqueta para limpar');
+
+  // Equipa: separadores e filtro que ficam, sem botão de subcontratados (ui-planning-team-v0398, feedback-round3).
+  await goPage(page, 'team');
+  await has(page, '#teamFair', 'Equipa sem filtro de feira');
+  await hasNot(page, '#teamSubcontractorsBtn');
+  await page.locator('[data-team-tab="coverage"]').click();
+  await page.waitForLoadState('networkidle');
+  await goPage(page, 'today');
+  await goPage(page, 'team');
+  await has(
+    page,
+    '[data-team-tab="coverage"].active, [data-team-tab="coverage"][aria-selected="true"]',
+    'Separador da Equipa não ficou guardado',
+  );
+
+  // Capacidade (ui-capacity-v0399, ui-qualification-forecast-v03912, feedback-round3-v050).
+  await goPage(page, 'capacity');
+  await has(page, '#view [data-capacity-fair]', 'Capacidade sem atalho para a feira');
+  await hasNot(page, '#view [data-capacity-tab]');
+  assert(
+    (await page.locator('#pageTitle').innerText()).includes('Capacidade Anual'),
+    'Título Capacidade Anual',
+  );
+
+  // Hoje (ui-flow-polish-v03918, ui-review-polish-v03919).
+  await goPage(page, 'today');
+  await has(page, '#view .today-kpi-action', 'Hoje sem atalhos nos indicadores');
+
+  // Definições e Análises (ui-lifecycle-lazy-v03925, ui-search-v03920, upgrade-framework).
+  await goPage(page, 'settings');
+  await has(page, '#openSetupConfig', 'Definições sem acesso à configuração base');
+  await has(page, '#configureSmtp', 'Definições sem SMTP');
+  await goPage(page, 'reports');
+  await has(page, '#view h3:has-text("Inteligência Operacional")', 'Análises sem Inteligência Operacional');
+
+  // Atalhos do teclado (upgrade-framework: showShortcuts).
+  await page.locator('#view').focus();
+  await page.keyboard.press('Shift+?');
+  await page.locator('#modal').waitFor();
+  assert((await page.locator('#modal').innerText()).includes('Atalhos'), 'Atalhos do teclado não abrem');
+  await closeModal(page);
+
+  // Pesquisa global: um camião abre a ficha na secção Transportes (spotlight-search).
+  await page.keyboard.press('Control+k');
+  await page.locator('#modal input').first().fill('CMR-77');
+  const hit = page.locator('#modal [data-search-type="fair_transport_doc"], #modal .global-result').first();
+  await hit.waitFor();
+  await hit.click();
+  await page.locator('.fair-page #fairSecTransport').waitFor();
+
+  // Ficha da Feira (feedback-ronda-geral, feedback-round3/4, fair-checklist, fair-attendance, fair-closeout,
+  // fair-transport-doc, mission-sheet, qr-share, pacote3, ui-flow-polish-v03918).
+  await openFair(page, s.fairId);
+  await showFairTab(page, 'tudo');
+  const fairText = await viewText(page);
+  assert(fairText.includes('Apuramento de Custos'), 'Ficha sem "Apuramento de Custos"');
+  assert(!fairText.includes('Checklist de Carga & Material'), 'Bloco da checklist ainda na ficha');
+  await hasNot(page, '[data-fair-jump="fairSecChecklist"]');
+  for (const id of ['fairConnectMobile', 'fairSecChecklist', 'fairRoomPlanner', 'fairOpenAttendance'])
+    await hasNot(page, `#${id}`);
+  await has(page, '[data-fair-review]', 'Ficha sem navegação entre feiras');
+  // Presenças: o "→" de cada pessoa abre o detalhe (fair-attendance: fairAttendanceWorkerDetail).
+  await page.locator('#fairSecAttendance [data-att-worker]').first().click();
+  await page.locator('#modal').waitFor();
+  await closeModal(page);
+  await has(page, '[data-truck-add-doc]', 'Camião sem "+ documento"');
+  await has(page, '[data-transport-doc-edit]', 'Guia de transporte sem editar');
+  await has(page, '[data-fair-project-clone]', 'Projeto sem duplicar');
+  await has(page, '#fairOfflineBriefcase', 'Ficha sem Mala da Feira');
+  await has(page, '#fairSecFinance [data-money-invoice-new]', 'Dinheiro da ficha sem "+ Fatura"');
+  const [mission] = await Promise.all([context.waitForEvent('page'), page.locator('#fairMission').click()]);
+  await mission.waitForLoadState();
+  await mission.waitForFunction(() => document.body?.innerText.includes('FICHA DE MISSÃO NO TERRENO'));
+  const sheet = await mission.locator('body').textContent();
+  for (const t of [
+    'Stands & Projetos a Montar',
+    'Equipa no Terreno & Contactos Rápidos',
+    'Logística de Viagem & Deslocação',
+    'Alojamento & Estadia',
+    'Equipamento de Proteção Individual (EPIs)',
+    'Checklist Operacional de Carga & Material',
+    'Guias de Transporte & Documentação de Acesso',
+  ])
+    assert(sheet.includes(t), `Ficha de missão sem "${t}"`);
+  assert(!sheet.includes('Orçamento & Custos'), 'Ficha de missão com custos');
+  assert((await mission.locator('a[href^="tel:"]').count()) > 0, 'Ficha de missão sem ligações tel:');
+  assert((await mission.locator('#missionWhatsApp').count()) === 1, 'Ficha de missão sem resumo WhatsApp');
+  await mission.close();
+
+  // Arquivo: reabrir uma feira encerrada (ui-core-slim-v03926).
+  await goPage(page, 'archive');
+  await page.locator(`#view [data-archive-reopen="${s.closed.id}"]`).click();
+  await page.locator('.fair-page .fair-tabs').waitFor();
+  const reopened = (await api.call(`/records/fair/${s.closed.id}`)).item;
+  assert(!reopened.isClosed, 'Arquivo: Reabrir não reabriu a feira');
+
+  assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
+
+  // Modo Terreno (field-mobile).
+  const field = await context.newPage();
+  await field.addInitScript((t) => localStorage.setItem('stand_logistics_token', t), api.token);
+  await field.setViewportSize({ width: 390, height: 844 });
+  await field.goto(`${server.baseUrl}/field.html?fairId=${encodeURIComponent(s.fairId)}`);
+  assert((await field.locator('meta[name="viewport"]').count()) === 1, 'field.html sem viewport');
+  assert((await field.locator('input[capture="environment"]').count()) > 0, 'field.html sem câmara');
+  for (const id of ['tabChecklist', 'tabSubcontractors', 'tabOccurrence', 'tabMission', 'fieldNetStatus'])
+    assert((await field.locator(`#${id}`).count()) === 1, `field.html sem #${id}`);
+  assert(
+    (await field.locator('script[src="/modules/field-app.js"]').count()) === 1,
+    'field.html sem field-app.js',
+  );
+  // Conferir um item da checklist grava no servidor (field-mobile: /records/fair_checklist).
+  await field.locator('#tabChecklist').click();
+  const item = field.locator('#checklistItemsList [data-chk-id]').first();
+  await item.waitFor();
+  const [patch] = await Promise.all([
+    field.waitForRequest((r) => r.method() === 'PATCH' && r.url().includes('/api/records/fair_checklist/')),
+    item.click(),
+  ]);
+  assert(typeof patch.postDataJSON().checked === 'boolean', 'Checklist: pedido sem o estado do item');
+  await field.close();
+});
+
+await e2e('Ligações dos ecrãs (leitor e entrada)', async ({ server, api, open }) => {
+  const { fairId } = await seedDemoFair(api);
+  const login = { email: 'leitor.contratos@example.test', password: 'Leitor-Contratos-123' };
+  await api.call('/users', {
+    method: 'POST',
+    json: { ...login, displayName: 'Leitor Contratos', role: 'viewer' },
+  });
+  const r = await fetch(server.apiUrl + '/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(login),
+  });
+  const { token } = await r.json();
+  assert(token, 'Sem token do leitor');
+  const viewer = await open({ token });
+  // Leitor: sem seleção em massa nem "concluir" no planeamento; Equipa em modo consulta (ui-planning-team-v0398).
+  await goPage(viewer.page, 'fairs');
+  await hasNot(viewer.page, '#view [data-bulk-select]');
+  await goPage(viewer.page, 'planning');
+  await hasNot(viewer.page, '#view [data-plan-complete]');
+  await hasNot(viewer.page, '#view [data-plan-focus-complete]');
+  await goPage(viewer.page, 'team');
+  if (await count(viewer.page, '#newAvailability')) {
+    await viewer.page.locator('#newAvailability').click();
+    await viewer.page
+      .locator('#toast', { hasText: 'Modo Consulta: não podes alterar indisponibilidades' })
+      .waitFor();
+    await hasNot(viewer.page, '#modal');
+  }
+  // Leitor: a secção Dinheiro da ficha não oferece "+ Fatura" (money-smoke: a ficha passa canEdit).
+  await openFair(viewer.page, fairId);
+  await showFairTab(viewer.page, 'tudo');
+  await has(viewer.page, '#fairSecFinance', 'Ficha do leitor sem Dinheiro');
+  await hasNot(viewer.page, '#fairSecFinance [data-money-invoice-new]');
+  await hasNot(viewer.page, '#fairSecFinance [data-money-invoice]');
+  assert(viewer.consoleErrors.length === 0, `Erros de consola (leitor): ${viewer.consoleErrors.join(' | ')}`);
+
+  // Ecrã de entrada: foco no e-mail (ui-foundation-v040).
+  const { chromium } = await import('playwright');
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.goto(server.baseUrl + '/');
+    await page.locator('#loginEmail').waitFor();
+    await page.waitForFunction(() => document.activeElement?.id === 'loginEmail', null, { timeout: 3000 });
+  } finally {
+    await browser.close();
+  }
+});

@@ -1,5 +1,6 @@
 // Fluxo 6: Duplicar Edição com "Viagens & Alojamento" → datas deslocadas pelo novo início,
-// passageiros "Por tratar", sem valores nem adjudicações.
+// passageiros "Por tratar", sem valores nem adjudicações; a checklist de carga volta a pendente e as guias de
+// transporte passam para a nova edição (antigos fair-checklist / fair-transport-doc).
 import { e2e, goPage, assert, showFairTab } from './helpers/session.mjs';
 import { createFair, createWorker, assignToFair, isoInDays } from './helpers/fixtures.mjs';
 
@@ -46,6 +47,15 @@ await e2e('Duplicar edição com viagens e alojamento', async ({ api, open }) =>
     },
   });
 
+  await api.call('/records/fair_checklist', {
+    method: 'POST',
+    json: { fairId: fair.id, title: 'Projetores LED', stage: 'Carga Armazém', checked: true },
+  });
+  await api.call('/records/fair_transport_doc', {
+    method: 'POST',
+    json: { fairId: fair.id, docType: 'Guia CMR', ref: 'CMR-CLONE', validUntil: isoInDays(40) },
+  });
+
   const { page, consoleErrors } = await open();
   await goPage(page, 'fairs');
   await page.locator(`#view [data-open-fair="${fair.id}"]`).click();
@@ -83,5 +93,10 @@ await e2e('Duplicar edição com viagens e alojamento', async ({ api, open }) =>
   );
   assert(room.price === undefined || room.price === '', `O quarto manteve o valor: ${room.price}`);
   assert(stays[0].status !== 'Adjudicado', 'O alojamento duplicado ficou Adjudicado');
+  const checklist = (await api.call(`/records/fair_checklist?fairId=${clone.id}`)).items;
+  assert(checklist.length === 1, `Checklist na nova edição: ${checklist.length}`);
+  assert(checklist[0].title === 'Projetores LED' && !checklist[0].checked, 'Checklist não voltou a pendente');
+  const docs = (await api.call(`/records/fair_transport_doc?fairId=${clone.id}`)).items;
+  assert(docs.length === 1, `Guias de transporte na nova edição: ${docs.length}`);
   assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
 });

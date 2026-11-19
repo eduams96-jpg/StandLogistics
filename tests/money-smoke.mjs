@@ -4,7 +4,6 @@ import { RUBRICS, RUBRIC_BY_KEY, OTHER, rubricOf } from '../public/modules/money
 import { fairMoney } from '../public/modules/money/fair-money.js';
 import { derive } from '../public/modules/fair-status/derive.js';
 import { financeSectionHtml } from '../public/modules/fair-page/sections/finance.js';
-import { readFileSync } from 'node:fs';
 import { saveDirectRubricAmount } from '../public/modules/money/direct-amount.js';
 import {
   moneyRowsForExport,
@@ -484,9 +483,7 @@ assert.equal(bud.totais.orcamentado, sum(bud.rubricas, 'orcamentado'));
   assert.ok(!/data-money-invoice/.test(ro), 'só de leitura: sem data-money-invoice(-new)');
   assert.match(ro, /FT Z · 45 · por pagar/);
   assert.match(looseHtml, /data-money-invoice-new=/);
-  const ui = readFileSync(new URL('../public/modules/fair-project-ui.js', import.meta.url), 'utf8');
-  assert.match(ui, /money,closeout,canEdit/, 'a ficha passa canEdit a v');
-  assert.match(ui, /fairMoney\(d,/);
+  // A ficha passa canEdit à secção (leitor sem "+ Fatura"): e2e ui-contracts.
 }
 
 // Adjudicado/Gasto escrito abaixo das linhas ligadas: a direta fica a 0 e o resultado diz quanto somam (§10.8).
@@ -743,12 +740,7 @@ assert.equal(bud.totais.orcamentado, sum(bud.rubricas, 'orcamentado'));
   assert.deepEqual(pick(costPatchFromInvoices(cost, [dep, { ...bal, costId: 'x' }])), ['Gasto', 1000]);
   assert.equal(costPatchFromInvoices(cost, []), null);
 }
-// Nome do CSV com a data local (não UTC).
-{
-  const src = readFileSync(new URL('../public/modules/money/export.js', import.meta.url), 'utf8');
-  assert.ok(!/toISOString\(\)\.slice\(0, 10\)/.test(src), 'export.js ainda usa a data UTC');
-  assert.match(src, /localDay/);
-}
+// Nome do CSV com a data local (não UTC): money-export-name-smoke.
 // Página Dinheiro (v0.59): finance/procurement abrem money no separador guardado; "flow" passou a "Por feira".
 {
   const f = (o) => (k) => o[k] ?? '';

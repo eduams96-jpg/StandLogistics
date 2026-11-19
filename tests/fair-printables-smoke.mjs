@@ -1,5 +1,3 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import assert from 'node:assert';
 import {
   buildRoomingListModel,
@@ -7,11 +5,7 @@ import {
   buildTruckManifestModel
 } from '../public/modules/fair-printables.js';
 
-const root = path.resolve(import.meta.dirname, '..');
-const fairUiCode = fs.readFileSync(path.join(root, 'public', 'modules', 'fair-project-ui.js'), 'utf8');
-
-// 1. Verify UI triggers in fair-project-ui.js
-assert.ok(fairUiCode.includes('fairRoomingList'), 'fair-project-ui.js must include fairRoomingList button');
+// 1. Botão #fairRoomingList na ficha: e2e fair-tabs (CATALOG).
 
 // 2. Test Rooming List model & text generation
 const fair = { id: 'f1', name: 'Batimat Paris 2026', city: 'Paris', country: 'França', venue: 'Paris Expo' };
