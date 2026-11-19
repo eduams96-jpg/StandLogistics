@@ -1,33 +1,9 @@
 {
   "startupGzipBaseline": 17515,
   "files": {
-    "app/db.mjs": {
-      "lines": 745,
-      "bytes": 28932
-    },
-    "app/intelligence.mjs": {
-      "lines": 910,
-      "bytes": 30101
-    },
-    "app/migration.mjs": {
-      "lines": 421,
-      "bytes": 15289
-    },
-    "app/operations.mjs": {
-      "lines": 867,
-      "bytes": 28862
-    },
     "app/server.mjs": {
       "lines": 1989,
       "bytes": 70456
-    },
-    "app/smtp.mjs": {
-      "lines": 317,
-      "bytes": 10727
-    },
-    "desktop/main.cjs": {
-      "lines": 520,
-      "bytes": 17151
     },
     "public/app.js": {
       "lines": 1779,
@@ -288,10 +264,6 @@
     "public/modules/workforce-qualifications.js": {
       "lines": 211,
       "bytes": 9893
-    },
-    "tools/e2e-desktop-port-collision.mjs": {
-      "lines": 83,
-      "bytes": 3542
     }
   }
 }
