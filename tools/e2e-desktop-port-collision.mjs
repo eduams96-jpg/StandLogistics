@@ -26,7 +26,9 @@ const main = path.join(appRoot, 'desktop', 'main.cjs'),
 assert(original.includes(needle));
 // Occupy the selected port after its availability check, exercising the actual Electron startup race.
 const injection =
-  "if(!global.__collision){global.__collision=net.createServer();await new Promise((resolve,reject)=>global.__collision.once('error',reject).listen(backendPort,'0.0.0.0',resolve));fs.writeFileSync(path.join(p.root,'collision.json'),JSON.stringify({port:backendPort}))}\n    ";
+  'if(!global.__collision){global.__collision=net.createServer();' +
+  "await new Promise((resolve,reject)=>global.__collision.once('error',reject).listen(backendPort,'0.0.0.0',resolve));" +
+  "fs.writeFileSync(path.join(p.root,'collision.json'),JSON.stringify({port:backendPort}))}\n    ";
 fs.writeFileSync(main, original.replace(needle, injection + needle));
 let app;
 const report = { passed: false },

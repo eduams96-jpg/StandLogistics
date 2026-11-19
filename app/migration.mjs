@@ -211,7 +211,9 @@ function saveLegacyFile(x, userId) {
     created_at: x.addedAt || now(),
   };
   db.prepare(
-    `INSERT INTO attachments(id,fair_id,worker_id,supplier_id,entity_type,entity_id,category,file_name,mime_type,size,sha256,relative_path,archived,created_at) VALUES(@id,@fair_id,@worker_id,@supplier_id,@entity_type,@entity_id,@category,@file_name,@mime_type,@size,@sha256,@relative_path,@archived,@created_at) ON CONFLICT(id) DO NOTHING`,
+    `INSERT INTO attachments(id,fair_id,worker_id,supplier_id,entity_type,entity_id,category,file_name,mime_type,size,sha256,relative_path,archived,created_at) ` +
+      `VALUES(@id,@fair_id,@worker_id,@supplier_id,@entity_type,@entity_id,@category,@file_name,@mime_type,@size,@sha256,@relative_path,@archived,@created_at) ` +
+      `ON CONFLICT(id) DO NOTHING`,
   ).run(row);
   audit(userId, 'attachment', id, 'migration', null, row);
   return { saved: true, id };

@@ -94,12 +94,19 @@ export function runAppMigrations() {
     {
       version: 1,
       name: 'Índices de auditoria e atualização',
-      sql: `CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_log(created_at); CREATE INDEX IF NOT EXISTS idx_audit_user ON audit_log(user_id); CREATE INDEX IF NOT EXISTS idx_audit_entity ON audit_log(entity_type,entity_id); CREATE INDEX IF NOT EXISTS idx_records_updated ON records(updated_at);`,
+      sql:
+        'CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_log(created_at); ' +
+        'CREATE INDEX IF NOT EXISTS idx_audit_user ON audit_log(user_id); ' +
+        'CREATE INDEX IF NOT EXISTS idx_audit_entity ON audit_log(entity_type,entity_id); ' +
+        'CREATE INDEX IF NOT EXISTS idx_records_updated ON records(updated_at);',
     },
     {
       version: 2,
       name: 'Índices compostos operacionais',
-      sql: `CREATE INDEX IF NOT EXISTS idx_records_type_fair ON records(type,fair_id); CREATE INDEX IF NOT EXISTS idx_records_type_worker ON records(type,worker_id); CREATE INDEX IF NOT EXISTS idx_records_type_supplier ON records(type,supplier_id);`,
+      sql:
+        'CREATE INDEX IF NOT EXISTS idx_records_type_fair ON records(type,fair_id); ' +
+        'CREATE INDEX IF NOT EXISTS idx_records_type_worker ON records(type,worker_id); ' +
+        'CREATE INDEX IF NOT EXISTS idx_records_type_supplier ON records(type,supplier_id);',
     },
     {
       version: 3,
@@ -709,11 +716,19 @@ export async function restoreBackup(name, userId = null) {
       db.exec(`
         DELETE FROM sessions; DELETE FROM attachments; DELETE FROM records; DELETE FROM audit_log; DELETE FROM settings; DELETE FROM migration_runs; DELETE FROM users;
         INSERT INTO users(id,email,display_name,role,password_hash,active,created_at,updated_at) SELECT id,email,display_name,role,password_hash,active,created_at,updated_at FROM restore_src.users;
-        INSERT INTO records(type,id,fair_id,project_id,worker_id,supplier_id,cost_id,payload,archived,created_at,updated_at) SELECT type,id,fair_id,project_id,worker_id,supplier_id,cost_id,payload,archived,created_at,updated_at FROM restore_src.records;
-        INSERT INTO attachments(id,fair_id,worker_id,supplier_id,entity_type,entity_id,category,file_name,mime_type,size,sha256,relative_path,archived,created_at) SELECT id,fair_id,worker_id,supplier_id,entity_type,entity_id,category,file_name,mime_type,size,sha256,relative_path,archived,created_at FROM restore_src.attachments;
-        INSERT INTO audit_log(id,user_id,entity_type,entity_id,action,before_state,after_state,created_at) SELECT id,user_id,entity_type,entity_id,action,before_state,after_state,created_at FROM restore_src.audit_log;
+        INSERT INTO records(type,id,fair_id,project_id,worker_id,supplier_id,cost_id,payload,archived,created_at,updated_at)
+          SELECT type,id,fair_id,project_id,worker_id,supplier_id,cost_id,payload,archived,created_at,updated_at
+          FROM restore_src.records;
+        INSERT INTO attachments(id,fair_id,worker_id,supplier_id,entity_type,entity_id,category,file_name,mime_type,size,sha256,relative_path,archived,created_at)
+          SELECT id,fair_id,worker_id,supplier_id,entity_type,entity_id,category,file_name,mime_type,size,sha256,relative_path,archived,created_at
+          FROM restore_src.attachments;
+        INSERT INTO audit_log(id,user_id,entity_type,entity_id,action,before_state,after_state,created_at)
+          SELECT id,user_id,entity_type,entity_id,action,before_state,after_state,created_at
+          FROM restore_src.audit_log;
         INSERT INTO settings(key,value,updated_at) SELECT key,value,updated_at FROM restore_src.settings;
-        INSERT INTO migration_runs(id,source_version,source_exported_at,status,counts,errors,created_at,completed_at) SELECT id,source_version,source_exported_at,status,counts,errors,created_at,completed_at FROM restore_src.migration_runs;
+        INSERT INTO migration_runs(id,source_version,source_exported_at,status,counts,errors,created_at,completed_at)
+          SELECT id,source_version,source_exported_at,status,counts,errors,created_at,completed_at
+          FROM restore_src.migration_runs;
       `);
       if (fs.existsSync(FILES_DIR)) fs.renameSync(FILES_DIR, oldFiles);
       else fs.mkdirSync(oldFiles);

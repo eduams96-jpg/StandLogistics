@@ -42,7 +42,11 @@ function decryptWindows(value) {
     }
     return '';
   }
-  const script = `$s=ConvertTo-SecureString '${String(value).replace(/'/g, "''")}';$b=[Runtime.InteropServices.Marshal]::SecureStringToBSTR($s);try{[Runtime.InteropServices.Marshal]::PtrToStringBSTR($b)}finally{[Runtime.InteropServices.Marshal]::ZeroFreeBSTR($b)}`;
+  const script =
+    `$s=ConvertTo-SecureString '${String(value).replace(/'/g, "''")}';` +
+    '$b=[Runtime.InteropServices.Marshal]::SecureStringToBSTR($s);' +
+    'try{[Runtime.InteropServices.Marshal]::PtrToStringBSTR($b)}' +
+    'finally{[Runtime.InteropServices.Marshal]::ZeroFreeBSTR($b)}';
   try {
     return String(
       execFileSync('powershell.exe', ['-NoProfile', '-Command', script], {

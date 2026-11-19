@@ -419,7 +419,14 @@ function showFatal(error) {
   log(`FATAL: ${msg}`);
   if (!mainWindow || mainWindow.isDestroyed())
     mainWindow = new BrowserWindow({ width: 900, height: 620, show: true, backgroundColor: '#ffffff' });
-  const html = `<!doctype html><meta charset="utf-8"><title>Stand Logistics</title><style>body{font:15px Segoe UI,Arial;background:#f6f7fb;color:#172033;padding:50px}.box{max-width:760px;margin:auto;background:#fff;border:1px solid #e3e7ee;border-radius:16px;padding:28px;box-shadow:0 10px 30px #0001}h1{margin-top:0}code{display:block;white-space:pre-wrap;background:#f3f4f6;padding:14px;border-radius:10px;margin:18px 0}small{color:#667085}</style><div class=box><h1>Não foi possível iniciar o Stand Logistics</h1><p>Os teus dados não foram eliminados. Fecha a aplicação e volta a tentar.</p><code>${msg.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c])}</code><small>Logs: ${p.logs}</small></div>`;
+  const html =
+    `<!doctype html><meta charset="utf-8"><title>Stand Logistics</title>` +
+    `<style>body{font:15px Segoe UI,Arial;background:#f6f7fb;color:#172033;padding:50px}` +
+    `.box{max-width:760px;margin:auto;background:#fff;border:1px solid #e3e7ee;border-radius:16px;padding:28px;box-shadow:0 10px 30px #0001}` +
+    `h1{margin-top:0}code{display:block;white-space:pre-wrap;background:#f3f4f6;padding:14px;border-radius:10px;margin:18px 0}small{color:#667085}</style>` +
+    `<div class=box><h1>Não foi possível iniciar o Stand Logistics</h1><p>Os teus dados não foram eliminados. Fecha a aplicação e volta a tentar.</p>` +
+    `<code>${msg.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c])}</code>` +
+    `<small>Logs: ${p.logs}</small></div>`;
   mainWindow.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html));
 }
 
