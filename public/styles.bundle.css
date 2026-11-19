@@ -2130,3 +2130,99 @@ input[readonly][data-rubric-budget]{background:#f1f5f9!important;color:#334155}
   margin: 0 0 8px;
   font-size: 13px;
 }
+
+/* source: /styles/area-overview.css */
+/* Blocos "Por feira" nas Viagens e nos Transportes, e estilos da página Transportes (antes em linha). */
+.area-overview-card {
+  margin-bottom: 14px;
+  overflow: auto;
+}
+.area-overview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.area-overview-head h4 {
+  margin: 0;
+}
+.area-overview-body {
+  margin-top: 8px;
+}
+.area-overview-body[hidden] {
+  display: none;
+}
+table.area-overview {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.area-overview th,
+.area-overview td {
+  padding: 6px 8px;
+  border-top: 1px solid #eef2f6;
+  text-align: left;
+  white-space: nowrap;
+}
+.area-overview th {
+  border-top: 0;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 600;
+}
+.area-overview .num {
+  text-align: center;
+}
+.area-overview tr.is-selected td {
+  background: #eff6ff;
+}
+.area-overview tr.is-selected td:first-child {
+  box-shadow: inset 3px 0 0 #1d4ed8;
+}
+.area-overview-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #1d4ed8;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+.area-overview-link:hover,
+.area-overview-link:focus-visible {
+  text-decoration: underline;
+}
+
+/* Página Transportes (command-ui.js renderFleet) */
+.fleet-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+#transportFairSelect {
+  padding: 7px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-weight: 600;
+}
+.fleet-kpis {
+  margin-bottom: 16px;
+}
+.fleet-kpis .kpi {
+  cursor: pointer;
+}
+.fleet-trucks .row {
+  grid-template-columns: 1.3fr 1.2fr 1fr 1.1fr 0.9fr 1.2fr;
+  align-items: center;
+}
+.fleet-trucks .row.head span:last-child {
+  text-align: right;
+}
+.fleet-row-actions {
+  display: flex;
+  gap: 4px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}

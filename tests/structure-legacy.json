@@ -74,7 +74,7 @@
       "bytes": 13803
     },
     "public/app.js": {
-      "lines": 304,
+      "lines": 301,
       "bytes": 40184
     },
     "public/modules/activity-ui.js": {
@@ -118,8 +118,8 @@
       "bytes": 21035
     },
     "public/modules/command-ui.js": {
-      "lines": 210,
-      "bytes": 27745
+      "lines": 211,
+      "bytes": 27469
     },
     "public/modules/communications-ui.js": {
       "lines": 46,
@@ -335,7 +335,7 @@
     },
     "public/modules/travel-ui.js": {
       "lines": 36,
-      "bytes": 11613
+      "bytes": 11605
     },
     "public/modules/trip-adjudication-map.js": {
       "lines": 113,

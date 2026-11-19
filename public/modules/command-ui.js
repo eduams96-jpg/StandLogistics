@@ -1,4 +1,4 @@
-import {revealFairElement} from './fair-page/shell.js';const __pl=(n,s,p)=>`${n} ${Number(n)===1?s:p}`;
+import {revealFairElement} from './fair-page/shell.js';import {renderTransportOverview} from './area-overview/transport-block.js';const __pl=(n,s,p)=>`${n} ${Number(n)===1?s:p}`;
 export function createCommandUi(ctx){
   const {$,$$,modal,closeModal,editFair,editWorker,editSupplier,records,fairActive,fairData,goScoped,selectOptions,toast,api,esc,openFairDetail,go,loadUiModule,favoritePages,recentPages,recentEntities,titles,fmtDate,euro,rememberEntity,workerProfile,supplierProfile,getUser,getCurrent}=ctx;
 async function openQuickCreate(){
@@ -86,8 +86,8 @@ async function renderFleet(){
         <h3>🚚 Central de Transportes</h3>
         <p>Gestão integrada de Camiões, Simulador 2D de LDM / Cubagem, Cotações de Frete (Exportação/Importação) e Danos de Carga (CMR).</p>
       </div>
-      <div class="actions" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <select id="transportFairSelect" style="padding:7px 10px;border:1px solid #cbd5e1;border-radius:6px;font-weight:600">
+      <div class="actions fleet-actions">
+        <select id="transportFairSelect">
           <option value="">Selecionar Feira (${__pl(activeFairs.length,'ativa','ativas')})…</option>
           ${activeFairs.map(f=>`<option value="${esc(f.id)}">${esc(f.name)} (${esc(f.city||'')})</option>`).join('')}
         </select>
@@ -97,42 +97,42 @@ async function renderFleet(){
         <button class="btn" id="openGlobalClaimsBtn">⚠️ Danos CMR (${claims.length})</button>
       </div>
     </div>
-
-    <div class="grid four" style="margin-bottom:16px">
-      <div class="card kpi" style="cursor:pointer" id="openFleetCenterBtn">
+    <div id="areaOverviewHost"></div>
+    <div class="grid four fleet-kpis">
+      <div class="card kpi" id="openFleetCenterBtn">
         <span>📅 Cronograma de Frotas</span>
         <strong>${__pl(activeTrucks.length,'Camião','Camiões')}</strong>
         <small>Ver linhas temporais e trânsitos entre feiras →</small>
       </div>
-      <div class="card kpi" style="cursor:pointer" id="cardOpenLdm">
+      <div class="card kpi" id="cardOpenLdm">
         <span>📐 Simulador 2D de LDM & Carga</span>
         <strong>Planta 2D (C×L×A)</strong>
         <small>Calcular metros de chão e estiva de paletes →</small>
       </div>
-      <div class="card kpi" style="cursor:pointer" id="cardOpenQuotes">
+      <div class="card kpi" id="cardOpenQuotes">
         <span>💶 Cotações de Frete</span>
         <strong>${__pl(quotes.length,'Proposta','Propostas')}</strong>
         <small>1 FTL / Grupagem · Exportação & Importação →</small>
       </div>
-      <div class="card kpi" style="cursor:pointer" id="cardOpenClaims">
+      <div class="card kpi" id="cardOpenClaims">
         <span>⚠️ Danos de Carga & CMR</span>
         <strong>${__pl(claims.length,'Registo','Registos')}</strong>
         <small>Reservas CMR e autos de não-conformidade →</small>
       </div>
     </div>
 
-    <div class="card">
+    <div class="card fleet-trucks">
       <div class="section-head">
         <h4>🚛 Camiões & Transportes Registados nas Feiras (${activeTrucks.length})</h4>
       </div>
       ${activeTrucks.length ? `<div class="table">
-        <div class="row head" style="grid-template-columns:1.3fr 1.2fr 1fr 1.1fr 0.9fr 1.2fr">
-          <span>Feira</span><span>Transportadora / Viatura</span><span>Matrícula / Motorista</span><span>Partida → Retorno</span><span>Estado / Valor</span><span style="text-align:right">Ações</span>
+        <div class="row head">
+          <span>Feira</span><span>Transportadora / Viatura</span><span>Matrícula / Motorista</span><span>Partida → Retorno</span><span>Estado / Valor</span><span>Ações</span>
         </div>
         ${activeTrucks.map(t=>{
           const f=fMap.get(String(t.fairId))||{};
           const isAdj=t.status==='Adjudicado';
-          return `<div class="row" style="grid-template-columns:1.3fr 1.2fr 1fr 1.1fr 0.9fr 1.2fr;align-items:center">
+          return `<div class="row">
             <div><b>${esc(f.name||'Sem feira')}</b><br><small class="muted">${esc([f.city,f.country].filter(Boolean).join(' · '))}</small></div>
             <div><b>${esc(t.company||t.name||'Camião')}</b><br><small class="muted">${esc(t.cargoType||t.vehicleType||'TIR 13.6m')}</small></div>
             <div><code class="tag">${esc(t.plate||'S/ matr.')}</code><br><small class="muted">${esc(t.driver||'—')}</small></div>
@@ -141,7 +141,7 @@ async function renderFleet(){
               <span class="tag ${isAdj?'ok':'warn'}">${esc(t.status||'Planeado')}</span>
               ${Number(t.costAmount)>0?`<br><b>${euro(t.costAmount)}</b>`:''}
             </div>
-            <div style="display:flex;gap:4px;justify-content:flex-end;flex-wrap:wrap">
+            <div class="fleet-row-actions">
               ${t.fairId?`<button class="btn compact" data-tr-ldm="${esc(t.fairId)}" data-tr-id="${esc(t.id)}">📐 LDM</button><button class="btn compact" data-tr-quotes="${esc(t.fairId)}">💶 Frete</button><button class="btn compact" data-tr-fair="${esc(t.fairId)}">Feira →</button>`:''}
             </div>
           </div>`;
@@ -177,6 +177,7 @@ async function renderFleet(){
   $$('[data-tr-ldm]').forEach(b=>b.onclick=()=>openLdm(b.dataset.trLdm,b.dataset.trId));
   $$('[data-tr-quotes]').forEach(b=>b.onclick=()=>openQuotes(b.dataset.trQuotes));
   $$('[data-tr-fair]').forEach(b=>b.onclick=async()=>{const fid=b.dataset.trFair;await go('fairs');openFairDetail(fid)});
+  renderTransportOverview($('#areaOverviewHost'),ctx);
 }
 async function renderCargoClaims(){
   $('#view').innerHTML=`<div class="page-head"><div><h3>Danos de Carga & Sinistros (CMR)</h3><p>Registo e emissão de autos formais de não-conformidade e quebras no transporte.</p></div><div class="actions"><button class="btn primary" id="openClaimsBtn">⚠️ Abrir Registo de Danos</button></div></div><div class="empty helpful" style="padding:40px 20px;text-align:center"><h4>⚠️ Registo de Não-Conformidades & Danos de Carga</h4><p style="margin:8px 0 16px;color:#64748b">Regista danos em transporte, reservas no documento CMR e gera o auto formal com 1 clique.</p><button class="btn primary" id="openClaimsCenterBtn">Abrir Danos de Transporte</button></div>`;

@@ -200,17 +200,14 @@ async function newProject(fairs){return (await fairListPage()).newProject(fairs)
 async function duplicateFair(fid){return (await fairProjectPage()).duplicateFair(fid)}
 async function reopenFair(fid){return (await fairProjectPage()).reopenFair(fid)}
 async function editFairStaffingNeeds(fid){return (await fairProjectPage()).editFairStaffingNeeds(fid)}
-
 function workerPage(){return getUiPage('workers','createWorkerPage',()=>({$,$$,loadUiModule,records,unique,statusExpiry,uiFilter,setUiFilter,paintOnInput,toast,api,esc,fmtDate,getAppConfig,modal,closeModal,renderSetup,rememberEntity,uploadEntityFile,downloadAuth,go,getUser:()=>user,getCurrent:()=>current}))}
 async function renderWorkers(scope=activePageScope){const page=await workerPage();if(scope&&!scope.active())return;return page.renderWorkers(scope)}
 async function editWorker(id=''){return (await workerPage()).editWorker(id)}
 async function workerProfile(id){return (await workerPage()).workerProfile(id)}
-
 function documentsPage(){return getUiPage('documents','createDocumentsPage',()=>({$,$$,loadUiModule,records,statusExpiry,unique,esc,uiFilter,setUiFilter,paintOnInput,toast,api,fmtDate,editWorker,uploadEntityFile,uploadAttachment,selectOptions,modal,closeModal,getUser:()=>user}))}
 async function renderDocuments(scope=activePageScope){const page=await documentsPage();if(scope&&!scope.active())return;return page.renderDocuments(scope)}
 async function editDocument(id='',workers=[]){return (await documentsPage()).editDocument(id,workers)}
-
-function travelPage(){return getUiPage('travel','createTravelPage',()=>withOps({$,$$,loadUiModule,records,esc,uiFilter,setUiFilter,paintOnInput,toast,api,fmtDate,selectOptions,modal,validateDateRange,openFairDetail,closeModal,getUser:()=>user,getCurrent:()=>current}))}
+function travelPage(){return getUiPage('travel','createTravelPage',()=>withOps({$,$$,loadUiModule,records,esc,uiFilter,setUiFilter,paintOnInput,toast,api,fmtDate,selectOptions,modal,validateDateRange,openFairDetail,go,closeModal,getUser:()=>user,getCurrent:()=>current}))}
 async function renderTravel(scope=activePageScope){const page=await travelPage();if(scope&&!scope.active())return;return page.renderTravel(scope)}
 async function editTravel(id='',fairs=[],workers=[],projects=[]){return (await travelPage()).editTravel(id,fairs,workers,projects)}
 
