@@ -158,6 +158,35 @@ export function namesUsedFrom(text, start, end) {
   return [...names];
 }
 
+// Declaradores seguintes de `export let a, b` / `export const a = 1, b = 2`: percorre a declaração a
+// partir do fim do primeiro nome, até ao `;` (ou fim de linha) de nível 0, e devolve os nomes após cada vírgula.
+function extraDeclarators(text, from) {
+  const names = [];
+  let depth = 0;
+  let quote = null;
+  let last = '';
+  for (let i = from; i < text.length; i++) {
+    const c = text[i];
+    if (quote) {
+      if (c === '\\') i++;
+      else if (c === quote) quote = null;
+      continue;
+    }
+    if (c === "'" || c === '"' || c === '`') quote = c;
+    else if ('([{'.includes(c)) depth++;
+    else if (')]}'.includes(c)) depth--;
+    else if (depth === 0 && c === ';') break;
+    else if (depth === 0 && c === '\n' && !',=+-*/&|?:'.includes(last)) break;
+    else if (depth === 0 && c === ',') {
+      const id = text.slice(i + 1).match(/^\s*([A-Za-z_$][\w$]*)/);
+      if (id) names.push(id[1]);
+    }
+    if (!/\s/.test(c)) last = c;
+    if (depth < 0) break;
+  }
+  return names;
+}
+
 // Nomes exportados por um módulo ES (export function/const/class, export {a, b as c}, export … from).
 export function exportedNames(root, rel) {
   const text = fs.readFileSync(path.join(root, rel), 'utf8');
@@ -168,6 +197,8 @@ export function exportedNames(root, rel) {
     names.add(m[1]);
   for (const m of text.matchAll(/\bexport\s+(?:const|let|var)\s*\{([^}]*)\}\s*=/g))
     destructuredNames(m[1]).forEach((n) => names.add(n));
+  for (const m of text.matchAll(/\bexport\s+(?:const|let|var)\s+[A-Za-z_$][\w$]*/g))
+    extraDeclarators(text, m.index + m[0].length).forEach((n) => names.add(n));
   for (const m of text.matchAll(/\bexport\s*\{([^}]*)\}/g))
     for (const part of m[1].split(',')) {
       const n = part

@@ -160,9 +160,17 @@ async function settle(page) {
   }
 }
 
-async function snapshotPages(server, token, pages) {
+async function snapshotPages(server, token, pages, pageErrors) {
   const { chromium } = await import('playwright');
   const browser = await chromium.launch();
+  try {
+    return await snapshotWith(browser, server, token, pages, pageErrors);
+  } finally {
+    await browser.close();
+  }
+}
+
+async function snapshotWith(browser, server, token, pages, pageErrors) {
   const context = await browser.newContext({
     viewport: { width: 1366, height: 768 },
     locale: 'pt-PT',
@@ -171,7 +179,12 @@ async function snapshotPages(server, token, pages) {
   await context.addInitScript((t) => localStorage.setItem('slLiteToken', t), token);
   const page = await context.newPage();
   const errors = [];
-  page.on('pageerror', (e) => errors.push(String(e?.message || e)));
+  let currentKey = 'load';
+  page.on('pageerror', (e) => {
+    const msg = String(e?.message || e);
+    errors.push(msg);
+    (pageErrors[currentKey] ||= []).push(msg);
+  });
   await page.goto(server.baseUrl + '/');
   await page.locator('#nav').waitFor({ state: 'visible' });
   await settle(page);
@@ -179,6 +192,7 @@ async function snapshotPages(server, token, pages) {
     .locator('#nav button[data-page]')
     .evaluateAll((els) => els.map((e) => e.dataset.page));
   for (const name of navPages) {
+    currentKey = `page:${name}`;
     await page.locator(`#nav [data-page="${name}"]`).click();
     await settle(page);
     pages[`page:${name}`] = await page.locator('#view').innerHTML();
@@ -194,6 +208,7 @@ async function snapshotPages(server, token, pages) {
     ),
   ].slice(0, 3);
   for (const [n, id] of fairIds.entries()) {
+    currentKey = `fair${n + 1}`;
     await page.locator('#nav [data-page="fairs"]').click();
     await settle(page);
     await page.locator('#fairState').selectOption('all');
@@ -205,13 +220,13 @@ async function snapshotPages(server, token, pages) {
       .locator('.fair-tabs [data-fair-tab]')
       .evaluateAll((els) => els.map((e) => e.dataset.fairTab));
     for (const tab of tabs) {
+      currentKey = `fair${n + 1}:${tab}`;
       await page.locator(`.fair-tabs [data-fair-tab="${tab}"]`).click();
       await page.locator(`.fair-page[data-tab="${tab}"]`).waitFor({ state: 'attached' });
       await settle(page);
       pages[`fair${n + 1}:${tab}`] = await page.locator('#view').innerHTML();
     }
   }
-  await browser.close();
   return { fairIds, errors };
 }
 
@@ -233,7 +248,8 @@ try {
   }
   const api = {};
   const pages = {};
-  const { fairIds, errors } = await snapshotPages(server, client.token, pages);
+  const pageErrors = {};
+  const { fairIds, errors } = await snapshotPages(server, client.token, pages, pageErrors);
   const fairs = (await client.call('/records/fair?archived=all')).items || [];
   const terms = fairIds.map((id) => fairs.find((f) => String(f.id) === String(id))?.name).filter(Boolean);
   const routes = [...API_ROUTES, ...terms.map((q) => `/search?q=${encodeURIComponent(q)}`)];
@@ -245,7 +261,7 @@ try {
     }
   }
   fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
-  fs.writeFileSync(path.resolve(out), JSON.stringify({ api, pages }, null, 1));
+  fs.writeFileSync(path.resolve(out), JSON.stringify({ api, pages, pageErrors }, null, 1));
   console.log(`Fotografia: ${Object.keys(api).length} rotas, ${Object.keys(pages).length} páginas -> ${out}`);
   if (errors.length)
     console.log(`Erros de página no browser (${errors.length}): ${errors.slice(0, 3).join(' | ')}`);

@@ -39,7 +39,12 @@ if (!beforeFile || !afterFile) {
 const before = JSON.parse(fs.readFileSync(beforeFile, 'utf8'));
 const after = JSON.parse(fs.readFileSync(afterFile, 'utf8'));
 
-const mask = (s) => MASKS.reduce((acc, [re, to]) => acc.replace(re, to), s);
+// Endereços IP da máquina: máscara só dentro do bloco "Acesso local / rede" de Definições
+// (a lista de adaptadores muda de execução para execução); não se aplica ao resto da página.
+const NETWORK_BLOCK = /(<div class="network">)([\s\S]*?)(<\/div>)/g;
+const IPV4 = /\b\d{1,3}(?:\.\d{1,3}){3}\b/g;
+const maskNetwork = (s) => s.replace(NETWORK_BLOCK, (_, a, body, z) => a + body.replace(IPV4, '<ip>') + z);
+const mask = (s) => maskNetwork(MASKS.reduce((acc, [re, to]) => acc.replace(re, to), s));
 const normHtml = (s) => mask(String(s).replace(/>\s+</g, '><').trim());
 const normJson = (v) => mask(JSON.stringify(v));
 
@@ -71,5 +76,9 @@ function compareGroup(group, norm) {
 
 const nApi = compareGroup('api', normJson);
 const nPages = compareGroup('pages', normHtml);
-console.log(`${nApi} rotas e ${nPages} páginas comparadas: ${diffs} diferenças`);
+// Erros de página do browser (pageerror) por página; fotografias antigas sem o campo contam como vazias.
+const nErr = compareGroup('pageErrors', normJson);
+console.log(
+  `${nApi} rotas e ${nPages} páginas comparadas (${nErr} com erros de página): ${diffs} diferenças`,
+);
 process.exit(diffs ? 1 : 0);
