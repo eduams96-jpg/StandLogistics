@@ -117,6 +117,8 @@ export function okRoute(req, res, fn) {
     return bad(res, 400, e.message);
   }
 }
+// Contrato dos manipuladores de rotas (app/routes/*): devolvem false quando NÃO trataram o pedido (o servidor
+// tenta o seguinte); qualquer outro valor significa que a resposta já foi enviada.
 export function requireWrite(u, res) {
   if (!canWrite(u)) {
     bad(res, 403, 'read_only_user');

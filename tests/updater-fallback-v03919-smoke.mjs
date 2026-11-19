@@ -20,7 +20,7 @@ const pick = (extra = {}) => {
     [
       '--input-type=module',
       '-e',
-      "const m=await import('./app/server.mjs');console.log('PICK='+m.updateHelperSource());process.exit(0)",
+      "const m=await import('./app/update-helper.mjs');console.log('PICK='+m.updateHelperSource());process.exit(0)",
     ],
     {
       cwd: root,

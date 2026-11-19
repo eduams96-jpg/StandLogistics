@@ -103,7 +103,7 @@ const STATIC_EXCLUSIONS = {
 // Chamadas à página já carregada que a app tem de fazer: gravar invalida o retrato operacional
 // (ui-domain-lazy-v03923, ui-operational-runtime-v03927).
 const REQUIRED_LOADED_CALLS = [['operationalRuntime', 'invalidate']];
-// loadUiModule com nome que não está no registo — bug conhecido, anotado em para-v061.md (não corrigir na v0.60).
+// loadUiModule com nome que não está no registo — bug conhecido, anotado em docs/superpowers/notes/2026-11-19-para-v061.md (não corrigir na v0.60).
 const KNOWN_UNKNOWN_MODULES = ['subcontractorTimesheet'];
 
 const errors = [];

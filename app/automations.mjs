@@ -50,6 +50,7 @@ const daysTo = (v) => {
   const d = dateObj(v);
   return d ? Math.ceil((d - todayObj()) / 86400000) : null;
 };
+// Difere de propósito de app/record-helpers.mjs (normaliza datas; fairStart/fairEnd/uniq locais).
 const fairStart = (f) => normDate(f.anticipationStart || f.buildStart || f.eventStart);
 const fairEnd = (f) => normDate(f.dismantleEnd || f.eventEnd || f.buildEnd || fairStart(f));
 const activeFair = (f) => !f.archived && !f.isClosed && f.state !== 'Concluída' && f.state !== 'Cancelada';

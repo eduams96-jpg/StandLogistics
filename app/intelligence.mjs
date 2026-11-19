@@ -26,6 +26,7 @@ const avg = (a) => {
   const x = a.map(Number).filter(Number.isFinite);
   return x.length ? x.reduce((p, c) => p + c, 0) / x.length : 0;
 };
+// Difere de propósito de app/record-helpers.mjs (inclui dismantleStart); não unificar sem teste.
 const fairStart = (f) =>
   f.anticipationStart || f.buildStart || f.eventStart || f.eventEnd || f.dismantleStart || '';
 const fairEnd = (f) =>

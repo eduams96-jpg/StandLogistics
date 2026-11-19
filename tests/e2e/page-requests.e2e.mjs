@@ -221,14 +221,30 @@ await e2e('Pedidos de cada página', async ({ api, open }) => {
   // Navegação rápida com resposta atrasada: a resposta de Fornecedores chega depois de já estarmos em Viagens e
   // não pode desenhar a página antiga (ui-lifecycle-lazy-v03925, runtime-workspaces-v03930: guarda de render).
   const held = [];
-  await page.route('**/api/ui/workspace/suppliers', (route) => held.push(route));
+  const heldWaiters = [];
+  await page.route('**/api/ui/workspace/suppliers', (route) => {
+    held.push(route);
+    heldWaiters.shift()?.();
+  });
+  const nextHeld = () => new Promise((resolve) => heldWaiters.push(resolve));
+  const firstRequest = page.waitForRequest('**/api/ui/workspace/suppliers');
+  const firstHeld = nextHeld();
   await page.locator('#nav [data-page="suppliers"]').click();
-  for (let i = 0; i < 50 && held.length < 1; i++) await page.waitForTimeout(100);
+  const firstReq = await firstRequest;
+  await firstHeld;
   assert(held.length === 1, 'Fornecedores não pediu o espaço de trabalho');
+  const firstDone = Promise.race([
+    page.waitForEvent('requestfinished', (r) => r === firstReq),
+    page.waitForEvent('requestfailed', (r) => r === firstReq),
+  ]);
   await page.locator('#nav [data-page="travel"]').click();
   await page.locator('#travelTable').waitFor({ state: 'attached' });
   await held[0].continue().catch(() => {}); // o pedido pode já ter sido abortado
-  await page.waitForTimeout(800);
+  await firstDone;
+  // Assenta: a página continua em Viagens depois de a resposta atrasada ter chegado.
+  await page.waitForFunction(
+    () => document.body.dataset.page === 'travel' && !!document.querySelector('#travelTable'),
+  );
   assert(
     (await page.locator('body').getAttribute('data-page')) === 'travel',
     'Navegação rápida: página errada',
@@ -244,8 +260,11 @@ await e2e('Pedidos de cada página', async ({ api, open }) => {
   );
   // Voltar a Fornecedores faz um pedido novo (GET com sinal de aborto não reutiliza o pedido partilhado
   // abortado — antigo ui-lifecycle-lazy-v03925: "abortable GETs bypass shared inflight pool").
+  const secondRequest = page.waitForRequest('**/api/ui/workspace/suppliers');
+  const secondHeld = nextHeld();
   await page.locator('#nav [data-page="suppliers"]').click();
-  for (let i = 0; i < 50 && held.length < 2; i++) await page.waitForTimeout(100);
+  await secondRequest;
+  await secondHeld;
   assert(held.length === 2, `Voltar a Fornecedores não fez um pedido novo (${held.length})`);
   await page.unroute('**/api/ui/workspace/suppliers');
   await held[1].continue().catch(() => {}); // o unroute pode já o ter deixado seguir

@@ -1,4 +1,5 @@
 export const __pl = (n, s, p) => `${n} ${Number(n) === 1 ? s : p}`;
+// Difere de propósito de app/record-helpers.mjs; não unificar sem teste.
 export const uniq = (a) => [...new Set(a.filter(Boolean).map(String))];
 export function issue(out, severity, code, entityType, entityId, title, detail = '', extra = {}) {
   out.push({

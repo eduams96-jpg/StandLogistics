@@ -36,8 +36,6 @@ import { handleOperationsRoutes } from './routes/operations-routes.mjs';
 import { handleAttachmentRoutes } from './routes/attachment-routes.mjs';
 import { handleRecordRoutes } from './routes/record-routes.mjs';
 
-export { updateHelperSource };
-
 const PUBLIC_DIR = path.join(ROOT, 'public');
 let shuttingDown = false;
 const staticCache = new Map();

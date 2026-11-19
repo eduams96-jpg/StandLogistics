@@ -235,8 +235,12 @@ await e2e('Ligações dos ecrãs (administrador)', async ({ api, open, server })
   await page.locator('#workerTable .worker-row:not(.head)').first().waitFor();
   assert((await workerRows()) === 80, `Primeira janela com ${await workerRows()} linhas (esperado 80)`);
   for (let i = 0; i < 5 && (await workerRows()) < allWorkers; i++) {
+    const before = await workerRows();
     await page.locator('#workerWindow [data-window-more]').click();
-    await page.waitForTimeout(200);
+    await page.waitForFunction(
+      (n) => document.querySelectorAll('#workerTable .worker-row:not(.head)').length > n,
+      before,
+    );
   }
   assert(
     (await workerRows()) === allWorkers,
@@ -645,13 +649,9 @@ await e2e('Ligações dos ecrãs (leitor e entrada)', async ({ server, api, open
   await hasNot(viewer.page, '#view [data-plan-complete]');
   await hasNot(viewer.page, '#view [data-plan-focus-complete]');
   await goPage(viewer.page, 'team');
-  if (await count(viewer.page, '#newAvailability')) {
-    await viewer.page.locator('#newAvailability').click();
-    await viewer.page
-      .locator('#toast', { hasText: 'Modo Consulta: não podes alterar indisponibilidades' })
-      .waitFor();
-    await hasNot(viewer.page, '#modal');
-  }
+  // O leitor não vê o botão de indisponibilidade (Equipa em modo consulta).
+  await has(viewer.page, '#view', 'Equipa do leitor por desenhar');
+  await hasNot(viewer.page, '#newAvailability');
   // Leitor: a secção Dinheiro da ficha não oferece "+ Fatura" (money-smoke: a ficha passa canEdit).
   await openFair(viewer.page, fairId);
   await showFairTab(viewer.page, 'tudo');

@@ -1,5 +1,6 @@
 import { n, date } from './record-helpers.mjs';
 
+// Difere de propósito de app/record-helpers.mjs (tolera undefined; fairStart/fairEnd têm outra ordem de datas).
 export const uniq = (a) => [...new Set((a || []).filter(Boolean).map(String))];
 export const today = () => {
   const d = new Date();
