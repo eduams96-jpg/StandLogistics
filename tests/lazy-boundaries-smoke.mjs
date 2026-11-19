@@ -20,6 +20,7 @@ const root = path.resolve(import.meta.dirname, '..');
 const ENTRY = 'public/app.js';
 
 // Pode mudar nas Tarefas 5–9 só para acrescentar módulos partidos de um destes (anotar no commit).
+// Tarefa 9: public/modules/app/* saiu de public/app.js.
 const STARTUP_MODULES = [
   'public/app.js',
   'public/modules/runtime-polish.js',
@@ -27,6 +28,17 @@ const STARTUP_MODULES = [
   'public/modules/lazy-ui.js',
   'public/modules/money-page/routes.js',
   'public/modules/modal-host.js',
+  'public/modules/app/caches.js',
+  'public/modules/app/chrome.js',
+  'public/modules/app/data-access.js',
+  'public/modules/app/helpers.js',
+  'public/modules/app/hooks.js',
+  'public/modules/app/local-store.js',
+  'public/modules/app/modal.js',
+  'public/modules/app/pages-entities.js',
+  'public/modules/app/pages-ops.js',
+  'public/modules/app/state.js',
+  'public/modules/app/ui-pages.js',
 ];
 
 // Página do registo de lazy-ui.js → [ficheiro, fábrica] (dos antigos ui-domain-lazy-v03922/23/24,
