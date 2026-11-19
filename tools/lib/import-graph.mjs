@@ -61,3 +61,114 @@ export function findCycles(graph) {
   for (const f of graph.keys()) if (!state.has(f)) visit(f);
   return cycles;
 }
+
+// Imports dinâmicos com caminho literal — import('./x.js') — e os nomes que o código usa do módulo:
+// const {a, b: c} = await import(…) · (await import(…)).a · import(…).then((m) => m.a) / .then(({a}) => …)
+// · const m = await import(…); m.a(…) · const [{a}, …] = await Promise.all([import(…), …]).
+const DYNAMIC_IMPORT = /\bimport\s*\(\s*(['"`])(\.{1,2}\/[^'"`]+)\1\s*\)/g;
+
+export function dynamicImports(root, rel) {
+  const text = fs.readFileSync(path.join(root, rel), 'utf8');
+  return [...text.matchAll(DYNAMIC_IMPORT)].map((m) => ({
+    spec: m[2],
+    target: path.posix.normalize(path.posix.join(path.posix.dirname(rel), m[2])),
+    names: namesUsedFrom(text, m.index, m.index + m[0].length),
+  }));
+}
+
+function destructuredNames(pattern) {
+  return pattern
+    .replace(/^\{|\}$/g, '')
+    .split(',')
+    .map((p) => p.split(/[:=]/)[0].trim())
+    .filter((n) => /^[A-Za-z_$][\w$]*$/.test(n));
+}
+
+// Partes de nível 0 separadas por vírgulas (ignora texto entre aspas e parênteses/chaves).
+function topLevelParts(text) {
+  const parts = [];
+  let depth = 0;
+  let quote = null;
+  let start = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quote) {
+      if (c === '\\') i++;
+      else if (c === quote) quote = null;
+    } else if (c === "'" || c === '"' || c === '`') quote = c;
+    else if ('([{'.includes(c)) depth++;
+    else if (')]}'.includes(c)) depth--;
+    else if (c === ',' && depth === 0) {
+      parts.push(text.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  parts.push(text.slice(start).trim());
+  return parts;
+}
+
+// Nomes usados do resultado da chamada text[start, end) (um import(…) ou loadUiModule(…)).
+export function namesUsedFrom(text, start, end) {
+  const before = text.slice(Math.max(0, start - 2000), start);
+  const after = text.slice(end, end + 600);
+  const names = new Set();
+  const memberUses = (v, from) => {
+    const rest = text.slice(from, from + 600);
+    const id = v.replace(/\$/g, '\\$');
+    const stop = rest.search(new RegExp(String.raw`(?<![\w$.])${id}\s*=(?!=)`));
+    for (const u of (stop >= 0 ? rest.slice(0, stop) : rest).matchAll(
+      new RegExp(String.raw`(?<![\w$.])${id}\s*\.\s*([A-Za-z_$][\w$]*)`, 'g'),
+    ))
+      names.add(u[1]);
+  };
+  const then = after.match(
+    /^\s*\.\s*then\s*\(\s*(?:async\s*)?(?:\(\s*(\{[^}]*\}|[\w$]+)\s*\)|([\w$]+))\s*=>/,
+  );
+  if (then) {
+    const param = then[1] || then[2];
+    if (param.startsWith('{')) destructuredNames(param).forEach((n) => names.add(n));
+    else memberUses(param, end + then[0].length);
+  }
+  const member = after.match(/^\s*\)\s*\.\s*([A-Za-z_$][\w$]*)/);
+  if (member && /\(\s*await\s*$/.test(before)) names.add(member[1]);
+  const destructure = before.match(/(?:\bconst|\blet|\bvar|,)\s*(\{[^{}]*\})\s*=\s*await\s*$/);
+  if (destructure) destructuredNames(destructure[1]).forEach((n) => names.add(n));
+  const variable = before.match(/(?:\bconst\s|\blet\s|\bvar\s|,)\s*([A-Za-z_$][\w$]*)\s*=\s*await\s*$/);
+  if (variable) memberUses(variable[1], end);
+  const all = before.match(
+    /(?:\bconst|\blet|\bvar|,)\s*\[([^\]]*)\]\s*=\s*await\s+Promise\.all\(\s*\[([^\]]*)$/,
+  );
+  if (all) {
+    const index = topLevelParts(all[2]).length - 1;
+    const pattern = topLevelParts(all[1])[index] || '';
+    if (pattern.startsWith('{')) destructuredNames(pattern).forEach((n) => names.add(n));
+    else if (/^[A-Za-z_$][\w$]*$/.test(pattern)) memberUses(pattern, end);
+  }
+  return [...names];
+}
+
+// Nomes exportados por um módulo ES (export function/const/class, export {a, b as c}, export … from).
+export function exportedNames(root, rel) {
+  const text = fs.readFileSync(path.join(root, rel), 'utf8');
+  const names = new Set();
+  for (const m of text.matchAll(
+    /\bexport\s+(?:async\s+)?(?:function\s*\*?|const|let|var|class)\s+([A-Za-z_$][\w$]*)/g,
+  ))
+    names.add(m[1]);
+  for (const m of text.matchAll(/\bexport\s+(?:const|let|var)\s*\{([^}]*)\}\s*=/g))
+    destructuredNames(m[1]).forEach((n) => names.add(n));
+  for (const m of text.matchAll(/\bexport\s*\{([^}]*)\}/g))
+    for (const part of m[1].split(',')) {
+      const n = part
+        .trim()
+        .split(/\s+as\s+/)
+        .pop();
+      if (n) names.add(n.trim());
+    }
+  if (/\bexport\s+default\b/.test(text)) names.add('default');
+  for (const m of text.matchAll(/\bexport\s*\*\s*from\s*['"](\.{1,2}\/[^'"]+)['"]/g)) {
+    const dep = path.posix.normalize(path.posix.join(path.posix.dirname(rel), m[1]));
+    if (dep !== rel) exportedNames(root, dep).forEach((n) => n !== 'default' && names.add(n));
+  }
+  return names;
+}
