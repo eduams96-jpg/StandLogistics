@@ -1,10 +1,9 @@
 // Ligação do CSS (teste de estrutura; lê public/ — está em SOURCE_READERS do no-source-text-tests-smoke):
 // 1. o index.html pede uma só folha de estilo, /styles.bundle.css;
 // 2. o bundle está em dia: cada bloco "source: /x.css" é igual ao ficheiro x.css (tools/build-css-bundle.mjs);
-// 3. as folhas de cada área estão no bundle e têm os seletores de que os ecrãs dependem.
-// Substitui as verificações de CSS dos antigos ui-*-v039xx, ui-experience-v03935, ui-foundation-v040,
-// fair-corrections-v0401, review-fixes-v048 e review-round2-v049. O CSS não é código formatado nem partido
-// na v0.60; o que estes seletores fazem no ecrã é coberto pelo screens-sweep (e2e).
+// 3. as classes novas da v0.61 (prefixos fp-, mny-, trp-) usadas nos módulos existem como seletor no bundle.
+// Não lista seletores de cada folha (isso fixava a forma do CSS): só garante que nenhum módulo usa uma
+// classe nova que o bundle não define. O efeito no ecrã é coberto pelo screens-sweep (e2e).
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -28,126 +27,41 @@ for (const [src, text] of chunks) {
     errors.push(`bundle desatualizado: ${src} (corre node tools/build-css-bundle.mjs)`);
 }
 
-// Folha → seletores/regras de que os ecrãs dependem (texto exato da folha).
-const REQUIRED = {
-  '/styles.css': [
-    '.empty{',
-    '.form label:has(input[required],select[required],textarea[required])::after', // ui-experience-v03935
-    '.modal-box>.modal-head',
-    '.toolbar,.bulk-toolbar,.capacity-toolbar,.qualification-matrix-toolbar',
-    '@media(prefers-contrast:more)',
-    '@media(forced-colors:active)',
-    '[aria-selected="true"]',
-    '.skip-link{', // ui-foundation-v040
-    '--sl-readable-xs:9.5px',
-    'body.density-compact .row',
-    '[data-page="today"] .today-operational-headline',
-    '.fair-ops-metric span',
-    '.settings-note{',
-    '@media(prefers-reduced-motion:reduce)',
-    '.fair-phase-row', // fair-corrections-v0401
-    '--surface:#ffffff', // ui-search-v03920
-    '--border:#e2e8f0',
-    '--good-soft:#ecfdf5',
-    '--danger:#b91c1c',
-  ],
-  '/styles/bulk-table.css': [
-    'fair-list-row.has-select',
-    'project-row.has-select',
-    'worker-row.has-select',
-    '.bulk-action-bar',
-  ],
-  '/styles/table-tools.css': [
-    '.table-tools', // ui-table-tools-v0395
-    '.table-columns',
-    '.finance-table-card',
-    '@media(max-width:1250px)',
-    '.supplier-row.configurable', // ui-table-tools-v0396
-    '.procurement-row.configurable',
-    '.invoice-row.configurable',
-    '.table-export-tools', // ui-procurement-v0397
-    '.toolbar.procurement-filters',
-    '.filter-count',
-  ],
-  '/styles/planning-team.css': [
-    '.planning-summary',
-    '.team-coverage-grid',
-    '.team-toolbar',
-    '.plan-list-row',
-  ],
-  '/styles/capacity-planning.css': [
-    '.capacity-forecast-kpis',
-    '.capacity-month-forecast',
-    '.capacity-predictive-grid',
-    '.capacity-risk-list',
-    '.capacity-cell.overload',
-  ],
-  '/styles/staffing-planning.css': [
-    '.staffing-editor',
-    '.staffing-summary',
-    '.staffing-role',
-    '.capacity-role-gaps',
-  ],
-  '/styles/workforce-qualifications.css': [],
-  '/styles/qualification-forecast.css': [
-    '.capacity-tabs',
-    '.qualification-forecast-kpis',
-    '.qualification-matrix',
-    '.qualification-scarcity-list',
-    '.qual-cell.expired',
-  ],
-  '/styles/daily-ux.css': ['.fair-ops-bar', '.planning-focus', '.global-result.keyboard-active'],
-  '/styles/workflow-polish.css': [
-    '.quick-status',
-    '.kpi-action',
-    '.fair-command-clear',
-    '.fair-context-strip',
-  ],
-  '/styles/execution-polish.css': [
-    '.execution-focus',
-    '.finance-attention',
-    '.today-secondary-shell',
-    '.fair-linked-actions',
-  ],
-  '/styles/flow-polish.css': [
-    '.today-kpi-action',
-    '.fair-review-nav',
-    '.filtered-summary',
-    '.filter-context',
-  ],
-  '/styles/review-polish.css': ['.fair-setup-queue', '.planning-filter-context', '.today-fair-summary'],
-  '/styles/search-ui.css': ['.fair-more-menu{position:absolute'], // review-round2-v049
-};
-// Regras do bundle (review-fixes-v048: cabeçalho e ficha cabem em portáteis).
-const BUNDLE_RULES = [
-  '.header-title{flex:0 1 auto;min-width:0}',
-  '.header-actions .btn-label{display:none}',
-  '.fair-detail-head{flex-wrap:wrap}',
-  '.card-head>h4{flex:0 0 auto;white-space:nowrap}',
-  '.row-actions>.btn{flex-shrink:0;white-space:nowrap}',
-  '.view-error', // ui-lazy-runtime-v03921
-  '.capacity-',
-];
+// Classes dos módulos (class="…" estático) com prefixo dos redesenhos; têm de existir como `.classe` no bundle.
+const PREFIXES = ['fp-', 'mny-', 'trp-'];
+const bundleClasses = new Set([...bundle.matchAll(/\.(-?[_a-zA-Z][\w-]*)/g)].map((m) => m[1]));
 
-let selectors = 0;
-for (const [key, list] of Object.entries(REQUIRED)) {
-  const src = key;
-  if (!chunks.has(src)) {
-    errors.push(`${src} não está no bundle`);
-    continue;
-  }
-  for (const sel of list) {
-    selectors++;
-    if (!chunks.get(src).includes(sel)) errors.push(`${src}: falta ${sel}`);
-  }
+function jsFiles(dir) {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const full = path.join(dir, e.name);
+    if (e.isDirectory()) return jsFiles(full);
+    return e.name.endsWith('.js') ? [full] : [];
+  });
 }
-for (const rule of BUNDLE_RULES) {
-  selectors++;
-  if (!bundle.includes(rule)) errors.push(`bundle: falta ${rule}`);
+
+export function usedClasses(text) {
+  const out = new Set();
+  for (const m of text.matchAll(/\bclass="([^"]*)"/g))
+    for (const token of m[1].replace(/\$\{[^}]*\}/g, ' ').split(/\s+/))
+      if (PREFIXES.some((p) => token.startsWith(p)) && /^[\w-]+$/.test(token) && !token.endsWith('-'))
+        out.add(token);
+  return out;
+}
+
+const sample = usedClasses('<i class="fp-a ${x} mny-c other"><b class="trp-d-${n}">');
+if ([...sample].sort().join() !== 'fp-a,mny-c') errors.push('usedClasses: extração de classes avariada');
+
+let used = 0;
+for (const file of jsFiles(path.join(root, 'public'))) {
+  for (const cls of usedClasses(fs.readFileSync(file, 'utf8'))) {
+    used++;
+    if (!bundleClasses.has(cls))
+      errors.push(`${path.relative(root, file)}: classe .${cls} não existe no bundle`);
+  }
 }
 
 if (errors.length) {
   console.error(`css-bundle-smoke: ${errors.length} problema(s)\n${errors.join('\n')}`);
   process.exit(1);
 }
-console.log('PASS', JSON.stringify({ sources: chunks.size, selectors }));
+console.log('PASS', JSON.stringify({ sources: chunks.size, classesUsed: used }));

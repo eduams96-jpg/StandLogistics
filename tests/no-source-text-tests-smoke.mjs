@@ -14,9 +14,11 @@ export const SOURCE_READERS = [
   'format-check-smoke.mjs', // Prettier sobre os ficheiros de código
   'lazy-boundaries-smoke.mjs', // grafo de imports: o que carrega no arranque e o que carrega à vez
   'no-source-text-tests-smoke.mjs', // este teste
-  // Só verifica a ligação do CSS: index.html pede o bundle, o bundle está em dia com as folhas e tem os
-  // seletores de cada área. O CSS não é formatado nem partido; o efeito no ecrã está no screens-sweep.
+  // Só verifica a ligação do CSS: index.html pede o bundle, o bundle está em dia com as folhas e as classes
+  // novas usadas pelos módulos existem nele. O efeito no ecrã é do screens-sweep (e2e).
   'css-bundle-smoke.mjs',
+  // Contrato de estilos inline: conta `style="` estáticos em public/**/*.js e compara com os tetos da allowlist.
+  'inline-style-contract-smoke.mjs',
   // Regra de código para todo o browser (Electron sem window.prompt), como as regras do structure-budget.
   'code-rules-smoke.mjs',
 ];
