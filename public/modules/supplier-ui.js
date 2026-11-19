@@ -281,8 +281,7 @@ export function createSupplierPage(ctx) {
         </div>`,
             )
             .join('') || '<div class="empty">Sem ficheiros.</div>'
-        }</div></div><div class="grid2"
-        style="margin-top:10px"><div class="card"><h4>Custos recentes</h4>${
+        }</div></div><div class="grid2 ux-stack-gap"><div class="card"><h4>Custos recentes</h4>${
           costs
             .slice(0, 15)
             .map(

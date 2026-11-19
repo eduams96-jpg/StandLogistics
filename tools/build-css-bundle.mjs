@@ -42,6 +42,8 @@ const sources = [
   'public/styles/notes-pad.css',
   'public/styles/invoice-radar.css',
   'public/styles/fair-kanban.css',
+  'public/styles/shared-utilities.css',
+  'public/styles/screens-money.css',
 ];
 const chunks = ['/* Stand Logistics runtime CSS bundle. Generated; edit source files, not this file. */'];
 for (const rel of sources) {

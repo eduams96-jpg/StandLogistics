@@ -68,7 +68,7 @@ export function documentTable(items, { esc, fmtDate, state, canEdit = true, sele
               expiry: fmtDate(r.expiry),
               status: `<div>
         <span class="doc-dot ${r.status.key}"></span>${esc(r.status.label)}</div><div
-        style="margin-top:4px">${uploadBadge}</div>`,
+        class="lgt-upload-badge">${uploadBadge}</div>`,
               actions: `${
                 canEdit
                   ? `<button

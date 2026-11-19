@@ -144,8 +144,7 @@ export function createDocumentsPage(ctx) {
         </div>
       ${
         noUploadCount
-          ? `<div class="issue warning"
-        style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px;margin-bottom:10px;font-size:12px">
+          ? `<div class="issue warning ux-row-between dcm-upload-warning">
         <span>⚠️ <b>Atenção:</b> Existem <b>${__pl(noUploadCount, 'registo', 'registos')} de documentação sem upload de ` +
             `ficheiro</b> associado. Usa o botão <b>📎 Upload</b> na linha correspondente para anexar o comprovativo digital.</span>` +
             `<button
@@ -310,8 +309,7 @@ export function createDocumentsPage(ctx) {
         type="file"><small>Opcional · até 25 MB. O ficheiro fica anexado automaticamente a este documento e ao trabalhador.</small></label>${
           !old.file
             ? `<div
-        class="full issue warning"
-        style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;font-size:11px">
+        class="full issue warning ux-row-between dcm-file-warning">
         <span>⚠️ Este documento ainda não tem referência/upload de ficheiro associado. Seleciona o ficheiro acima antes de guardar.</span>${
           id && old.workerId
             ? `<button

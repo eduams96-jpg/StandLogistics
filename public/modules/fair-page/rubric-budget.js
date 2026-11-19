@@ -107,7 +107,7 @@ export function openRubricStandBudgetModal({
     <div class="rubric-stand-total"><span>Total da rubrica</span><b id="rubricStandTotal"></b></div>
     ${
       direct && Number(direct.amount) > 0
-        ? `<div class="muted" style="font-size:11.5px">O valor geral anterior (${fmt(direct.amount)}) passa a ser uma linha deste quadro.</div>`
+        ? `<div class="muted rub-prior-note">O valor geral anterior (${fmt(direct.amount)}) passa a ser uma linha deste quadro.</div>`
         : ''
     }
     <div class="modal-actions full"><button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Guardar</button></div>

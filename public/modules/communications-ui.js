@@ -308,7 +308,7 @@ export function createCommunicationsPage(ctx) {
     modal(
       `<div class="modal-head"><div><h3>Modelos de comunicação</h3>
         <small>Os modelos de sistema mantêm-se sempre disponíveis.</small></div><button class="btn"
-        data-close>Fechar</button></div><div class="actions" style="margin-bottom:10px"><button
+        data-close>Fechar</button></div><div class="actions ux-below-gap"><button
         class="btn primary" id="newMsgTemplate">+ Modelo personalizado</button></div><div
         class="template-picker">${
           custom

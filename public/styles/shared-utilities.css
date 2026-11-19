@@ -1,0 +1,4 @@
+/* Classes partilhadas pelos ecrãs (prefixo ux-): padrões que se repetem entre módulos. */
+.ux-stack-gap{margin-top:10px}
+.ux-below-gap{margin-bottom:10px}
+.ux-row-between{display:flex;justify-content:space-between;align-items:center}
