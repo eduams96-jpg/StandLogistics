@@ -1,5 +1,8 @@
 import { createHash } from 'node:crypto';
 import { listRecords, getRecord, upsertRecord, atomicMutation, now } from './db.mjs';
+import { sharedWorkspaceLists, fairWorkspace } from './fair-workspace.mjs';
+import { fairModelAlerts } from './automations-fair-rules.mjs';
+import { localDay } from '../public/modules/fair-status/text.js';
 const __pl=(n,s,p)=>`${n} ${Number(n)===1?s:p}`;
 
 const DEFAULT_RULES={
@@ -28,13 +31,10 @@ function fairLabel(f){return f?.name||'Feira'}
 
 export function deriveAutomationEvents(rules=automationRules()){
   if(!rules.enabled)return [];
-  const all=t=>listRecords(t),fairs=all('fair'),workers=all('worker'),team=all('fair_team'),travels=all('travel'),stays=all('accommodation'),availability=all('availability'),tasks=all('task'),requirements=all('requirement'),rfqs=all('rfq'),invoices=all('invoice'),budgets=all('budget'),costs=all('cost'),docs=all('document'),docRules=all('fair_doc_rule'),trucks=all('truck'),transDocs=all('fair_transport_doc'),checklists=all('fair_checklist');
+  const all=t=>listRecords(t),fairs=all('fair'),workers=all('worker'),team=all('fair_team'),availability=all('availability'),tasks=all('task'),requirements=all('requirement'),rfqs=all('rfq'),invoices=all('invoice'),budgets=all('budget'),costs=all('cost'),docs=all('document'),docRules=all('fair_doc_rule'),trucks=all('truck'),transDocs=all('fair_transport_doc'),checklists=all('fair_checklist');
   const fm=new Map(fairs.map(x=>[String(x.id),x])),wm=new Map(workers.map(x=>[String(x.id),x])),events=[];
   const add=x=>events.push(event(x));
-  const travelDone=v=>['Confirmada','Emitida','Confirmada / Emitida'].includes(String(v||''));
   const overlap=(a1,a2,b1,b2)=>{const aS=dateObj(a1),aE=dateObj(a2||a1),bS=dateObj(b1),bE=dateObj(b2||b1);return !!(aS&&aE&&bS&&bE&&aS<=bE&&bS<=aE)};
-  const roomIds=stay=>uniq((stay.rooms||stay.roomRows||[]).flatMap(r=>r.workerIds||[]));
-  const stayIds=stay=>uniq([...(stay.workerIds||[]),stay.workerId,...roomIds(stay)]);
 
   if(rules.categories.documents){
     for(const w of workers.filter(x=>!x.archived)){
@@ -46,17 +46,11 @@ export function deriveAutomationEvents(rules=automationRules()){
     for(const td of transDocs.filter(x=>x.validUntil)){const d=daysTo(td.validUntil);if(d!==null&&d<=7)add({id:eventId('transdoc-expiry',td.id,d<0?'expired':'expiring'),type:'document',severity:d<=0?'critical':'high',fairId:td.fairId||'',title:`Doc. Transporte ${d<=0?'caducado':'a expirar'} · ${td.docType||'Documento'}`,meta:`Ref: ${td.ref||'—'}${td.plate?' ('+td.plate+')':''} · ${d<0?`Caducou há ${Math.abs(d)}d`:`Expira em ${d}d`}`,dueDate:normDate(td.validUntil),entityType:'fair',entityId:td.fairId||''});}
   }
 
-  const active=fairs.filter(activeFair);
+  const active=fairs.filter(activeFair),shared=sharedWorkspaceLists(),today=localDay();
   for(const f of active){
-    const start=fairStart(f),end=fairEnd(f),fd=daysTo(start);if(fd===null)continue;
+    const start=fairStart(f),end=fairEnd(f),fd=daysTo(start);
+    fairModelAlerts({fair:f,ws:fairWorkspace(f.id,{shared}),today,fd,rules,wm,eventId,workerLabel,fairLabel,start}).forEach(add);if(fd===null)continue;
     const assigned=uniq(team.filter(x=>String(x.fairId)===String(f.id)).map(x=>x.workerId));
-    if(rules.categories.travel&&fd<=Math.max(...rules.horizons,45)&&fd>=-7){
-      for(const wid of assigned){
-        const wr=travels.filter(t=>String(t.fairId)===String(f.id)&&(t.workerIds||[t.workerId]).map(String).includes(String(wid)));
-        if(!wr.length)add({id:eventId('travel-missing',f.id,wid),type:'travel',severity:fd<=7?'high':'medium',fairId:f.id,workerId:wid,title:`Viagem por registar · ${workerLabel(wm.get(String(wid)))}`,meta:`${fairLabel(f)} · operação em ${__pl(fd,'dia','dias')}`,dueDate:start,entityType:'fair',entityId:f.id});
-        else for(const tr of wr){const st=(tr.passengerStatus||{})[String(wid)]||'Por tratar';if(!travelDone(st))add({id:eventId('travel-pending',tr.id,wid),type:'travel',severity:fd<=7?'high':'medium',fairId:f.id,workerId:wid,title:`Viagem por tratar · ${workerLabel(wm.get(String(wid)))}`,meta:`${fairLabel(f)} · ${tr.type||'Viagem'} · ${st}`,dueDate:start,entityType:'travel',entityId:tr.id});}
-      }
-    }
     if(fd<=7&&fd>=-2){
       const fairTrucks=trucks.filter(t=>String(t.fairId)===String(f.id));
       for(const tr of fairTrucks){
@@ -69,13 +63,6 @@ export function deriveAutomationEvents(rules=automationRules()){
     if(fd<=3&&fd>=-2){
       const pendingItems=checklists.filter(c=>String(c.fairId)===String(f.id)&&!c.checked);
       if(pendingItems.length)add({id:eventId('checklist-pending',f.id,pendingItems.length),type:'task',severity:fd<=1?'critical':'high',fairId:f.id,title:`Checklist de carga incompleta (${pendingItems.length} itens) · ${fairLabel(f)}`,meta:`Faltam conferir materiais a ${__pl(fd,'dia','dias')} do início`,dueDate:start,entityType:'fair',entityId:f.id});
-    }
-    if(rules.categories.accommodation&&fd<=Math.max(...rules.horizons,45)&&fd>=-7&&assigned.length){
-      const fairStays=stays.filter(x=>String(x.fairId)===String(f.id)),covered=new Set(fairStays.flatMap(stayIds).map(String)),roomed=new Set(fairStays.flatMap(roomIds).map(String));
-      for(const wid of assigned){
-        if(!covered.has(String(wid)))add({id:eventId('stay-missing',f.id,wid),type:'accommodation',severity:fd<=7?'high':'medium',fairId:f.id,workerId:wid,title:`Alojamento por definir · ${workerLabel(wm.get(String(wid)))}`,meta:`${fairLabel(f)} · operação em ${__pl(fd,'dia','dias')}`,dueDate:start,entityType:'fair',entityId:f.id});
-        else if(fairStays.some(s=>stayIds(s).includes(String(wid)))&&!roomed.has(String(wid)))add({id:eventId('room-missing',f.id,wid),type:'accommodation',severity:fd<=7?'high':'medium',fairId:f.id,workerId:wid,title:`Quarto por atribuir · ${workerLabel(wm.get(String(wid)))}`,meta:`${fairLabel(f)} · alojamento registado sem quarto`,dueDate:start,entityType:'fair',entityId:f.id});
-      }
     }
     if(rules.categories.availability&&assigned.length){
       for(const wid of assigned){for(const a of availability.filter(x=>String(x.workerId)===String(wid)&&!x.archived)){if(overlap(start,end,a.startDate||a.start,a.endDate||a.end)){add({id:eventId('availability',f.id,wid,a.id),type:'availability',severity:'critical',fairId:f.id,workerId:wid,title:`Indisponibilidade sobreposta · ${workerLabel(wm.get(String(wid)))}`,meta:`${fairLabel(f)} · ${a.reason||a.type||'Indisponível'} · ${normDate(a.startDate||a.start)} → ${normDate(a.endDate||a.end||a.startDate||a.start)}`,dueDate:start,entityType:'availability',entityId:a.id});}}}
@@ -121,7 +108,7 @@ export function deriveAutomationEvents(rules=automationRules()){
   if(rules.categories.requirements)for(const r of requirements.filter(x=>!['Concluído','Não aplicável'].includes(x.state)&&x.due)){const d=daysTo(r.due);if(d!==null&&d<=Number(rules.taskDays||7)){const hBy=r.handledBy?` · Trata: ${r.handledBy}`:'';add({id:eventId('requirement',r.id,d<0?'overdue':'due'),type:'requirement',severity:severityForDays(d),fairId:r.fairId||'',title:`${d<0?'Requisito vencido':'Requisito próximo'} · ${r.title||'Requisito'}`,meta:`${fairLabel(fm.get(String(r.fairId)))}${hBy} · ${d<0?Math.abs(d)+' dia(s) em atraso':d+' dia(s)'}`,dueDate:normDate(r.due),entityType:'requirement',entityId:r.id});}}
   if(rules.categories.rfq)for(const r of rfqs.filter(x=>!['Adjudicado','Fechado'].includes(x.status)&&x.dueDate)){const d=daysTo(r.dueDate);if(d!==null&&d<=Number(rules.rfqDays||7)){const pending=(r.supplierIds||[]).filter(sid=>!Number(r.quotes?.[sid]?.amount||0));add({id:eventId('rfq',r.id,d<0?'overdue':'due'),type:'rfq',severity:severityForDays(d),fairId:r.fairId||'',title:`${d<0?'RFQ vencido':'RFQ próximo do prazo'} · ${r.service||'Pedido'}`,meta:`${fairLabel(fm.get(String(r.fairId)))} · ${r.status||'Aberto'}${pending.length?` · ${__pl(pending.length,'fornecedor','fornecedores')} sem proposta`:''}`,dueDate:normDate(r.dueDate),entityType:'rfq',entityId:r.id});if(pending.length)add({id:eventId('rfq-responses',r.id,pending.length),type:'rfq',severity:d<=2?'high':'medium',fairId:r.fairId||'',title:`Propostas em falta · ${r.service||'Pedido'}`,meta:`${pending.length}/${__pl((r.supplierIds||[]).length,'fornecedor','fornecedores')} ainda sem valor registado`,dueDate:normDate(r.dueDate),entityType:'rfq',entityId:r.id});}}
   if(rules.categories.invoices)for(const inv of invoices.filter(x=>!['Paga','Pago'].includes(x.status||x.state)&&x.dueDate)){const d=daysTo(inv.dueDate);if(d!==null&&d<=Number(rules.invoiceDays||15))add({id:eventId('invoice',inv.id,d<0?'overdue':'due'),type:'invoice',severity:severityForDays(d),fairId:inv.fairId||'',supplierId:inv.supplierId||'',title:`Fatura ${d<0?'vencida':'a vencer'} · ${inv.number||'Sem número'}`,meta:`${fairLabel(fm.get(String(inv.fairId)))} · ${Number(inv.amount||0).toLocaleString('pt-PT',{style:'currency',currency:'EUR'})}`,dueDate:normDate(inv.dueDate),entityType:'invoice',entityId:inv.id});}
-  if(rules.categories.budget){for(const f of fairs.filter(activeFair)){const fb=budgets.filter(x=>String(x.fairId)===String(f.id)),fc=costs.filter(x=>String(x.fairId)===String(f.id)),b=fb.reduce((n,x)=>n+Number(x.amount||0),0);if(b){const used=fc.reduce((n,x)=>n+Number(x.amount||0),0),pct=Math.round(used/b*100);if(pct>=Number(rules.budgetWarningPct||85))add({id:eventId('budget',f.id,pct>=100?'over':'warning'),type:'budget',severity:pct>=100?'high':'medium',fairId:f.id,title:`Orçamento ${pct>=100?'ultrapassado':'próximo do limite'} · ${fairLabel(f)}`,meta:`${pct}% · ${used.toLocaleString('pt-PT',{style:'currency',currency:'EUR'})} / ${b.toLocaleString('pt-PT',{style:'currency',currency:'EUR'})}`,entityType:'fair',entityId:f.id});}
+  if(rules.categories.budget){for(const f of fairs.filter(activeFair)){const fb=budgets.filter(x=>String(x.fairId)===String(f.id)),fc=costs.filter(x=>String(x.fairId)===String(f.id));
     const cats=uniq([...fb.map(x=>x.category),...fc.map(x=>x.category)]);for(const cat of cats){const cb=fb.filter(x=>x.category===cat).reduce((n,x)=>n+Number(x.amount||0),0);if(!cb)continue;const cu=fc.filter(x=>x.category===cat).reduce((n,x)=>n+Number(x.amount||0),0),cp=Math.round(cu/cb*100);if(cp>=100)add({id:eventId('budget-category',f.id,cat),type:'budget',severity:'high',fairId:f.id,title:`Categoria acima do orçamento · ${cat||'Sem categoria'}`,meta:`${fairLabel(f)} · ${cp}% · ${cu.toLocaleString('pt-PT',{style:'currency',currency:'EUR'})} / ${cb.toLocaleString('pt-PT',{style:'currency',currency:'EUR'})}`,entityType:'fair',entityId:f.id});}}
   }
   return events;
