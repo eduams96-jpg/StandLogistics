@@ -1,0 +1,116 @@
+import { fairWorkspace, withFairStatus } from '../fair-workspace.mjs';
+import { audit } from '../db.mjs';
+import { previewBulkImport, importBulk } from '../bulk-import.mjs';
+import { moneyOverview } from '../money-overview.mjs';
+import { areaOverview } from '../area-overview.mjs';
+import {
+  operationalSnapshot,
+  operationalCommandCenter,
+  operationalTodayWorkspace,
+  safeDeleteProjects,
+  performOperationalAction,
+  procurementLifecycleReport,
+  procurementWorkspace,
+  editionComparison,
+} from '../operations.mjs';
+
+const todayWithStatus = (r) => (withFairStatus(r.command || { fairs: [] }), r);
+
+export async function handleOperationsRoutes(ctx, { req, res, url, p, method }) {
+  const { jsonRes, bad, readJson, auth, okRoute, requireWrite } = ctx;
+  if (p === '/api/operations/snapshot' && method === 'GET') return okRoute(req, res, operationalSnapshot);
+  if (p === '/api/operations/today' && method === 'GET') {
+    const u = auth(req, res);
+    if (!u) return;
+    try {
+      return jsonRes(res, 200, {
+        ok: true,
+        ...todayWithStatus(
+          operationalTodayWorkspace({
+            limit: Number(url.searchParams.get('limit') || 50),
+            days: Number(url.searchParams.get('days') || 7),
+          }),
+        ),
+      });
+    } catch (e) {
+      return bad(res, 400, e.message);
+    }
+  }
+  if (p === '/api/operations/command-center' && method === 'GET') {
+    const u = auth(req, res);
+    if (!u) return;
+    try {
+      return jsonRes(res, 200, {
+        ok: true,
+        ...withFairStatus(operationalCommandCenter({ limit: Number(url.searchParams.get('limit') || 60) })),
+      });
+    } catch (e) {
+      return bad(res, 400, e.message);
+    }
+  }
+  if (p === '/api/operations/action' && method === 'POST') {
+    const u = auth(req, res);
+    if (!u) return;
+    if (!requireWrite(u, res)) return;
+    try {
+      return jsonRes(res, 200, { ok: true, item: performOperationalAction(await readJson(req), u.id) });
+    } catch (e) {
+      return bad(res, 400, e.message);
+    }
+  }
+  if (p === '/api/projects/bulk-delete-safe' && method === 'POST') {
+    const u = auth(req, res);
+    if (!u) return;
+    if (!requireWrite(u, res)) return;
+    try {
+      const body = await readJson(req);
+      return jsonRes(res, 200, { ok: true, ...safeDeleteProjects(body.ids || [], u.id) });
+    } catch (e) {
+      return bad(res, 400, e.message);
+    }
+  }
+  if (p === '/api/procurement/workspace' && method === 'GET')
+    return okRoute(req, res, () => procurementWorkspace({ fairId: url.searchParams.get('fairId') || '' }));
+  if (p === '/api/money/overview' && method === 'GET') return okRoute(req, res, moneyOverview);
+  if (p === '/api/areas/overview' && method === 'GET') return okRoute(req, res, areaOverview);
+  if (p === '/api/procurement/overview' && method === 'GET')
+    return okRoute(req, res, () =>
+      procurementLifecycleReport({ fairId: url.searchParams.get('fairId') || '' }),
+    );
+  if (p === '/api/editions/compare' && method === 'GET')
+    return okRoute(req, res, () => editionComparison(url.searchParams.get('fairId') || ''));
+
+  if (p === '/api/bulk/preview' && method === 'POST') {
+    const u = auth(req, res);
+    if (!u) return;
+    try {
+      return jsonRes(res, 200, previewBulkImport(await readJson(req)));
+    } catch (e) {
+      return bad(res, 400, e.message);
+    }
+  }
+  if (p === '/api/bulk/import' && method === 'POST') {
+    const u = auth(req, res);
+    if (!u) return;
+    if (!requireWrite(u, res)) return;
+    try {
+      const body = await readJson(req),
+        result = importBulk(body, u.id);
+      audit(u.id, 'bulk_import', body.entity || 'unknown', 'bulk_import', null, result);
+      return jsonRes(res, 200, result);
+    } catch (e) {
+      return bad(res, 400, e.message);
+    }
+  }
+
+  let fairWorkspaceMatch = p.match(/^\/api\/fairs\/([^/]+)\/workspace$/);
+  if (fairWorkspaceMatch && method === 'GET') {
+    const u = auth(req, res);
+    if (!u) return;
+    const fairId = decodeURIComponent(fairWorkspaceMatch[1]),
+      out = fairWorkspace(fairId, { baseOps: url.searchParams.get('base') === 'ops' });
+    if (!out) return bad(res, 404, 'not_found');
+    return jsonRes(res, 200, { ok: true, ...out });
+  }
+  return false;
+}

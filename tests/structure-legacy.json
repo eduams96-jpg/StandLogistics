@@ -1,10 +1,6 @@
 {
   "startupGzipBaseline": 17515,
   "files": {
-    "app/server.mjs": {
-      "lines": 1989,
-      "bytes": 70456
-    },
     "public/app.js": {
       "lines": 1779,
       "bytes": 49723
