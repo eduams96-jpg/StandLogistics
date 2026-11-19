@@ -33,4 +33,10 @@ if (bad.length) {
   console.error(`Por formatar: ${bad.join(', ')}`);
   process.exit(1);
 }
+// O atualizador já instalado nos PCs lê app/version.mjs com esta regex (desktop/updater/main.go).
+const versionSrc = fs.readFileSync(path.join(root, 'app/version.mjs'), 'utf8');
+if (!/APP_VERSION=['"]([^'"]+)['"]/.test(versionSrc)) {
+  console.error("app/version.mjs tem de manter APP_VERSION='x.y.z' sem espaços (atualizador instalado).");
+  process.exit(1);
+}
 console.log(`PASS format-check-smoke (${files.length} ficheiros)`);

@@ -1,0 +1,1 @@
+Corrigida a atualização para a v0.60: a versão anterior não chegava a instalar-se. Sem outras mudanças no funcionamento.
