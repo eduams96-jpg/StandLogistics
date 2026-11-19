@@ -3,29 +3,25 @@ import {
   VAN_TYPES,
   VAN_OWNERSHIP_TYPES,
   buildSupportVansModel,
-  formatSupportVanWhatsAppTrip
+  formatSupportVanWhatsAppTrip,
 } from '../public/modules/support-vans-ui.js';
 
-assert.ok(VAN_TYPES.some(v => v.includes('9 Lugares')));
+assert.ok(VAN_TYPES.some((v) => v.includes('9 Lugares')));
 assert.ok(VAN_OWNERSHIP_TYPES.includes('Aluguer (Rent-a-Car)'));
 
 const mockFair = {
   id: 'f_1',
   name: 'Batimat Paris 2026',
-  city: 'Paris'
+  city: 'Paris',
 };
 
 const mockWorkers = [
   { id: 'w_1', name: 'João Santos', phone: '911111111', role: 'Condutor / Montador' },
   { id: 'w_2', name: 'Pedro Neves', phone: '922222222', role: 'Montador' },
-  { id: 'w_3', name: 'Tiago Ramos', phone: '933333333', role: 'Eletricista' }
+  { id: 'w_3', name: 'Tiago Ramos', phone: '933333333', role: 'Eletricista' },
 ];
 
-const mockTeam = [
-  { workerId: 'w_1' },
-  { workerId: 'w_2' },
-  { workerId: 'w_3' }
-];
+const mockTeam = [{ workerId: 'w_1' }, { workerId: 'w_2' }, { workerId: 'w_3' }];
 
 const mockDocs = [
   {
@@ -43,15 +39,15 @@ const mockDocs = [
     pickupLocation: 'Aeroporto Francisco Sá Carneiro',
     pickupDate: '2026-10-01',
     returnLocation: 'Aeroporto Francisco Sá Carneiro',
-    returnDate: '2026-10-10'
-  }
+    returnDate: '2026-10-10',
+  },
 ];
 
 const model = buildSupportVansModel({
   transportDocs: mockDocs,
   workers: mockWorkers,
   team: mockTeam,
-  fair: mockFair
+  fair: mockFair,
 });
 
 assert.equal(model.totalVans, 1);

@@ -5,7 +5,7 @@ import {
   enqueueOfflineAction,
   flushOfflineQueue,
   saveWorkspaceCache,
-  loadWorkspaceCache
+  loadWorkspaceCache,
 } from '../public/modules/field-app.js';
 
 // 1–2. field.html (viewport, câmara, separadores, estado da rede, field-app.js) e conferir um item da checklist
@@ -15,9 +15,9 @@ import {
 // 3. Offline queue & workspace cache unit tests
 const memStore = new Map();
 globalThis.localStorage = {
-  getItem: k => memStore.has(k) ? memStore.get(k) : null,
+  getItem: (k) => (memStore.has(k) ? memStore.get(k) : null),
   setItem: (k, v) => memStore.set(k, String(v)),
-  removeItem: k => memStore.delete(k)
+  removeItem: (k) => memStore.delete(k),
 };
 
 setOfflineQueue([]);
@@ -27,13 +27,13 @@ enqueueOfflineAction({
   path: '/records/fair_checklist/chk_1',
   method: 'PATCH',
   json: { id: 'chk_1', checked: false },
-  label: 'Checklist'
+  label: 'Checklist',
 });
 enqueueOfflineAction({
   path: '/records/fair_checklist/chk_1',
   method: 'PATCH',
   json: { id: 'chk_1', checked: true },
-  label: 'Checklist'
+  label: 'Checklist',
 });
 assert.strictEqual(getOfflineQueue().length, 1, 'PATCH on same checklist item must deduplicate in queue');
 assert.strictEqual(getOfflineQueue()[0].json.checked, true);

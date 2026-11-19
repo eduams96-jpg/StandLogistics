@@ -4,5 +4,9 @@ export async function openFreightQuotesModal(fid, fairDataFn, ctx) {
   if (!fid) return ctx.toast?.('Cria primeiro uma Feira ativa para comparar cotações de frete.');
   const { openTransportPanel } = await import('./transport/panel.js');
   // Fora da ficha, fechar o painel não muda de página.
-  return openTransportPanel(fid, { ...ctx, fairData: fairDataFn, openFairDetail: null }, { passo: 'cotacoes' });
+  return openTransportPanel(
+    fid,
+    { ...ctx, fairData: fairDataFn, openFairDetail: null },
+    { passo: 'cotacoes' },
+  );
 }

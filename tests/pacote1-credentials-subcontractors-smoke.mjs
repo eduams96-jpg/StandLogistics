@@ -2,27 +2,68 @@ import assert from 'node:assert/strict';
 import {
   buildCredentialsModel,
   buildTravelAgencyRequestText,
-  buildWorkerItineraryText
+  buildWorkerItineraryText,
 } from '../public/modules/fair-credentials-travel.js';
 import {
   isSubcontractorWorker,
   buildSubcontractorTimesheetModel,
-  formatSubcontractorTimesheetText
+  formatSubcontractorTimesheetText,
 } from '../public/modules/subcontractor-timesheet.js';
 
-
 // 1. Test buildCredentialsModel
-const fair = { id: 'f1', name: 'Cersaie 2026', city: 'Bologna', country: 'IT', venue: 'BolognaFiere', buildStart: '2026-09-18', dismantleEnd: '2026-09-26' };
+const fair = {
+  id: 'f1',
+  name: 'Cersaie 2026',
+  city: 'Bologna',
+  country: 'IT',
+  venue: 'BolognaFiere',
+  buildStart: '2026-09-18',
+  dismantleEnd: '2026-09-26',
+};
 const workers = [
-  { id: 'w1', name: 'Carlos Rocha', role: 'Chefe de Equipa', company: 'Interno', ccNumber: '12345678', ccExpiry: '2029-05-10', phone: '910000001' },
-  { id: 'w2', name: 'Marco Silva', role: 'Carpinteiro', company: 'SubCarp Lda', workerType: 'Subcontratado', passportNumber: 'P87654321', passportExpiry: '2028-01-01', phone: '910000002' }
+  {
+    id: 'w1',
+    name: 'Carlos Rocha',
+    role: 'Chefe de Equipa',
+    company: 'Interno',
+    ccNumber: '12345678',
+    ccExpiry: '2029-05-10',
+    phone: '910000001',
+  },
+  {
+    id: 'w2',
+    name: 'Marco Silva',
+    role: 'Carpinteiro',
+    company: 'SubCarp Lda',
+    workerType: 'Subcontratado',
+    passportNumber: 'P87654321',
+    passportExpiry: '2028-01-01',
+    phone: '910000002',
+  },
 ];
 const team = [
-  { id: 'ft1', fairId: 'f1', workerId: 'w1', role: 'Chefe de Equipa', badgeStatus: 'Emitido / Entregue', badgeType: 'Passe Montagem', badgeRef: 'BADGE-01' },
-  { id: 'ft2', fairId: 'f1', workerId: 'w2', role: 'Carpinteiro', badgeStatus: 'Por pedir' }
+  {
+    id: 'ft1',
+    fairId: 'f1',
+    workerId: 'w1',
+    role: 'Chefe de Equipa',
+    badgeStatus: 'Emitido / Entregue',
+    badgeType: 'Passe Montagem',
+    badgeRef: 'BADGE-01',
+  },
+  { id: 'ft2', fairId: 'f1', workerId: 'w2', role: 'Carpinteiro', badgeStatus: 'Por pedir' },
 ];
 const trucks = [
-  { id: 'tr1', fairId: 'f1', company: 'TransLog', plate: 'AA-00-BB', driver: 'João Motorista', passStatus: 'Submetido no Portal', passSlot: '2026-09-18 08:00 - Porta Norte', passRef: 'SLOT-99' }
+  {
+    id: 'tr1',
+    fairId: 'f1',
+    company: 'TransLog',
+    plate: 'AA-00-BB',
+    driver: 'João Motorista',
+    passStatus: 'Submetido no Portal',
+    passSlot: '2026-09-18 08:00 - Porta Norte',
+    passRef: 'SLOT-99',
+  },
 ];
 
 const credModel = buildCredentialsModel({ fair, team, workers, trucks, transportDocs: [] });
@@ -34,7 +75,16 @@ assert.equal(credModel.truckRows[0].passRef, 'SLOT-99');
 
 // 2. Test buildTravelAgencyRequestText & buildWorkerItineraryText
 const travels = [
-  { id: 'tv1', fairId: 'f1', type: 'Voo', company: 'Ryanair', date: '2026-09-17', time: '07:30', ref: 'FR1234', workerIds: ['w1', 'w2'] }
+  {
+    id: 'tv1',
+    fairId: 'f1',
+    type: 'Voo',
+    company: 'Ryanair',
+    date: '2026-09-17',
+    time: '07:30',
+    ref: 'FR1234',
+    workerIds: ['w1', 'w2'],
+  },
 ];
 const stays = [
   {
@@ -45,8 +95,8 @@ const stays = [
     checkout: '2026-09-26',
     address: 'Via Stalingrado 10',
     workerIds: ['w1', 'w2'],
-    rooms: [{ label: 'Quarto 101', type: 'TWIN', workerIds: ['w1', 'w2'] }]
-  }
+    rooms: [{ label: 'Quarto 101', type: 'TWIN', workerIds: ['w1', 'w2'] }],
+  },
 ];
 
 const agencyText = buildTravelAgencyRequestText({ fair, team, workers, travels });
@@ -63,9 +113,12 @@ const itineraryText = buildWorkerItineraryText({
   badgeRef: 'BADGE-01',
   travels,
   stays,
-  workers
+  workers,
 });
-assert.ok(itineraryText.includes('*ITINERÁRIO INDIVIDUAL DE MISSÃO — Cersaie 2026*'), 'Itinerary header present');
+assert.ok(
+  itineraryText.includes('*ITINERÁRIO INDIVIDUAL DE MISSÃO — Cersaie 2026*'),
+  'Itinerary header present',
+);
 assert.ok(itineraryText.includes('BADGE-01'), 'Includes badge ref');
 assert.ok(itineraryText.includes('FR1234'), 'Includes flight reference');
 assert.ok(itineraryText.includes('Hotel Bologna Fiera'), 'Includes hotel name');
@@ -77,9 +130,35 @@ assert.equal(isSubcontractorWorker(workers[0], 'Interno'), false, 'Internal work
 assert.equal(isSubcontractorWorker(workers[1], 'Interno'), true, 'External worker is subcontractor');
 
 const attendances = [
-  { id: 'at1', fairId: 'f1', workerId: 'w1', date: '2026-09-18', status: 'Presente', hours: 8, extraHours: 2 },
-  { id: 'at2', fairId: 'f1', workerId: 'w2', date: '2026-09-18', status: 'Presente', hours: 9, extraHours: 3, notes: 'Montagem estrutura' },
-  { id: 'at3', fairId: 'f1', workerId: 'w2', date: '2026-09-19', status: 'Viagem', hours: 8, extraHours: 0, notes: 'Regresso' }
+  {
+    id: 'at1',
+    fairId: 'f1',
+    workerId: 'w1',
+    date: '2026-09-18',
+    status: 'Presente',
+    hours: 8,
+    extraHours: 2,
+  },
+  {
+    id: 'at2',
+    fairId: 'f1',
+    workerId: 'w2',
+    date: '2026-09-18',
+    status: 'Presente',
+    hours: 9,
+    extraHours: 3,
+    notes: 'Montagem estrutura',
+  },
+  {
+    id: 'at3',
+    fairId: 'f1',
+    workerId: 'w2',
+    date: '2026-09-19',
+    status: 'Viagem',
+    hours: 8,
+    extraHours: 0,
+    notes: 'Regresso',
+  },
 ];
 
 const subModel = buildSubcontractorTimesheetModel({
@@ -88,7 +167,7 @@ const subModel = buildSubcontractorTimesheetModel({
   workers,
   team,
   defaultInternalCompany: 'Interno',
-  onlySubcontractors: true
+  onlySubcontractors: true,
 });
 
 assert.equal(subModel.totalWorkers, 1, 'Only 1 subcontractor worker');

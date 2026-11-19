@@ -3,11 +3,11 @@ import { formatFreightQuoteWhatsAppText } from '../public/modules/transport/quot
 import {
   FREIGHT_VEHICLE_TYPES,
   FREIGHT_QUOTE_STATUSES,
-  buildFreightQuotesModel
+  buildFreightQuotesModel,
 } from '../public/modules/transport/quotes.js';
 
 // 1. Constantes
-assert.ok(FREIGHT_VEHICLE_TYPES.some(v => v.includes('13.6 LDM') || v.includes('Grupagem')));
+assert.ok(FREIGHT_VEHICLE_TYPES.some((v) => v.includes('13.6 LDM') || v.includes('Grupagem')));
 assert.ok(FREIGHT_QUOTE_STATUSES.includes('Adjudicada'));
 
 // 2. Modelo de Comparação de Cotações
@@ -16,7 +16,7 @@ const mockFair = {
   name: 'EquipHotel Paris 2026',
   city: 'Paris',
   country: 'França',
-  venue: 'Paris Expo Porte de Versailles'
+  venue: 'Paris Expo Porte de Versailles',
 };
 
 const mockDocs = [
@@ -31,7 +31,7 @@ const mockDocs = [
     transitDays: 2,
     freeWaitingHours: 2,
     waitingHourCost: 45,
-    status: 'Recebida'
+    status: 'Recebida',
   },
   {
     id: 'q_2',
@@ -45,7 +45,7 @@ const mockDocs = [
     freeWaitingHours: 3,
     waitingHourCost: 40,
     status: 'Adjudicada',
-    actualExtraCosts: 90 // 2 horas de espera extra
+    actualExtraCosts: 90, // 2 horas de espera extra
   },
   {
     id: 'q_3',
@@ -56,18 +56,18 @@ const mockDocs = [
     priceBase: 1850,
     tollsIncluded: false,
     transitDays: 1,
-    status: 'Recusada'
-  }
+    status: 'Recusada',
+  },
 ];
 
 const mockBudget = [
-  { id: 'b_1', category: 'Transporte & Camiões', description: 'Frete TIR Paris', amount: 2800 }
+  { id: 'b_1', category: 'Transporte & Camiões', description: 'Frete TIR Paris', amount: 2800 },
 ];
 
 const model = buildFreightQuotesModel({
   transportDocs: mockDocs,
   fair: mockFair,
-  budget: mockBudget
+  budget: mockBudget,
 });
 
 assert.equal(model.totalQuotes, 3);

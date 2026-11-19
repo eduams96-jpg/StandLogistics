@@ -6,7 +6,7 @@ export const CLAIM_INCIDENT_TYPES = [
   'Molhado / Infiltração de Água no Reboque',
   'Falta de Volumes / Extravio Parcial',
   'Atraso Crítico na Entrega (Perda de Janela de Cais)',
-  'Avaria Mecânica / Acidente Rodoviário'
+  'Avaria Mecânica / Acidente Rodoviário',
 ];
 
 export const CLAIM_STATUSES = [
@@ -14,14 +14,14 @@ export const CLAIM_STATUSES = [
   'Reclamação Enviada à Transportadora',
   'Indemnização Aceite / Acordo',
   'Sinistro Encerrado',
-  'Rejeitado pela Seguradora'
+  'Rejeitado pela Seguradora',
 ];
 
 export function buildCargoClaimsModel({ transportDocs = [], trucks = [], fair = {} } = {}) {
-  const docs = (transportDocs || []).filter(d => !d.archived && d.docType === 'cargo_damage_claim');
-  const tMap = new Map((trucks || []).map(t => [String(t.id), t]));
+  const docs = (transportDocs || []).filter((d) => !d.archived && d.docType === 'cargo_damage_claim');
+  const tMap = new Map((trucks || []).map((t) => [String(t.id), t]));
 
-  const claims = docs.map(d => {
+  const claims = docs.map((d) => {
     const tr = tMap.get(String(d.truckId)) || {};
     const estimatedDamageEuro = Number(d.estimatedDamageEuro || d.amount || 0);
 
@@ -42,12 +42,12 @@ export function buildCargoClaimsModel({ transportDocs = [], trucks = [], fair = 
       estimatedDamageEuro,
       status: d.status || 'Pendente / Em Peritagem',
       reportedBy: d.reportedBy || 'Encarregado no Pavilhão',
-      photosRef: d.photosRef || ''
+      photosRef: d.photosRef || '',
     };
   });
 
   const totalEstimatedPrejudice = claims.reduce((s, c) => s + c.estimatedDamageEuro, 0);
-  const pendingClaims = claims.filter(c => c.status.includes('Pendente') || c.status.includes('Enviada'));
+  const pendingClaims = claims.filter((c) => c.status.includes('Pendente') || c.status.includes('Enviada'));
 
   return {
     fairName: fair.name || 'Feira',
@@ -56,7 +56,7 @@ export function buildCargoClaimsModel({ transportDocs = [], trucks = [], fair = 
     claims,
     totalClaims: claims.length,
     pendingClaimsCount: pendingClaims.length,
-    totalEstimatedPrejudice
+    totalEstimatedPrejudice,
   };
 }
 
@@ -80,14 +80,21 @@ export function formatCargoClaimWhatsAppText({ fair = {}, claim = {}, truck = {}
 
   if (claim.affectedStands) lines.push(`🏛️ *Stands / Estruturas Afetadas:* ${claim.affectedStands}`);
   if (claim.description) lines.push(`🔎 *Detalhe dos Danos:* ${claim.description}`);
-  if (claim.estimatedDamageEuro > 0) lines.push(`💶 *Prejuízo Estimado:* €${claim.estimatedDamageEuro.toFixed(2)}`);
+  if (claim.estimatedDamageEuro > 0)
+    lines.push(`💶 *Prejuízo Estimado:* €${claim.estimatedDamageEuro.toFixed(2)}`);
 
-  lines.push('\n_Solicitamos abertura imediata de processo de peritagem junto da vossa companhia de seguros (CMR). Fotografias comprobatórias disponíveis._');
+  lines.push(
+    '\n_Solicitamos abertura imediata de processo de peritagem junto da vossa companhia de seguros (CMR). Fotografias comprobatórias disponíveis._',
+  );
   return lines.join('\n');
 }
 
 export function formatCargoClaimOfficialSheet({ fair = {}, claim = {}, truck = {} } = {}) {
-  const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const esc = (s) =>
+    String(s ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
   return `<!doctype html>
 <html>
 <head>
@@ -182,7 +189,7 @@ export async function openCargoDamageClaimsModal(fid, initialTruckId = '', fairD
     const model = buildCargoClaimsModel({
       transportDocs: rawDocs,
       trucks,
-      fair
+      fair,
     });
 
     modal(`<div class="modal-head" style="background:#450a0a;color:#fff;border-bottom:none">
@@ -214,8 +221,10 @@ export async function openCargoDamageClaimsModal(fid, initialTruckId = '', fairD
       </div>
 
       <div style="display:grid;gap:10px">
-        ${model.claims.map(c => {
-          return `<div style="background:#fff;border:1px solid #e2e8f0;border-left:4px solid #dc2626;border-radius:8px;padding:12px;box-shadow:0 1px 3px rgba(0,0,0,.04)">
+        ${
+          model.claims
+            .map((c) => {
+              return `<div style="background:#fff;border:1px solid #e2e8f0;border-left:4px solid #dc2626;border-radius:8px;padding:12px;box-shadow:0 1px 3px rgba(0,0,0,.04)">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px">
               <div>
                 <b style="font-size:14px;color:#991b1b">${esc(c.incidentType)}</b>
@@ -246,18 +255,21 @@ export async function openCargoDamageClaimsModal(fid, initialTruckId = '', fairD
               ${c.cmrReservationText ? `<div style="margin-top:4px;color:#991b1b;font-style:italic"><b>Texto da Reserva CMR:</b> "${esc(c.cmrReservationText)}"</div>` : ''}
             </div>
           </div>`;
-        }).join('') || '<div class="empty" style="padding:24px;text-align:center">Sem registos de danos ou não-conformidades de transporte.</div>'}
+            })
+            .join('') ||
+          '<div class="empty" style="padding:24px;text-align:center">Sem registos de danos ou não-conformidades de transporte.</div>'
+        }
       </div>
     </div>`);
 
     $('#addClaimBtn').onclick = () => openClaimEditor(null, initialTruckId);
 
-    $$('[data-claim-sheet]').forEach(btn => {
+    $$('[data-claim-sheet]').forEach((btn) => {
       btn.onclick = () => {
         const cid = btn.dataset.claimSheet;
-        const target = model.claims.find(c => c.id === cid);
+        const target = model.claims.find((c) => c.id === cid);
         if (!target) return;
-        const tr = trucks.find(t => String(t.id) === String(target.truckId)) || {};
+        const tr = trucks.find((t) => String(t.id) === String(target.truckId)) || {};
         const html = formatCargoClaimOfficialSheet({ fair, claim: target, truck: tr });
         const w = window.open('about:blank', '_blank');
         if (!w) return toast('Janela bloqueada pelo navegador');
@@ -269,29 +281,31 @@ export async function openCargoDamageClaimsModal(fid, initialTruckId = '', fairD
       };
     });
 
-    $$('[data-claim-wa]').forEach(btn => {
+    $$('[data-claim-wa]').forEach((btn) => {
       btn.onclick = () => {
         const cid = btn.dataset.claimWa;
-        const target = model.claims.find(c => c.id === cid);
+        const target = model.claims.find((c) => c.id === cid);
         if (!target) return;
-        const tr = trucks.find(t => String(t.id) === String(target.truckId)) || {};
+        const tr = trucks.find((t) => String(t.id) === String(target.truckId)) || {};
         const text = formatCargoClaimWhatsAppText({ fair, claim: target, truck: tr });
         window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(text), '_blank');
       };
     });
 
-    $$('[data-claim-edit]').forEach(btn => {
+    $$('[data-claim-edit]').forEach((btn) => {
       btn.onclick = () => {
         const cid = btn.dataset.claimEdit;
-        const target = model.claims.find(c => c.id === cid);
+        const target = model.claims.find((c) => c.id === cid);
         if (target) openClaimEditor(target);
       };
     });
 
-    $$('[data-claim-del]').forEach(btn => {
+    $$('[data-claim-del]').forEach((btn) => {
       btn.onclick = async () => {
         if (!confirm('Eliminar este registo de dano / sinistro?')) return;
-        await api('/records/fair_transport_doc/' + encodeURIComponent(btn.dataset.claimDel), { method: 'DELETE' });
+        await api('/records/fair_transport_doc/' + encodeURIComponent(btn.dataset.claimDel), {
+          method: 'DELETE',
+        });
         toast('Registo eliminado');
         const updated = await fairDataFn(fid);
         rawDocs = updated.fair_transport_doc || [];
@@ -312,12 +326,12 @@ export async function openCargoDamageClaimsModal(fid, initialTruckId = '', fairD
       <label>Camião / Viatura Envolvida
         <select id="clmTruck">
           <option value="">(Transporte Geral / Sem viatura específica)</option>
-          ${trucks.map(t => `<option value="${esc(t.id)}" ${String(t.id) === String(selTruckId) ? 'selected' : ''}>${esc(t.company || t.type || 'Viatura')} (${esc(t.plate || 'Sem matrícula')})</option>`).join('')}
+          ${trucks.map((t) => `<option value="${esc(t.id)}" ${String(t.id) === String(selTruckId) ? 'selected' : ''}>${esc(t.company || t.type || 'Viatura')} (${esc(t.plate || 'Sem matrícula')})</option>`).join('')}
         </select>
       </label>
       <label>Tipo de Não-Conformidade
         <select id="clmType">
-          ${CLAIM_INCIDENT_TYPES.map(it => `<option ${it === (claim?.incidentType || '') ? 'selected' : ''}>${it}</option>`).join('')}
+          ${CLAIM_INCIDENT_TYPES.map((it) => `<option ${it === (claim?.incidentType || '') ? 'selected' : ''}>${it}</option>`).join('')}
         </select>
       </label>
       <label>Data da Ocorrência
@@ -331,7 +345,7 @@ export async function openCargoDamageClaimsModal(fid, initialTruckId = '', fairD
       </label>
       <label>Estado do Processo
         <select id="clmStatus">
-          ${CLAIM_STATUSES.map(st => `<option ${st === (claim?.status || '') ? 'selected' : ''}>${st}</option>`).join('')}
+          ${CLAIM_STATUSES.map((st) => `<option ${st === (claim?.status || '') ? 'selected' : ''}>${st}</option>`).join('')}
         </select>
       </label>
 
@@ -358,10 +372,10 @@ export async function openCargoDamageClaimsModal(fid, initialTruckId = '', fairD
       </div>
     </form>`);
 
-    $('#claimForm').onsubmit = async e => {
+    $('#claimForm').onsubmit = async (e) => {
       e.preventDefault();
       const trId = $('#clmTruck').value;
-      const matchedTruck = trucks.find(t => String(t.id) === String(trId)) || {};
+      const matchedTruck = trucks.find((t) => String(t.id) === String(trId)) || {};
 
       const payload = {
         fairId: fid,
@@ -378,11 +392,14 @@ export async function openCargoDamageClaimsModal(fid, initialTruckId = '', fairD
         cmrReservationMade: $('#clmReservationChk').checked,
         cmrReservationText: $('#clmReservationText').value.trim(),
         affectedStands: $('#clmStands').value.trim(),
-        description: $('#clmDesc').value.trim()
+        description: $('#clmDesc').value.trim(),
       };
 
       if (claim?.id) {
-        await api('/records/fair_transport_doc/' + encodeURIComponent(claim.id), { method: 'PATCH', json: payload });
+        await api('/records/fair_transport_doc/' + encodeURIComponent(claim.id), {
+          method: 'PATCH',
+          json: payload,
+        });
         toast('Registo de dano atualizado');
       } else {
         await api('/records/fair_transport_doc', { method: 'POST', json: payload });

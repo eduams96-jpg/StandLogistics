@@ -1,7 +1,5 @@
 import assert from 'node:assert/strict';
-import {
-  buildFleetTimelineModel
-} from '../public/modules/fleet-timeline-ui.js';
+import { buildFleetTimelineModel } from '../public/modules/fleet-timeline-ui.js';
 
 const mockFairs = [
   {
@@ -11,7 +9,7 @@ const mockFairs = [
     anticipationStart: '2026-11-01',
     buildStart: '2026-11-02',
     dismantleStart: '2026-11-06',
-    dismantleEnd: '2026-11-08'
+    dismantleEnd: '2026-11-08',
   },
   {
     id: 'f_2',
@@ -20,24 +18,31 @@ const mockFairs = [
     anticipationStart: '2026-11-04', // Sobrepõe-se com Batimat!
     buildStart: '2026-11-05',
     dismantleStart: '2026-11-09',
-    dismantleEnd: '2026-11-10'
-  }
+    dismantleEnd: '2026-11-10',
+  },
 ];
 
 const mockTrucks = [
   { id: 't_1', fairId: 'f_1', plate: 'AA-10-BB', company: 'TIR Ibérica', date: '2026-11-01' },
-  { id: 't_2', fairId: 'f_2', plate: 'AA-10-BB', company: 'TIR Ibérica', date: '2026-11-04' } // Mesma matrícula em simultâneo!
+  { id: 't_2', fairId: 'f_2', plate: 'AA-10-BB', company: 'TIR Ibérica', date: '2026-11-04' }, // Mesma matrícula em simultâneo!
 ];
 
 const mockVans = [
-  { id: 'v_1', fairId: 'f_1', docType: 'support_van', plate: '99-ZZ-11', pickupDate: '2026-11-01', returnDate: '2026-11-08' }
+  {
+    id: 'v_1',
+    fairId: 'f_1',
+    docType: 'support_van',
+    plate: '99-ZZ-11',
+    pickupDate: '2026-11-01',
+    returnDate: '2026-11-08',
+  },
 ];
 
 const model = buildFleetTimelineModel({
   fairs: mockFairs,
   trucks: mockTrucks,
   supportVans: mockVans,
-  baseDate: '2026-11-01'
+  baseDate: '2026-11-01',
 });
 
 assert.equal(model.totalVehicles, 3);

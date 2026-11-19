@@ -34,7 +34,10 @@ export function openQuickAdd() {
   box.id = 'cmQuick';
   box.className = 'cm-quick';
   const items = QUICK_ADD.filter(([id]) => document.querySelector(id))
-    .map(([id, label], i) => `<button type="button" data-quick="${id}">${i < 9 ? `<kbd>${i + 1}</kbd>` : ''}${label}</button>`)
+    .map(
+      ([id, label], i) =>
+        `<button type="button" data-quick="${id}">${i < 9 ? `<kbd>${i + 1}</kbd>` : ''}${label}</button>`,
+    )
     .join('');
   box.innerHTML = `<div class="cm-quick-box" role="menu"><b>Criar na feira</b>${items}<small>Esc para fechar</small></div>`;
   document.body.appendChild(box);

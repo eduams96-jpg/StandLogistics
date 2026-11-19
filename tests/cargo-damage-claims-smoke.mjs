@@ -4,7 +4,7 @@ import {
   CLAIM_STATUSES,
   buildCargoClaimsModel,
   formatCargoClaimWhatsAppText,
-  formatCargoClaimOfficialSheet
+  formatCargoClaimOfficialSheet,
 } from '../public/modules/cargo-damage-claims.js';
 
 // 1. Constantes
@@ -16,12 +16,10 @@ const mockFair = {
   id: 'f_1',
   name: 'Batimat Paris 2026',
   city: 'Paris',
-  venue: 'Paris Expo Porte de Versailles'
+  venue: 'Paris Expo Porte de Versailles',
 };
 
-const mockTrucks = [
-  { id: 't_1', company: 'TIR Ibérica', plate: '88-ZZ-99', driver: 'Manuel Pereira' }
-];
+const mockTrucks = [{ id: 't_1', company: 'TIR Ibérica', plate: '88-ZZ-99', driver: 'Manuel Pereira' }];
 
 const mockDocs = [
   {
@@ -36,14 +34,14 @@ const mockDocs = [
     affectedStands: 'Stand B14 / Hall 4',
     description: 'Abertura de portas revelou estiva desfeita durante travagem na autoestrada.',
     estimatedDamageEuro: 1250,
-    status: 'Pendente / Em Peritagem'
-  }
+    status: 'Pendente / Em Peritagem',
+  },
 ];
 
 const model = buildCargoClaimsModel({
   transportDocs: mockDocs,
   trucks: mockTrucks,
-  fair: mockFair
+  fair: mockFair,
 });
 
 assert.equal(model.totalClaims, 1);

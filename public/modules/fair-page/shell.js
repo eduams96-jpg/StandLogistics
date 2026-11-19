@@ -80,12 +80,10 @@ export function savedTab(fairId) {
 export function showFairTab(page, tab, fairId) {
   if (!page || !TABS.includes(tab)) return;
   page.dataset.tab = tab;
-  page
-    .querySelectorAll('[data-fair-tab]')
-    .forEach((b) => {
-      b.setAttribute('aria-selected', String(b.dataset.fairTab === tab));
-      b.tabIndex = b.dataset.fairTab === tab ? 0 : -1;
-    });
+  page.querySelectorAll('[data-fair-tab]').forEach((b) => {
+    b.setAttribute('aria-selected', String(b.dataset.fairTab === tab));
+    b.tabIndex = b.dataset.fairTab === tab ? 0 : -1;
+  });
   try {
     sessionStorage.setItem(storageKey(fairId), tab);
   } catch {}

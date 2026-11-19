@@ -1,18 +1,24 @@
-const __pl=(n,s,p)=>`${n} ${Number(n)===1?s:p}`;
+const __pl = (n, s, p) => `${n} ${Number(n) === 1 ? s : p}`;
 // Stand Logistics — Logística de Pavilhão, Time-Slots & Armazenamento de Vazios (Empties)
 
-export const FORKLIFT_TONNAGES = ['2.5t (Elétrico)', '3.5t (Padrão)', '5.0t (Pesado)', '7.0t+ (Especial)', 'Grua Móvel'];
+export const FORKLIFT_TONNAGES = [
+  '2.5t (Elétrico)',
+  '3.5t (Padrão)',
+  '5.0t (Pesado)',
+  '7.0t+ (Especial)',
+  'Grua Móvel',
+];
 
 export const HANDLING_STAGES = ['Descarga / Entrada', 'Montagem (Apoio)', 'Desmontagem (Saída)', 'Retorno'];
 
 export function buildVenueHandlingModel({ fair = {}, transportDocs = [], trucks = [] } = {}) {
-  const docs = (transportDocs || []).filter(d => !d.archived);
-  const tMap = new Map((trucks || []).map(t => [String(t.id), t]));
+  const docs = (transportDocs || []).filter((d) => !d.archived);
+  const tMap = new Map((trucks || []).map((t) => [String(t.id), t]));
 
   // Slots de Cais / Portaria
   const timeSlots = docs
-    .filter(d => /slot|cais|portao|portaria|vpass|acesso/i.test(d.docType || '') || d.slotTime || d.gate)
-    .map(d => {
+    .filter((d) => /slot|cais|portao|portaria|vpass|acesso/i.test(d.docType || '') || d.slotTime || d.gate)
+    .map((d) => {
       const tr = tMap.get(String(d.truckId)) || {};
       return {
         id: d.id,
@@ -25,14 +31,14 @@ export function buildVenueHandlingModel({ fair = {}, transportDocs = [], trucks 
         timeSlot: d.timeSlot || d.slotTime || tr.time || '',
         bookingRef: d.ref || d.bookingRef || '—',
         portalName: d.portalName || 'Portal do Recinto',
-        notes: d.notes || ''
+        notes: d.notes || '',
       };
     });
 
   // Serviços de Empilhador / Grua (Handling)
   const handlingServices = docs
-    .filter(d => /handling|empilhador|grua|maquinaria|forklift/i.test(d.docType || '') || d.tonnage)
-    .map(d => ({
+    .filter((d) => /handling|empilhador|grua|maquinaria|forklift/i.test(d.docType || '') || d.tonnage)
+    .map((d) => ({
       id: d.id,
       stage: d.stage || 'Descarga / Entrada',
       serviceType: d.serviceType || 'Empilhador de Recinto',
@@ -43,13 +49,13 @@ export function buildVenueHandlingModel({ fair = {}, transportDocs = [], trucks 
       endTime: d.endTime || '',
       orderRef: d.ref || '—',
       hall: d.hall || 'Todos',
-      notes: d.notes || ''
+      notes: d.notes || '',
     }));
 
   // Gestão de Vazios (Empties / Leergut / Emballages Vides)
   const emptiesStorage = docs
-    .filter(d => /vazio|empt|leergut|emballag/i.test(d.docType || '') || d.labelCount)
-    .map(d => ({
+    .filter((d) => /vazio|empt|leergut|emballag/i.test(d.docType || '') || d.labelCount)
+    .map((d) => ({
       id: d.id,
       labelCount: Number(d.labelCount || d.quantity || 1),
       packageType: d.packageType || 'Caixas / Paletes de Madeira',
@@ -60,7 +66,7 @@ export function buildVenueHandlingModel({ fair = {}, transportDocs = [], trucks 
       returnTime: d.returnTime || '',
       emptiesTagCode: d.ref || d.tagCode || 'TAG-000',
       isReturned: !!d.isReturned,
-      notes: d.notes || ''
+      notes: d.notes || '',
     }));
 
   return {
@@ -71,22 +77,29 @@ export function buildVenueHandlingModel({ fair = {}, transportDocs = [], trucks 
     handlingServices,
     emptiesStorage,
     totalEmptiesLabels: emptiesStorage.reduce((s, e) => s + e.labelCount, 0),
-    totalEmptiesVolumeM3: emptiesStorage.reduce((s, e) => s + e.volumeM3, 0)
+    totalEmptiesVolumeM3: emptiesStorage.reduce((s, e) => s + e.volumeM3, 0),
   };
 }
 
-export function formatDockGuideWhatsAppText({ fair = {}, slot = {}, truck = {} } = {}, fmtDate = v => v || '—') {
+export function formatDockGuideWhatsAppText(
+  { fair = {}, slot = {}, truck = {} } = {},
+  fmtDate = (v) => v || '—',
+) {
   const lines = [];
   lines.push(`🚚 *GUIA DE ACESSO AO CAIS / PORTARIA — ${fair.name || 'Feira'}*`);
   lines.push(`📍 *Recinto:* ${[fair.venue, fair.city, fair.country].filter(Boolean).join(' · ')}`);
   if (fair.address) lines.push(`🗺️ *Morada GPS Camiões:* ${fair.address}`);
   lines.push('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-  lines.push(`🚛 *Viatura:* ${truck.plate || slot.plate || '—'} (${truck.company || slot.company || 'Transporte'})`);
+  lines.push(
+    `🚛 *Viatura:* ${truck.plate || slot.plate || '—'} (${truck.company || slot.company || 'Transporte'})`,
+  );
   if (truck.driver) lines.push(`👷 *Motorista:* ${truck.driver}`);
   lines.push(`🚪 *Portão de Entrada:* *${slot.gate || 'Portão Principal'}*`);
   if (slot.dock) lines.push(`🏗️ *Cais / Ponto de Descarga:* *${slot.dock}*`);
   lines.push(`⏱️ *Janela Horária Autorizada:* *${fmtDate(slot.date)} às ${slot.timeSlot || '—'}*`);
-  lines.push(`🔖 *Ref. de Marcação / Slot:* \`${slot.bookingRef || '—'}\` (${slot.portalName || 'Portal Feira'})`);
+  lines.push(
+    `🔖 *Ref. de Marcação / Slot:* \`${slot.bookingRef || '—'}\` (${slot.portalName || 'Portal Feira'})`,
+  );
   if (slot.notes) lines.push(`📝 *Instruções:* ${slot.notes}`);
   lines.push('\n_Apresentar esta referência na guarita de segurança do recinto._');
   return lines.join('\n');
@@ -102,7 +115,7 @@ export async function openVenueHandlingModal(fid, fairDataFn, ctx) {
     const model = buildVenueHandlingModel({
       fair: d.fair,
       transportDocs: rawDocs,
-      trucks
+      trucks,
     });
 
     return `
@@ -137,7 +150,11 @@ export async function openVenueHandlingModal(fid, fairDataFn, ctx) {
               </tr>
             </thead>
             <tbody>
-              ${model.timeSlots.length ? model.timeSlots.map(s => `
+              ${
+                model.timeSlots.length
+                  ? model.timeSlots
+                      .map(
+                        (s) => `
                 <tr>
                   <td><b>${esc(s.company)}</b><br><code class="tag">${esc(s.plate)}</code></td>
                   <td>📅 ${fmtDate(s.date)}<br>⏱️ <b>${esc(s.timeSlot)}</b></td>
@@ -147,7 +164,11 @@ export async function openVenueHandlingModal(fid, fairDataFn, ctx) {
                     <button type="button" class="icon-btn danger" data-vh-del-doc="${esc(s.id)}" title="Eliminar">×</button>
                   </td>
                 </tr>
-              `).join('') : '<tr><td colspan="4" class="empty" style="text-align:center;padding:24px">Sem time-slots registados.</td></tr>'}
+              `,
+                      )
+                      .join('')
+                  : '<tr><td colspan="4" class="empty" style="text-align:center;padding:24px">Sem time-slots registados.</td></tr>'
+              }
             </tbody>
           </table>
         </div>
@@ -172,7 +193,11 @@ export async function openVenueHandlingModal(fid, fairDataFn, ctx) {
               </tr>
             </thead>
             <tbody>
-              ${model.handlingServices.length ? model.handlingServices.map(h => `
+              ${
+                model.handlingServices.length
+                  ? model.handlingServices
+                      .map(
+                        (h) => `
                 <tr>
                   <td><b>${esc(h.stage)}</b><br><small style="color:#64748b">${esc(h.serviceType)}</small></td>
                   <td><span class="tag ok">${esc(h.tonnage)}</span></td>
@@ -181,7 +206,11 @@ export async function openVenueHandlingModal(fid, fairDataFn, ctx) {
                   <td><code>${esc(h.orderRef)}</code></td>
                   <td><button type="button" class="icon-btn danger" data-vh-del-doc="${esc(h.id)}" title="Eliminar">×</button></td>
                 </tr>
-              `).join('') : '<tr><td colspan="6" class="empty" style="text-align:center;padding:24px">Sem serviços de handling/empilhador registados.</td></tr>'}
+              `,
+                      )
+                      .join('')
+                  : '<tr><td colspan="6" class="empty" style="text-align:center;padding:24px">Sem serviços de handling/empilhador registados.</td></tr>'
+              }
             </tbody>
           </table>
         </div>
@@ -210,16 +239,24 @@ export async function openVenueHandlingModal(fid, fairDataFn, ctx) {
               </tr>
             </thead>
             <tbody>
-              ${model.emptiesStorage.length ? model.emptiesStorage.map(e => `
+              ${
+                model.emptiesStorage.length
+                  ? model.emptiesStorage
+                      .map(
+                        (e) => `
                 <tr>
-                  <td><b>${__pl(e.labelCount,'etiqueta','etiquetas')}</b>${e.volumeM3 ? `<br><small>${e.volumeM3} m³</small>` : ''}</td>
+                  <td><b>${__pl(e.labelCount, 'etiqueta', 'etiquetas')}</b>${e.volumeM3 ? `<br><small>${e.volumeM3} m³</small>` : ''}</td>
                   <td>${esc(e.packageType)}<br><small style="color:#64748b">${esc(e.storageCompany)}</small></td>
                   <td><b style="color:#0284c7">${esc(e.emptiesTagCode)}</b></td>
                   <td>📅 ${fmtDate(e.returnEstimatedDate)} ${esc(e.returnTime)}</td>
                   <td><span class="tag ${e.isReturned ? 'ok' : 'warn'}">${e.isReturned ? 'Devolvido ao Cais' : 'Guardado no Recinto'}</span></td>
                   <td><button type="button" class="icon-btn danger" data-vh-del-doc="${esc(e.id)}" title="Eliminar">×</button></td>
                 </tr>
-              `).join('') : '<tr><td colspan="6" class="empty" style="text-align:center;padding:24px">Sem registos de armazenamento de vazios.</td></tr>'}
+              `,
+                      )
+                      .join('')
+                  : '<tr><td colspan="6" class="empty" style="text-align:center;padding:24px">Sem registos de armazenamento de vazios.</td></tr>'
+              }
             </tbody>
           </table>
         </div>
@@ -250,24 +287,24 @@ export async function openVenueHandlingModal(fid, fairDataFn, ctx) {
     if (tab3) tab3.onclick = () => selectTab(2);
 
     // Enviar Guia de Cais ao Motorista
-    $$('[data-vh-wa-slot]').forEach(btn => {
+    $$('[data-vh-wa-slot]').forEach((btn) => {
       btn.onclick = () => {
         const id = btn.dataset.vhWaSlot;
         const model = buildVenueHandlingModel({ fair: d.fair, transportDocs: rawDocs, trucks });
-        const slot = model.timeSlots.find(s => String(s.id) === String(id));
-        const tr = trucks.find(t => String(t.id) === String(slot?.truckId)) || {};
+        const slot = model.timeSlots.find((s) => String(s.id) === String(id));
+        const tr = trucks.find((t) => String(t.id) === String(slot?.truckId)) || {};
         const txt = formatDockGuideWhatsAppText({ fair: d.fair, slot, truck: tr }, fmtDate);
         window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(txt), '_blank');
       };
     });
 
     // Eliminar registo
-    $$('[data-vh-del-doc]').forEach(btn => {
+    $$('[data-vh-del-doc]').forEach((btn) => {
       btn.onclick = async () => {
         if (!confirm('Eliminar este registo de pavilhão?')) return;
         const id = btn.dataset.vhDelDoc;
         await api('/records/fair_transport_doc/' + encodeURIComponent(id), { method: 'DELETE' });
-        rawDocs = rawDocs.filter(x => String(x.id) !== String(id));
+        rawDocs = rawDocs.filter((x) => String(x.id) !== String(id));
         $('#modalContainer').innerHTML = renderModal();
         attachEvents();
         toast('Registo eliminado');
@@ -279,19 +316,25 @@ export async function openVenueHandlingModal(fid, fairDataFn, ctx) {
     const addSlotBtn = $('#vhAddSlotBtn');
     if (addSlotBtn) {
       addSlotBtn.onclick = () => {
-        openAddSlotSubModal(fid, trucks, async (payload) => {
-          const res = await api('/records/fair_transport_doc', { method: 'POST', json: payload });
-          if (res?.item) rawDocs.push(res.item);
-          $('#modalContainer').innerHTML = renderModal();
-          attachEvents();
-          selectTab(0);
-          toast('Time-Slot registado!');
-          if (openFairDetail) openFairDetail(fid);
-        }, () => {
-          $('#modalContainer').innerHTML = renderModal();
-          attachEvents();
-          selectTab(0);
-        }, ctx);
+        openAddSlotSubModal(
+          fid,
+          trucks,
+          async (payload) => {
+            const res = await api('/records/fair_transport_doc', { method: 'POST', json: payload });
+            if (res?.item) rawDocs.push(res.item);
+            $('#modalContainer').innerHTML = renderModal();
+            attachEvents();
+            selectTab(0);
+            toast('Time-Slot registado!');
+            if (openFairDetail) openFairDetail(fid);
+          },
+          () => {
+            $('#modalContainer').innerHTML = renderModal();
+            attachEvents();
+            selectTab(0);
+          },
+          ctx,
+        );
       };
     }
 
@@ -299,19 +342,24 @@ export async function openVenueHandlingModal(fid, fairDataFn, ctx) {
     const addHdlBtn = $('#vhAddHandlingBtn');
     if (addHdlBtn) {
       addHdlBtn.onclick = () => {
-        openAddHandlingSubModal(fid, async (payload) => {
-          const res = await api('/records/fair_transport_doc', { method: 'POST', json: payload });
-          if (res?.item) rawDocs.push(res.item);
-          $('#modalContainer').innerHTML = renderModal();
-          attachEvents();
-          selectTab(1);
-          toast('Serviço de empilhador/grua registado!');
-          if (openFairDetail) openFairDetail(fid);
-        }, () => {
-          $('#modalContainer').innerHTML = renderModal();
-          attachEvents();
-          selectTab(1);
-        }, ctx);
+        openAddHandlingSubModal(
+          fid,
+          async (payload) => {
+            const res = await api('/records/fair_transport_doc', { method: 'POST', json: payload });
+            if (res?.item) rawDocs.push(res.item);
+            $('#modalContainer').innerHTML = renderModal();
+            attachEvents();
+            selectTab(1);
+            toast('Serviço de empilhador/grua registado!');
+            if (openFairDetail) openFairDetail(fid);
+          },
+          () => {
+            $('#modalContainer').innerHTML = renderModal();
+            attachEvents();
+            selectTab(1);
+          },
+          ctx,
+        );
       };
     }
 
@@ -319,19 +367,24 @@ export async function openVenueHandlingModal(fid, fairDataFn, ctx) {
     const addEmptyBtn = $('#vhAddEmptyBtn');
     if (addEmptyBtn) {
       addEmptyBtn.onclick = () => {
-        openAddEmptiesSubModal(fid, async (payload) => {
-          const res = await api('/records/fair_transport_doc', { method: 'POST', json: payload });
-          if (res?.item) rawDocs.push(res.item);
-          $('#modalContainer').innerHTML = renderModal();
-          attachEvents();
-          selectTab(2);
-          toast('Registo de vazios guardado!');
-          if (openFairDetail) openFairDetail(fid);
-        }, () => {
-          $('#modalContainer').innerHTML = renderModal();
-          attachEvents();
-          selectTab(2);
-        }, ctx);
+        openAddEmptiesSubModal(
+          fid,
+          async (payload) => {
+            const res = await api('/records/fair_transport_doc', { method: 'POST', json: payload });
+            if (res?.item) rawDocs.push(res.item);
+            $('#modalContainer').innerHTML = renderModal();
+            attachEvents();
+            selectTab(2);
+            toast('Registo de vazios guardado!');
+            if (openFairDetail) openFairDetail(fid);
+          },
+          () => {
+            $('#modalContainer').innerHTML = renderModal();
+            attachEvents();
+            selectTab(2);
+          },
+          ctx,
+        );
       };
     }
   };
@@ -352,7 +405,7 @@ function openAddSlotSubModal(fid, trucks, onSave, onCancel, ctx) {
         <span>Viatura / Camião</span>
         <select id="asTruck">
           <option value="">Sem camião específico</option>
-          ${trucks.map(t => `<option value="${esc(t.id)}">${esc(t.company || 'Camião')} (${esc(t.plate || 'Sem matrícula')})</option>`).join('')}
+          ${trucks.map((t) => `<option value="${esc(t.id)}">${esc(t.company || 'Camião')} (${esc(t.plate || 'Sem matrícula')})</option>`).join('')}
         </select>
       </label>
       <label>
@@ -388,7 +441,7 @@ function openAddSlotSubModal(fid, trucks, onSave, onCancel, ctx) {
   $('#addSlotForm').onsubmit = (e) => {
     e.preventDefault();
     const tid = $('#asTruck').value;
-    const tr = trucks.find(t => String(t.id) === String(tid));
+    const tr = trucks.find((t) => String(t.id) === String(tid));
     onSave({
       fairId: fid,
       truckId: tid,
@@ -400,7 +453,7 @@ function openAddSlotSubModal(fid, trucks, onSave, onCancel, ctx) {
       timeSlot: $('#asTimeSlot').value.trim(),
       ref: $('#asRef').value.trim(),
       portalName: $('#asPortal').value.trim(),
-      notes: $('#asNotes').value.trim()
+      notes: $('#asNotes').value.trim(),
     });
   };
 }
@@ -417,7 +470,7 @@ function openAddHandlingSubModal(fid, onSave, onCancel, ctx) {
       <label>
         <span>Fase Operacional</span>
         <select id="ahStage">
-          ${['Montagem', 'Desmontagem'].map(s => `<option value="${s}">${s}</option>`).join('')}
+          ${['Montagem', 'Desmontagem'].map((s) => `<option value="${s}">${s}</option>`).join('')}
         </select>
       </label>
       <label>
@@ -460,7 +513,7 @@ function openAddHandlingSubModal(fid, onSave, onCancel, ctx) {
       supplierName: $('#ahSupplier').value.trim(),
       date: $('#ahDate').value,
       startTime: $('#ahHours').value.trim(),
-      ref: $('#ahRef').value.trim()
+      ref: $('#ahRef').value.trim(),
     });
   };
 }
@@ -518,7 +571,7 @@ function openAddEmptiesSubModal(fid, onSave, onCancel, ctx) {
       packageType: $('#aeType').value.trim(),
       storageCompany: $('#aeCompany').value.trim(),
       ref: $('#aeRef').value.trim(),
-      returnEstimatedDate: $('#aeReturnDate').value
+      returnEstimatedDate: $('#aeReturnDate').value,
     });
   };
 }

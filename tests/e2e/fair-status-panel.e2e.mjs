@@ -45,7 +45,8 @@ await e2e('Painel "O que falta" na ficha', async ({ api, open }) => {
   await page.evaluate(() => (document.getElementById('fairStatusPanel').dataset.old = '1'));
   await page.locator('#modal [data-close]').first().click();
   await page.locator('#fairStatusPanel:not([data-old])').waitFor();
-  if (!(await panel.locator('details.fs-all').evaluate((d) => d.open))) await panel.locator('[data-status-all]').click();
+  if (!(await panel.locator('details.fs-all').evaluate((d) => d.open)))
+    await panel.locator('[data-status-all]').click();
 
   // (c) Pendência da Capa: a ação abre mesmo que o botão esteja escondido.
   const capa = status.pendencias.findIndex((p) => p.area === 'capa');

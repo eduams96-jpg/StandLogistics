@@ -11,7 +11,13 @@ process.env.STAND_DATA_DIR = path.join(tmp, 'data');
 const { db, upsertRecord, searchRecords } = await import('../app/db.mjs');
 try {
   const items = {
-    fair_transport_doc: { id: 'sp_d1', fairId: 'sp_f1', docType: 'Guia CMR', ref: 'Orquídea-CMR', plate: 'AA-22-BB' },
+    fair_transport_doc: {
+      id: 'sp_d1',
+      fairId: 'sp_f1',
+      docType: 'Guia CMR',
+      ref: 'Orquídea-CMR',
+      plate: 'AA-22-BB',
+    },
     fair_checklist: { id: 'sp_c1', fairId: 'sp_f1', title: 'Orquídea projetores', stage: 'Carga' },
     truck: { id: 'sp_t1', fairId: 'sp_f1', company: 'Orquídea Transportes', plate: 'ZZ-11-AA' },
     accommodation: { id: 'sp_a1', fairId: 'sp_f1', hotel: 'Hotel Orquídea' },

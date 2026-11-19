@@ -13,7 +13,8 @@ const problems = [];
 for (const file of pkg.files) {
   const local = path.join(root, file.path);
   if (!fs.existsSync(local)) problems.push(`EM FALTA: ${file.path}`);
-  else if (fs.readFileSync(local).toString('base64') !== file.dataBase64) problems.push(`DIFERENTE: ${file.path}`);
+  else if (fs.readFileSync(local).toString('base64') !== file.dataBase64)
+    problems.push(`DIFERENTE: ${file.path}`);
 }
 
 if (problems.length) {

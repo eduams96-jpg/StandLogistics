@@ -1,20 +1,39 @@
-const __pl=(n,s,p)=>`${n} ${Number(n)===1?s:p}`;
+const __pl = (n, s, p) => `${n} ${Number(n) === 1 ? s : p}`;
 // Stand Logistics — Mapa de Conferência de Horas de Subcontratados (Validação de Faturas de Equipas Externas)
 
 export function isSubcontractorWorker(w = {}, defaultInternalCompany = '') {
   if (!w) return false;
-  const wt = String(w.workerType || w.bond || w.type || '').trim().toLowerCase();
-  const comp = String(w.company || '').trim().toLowerCase();
-  const internal = String(defaultInternalCompany || '').trim().toLowerCase();
+  const wt = String(w.workerType || w.bond || w.type || '')
+    .trim()
+    .toLowerCase();
+  const comp = String(w.company || '')
+    .trim()
+    .toLowerCase();
+  const internal = String(defaultInternalCompany || '')
+    .trim()
+    .toLowerCase();
   if (wt.includes('interno') || wt.includes('interna') || wt.includes('quadro') || wt.includes('efetivo')) {
     return false;
   }
   // O vínculo marcado na ficha (Externo, Subcontratado…) manda; a empresa só decide quando o vínculo não está preenchido.
   if (w.isSubcontractor || w.external || w.subcontractor) return true;
-  if (wt.includes('subcontrat') || wt.includes('extern') || wt.includes('prestador') || wt.includes('freelanc') || wt.includes('outsource') || wt.includes('tempor')) {
+  if (
+    wt.includes('subcontrat') ||
+    wt.includes('extern') ||
+    wt.includes('prestador') ||
+    wt.includes('freelanc') ||
+    wt.includes('outsource') ||
+    wt.includes('tempor')
+  ) {
     return true;
   }
-  if (comp && (['interno', 'interna', 'quadro', 'próprio', 'proprio', 'stand logistics', 'quality impact'].includes(comp) || (internal && comp === internal))) {
+  if (
+    comp &&
+    (['interno', 'interna', 'quadro', 'próprio', 'proprio', 'stand logistics', 'quality impact'].includes(
+      comp,
+    ) ||
+      (internal && comp === internal))
+  ) {
     return false;
   }
   if (comp && internal && comp !== internal) {
@@ -29,11 +48,11 @@ export function buildSubcontractorTimesheetModel({
   workers = [],
   team = [],
   defaultInternalCompany = '',
-  onlySubcontractors = true
+  onlySubcontractors = true,
 } = {}) {
-  const wm = new Map((workers || []).map(w => [String(w.id), w]));
-  const roleByWorker = new Map((team || []).map(t => [String(t.workerId), t.role || '']));
-  const teamIds = new Set((team || []).filter(t => !t.archived).map(t => String(t.workerId)));
+  const wm = new Map((workers || []).map((w) => [String(w.id), w]));
+  const roleByWorker = new Map((team || []).map((t) => [String(t.workerId), t.role || '']));
+  const teamIds = new Set((team || []).filter((t) => !t.archived).map((t) => String(t.workerId)));
   for (const a of attendances || []) {
     if (!a.archived && a.workerId) teamIds.add(String(a.workerId));
   }
@@ -46,12 +65,12 @@ export function buildSubcontractorTimesheetModel({
     if (onlySubcontractors && !isSub) continue;
 
     const entries = (attendances || [])
-      .filter(a => !a.archived && String(a.workerId) === wid)
+      .filter((a) => !a.archived && String(a.workerId) === wid)
       .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
 
-    const presentDays = entries.filter(e => !e.status || e.status === 'Presente').length;
-    const travelDays = entries.filter(e => e.status === 'Viagem').length;
-    const offDays = entries.filter(e => e.status === 'Folga' || e.status === 'Falta').length;
+    const presentDays = entries.filter((e) => !e.status || e.status === 'Presente').length;
+    const travelDays = entries.filter((e) => e.status === 'Viagem').length;
+    const offDays = entries.filter((e) => e.status === 'Folga' || e.status === 'Falta').length;
     const normalHours = entries.reduce((n, e) => n + Number(e.hours || 0), 0);
     const extraHours = entries.reduce((n, e) => n + Number(e.extraHours || 0), 0);
 
@@ -68,7 +87,7 @@ export function buildSubcontractorTimesheetModel({
       normalHours,
       extraHours,
       totalHours: normalHours + extraHours,
-      entries
+      entries,
     });
   }
 
@@ -85,7 +104,7 @@ export function buildSubcontractorTimesheetModel({
         normalHours: 0,
         extraHours: 0,
         totalHours: 0,
-        workers: []
+        workers: [],
       });
     }
     const g = companyMap.get(row.company);
@@ -112,7 +131,7 @@ export function buildSubcontractorTimesheetModel({
     totalTravelDays: workerRows.reduce((n, r) => n + r.travelDays, 0),
     totalNormalHours: workerRows.reduce((n, r) => n + r.normalHours, 0),
     totalExtraHours: workerRows.reduce((n, r) => n + r.extraHours, 0),
-    totalCombinedHours: workerRows.reduce((n, r) => n + r.totalHours, 0)
+    totalCombinedHours: workerRows.reduce((n, r) => n + r.totalHours, 0),
   };
 }
 
@@ -121,13 +140,21 @@ export function formatSubcontractorTimesheetText(model) {
   lines.push(`⏱️ MAPA DE CONFERÊNCIA DE SUBCONTRATADOS — ${model.fairName}`);
   lines.push('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
   lines.push(`• Empresas / Equipas: ${model.totalCompanies} | Elementos: ${model.totalWorkers}`);
-  lines.push(`• Total Turnos (Dias Presentes): ${model.totalPresentDays}d (+ ${model.totalTravelDays}d viagem)`);
-  lines.push(`• Total Horas Registadas: ${model.totalNormalHours}h normais + ${model.totalExtraHours}h extra = ${model.totalCombinedHours}h\n`);
+  lines.push(
+    `• Total Turnos (Dias Presentes): ${model.totalPresentDays}d (+ ${model.totalTravelDays}d viagem)`,
+  );
+  lines.push(
+    `• Total Horas Registadas: ${model.totalNormalHours}h normais + ${model.totalExtraHours}h extra = ${model.totalCombinedHours}h\n`,
+  );
 
   for (const c of model.companies) {
-    lines.push(`🏢 ${c.company} (${__pl(c.workersCount,'pessoa','pessoas')} · ${c.presentDays}d trab. · ${c.normalHours}h + ${c.extraHours}h extra = ${c.totalHours}h):`);
+    lines.push(
+      `🏢 ${c.company} (${__pl(c.workersCount, 'pessoa', 'pessoas')} · ${c.presentDays}d trab. · ${c.normalHours}h + ${c.extraHours}h extra = ${c.totalHours}h):`,
+    );
     for (const w of c.workers) {
-      lines.push(`   • ${w.name} (${w.role}): ${w.presentDays}d pres.${w.travelDays ? ` + ${w.travelDays}d viagem` : ''} | ${w.normalHours}h normais + ${w.extraHours}h extra = ${w.totalHours}h`);
+      lines.push(
+        `   • ${w.name} (${w.role}): ${w.presentDays}d pres.${w.travelDays ? ` + ${w.travelDays}d viagem` : ''} | ${w.normalHours}h normais + ${w.extraHours}h extra = ${w.totalHours}h`,
+      );
     }
     lines.push('');
   }
@@ -138,7 +165,7 @@ export async function openSubcontractorTimesheetModal(fid, fairDataFn, ctx) {
   const { $, $$, api, esc, fmtDate, modal, toast, downloadText, getAppConfig, openFairDetail } = ctx;
   let [d, cfg] = await Promise.all([
     fairDataFn(fid),
-    getAppConfig ? getAppConfig().catch(() => null) : Promise.resolve(null)
+    getAppConfig ? getAppConfig().catch(() => null) : Promise.resolve(null),
   ]);
 
   let onlySub = true;
@@ -151,7 +178,7 @@ export async function openSubcontractorTimesheetModal(fid, fairDataFn, ctx) {
       workers: d.workers || [],
       team: d.fair_team || [],
       defaultInternalCompany: cfg?.defaultInternalCompany || cfg?.companyName || '',
-      onlySubcontractors: onlySub
+      onlySubcontractors: onlySub,
     });
   };
 
@@ -171,12 +198,22 @@ export async function openSubcontractorTimesheetModal(fid, fairDataFn, ctx) {
     return out;
   };
 
-  const defaultStart = (d.fair?.buildStart || d.fair?.anticipationStart || d.fair?.eventStart || new Date().toISOString()).slice(0, 10);
-  const defaultEnd = (d.fair?.dismantleEnd || d.fair?.buildEnd || d.fair?.eventEnd || defaultStart).slice(0, 10);
+  const defaultStart = (
+    d.fair?.buildStart ||
+    d.fair?.anticipationStart ||
+    d.fair?.eventStart ||
+    new Date().toISOString()
+  ).slice(0, 10);
+  const defaultEnd = (d.fair?.dismantleEnd || d.fair?.buildEnd || d.fair?.eventEnd || defaultStart).slice(
+    0,
+    10,
+  );
 
   const renderContent = () => {
     const model = computeModel();
-    const allSubWorkers = (d.workers || []).filter(w => !w.archived && isSubcontractorWorker(w, cfg?.defaultInternalCompany || cfg?.companyName || ''));
+    const allSubWorkers = (d.workers || []).filter(
+      (w) => !w.archived && isSubcontractorWorker(w, cfg?.defaultInternalCompany || cfg?.companyName || ''),
+    );
 
     return `
       <div class="kpis" style="margin-bottom:12px">
@@ -201,7 +238,9 @@ export async function openSubcontractorTimesheetModal(fid, fairDataFn, ctx) {
         </div>
       </div>
 
-      ${showAddPanel ? `
+      ${
+        showAddPanel
+          ? `
         <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:14px;margin-bottom:14px">
           <b style="display:block;font-size:13px;color:#1e3a8a;margin-bottom:8px">👷 Identificar Subcontratado e Apontar Dias em que Estará na Feira</b>
           <div class="form" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px">
@@ -209,7 +248,7 @@ export async function openSubcontractorTimesheetModal(fid, fairDataFn, ctx) {
               <span>Subcontratado Existente (opcional)</span>
               <select id="subPickWorker">
                 <option value="">— Novo subcontratado ou escolher externo da lista —</option>
-                ${allSubWorkers.map(w => `<option value="${esc(w.id)}" data-name="${esc(w.name)}" data-comp="${esc(w.company || '')}" data-role="${esc(w.role || 'Montador')}">${esc(w.name)} (${esc(w.company || w.workerType || 'Subcontratado')})</option>`).join('')}
+                ${allSubWorkers.map((w) => `<option value="${esc(w.id)}" data-name="${esc(w.name)}" data-comp="${esc(w.company || '')}" data-role="${esc(w.role || 'Montador')}">${esc(w.name)} (${esc(w.company || w.workerType || 'Subcontratado')})</option>`).join('')}
               </select>
             </label>
             <label>
@@ -238,15 +277,21 @@ export async function openSubcontractorTimesheetModal(fid, fairDataFn, ctx) {
             <button type="button" class="btn primary" id="subConfirmAddBtn">✓ Guardar Subcontratado e Apontar Dias</button>
           </div>
         </div>
-      ` : ''}
+      `
+          : ''
+      }
 
       <div style="max-height:380px;overflow-y:auto;display:grid;gap:12px">
-        ${model.companies.length ? model.companies.map(c => `
+        ${
+          model.companies.length
+            ? model.companies
+                .map(
+                  (c) => `
           <div style="border:1px solid #e2e8f0;border-radius:8px;padding:12px;background:#f8fafc">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px">
               <div>
                 <b style="font-size:14px">🏢 ${esc(c.company)}</b>
-                <span class="tag" style="margin-left:6px">${__pl(c.workersCount,'pessoa','pessoas')}</span>
+                <span class="tag" style="margin-left:6px">${__pl(c.workersCount, 'pessoa', 'pessoas')}</span>
               </div>
               <div style="font-size:12px;color:#0f172a">
                 <b>${c.presentDays}</b> dia(s) apontados · <b>${c.normalHours}h</b> + <b>${c.extraHours}h</b> extra = <b>${c.totalHours}h</b>
@@ -263,19 +308,27 @@ export async function openSubcontractorTimesheetModal(fid, fairDataFn, ctx) {
                 </tr>
               </thead>
               <tbody>
-                ${c.workers.map(w => `
+                ${c.workers
+                  .map(
+                    (w) => `
                   <tr>
                     <td><b>${esc(w.name)}</b></td>
                     <td>${esc(w.role)}</td>
-                    <td><small style="color:#334155">${w.entries.length ? w.entries.map(e => `<span class="tag" style="margin:1px">${fmtDate(e.date)}</span>`).join(' ') : 'Sem dias apontados'}</small></td>
+                    <td><small style="color:#334155">${w.entries.length ? w.entries.map((e) => `<span class="tag" style="margin:1px">${fmtDate(e.date)}</span>`).join(' ') : 'Sem dias apontados'}</small></td>
                     <td style="text-align:center"><b>${w.presentDays}d</b></td>
                     <td style="text-align:right"><b>${w.totalHours}h</b></td>
                   </tr>
-                `).join('')}
+                `,
+                  )
+                  .join('')}
               </tbody>
             </table>
           </div>
-        `).join('') : `<div class="empty">Sem subcontratados apontados nesta feira. Clica em <b>"➕ Identificar Subcontratado & Apontar Dias"</b> para indicar quem vai estar na feira e gerar a folha de assinaturas para o responsável no local.</div>`}
+        `,
+                )
+                .join('')
+            : `<div class="empty">Sem subcontratados apontados nesta feira. Clica em <b>"➕ Identificar Subcontratado & Apontar Dias"</b> para indicar quem vai estar na feira e gerar a folha de assinaturas para o responsável no local.</div>`
+        }
       </div>
     `;
   };
@@ -331,27 +384,40 @@ export async function openSubcontractorTimesheetModal(fid, fairDataFn, ctx) {
         if (!wid && !name) return toast('Indica o nome do subcontratado ou escolhe um da lista.');
         confirmAdd.disabled = true;
         if (!wid) {
-          const created = (await api('/records/worker', {
-            method: 'POST',
-            json: { name, company, role, workerType: 'Subcontratado', isSubcontractor: true, status: 'Ativo' }
-          })).item;
+          const created = (
+            await api('/records/worker', {
+              method: 'POST',
+              json: {
+                name,
+                company,
+                role,
+                workerType: 'Subcontratado',
+                isSubcontractor: true,
+                status: 'Ativo',
+              },
+            })
+          ).item;
           wid = created.id;
         }
-        const inTeam = (d.fair_team || []).some(t => !t.archived && String(t.workerId) === String(wid));
+        const inTeam = (d.fair_team || []).some((t) => !t.archived && String(t.workerId) === String(wid));
         if (!inTeam) {
           await api('/records/fair_team', { method: 'POST', json: { fairId: fid, workerId: wid, role } });
         }
         const days = getFairDatesList(sDate, eDate);
-        const existingDates = new Set((d.fair_attendance || []).filter(a => !a.archived && String(a.workerId) === String(wid)).map(a => a.date));
+        const existingDates = new Set(
+          (d.fair_attendance || [])
+            .filter((a) => !a.archived && String(a.workerId) === String(wid))
+            .map((a) => a.date),
+        );
         for (const day of days) {
           if (!existingDates.has(day)) {
             await api('/records/fair_attendance', {
               method: 'POST',
-              json: { fairId: fid, workerId: wid, date: day, status: 'Presente', hours: 8, extraHours: 0 }
+              json: { fairId: fid, workerId: wid, date: day, status: 'Presente', hours: 8, extraHours: 0 },
             });
           }
         }
-        toast(`Subcontratado apontado (${__pl(days.length,'dia','dias')} na feira)!`);
+        toast(`Subcontratado apontado (${__pl(days.length, 'dia', 'dias')} na feira)!`);
         showAddPanel = false;
         d = await fairDataFn(fid);
         $('#subTimesheetHost').innerHTML = renderContent();
@@ -371,18 +437,45 @@ export async function openSubcontractorTimesheetModal(fid, fairDataFn, ctx) {
     if (copyBtn) {
       copyBtn.onclick = async () => {
         const text = formatSubcontractorTimesheetText(computeModel());
-        try { await navigator.clipboard.writeText(text); toast('Mapa de horas copiado!'); } catch { toast('Copiado!'); }
+        try {
+          await navigator.clipboard.writeText(text);
+          toast('Mapa de horas copiado!');
+        } catch {
+          toast('Copiado!');
+        }
       };
     }
     const xlsBtn = $('#subExportXlsBtn');
     if (xlsBtn) {
       xlsBtn.onclick = () => {
         const model = computeModel();
-        const headers = ['Empresa', 'Trabalhador', 'Função', 'Dias Presente', 'Dias Viagem', 'Horas Normais', 'Horas Extra', 'Total Horas'];
-        const rows = model.workers.map(w => [w.company, w.name, w.role, w.presentDays, w.travelDays, w.normalHours, w.extraHours, w.totalHours]);
-        const html = `<html><head><meta charset="utf-8"></head><body><table border="1"><thead><tr>${headers.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(v => `<td>${esc(String(v ?? ''))}</td>`).join('')}</tr>`).join('')}</tbody></table></body></html>`;
+        const headers = [
+          'Empresa',
+          'Trabalhador',
+          'Função',
+          'Dias Presente',
+          'Dias Viagem',
+          'Horas Normais',
+          'Horas Extra',
+          'Total Horas',
+        ];
+        const rows = model.workers.map((w) => [
+          w.company,
+          w.name,
+          w.role,
+          w.presentDays,
+          w.travelDays,
+          w.normalHours,
+          w.extraHours,
+          w.totalHours,
+        ]);
+        const html = `<html><head><meta charset="utf-8"></head><body><table border="1"><thead><tr>${headers.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((v) => `<td>${esc(String(v ?? ''))}</td>`).join('')}</tr>`).join('')}</tbody></table></body></html>`;
         if (downloadText) {
-          downloadText(`mapa-horas-subcontratados-${new Date().toISOString().slice(0, 10)}.xls`, html, 'application/vnd.ms-excel;charset=utf-8');
+          downloadText(
+            `mapa-horas-subcontratados-${new Date().toISOString().slice(0, 10)}.xls`,
+            html,
+            'application/vnd.ms-excel;charset=utf-8',
+          );
           toast('Ficheiro Excel exportado!');
         }
       };
@@ -414,9 +507,13 @@ export async function openSubcontractorTimesheetModal(fid, fairDataFn, ctx) {
             <div><small style="font-weight:700;color:#334155;letter-spacing:.04em">MAPA DE HORAS DE SUBCONTRATADOS · FOLHA DE OBRA E ASSINATURAS</small><h1>${esc(model.fairName)}</h1><div>${esc([d.fair?.venue, model.city, model.country].filter(Boolean).join(' · '))}</div></div>
             <div style="text-align:right"><b>Folha de Controlo do Responsável no Local</b><br><small>Emitido em ${new Date().toLocaleDateString('pt-PT')}</small></div>
           </div>
-          ${model.companies.flatMap(c => c.workers.map(wk => {
-            const daysList = wk.entries.length ? wk.entries.map(e => ({ date: e.date, hours: e.hours, extra: e.extraHours })) : fallbackDays.map(dt => ({ date: dt, hours: '', extra: '' }));
-            return `
+          ${model.companies
+            .flatMap((c) =>
+              c.workers.map((wk) => {
+                const daysList = wk.entries.length
+                  ? wk.entries.map((e) => ({ date: e.date, hours: e.hours, extra: e.extraHours }))
+                  : fallbackDays.map((dt) => ({ date: dt, hours: '', extra: '' }));
+                return `
               <div class="comp-box">
                 <div style="display:flex;justify-content:space-between;align-items:center">
                   <div><b style="font-size:13.5px">Subcontratado: ${esc(wk.name)}</b> · <span style="color:#334155">Função: ${esc(wk.role)}</span></div>
@@ -436,7 +533,9 @@ export async function openSubcontractorTimesheetModal(fid, fairDataFn, ctx) {
                     </tr>
                   </thead>
                   <tbody>
-                    ${daysList.map(dy => `
+                    ${daysList
+                      .map(
+                        (dy) => `
                       <tr>
                         <td><b>${fmtDate(dy.date)}</b></td>
                         <td></td>
@@ -447,7 +546,9 @@ export async function openSubcontractorTimesheetModal(fid, fairDataFn, ctx) {
                         <td class="sign-cell"></td>
                         <td></td>
                       </tr>
-                    `).join('')}
+                    `,
+                      )
+                      .join('')}
                   </tbody>
                 </table>
                 <div class="sig-footer">
@@ -456,7 +557,9 @@ export async function openSubcontractorTimesheetModal(fid, fairDataFn, ctx) {
                 </div>
               </div>
             `;
-          })).join('')}
+              }),
+            )
+            .join('')}
         </body></html>`;
         w.document.open();
         w.document.write(html);

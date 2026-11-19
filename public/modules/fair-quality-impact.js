@@ -1,4 +1,4 @@
-const __pl=(n,s,p)=>`${n} ${Number(n)===1?s:p}`;
+const __pl = (n, s, p) => `${n} ${Number(n) === 1 ? s : p}`;
 // Stand Logistics — Módulo Especial Quality Impact
 // Alinhado a 100% com o Template Oficial da Empresa (Capa Unificada com Tarefas/Alertas, Custos Editáveis nas 8 Rubricas, Adjudicação Direta, Entrega Processo, Propostas)
 import { RUBRICS } from './money/rubrics.js';
@@ -6,7 +6,11 @@ import { rubricStandLines } from './money/direct-amount.js';
 import { QI_CAPA_ITEMS } from './capa-tasks.js';
 import { QI_DEFAULT_ADDRESS } from './transport/adjudication-email.js';
 
-import { exportFairCapaAndCostsCsv, openFairCapaAndCostsPrint, openPrintableHtmlWindow } from './money/export.js';
+import {
+  exportFairCapaAndCostsCsv,
+  openFairCapaAndCostsPrint,
+  openPrintableHtmlWindow,
+} from './money/export.js';
 export { QI_CAPA_ITEMS };
 export { exportFairCapaAndCostsCsv, openFairCapaAndCostsPrint, openPrintableHtmlWindow };
 export { openFairsCostComparisonModal } from './money/export.js';
@@ -17,7 +21,7 @@ export const QI_CAPA_GROUPS = [
   'Requisições do Recinto',
   'Equipamentos',
   'Passes & Acessos',
-  'Outros Pontos Operacionais'
+  'Outros Pontos Operacionais',
 ];
 
 // Constrói a lista unificada de alíneas da Capa + Tarefas + Requisitos
@@ -29,7 +33,7 @@ export function buildUnifiedCapaModel(fair = {}, tasks = [], requirements = []) 
 
   for (const def of QI_CAPA_ITEMS) {
     if (removedIds.has(def.id)) continue;
-    const t = (tasks || []).find(x => !x.archived && (x.qiCapaId === def.id || x.title === def.label));
+    const t = (tasks || []).find((x) => !x.archived && (x.qiCapaId === def.id || x.title === def.label));
     if (t) usedTaskIds.add(String(t.id));
     rows.push({
       key: t ? `task:${t.id}` : `def:${def.id}`,
@@ -42,11 +46,11 @@ export function buildUnifiedCapaModel(fair = {}, tasks = [], requirements = []) 
       handledBy: t?.handledBy || 'Nós',
       due: t?.due || '',
       notes: t?.notes || '',
-      completed: t?.state === 'Concluído'
+      completed: t?.state === 'Concluído',
     });
   }
 
-  for (const t of (tasks || []).filter(x => !x.archived && !usedTaskIds.has(String(x.id)))) {
+  for (const t of (tasks || []).filter((x) => !x.archived && !usedTaskIds.has(String(x.id)))) {
     rows.push({
       key: `task:${t.id}`,
       qiCapaId: t.qiCapaId || '',
@@ -58,11 +62,11 @@ export function buildUnifiedCapaModel(fair = {}, tasks = [], requirements = []) 
       handledBy: t.handledBy || 'Nós',
       due: t.due || '',
       notes: t.notes || '',
-      completed: t.state === 'Concluído'
+      completed: t.state === 'Concluído',
     });
   }
 
-  for (const r of (requirements || []).filter(x => !x.archived && !usedReqIds.has(String(x.id)))) {
+  for (const r of (requirements || []).filter((x) => !x.archived && !usedReqIds.has(String(x.id)))) {
     rows.push({
       key: `requirement:${r.id}`,
       qiCapaId: '',
@@ -74,7 +78,7 @@ export function buildUnifiedCapaModel(fair = {}, tasks = [], requirements = []) 
       handledBy: r.handledBy || 'Nós',
       due: r.due || '',
       notes: r.notes || '',
-      completed: r.state === 'Concluído'
+      completed: r.state === 'Concluído',
     });
   }
 
@@ -83,11 +87,13 @@ export function buildUnifiedCapaModel(fair = {}, tasks = [], requirements = []) 
 
 // Folha de Entrega de Processo em A4 para Assinatura dos Montadores
 export function generateProcessDeliverySheetHtml({ fair = {}, team = [], workers = [] } = {}) {
-  const wm = new Map(workers.map(w => [String(w.id), w]));
-  const teamList = team.map(t => ({
-    name: wm.get(String(t.workerId))?.name || 'Trabalhador',
-    role: t.role || wm.get(String(t.workerId))?.role || 'Montador'
-  })).sort((a, b) => a.name.localeCompare(b.name, 'pt'));
+  const wm = new Map(workers.map((w) => [String(w.id), w]));
+  const teamList = team
+    .map((t) => ({
+      name: wm.get(String(t.workerId))?.name || 'Trabalhador',
+      role: t.role || wm.get(String(t.workerId))?.role || 'Montador',
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'pt'));
 
   return `<!doctype html>
 <html>
@@ -150,7 +156,10 @@ export function generateProcessDeliverySheetHtml({ fair = {}, team = [], workers
       </tr>
     </thead>
     <tbody>
-      ${teamList.map((tm, idx) => `
+      ${
+        teamList
+          .map(
+            (tm, idx) => `
         <tr>
           <td>${idx + 1}</td>
           <td><b>${tm.name}</b></td>
@@ -158,7 +167,12 @@ export function generateProcessDeliverySheetHtml({ fair = {}, team = [], workers
           <td></td>
           <td><div class="sign-box"></div></td>
         </tr>
-      `).join('') || Array.from({ length: 8 }, (_, i) => `
+      `,
+          )
+          .join('') ||
+        Array.from(
+          { length: 8 },
+          (_, i) => `
         <tr>
           <td>${i + 1}</td>
           <td>&nbsp;</td>
@@ -166,7 +180,9 @@ export function generateProcessDeliverySheetHtml({ fair = {}, team = [], workers
           <td></td>
           <td><div class="sign-box"></div></td>
         </tr>
-      `).join('')}
+      `,
+        ).join('')
+      }
     </tbody>
   </table>
 
@@ -184,32 +200,88 @@ export function generateProcessDeliverySheetHtml({ fair = {}, team = [], workers
 // Proposta Formal de Orçamento de Stand ao Cliente (Quality Impact Standard) — em português ou inglês
 const QI_PROPOSAL_TEXT = {
   pt: {
-    locale: 'pt-PT', title: 'Proposta de Orçamento', heading: 'PROPOSTA DE ORÇAMENTO', date: 'Data', client: 'Cliente', fair: 'Feira / Evento',
-    stand: 'Stand / Projeto', location: 'Local', sqm: 'm²', greeting: 'Exmos. Senhores,',
-    intro: 'Em primeiro lugar, agradecemos a confiança depositada na nossa empresa para orçamentar este projeto. Apresentamos a nossa melhor proposta de orçamento, de acordo com as especificações fornecidas:',
-    total: 'Valor Total da Proposta', terms: 'Condições de Pagamento:',
-    termLines: ['<b>50%</b> — Na adjudicação / confirmação da encomenda.', '<b>50%</b> — Na entrega / conclusão da montagem no local.'],
+    locale: 'pt-PT',
+    title: 'Proposta de Orçamento',
+    heading: 'PROPOSTA DE ORÇAMENTO',
+    date: 'Data',
+    client: 'Cliente',
+    fair: 'Feira / Evento',
+    stand: 'Stand / Projeto',
+    location: 'Local',
+    sqm: 'm²',
+    greeting: 'Exmos. Senhores,',
+    intro:
+      'Em primeiro lugar, agradecemos a confiança depositada na nossa empresa para orçamentar este projeto. Apresentamos a nossa melhor proposta de orçamento, de acordo com as especificações fornecidas:',
+    total: 'Valor Total da Proposta',
+    terms: 'Condições de Pagamento:',
+    termLines: [
+      '<b>50%</b> — Na adjudicação / confirmação da encomenda.',
+      '<b>50%</b> — Na entrega / conclusão da montagem no local.',
+    ],
     included: 'Serviços Incluídos:',
-    includedItems: ['Construção do stand e elementos de carpintaria.', 'Montagem e Desmontagem completas no local.', 'Gráficos — impressão de imagens e aplicação de sinalética.', 'Instalação elétrica e iluminação por spots conforme especificado.', 'Toda a documentação exigida pela organização da feira, tratada diretamente pela Quality Impact.'],
+    includedItems: [
+      'Construção do stand e elementos de carpintaria.',
+      'Montagem e Desmontagem completas no local.',
+      'Gráficos — impressão de imagens e aplicação de sinalética.',
+      'Instalação elétrica e iluminação por spots conforme especificado.',
+      'Toda a documentação exigida pela organização da feira, tratada diretamente pela Quality Impact.',
+    ],
     excluded: 'Serviços Não Incluídos:',
-    excludedItems: ['Taxas da organização, consumo elétrico, submissão de aprovações de projeto e requisições de eletricidade ou equivalentes.', 'Taxas de rigging da organização, pontos de suspensão, Garibaldis, motores ou talhas manuais.', 'Equipamento audiovisual, plantas e elementos decorativos (orçamentados a pedido).', 'Certificado de estabilidade estrutural do stand (se exigido pelo recinto).'],
-    accept: 'Em caso de aceitação, solicitamos o envio da confirmação assinada para', closing: 'Ficamos ao dispor para qualquer esclarecimento adicional.', print: '🖨️ Imprimir / Guardar PDF'
+    excludedItems: [
+      'Taxas da organização, consumo elétrico, submissão de aprovações de projeto e requisições de eletricidade ou equivalentes.',
+      'Taxas de rigging da organização, pontos de suspensão, Garibaldis, motores ou talhas manuais.',
+      'Equipamento audiovisual, plantas e elementos decorativos (orçamentados a pedido).',
+      'Certificado de estabilidade estrutural do stand (se exigido pelo recinto).',
+    ],
+    accept: 'Em caso de aceitação, solicitamos o envio da confirmação assinada para',
+    closing: 'Ficamos ao dispor para qualquer esclarecimento adicional.',
+    print: '🖨️ Imprimir / Guardar PDF',
   },
   en: {
-    locale: 'en-GB', title: 'Budget Proposal', heading: 'BUDGET PROPOSAL', date: 'Date', client: 'Client', fair: 'Fair / Event',
-    stand: 'Stand / Project', location: 'Location', sqm: 'sqm', greeting: 'Dear Sirs,',
-    intro: 'First of all, thank you for trusting us to quote for this project. We hereby submit our best budget proposal according to the specifications provided:',
-    total: 'Total Proposal Value', terms: 'Terms of Payment:',
-    termLines: ['<b>50%</b> — Upon adjudication / confirmation of order.', '<b>50%</b> — Upon delivery / handover on-site.'],
+    locale: 'en-GB',
+    title: 'Budget Proposal',
+    heading: 'BUDGET PROPOSAL',
+    date: 'Date',
+    client: 'Client',
+    fair: 'Fair / Event',
+    stand: 'Stand / Project',
+    location: 'Location',
+    sqm: 'sqm',
+    greeting: 'Dear Sirs,',
+    intro:
+      'First of all, thank you for trusting us to quote for this project. We hereby submit our best budget proposal according to the specifications provided:',
+    total: 'Total Proposal Value',
+    terms: 'Terms of Payment:',
+    termLines: [
+      '<b>50%</b> — Upon adjudication / confirmation of order.',
+      '<b>50%</b> — Upon delivery / handover on-site.',
+    ],
     included: 'Included Services:',
-    includedItems: ['Stand construction and carpentry elements.', 'Stand Setup and complete Dismantling on-site.', 'Graphic — print images and signage application.', 'Electrical Installation and spot lighting as specified.', 'All documentation required by the fair organizer managed directly by Quality Impact.'],
+    includedItems: [
+      'Stand construction and carpentry elements.',
+      'Stand Setup and complete Dismantling on-site.',
+      'Graphic — print images and signage application.',
+      'Electrical Installation and spot lighting as specified.',
+      'All documentation required by the fair organizer managed directly by Quality Impact.',
+    ],
     excluded: 'Services Not Included:',
-    excludedItems: ['Organizer rates, electrical consumption, submission of project approvals and requisitions for electricity or equivalent.', 'Organizer rigging rates, suspension points, Garibaldis, Motor Hoists or Manual Hoists.', 'Audiovisual equipment, plants and decorative items (quoted upon request).', 'Stand stability structural engineering certificate (if required by venue).'],
-    accept: 'In case of acceptance, please send the signed confirmation to', closing: 'We remain at your disposal for any clarifications needed.', print: '🖨️ Print / Save PDF'
-  }
+    excludedItems: [
+      'Organizer rates, electrical consumption, submission of project approvals and requisitions for electricity or equivalent.',
+      'Organizer rigging rates, suspension points, Garibaldis, Motor Hoists or Manual Hoists.',
+      'Audiovisual equipment, plants and decorative items (quoted upon request).',
+      'Stand stability structural engineering certificate (if required by venue).',
+    ],
+    accept: 'In case of acceptance, please send the signed confirmation to',
+    closing: 'We remain at your disposal for any clarifications needed.',
+    print: '🖨️ Print / Save PDF',
+  },
 };
 
-const escProposal = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+const escProposal = (s) =>
+  String(s ?? '').replace(
+    /[&<>"']/g,
+    (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m],
+  );
 
 export function generateStandProposalHtml({ fair = {}, project = {}, lang = 'pt' } = {}) {
   const T = QI_PROPOSAL_TEXT[lang] || QI_PROPOSAL_TEXT.pt;
@@ -219,8 +291,10 @@ export function generateStandProposalHtml({ fair = {}, project = {}, lang = 'pt'
   const clientName = project.client || T.client;
   const standSize = project.standSize || project.area || '—';
   const fairName = fair.name || T.fair;
-  const price = project.budget ? `${Number(project.budget).toLocaleString('pt-PT', { minimumFractionDigits: 2 })} €` : '— €';
-  const list = items => items.map((x, i) => `<li>${i + 1}. ${e(x)}</li>`).join('\n    ');
+  const price = project.budget
+    ? `${Number(project.budget).toLocaleString('pt-PT', { minimumFractionDigits: 2 })} €`
+    : '— €';
+  const list = (items) => items.map((x, i) => `<li>${i + 1}. ${e(x)}</li>`).join('\n    ');
 
   return `<!doctype html>
 <html lang="${lang === 'en' ? 'en' : 'pt'}">
@@ -283,7 +357,7 @@ export function generateStandProposalHtml({ fair = {}, project = {}, lang = 'pt'
 
   <div class="payment-terms">
     <b>${T.terms}</b><br>
-    ${T.termLines.map(x => `• ${x}`).join('<br>\n    ')}
+    ${T.termLines.map((x) => `• ${x}`).join('<br>\n    ')}
   </div>
 
   <div class="h2-title">${T.included}</div>
@@ -323,9 +397,9 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
 
   const renderModal = () => {
     const items = buildUnifiedCapaModel(fair, d.task || [], d.requirement || []);
-    const activeItems = items.filter(x => x.state !== 'Não aplicável');
-    const completedCount = activeItems.filter(x => x.state === 'Concluído').length;
-    const groups = [...new Set([...QI_CAPA_GROUPS, ...items.map(x => x.group)])];
+    const activeItems = items.filter((x) => x.state !== 'Não aplicável');
+    const completedCount = activeItems.filter((x) => x.state === 'Concluído').length;
+    const groups = [...new Set([...QI_CAPA_GROUPS, ...items.map((x) => x.group)])];
 
     modal(`<div class="modal-head" style="background:#0f172a;color:#fff;border-bottom:none">
       <div>
@@ -348,7 +422,7 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
 
     <div id="qiNewItemBar" class="hidden" style="background:#eff6ff;padding:12px 18px;border-bottom:1px solid #bfdbfe">
       <form id="qiNewItemForm" style="display:grid;grid-template-columns:170px 1.4fr 110px 135px 1fr auto auto;gap:8px;align-items:end">
-        <label style="font-size:11px;font-weight:700">Grupo<select id="qiNewGroup" style="padding:7px;border:1px solid #cbd5e1;border-radius:6px">${QI_CAPA_GROUPS.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join('')}</select></label>
+        <label style="font-size:11px;font-weight:700">Grupo<select id="qiNewGroup" style="padding:7px;border:1px solid #cbd5e1;border-radius:6px">${QI_CAPA_GROUPS.map((g) => `<option value="${esc(g)}">${esc(g)}</option>`).join('')}</select></label>
         <label style="font-size:11px;font-weight:700">Alínea / Ponto Operacional<input id="qiNewTitle" placeholder="Ex: Encomendar alcatifa vermelha..." required style="padding:7px;border:1px solid #cbd5e1;border-radius:6px"></label>
         <label style="font-size:11px;font-weight:700">Trata<select id="qiNewHandledBy" style="padding:7px;border:1px solid #cbd5e1;border-radius:6px"><option value="Nós">Nós (QI)</option><option value="Cliente">Cliente</option></select></label>
         <label style="font-size:11px;font-weight:700">Data Limite<input id="qiNewDue" type="date" style="padding:7px;border:1px solid #cbd5e1;border-radius:6px"></label>
@@ -359,13 +433,14 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
     </div>
 
     <div style="padding:14px 18px;max-height:70vh;overflow-y:auto;display:grid;gap:14px">
-      ${groups.map(group => {
-        const groupItems = items.filter(x => x.group === group);
-        if (!groupItems.length) return '';
-        return `
+      ${groups
+        .map((group) => {
+          const groupItems = items.filter((x) => x.group === group);
+          if (!groupItems.length) return '';
+          return `
         <div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px;box-shadow:0 1px 3px rgba(0,0,0,.03)">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-            <b style="font-size:12px;text-transform:uppercase;color:#334155;letter-spacing:0.05em">${esc(group)} (${groupItems.filter(x => x.state === 'Concluído').length}/${groupItems.length})</b>
+            <b style="font-size:12px;text-transform:uppercase;color:#334155;letter-spacing:0.05em">${esc(group)} (${groupItems.filter((x) => x.state === 'Concluído').length}/${groupItems.length})</b>
           </div>
           <div style="display:grid;gap:6px">
             <div style="display:grid;grid-template-columns:130px minmax(180px,1.5fr) 115px 132px minmax(140px,1fr) 32px;gap:8px;font-size:10.5px;font-weight:700;color:#64748b;text-transform:uppercase;padding:0 6px">
@@ -376,13 +451,24 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
               <span>Notas</span>
               <span></span>
             </div>
-            ${groupItems.map(item => {
-              const isDone = item.state === 'Concluído';
-              const isNa = item.state === 'Não aplicável';
-              return `
+            ${groupItems
+              .map((item) => {
+                const isDone = item.state === 'Concluído';
+                const isNa = item.state === 'Não aplicável';
+                return `
               <div class="qi-capa-row" data-capa-key="${esc(item.key)}" style="display:grid;grid-template-columns:130px minmax(180px,1.5fr) 115px 132px minmax(140px,1fr) 32px;gap:8px;align-items:center;background:${isDone ? '#f0fdf4' : isNa ? '#f8fafc' : '#fff'};border:1px solid ${isDone ? '#bbf7d0' : '#e2e8f0'};padding:6px 8px;border-radius:7px;opacity:${isNa ? '0.65' : '1'}">
                 <select data-capa-field="state" style="padding:5px 6px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;font-weight:700;color:${isDone ? '#166534' : item.state === 'Em curso' ? '#1d4ed8' : isNa ? '#64748b' : '#b45309'};background:#fff">
-                  ${[['Por fazer', '⏳ Pendente'], ['Em curso', '🔄 Pedido / Curso'], ['Concluído', '✓ OK / Concluído'], ['Não aplicável', '— N/A']].map(([val, lbl]) => `<option value="${val}" ${(item.state === val || (val === 'Por fazer' && item.state === 'Por tratar')) ? 'selected' : ''}>${lbl}</option>`).join('')}
+                  ${[
+                    ['Por fazer', '⏳ Pendente'],
+                    ['Em curso', '🔄 Pedido / Curso'],
+                    ['Concluído', '✓ OK / Concluído'],
+                    ['Não aplicável', '— N/A'],
+                  ]
+                    .map(
+                      ([val, lbl]) =>
+                        `<option value="${val}" ${item.state === val || (val === 'Por fazer' && item.state === 'Por tratar') ? 'selected' : ''}>${lbl}</option>`,
+                    )
+                    .join('')}
                 </select>
                 <input data-capa-field="label" value="${esc(item.label)}" style="padding:5px 8px;border:1px solid transparent;border-radius:6px;font-size:12.5px;font-weight:600;color:#0f172a;background:transparent;${isDone ? 'text-decoration:line-through;color:#64748b' : ''}" title="Clica para editar o texto da alínea">
                 <select data-capa-field="handledBy" style="padding:5px 6px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;background:#fff">
@@ -393,10 +479,12 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
                 <input data-capa-field="notes" value="${esc(item.notes || '')}" placeholder="Notas..." style="padding:5px 8px;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;background:#fff">
                 <button type="button" class="icon-btn danger" data-capa-del="${esc(item.key)}" title="Remover esta alínea da feira">×</button>
               </div>`;
-            }).join('')}
+              })
+              .join('')}
           </div>
         </div>`;
-      }).join('')}
+        })
+        .join('')}
     </div>`);
 
     const modalBox = $('#modal .modal-box');
@@ -412,7 +500,7 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
       $('#qiCancelNewItem').onclick = () => $('#qiNewItemBar')?.classList.add('hidden');
     }
     if ($('#qiNewItemForm')) {
-      $('#qiNewItemForm').onsubmit = async e => {
+      $('#qiNewItemForm').onsubmit = async (e) => {
         e.preventDefault();
         const title = $('#qiNewTitle').value.trim();
         if (!title) return;
@@ -425,8 +513,8 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
             state: 'Por fazer',
             handledBy: $('#qiNewHandledBy').value,
             due: $('#qiNewDue').value,
-            notes: $('#qiNewNotes').value.trim()
-          }
+            notes: $('#qiNewNotes').value.trim(),
+          },
         });
         triggerAlertsSync();
         await refreshData();
@@ -436,14 +524,20 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
       };
     }
 
-    $('#qiPrintCapaBtn').onclick = () => openFairCapaAndCostsPrint(fair, items, d, toast, { showCosts: false });
+    $('#qiPrintCapaBtn').onclick = () =>
+      openFairCapaAndCostsPrint(fair, items, d, toast, { showCosts: false });
     $('#qiExportCapaCsvBtn').onclick = () => exportFairCapaAndCostsCsv(fair, items, d, toast);
-    if ($('#qiAdjudicationEmailBtn')) $('#qiAdjudicationEmailBtn').onclick = async () => { const m = await import('./transport/adjudication-editor.js'); m.openAdjudicationEmailModal(fair, d.truck || [], ctx); };
-    $('#qiDeliverySheetBtn').onclick = () => openProcessDeliverySheet({ fair, team: d.fair_team || [], workers: d.workers || [] }, ctx);
+    if ($('#qiAdjudicationEmailBtn'))
+      $('#qiAdjudicationEmailBtn').onclick = async () => {
+        const m = await import('./transport/adjudication-editor.js');
+        m.openAdjudicationEmailModal(fair, d.truck || [], ctx);
+      };
+    $('#qiDeliverySheetBtn').onclick = () =>
+      openProcessDeliverySheet({ fair, team: d.fair_team || [], workers: d.workers || [] }, ctx);
 
     const saveItemRow = async (rowEl) => {
       const key = rowEl.dataset.capaKey;
-      const item = items.find(x => x.key === key);
+      const item = items.find((x) => x.key === key);
       if (!item) return;
       const state = rowEl.querySelector('[data-capa-field="state"]')?.value || 'Por fazer';
       const title = rowEl.querySelector('[data-capa-field="label"]')?.value?.trim() || item.label;
@@ -460,13 +554,13 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
         due,
         notes,
         qiCapaId: item.qiCapaId || '',
-        completedAt: state === 'Concluído' ? new Date().toISOString() : ''
+        completedAt: state === 'Concluído' ? new Date().toISOString() : '',
       };
 
       if (item.recordId) {
         await api(`/records/${item.recordType}/${encodeURIComponent(item.recordId)}`, {
           method: 'PATCH',
-          json: payload
+          json: payload,
         });
       } else {
         await api('/records/task', { method: 'POST', json: payload });
@@ -477,16 +571,16 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
       if (openFairDetail) openFairDetail(fairId);
     };
 
-    $$('.qi-capa-row').forEach(rowEl => {
-      rowEl.querySelectorAll('select, input').forEach(inp => {
+    $$('.qi-capa-row').forEach((rowEl) => {
+      rowEl.querySelectorAll('select, input').forEach((inp) => {
         inp.onchange = () => saveItemRow(rowEl);
       });
     });
 
-    $$('[data-capa-del]').forEach(btn => {
+    $$('[data-capa-del]').forEach((btn) => {
       btn.onclick = async () => {
         const key = btn.dataset.capaDel;
-        const item = items.find(x => x.key === key);
+        const item = items.find((x) => x.key === key);
         if (!item || !confirm(`Remover a alínea "${item.label}" desta feira?`)) return;
         if (item.recordId) {
           await api(`/records/${item.recordType}/${encodeURIComponent(item.recordId)}`, { method: 'DELETE' });
@@ -495,7 +589,7 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
           const removedCapaIds = [...new Set([...(fair.removedCapaIds || []), item.qiCapaId])];
           await api('/records/fair/' + encodeURIComponent(fairId), {
             method: 'PATCH',
-            json: { ...fair, removedCapaIds }
+            json: { ...fair, removedCapaIds },
           });
         }
         triggerAlertsSync();
@@ -518,40 +612,106 @@ export function openProcessDeliverySheet({ fair = {}, team = [], workers = [] } 
 export function openStandProposalFlow({ fair = {}, projects = [] } = {}, ctx = {}) {
   const { $$, esc, modal, closeModal, toast } = ctx;
   if (!projects.length) return toast?.('Cria primeiro um Stand / Projeto nesta feira.');
-  modal(`<div class="modal-head"><div><h3>📄 Proposta de Orçamento Stand (Quality Impact)</h3><small>${projects.length > 1 ? 'Escolhe o projeto e a língua da proposta:' : 'Escolhe a língua da proposta:'}</small></div><button class="btn" data-close>Fechar</button></div><div class="quick-create-grid">${projects.map(p => `<div class="proposal-pick"><b>🏗️ ${esc(p.projectName || p.name || 'Stand')}</b><small>${esc(p.client || 'Cliente')}${p.standSize ? ` · ${esc(p.standSize)} m²` : ''}</small><div class="actions"><button type="button" class="btn primary" data-pick-proj="${esc(p.id)}" data-lang="pt">🇵🇹 Português</button><button type="button" class="btn" data-pick-proj="${esc(p.id)}" data-lang="en">🇬🇧 English</button></div></div>`).join('')}</div>`);
-  $$('[data-pick-proj]').forEach(b => {
+  modal(
+    `<div class="modal-head"><div><h3>📄 Proposta de Orçamento Stand (Quality Impact)</h3><small>${projects.length > 1 ? 'Escolhe o projeto e a língua da proposta:' : 'Escolhe a língua da proposta:'}</small></div><button class="btn" data-close>Fechar</button></div><div class="quick-create-grid">${projects.map((p) => `<div class="proposal-pick"><b>🏗️ ${esc(p.projectName || p.name || 'Stand')}</b><small>${esc(p.client || 'Cliente')}${p.standSize ? ` · ${esc(p.standSize)} m²` : ''}</small><div class="actions"><button type="button" class="btn primary" data-pick-proj="${esc(p.id)}" data-lang="pt">🇵🇹 Português</button><button type="button" class="btn" data-pick-proj="${esc(p.id)}" data-lang="en">🇬🇧 English</button></div></div>`).join('')}</div>`,
+  );
+  $$('[data-pick-proj]').forEach((b) => {
     b.onclick = () => {
-      const p = projects.find(x => String(x.id) === String(b.dataset.pickProj));
+      const p = projects.find((x) => String(x.id) === String(b.dataset.pickProj));
       closeModal();
       openPrintableHtmlWindow(generateStandProposalHtml({ fair, project: p, lang: b.dataset.lang }), toast);
     };
   });
 }
 
-export function openRubricStandBudgetModal({ fairId, rubric, projects = [], budgets = [], ctx = {}, onSaved } = {}) {
+export function openRubricStandBudgetModal({
+  fairId,
+  rubric,
+  projects = [],
+  budgets = [],
+  ctx = {},
+  onSaved,
+} = {}) {
   const { $, $$, esc, euro, api, modal, closeModal, toast } = ctx;
   const saved = rubricStandLines(budgets, fairId, rubric);
-  const direct = (budgets || []).find(b => !b.archived && String(b.fairId) === String(fairId) && String(b.category || b.rubric || '').trim() === rubric && b.isDirectRubricEntry);
-  const fmt = n => (euro ? euro(n) : `${Number(n || 0).toFixed(2)} €`);
-  const projName = p => p ? (p.projectName || p.name || 'Stand') : '';
-  const labelOf = b => String(b.description || '').split(' · ').slice(1).join(' · ') || (b.projectId ? projName(projects.find(p => String(p.id) === String(b.projectId))) : 'Geral da feira');
-  let lines = saved.map(b => ({ id: b.id, projectId: b.projectId || '', label: labelOf(b), amount: Number(b.amount || 0) }));
-  if (!lines.length) lines = direct && Number(direct.amount) > 0 ? [{ projectId: '', label: 'Geral da feira', amount: Number(direct.amount) }] : [{ projectId: projects[0]?.id || '', label: projName(projects[0]) || 'Geral da feira', amount: '' }];
+  const direct = (budgets || []).find(
+    (b) =>
+      !b.archived &&
+      String(b.fairId) === String(fairId) &&
+      String(b.category || b.rubric || '').trim() === rubric &&
+      b.isDirectRubricEntry,
+  );
+  const fmt = (n) => (euro ? euro(n) : `${Number(n || 0).toFixed(2)} €`);
+  const projName = (p) => (p ? p.projectName || p.name || 'Stand' : '');
+  const labelOf = (b) =>
+    String(b.description || '')
+      .split(' · ')
+      .slice(1)
+      .join(' · ') ||
+    (b.projectId ? projName(projects.find((p) => String(p.id) === String(b.projectId))) : 'Geral da feira');
+  let lines = saved.map((b) => ({
+    id: b.id,
+    projectId: b.projectId || '',
+    label: labelOf(b),
+    amount: Number(b.amount || 0),
+  }));
+  if (!lines.length)
+    lines =
+      direct && Number(direct.amount) > 0
+        ? [{ projectId: '', label: 'Geral da feira', amount: Number(direct.amount) }]
+        : [
+            {
+              projectId: projects[0]?.id || '',
+              label: projName(projects[0]) || 'Geral da feira',
+              amount: '',
+            },
+          ];
   const lineHtml = (l, i) => `<div class="rsl-row" data-rsl="${i}">
-      <select data-rsl-proj aria-label="Stand"><option value="">Geral da feira / outro</option>${projects.map(p => `<option value="${esc(p.id)}" ${String(p.id) === String(l.projectId) ? 'selected' : ''}>${esc(projName(p))}${p.stand ? ` · ${esc(p.stand)}` : ''}</option>`).join('')}</select>
+      <select data-rsl-proj aria-label="Stand"><option value="">Geral da feira / outro</option>${projects.map((p) => `<option value="${esc(p.id)}" ${String(p.id) === String(l.projectId) ? 'selected' : ''}>${esc(projName(p))}${p.stand ? ` · ${esc(p.stand)}` : ''}</option>`).join('')}</select>
       <input data-rsl-label value="${esc(l.label)}" placeholder="Descrição (ex.: Geral da feira)" aria-label="Descrição">
       <input type="number" step="0.01" min="0" data-rsl-amount value="${l.amount === '' ? '' : esc(l.amount)}" placeholder="0.00" aria-label="Valor">
       <button type="button" class="icon-btn danger" data-rsl-del title="Remover linha">×</button>
     </div>`;
-  const read = () => { lines = $$('[data-rsl]').map(row => ({ id: lines[Number(row.dataset.rsl)]?.id, projectId: row.querySelector('[data-rsl-proj]').value, label: row.querySelector('[data-rsl-label]').value.trim(), amount: row.querySelector('[data-rsl-amount]').value === '' ? '' : Math.max(0, Number(row.querySelector('[data-rsl-amount]').value)) })); };
+  const read = () => {
+    lines = $$('[data-rsl]').map((row) => ({
+      id: lines[Number(row.dataset.rsl)]?.id,
+      projectId: row.querySelector('[data-rsl-proj]').value,
+      label: row.querySelector('[data-rsl-label]').value.trim(),
+      amount:
+        row.querySelector('[data-rsl-amount]').value === ''
+          ? ''
+          : Math.max(0, Number(row.querySelector('[data-rsl-amount]').value)),
+    }));
+  };
   const total = () => lines.reduce((s, l) => s + (Number(l.amount) || 0), 0);
   const draw = () => {
     $('#rslRows').innerHTML = lines.map(lineHtml).join('');
     $('#rubricStandTotal').textContent = fmt(total());
-    $$('[data-rsl-amount]').forEach(i => { i.oninput = () => { read(); $('#rubricStandTotal').textContent = fmt(total()); }; });
-    $$('[data-rsl-proj]').forEach(sel => { sel.onchange = () => { const row = sel.closest('[data-rsl]'), lab = row.querySelector('[data-rsl-label]'); const p = projects.find(x => String(x.id) === sel.value); lab.value = p ? projName(p) : 'Geral da feira'; read(); }; });
-    $$('[data-rsl-label]').forEach(i => { i.oninput = read; });
-    $$('[data-rsl-del]').forEach(b => { b.onclick = () => { read(); lines.splice(Number(b.closest('[data-rsl]').dataset.rsl), 1); draw(); }; });
+    $$('[data-rsl-amount]').forEach((i) => {
+      i.oninput = () => {
+        read();
+        $('#rubricStandTotal').textContent = fmt(total());
+      };
+    });
+    $$('[data-rsl-proj]').forEach((sel) => {
+      sel.onchange = () => {
+        const row = sel.closest('[data-rsl]'),
+          lab = row.querySelector('[data-rsl-label]');
+        const p = projects.find((x) => String(x.id) === sel.value);
+        lab.value = p ? projName(p) : 'Geral da feira';
+        read();
+      };
+    });
+    $$('[data-rsl-label]').forEach((i) => {
+      i.oninput = read;
+    });
+    $$('[data-rsl-del]').forEach((b) => {
+      b.onclick = () => {
+        read();
+        lines.splice(Number(b.closest('[data-rsl]').dataset.rsl), 1);
+        draw();
+      };
+    });
   };
   modal(`<div class="modal-head"><div><h3>${esc(rubric)} · orçamento em linhas</h3><small>Uma linha por stand, um valor geral da feira, ou ambos. O Orçamentado da rubrica é a soma.</small></div><button class="btn" data-close>Fechar</button></div>
   <form id="rubricStandForm" class="rubric-stand-form">
@@ -563,60 +723,351 @@ export function openRubricStandBudgetModal({ fairId, rubric, projects = [], budg
     <div class="modal-actions full"><button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Guardar</button></div>
   </form>`);
   draw();
-  $('#rslAddStand').onclick = () => { read(); const used = new Set(lines.map(l => String(l.projectId))); const p = projects.find(x => !used.has(String(x.id))); lines.push({ projectId: p?.id || '', label: p ? projName(p) : '', amount: '' }); draw(); $$('[data-rsl-amount]').at(-1)?.focus(); };
-  $('#rslAddGeneral').onclick = () => { read(); lines.push({ projectId: '', label: 'Geral da feira', amount: '' }); draw(); $$('[data-rsl-amount]').at(-1)?.focus(); };
-  $('#rubricStandForm').onsubmit = async e => {
+  $('#rslAddStand').onclick = () => {
+    read();
+    const used = new Set(lines.map((l) => String(l.projectId)));
+    const p = projects.find((x) => !used.has(String(x.id)));
+    lines.push({ projectId: p?.id || '', label: p ? projName(p) : '', amount: '' });
+    draw();
+    $$('[data-rsl-amount]').at(-1)?.focus();
+  };
+  $('#rslAddGeneral').onclick = () => {
+    read();
+    lines.push({ projectId: '', label: 'Geral da feira', amount: '' });
+    draw();
+    $$('[data-rsl-amount]').at(-1)?.focus();
+  };
+  $('#rubricStandForm').onsubmit = async (e) => {
     e.preventDefault();
     read();
-    const keep = lines.filter(l => Number(l.amount) > 0);
+    const keep = lines.filter((l) => Number(l.amount) > 0);
     const ops = [];
-    const keptIds = new Set(keep.map(l => l.id).filter(Boolean));
-    for (const old of saved) if (!keptIds.has(old.id)) ops.push(api('/records/budget/' + encodeURIComponent(old.id), { method: 'DELETE' }));
+    const keptIds = new Set(keep.map((l) => l.id).filter(Boolean));
+    for (const old of saved)
+      if (!keptIds.has(old.id))
+        ops.push(api('/records/budget/' + encodeURIComponent(old.id), { method: 'DELETE' }));
     for (const l of keep) {
       const amount = Math.round(Number(l.amount) * 100) / 100;
-      const json = { fairId, projectId: l.projectId || '', category: rubric, description: `${rubric} · ${l.label || (l.projectId ? 'Stand' : 'Geral da feira')}`, amount, isStandBudget: true };
-      const old = saved.find(b => b.id === l.id);
-      ops.push(old ? api('/records/budget/' + encodeURIComponent(old.id), { method: 'PATCH', json: { ...old, ...json } }) : api('/records/budget', { method: 'POST', json }));
+      const json = {
+        fairId,
+        projectId: l.projectId || '',
+        category: rubric,
+        description: `${rubric} · ${l.label || (l.projectId ? 'Stand' : 'Geral da feira')}`,
+        amount,
+        isStandBudget: true,
+      };
+      const old = saved.find((b) => b.id === l.id);
+      ops.push(
+        old
+          ? api('/records/budget/' + encodeURIComponent(old.id), {
+              method: 'PATCH',
+              json: { ...old, ...json },
+            })
+          : api('/records/budget', { method: 'POST', json }),
+      );
     }
-    if (keep.length && direct) ops.push(api('/records/budget/' + encodeURIComponent(direct.id), { method: 'DELETE' }));
+    if (keep.length && direct)
+      ops.push(api('/records/budget/' + encodeURIComponent(direct.id), { method: 'DELETE' }));
     await Promise.all(ops);
     closeModal();
-    toast(keep.length ? `Orçamento de ${rubric}: ${keep.length} ${keep.length === 1 ? 'linha' : 'linhas'} · ${fmt(total())}` : `Orçamento de ${rubric} limpo`);
+    toast(
+      keep.length
+        ? `Orçamento de ${rubric}: ${keep.length} ${keep.length === 1 ? 'linha' : 'linhas'} · ${fmt(total())}`
+        : `Orçamento de ${rubric} limpo`,
+    );
     onSaved?.();
   };
 }
 
 export function openFairDossierImpl(d, r, ctx, targetWindow = null) {
   const { esc, fmtDate, euro, fairBounds, toast } = ctx;
-  const f = d.fair, wm = new Map(d.workers.map(x => [String(x.id), x])), sm = new Map(d.suppliers.map(x => [String(x.id), x])), team = d.fair_team.map(x => ({ ...x, worker: wm.get(String(x.workerId)) })).filter(x => x.worker), budget = d.budget.reduce((n, x) => n + Number(x.amount || 0), 0), spent = d.cost.filter(x => x.costStage !== 'Adjudicado').reduce((n, x) => n + Number(x.amount || 0), 0), adjudicated = d.cost.filter(x => x.costStage === 'Adjudicado').reduce((n, x) => n + Number(x.amount || 0), 0), b = fairBounds(f);
-  const fmtPhase = value => { if (!value) return '—'; const text = fmtDate(value), m = String(value).match(/[T ](\d{2}:\d{2})/); return m ? `${text} · ${m[1]}` : text }, timeline = [['Antecipação', f.anticipationStart, f.anticipationEnd], ['Montagem', f.buildStart, f.buildEnd], ['Feira', f.eventStart, f.eventEnd], ['Desmontagem', f.dismantleStart, f.dismantleEnd]].filter(([, a, z]) => a || z);
-  const section = (title, body) => `<section><h2>${title}</h2>${body}</section>`, table = (headers, rows) => `<table><thead><tr>${headers.map(x => `<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.length ? rows.map(r => `<tr>${r.map(v => `<td>${esc(v ?? '—')}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${headers.length}">Sem registos.</td></tr>`}</tbody></table>`;
-  const html = `<!doctype html><html><head><meta charset="utf-8"><title>Dossier - ${esc(f.name || 'Feira')}</title><style>body{font:13px Arial;color:#17202a;margin:0}.page{max-width:1000px;margin:auto;padding:36px}.cover{min-height:900px;display:flex;flex-direction:column;justify-content:space-between;border-bottom:3px solid #111827}.brand{font-size:14px;font-weight:800;letter-spacing:.12em}.cover h1{font-size:42px;margin:30px 0 8px}.muted{color:#64748b}.meta{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.meta div{border:1px solid #e5e7eb;border-radius:8px;padding:12px}.meta small{display:block;color:#64748b;text-transform:uppercase;font-size:10px}.meta b{display:block;margin-top:4px}section{break-inside:avoid;margin:28px 0}h2{font-size:17px;border-bottom:1px solid #cbd5e1;padding-bottom:7px}table{width:100%;border-collapse:collapse;font-size:11px}th,td{border-bottom:1px solid #e5e7eb;padding:8px;text-align:left}th{background:#f8fafc}.summary{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.summary div{background:#f8fafc;border-radius:8px;padding:10px}.summary b{display:block;font-size:18px}.alert{padding:8px 10px;background:#fff7ed;border-left:4px solid #f97316;margin:5px 0}.ok{padding:8px 10px;background:#ecfdf5;border-left:4px solid #22c55e}@media print{.no-print{display:none}.page{padding:0;max-width:none}.cover{min-height:260mm}@page{size:A4;margin:12mm}}</style></head><body><div class="page"><div class="cover"><div><div class="brand">DOSSIER OPERACIONAL</div><h1>${esc(f.name || 'Feira')}</h1><p class="muted">${esc([f.city, f.country, f.venue].filter(Boolean).join(' · '))}</p></div><div class="meta"><div><small>Operação</small><b>${fmtDate(b.start)} → ${fmtDate(b.end)}</b></div><div><small>Estado</small><b>${esc(f.state || '—')}</b></div><div><small>Preparação</small><b>${r.score}%</b></div></div><p class="muted">Gerado em ${new Date().toLocaleString('pt-PT')}</p></div><div class="no-print" style="padding:16px 0"><button id="dossierPrint">Imprimir / Guardar PDF</button></div>${section('Resumo', `<div class="summary"><div><b>${d.project.length}</b><span>Projetos</span></div><div><b>${team.length}</b><span>Equipa</span></div><div><b>${d.travel.length}</b><span>Viagens</span></div><div><b>${euro(budget)}</b><span>Orçamento</span></div><div><b>${euro(adjudicated + spent)}</b><span>Comprometido</span></div></div>`)}${timeline.length ? section('Timeline', table(['Fase', 'Início', 'Fim'], timeline.map(([name, start, end]) => [name, fmtPhase(start), fmtPhase(end)]))) : ''}${section('Projetos / Stands', table(['Projeto', 'Cliente', 'Pavilhão', 'Stand'], d.project.map(x => [x.projectName || x.name, x.client, x.hall, x.stand])))}${section('Equipa', table(['Nome', 'Função', 'Empresa'], team.map(x => [x.worker.name, x.role || x.worker.role, x.worker.company])))}${section('Viagens', table(['Tipo', 'Data', 'Hora', 'Companhia', 'N.º Voo', 'Origem → Destino', 'Pessoas'], d.travel.map(x => [x.type, fmtDate(x.date), x.time, x.company, String(x.flightNumber || x.flight || '').replace(/^voo\s*/i, '') || '—', x.origin || x.destination ? `${x.origin || '?'} → ${x.destination || '?'}` : '—', (x.workerIds || [x.workerId]).filter(Boolean).map(id => wm.get(String(id))?.name || id).join(', ')])))}${section('Alojamento', table(['Hotel', 'Check-in', 'Check-out', 'Pessoas'], d.accommodation.map(x => [x.hotel, fmtDate(x.checkin), fmtDate(x.checkout), (x.workerIds || []).map(id => wm.get(String(id))?.name || id).join(', ')])))}${section('Orçamento & Custos', table(['Fase', 'Categoria', 'Descrição', 'Fornecedor', 'Valor'], d.cost.map(x => [x.costStage, x.category, x.description, sm.get(String(x.supplierId))?.name || x.vendor, euro(x.amount)])) + `<p><b>Orçamento:</b> ${euro(budget)} · <b>Adjudicado:</b> ${euro(adjudicated)} · <b>Gasto:</b> ${euro(spent)} · <b>Disponível:</b> ${euro(budget - adjudicated - spent)}</p>`)}${section('Tarefas & Requisitos', table(['Tipo', 'Ponto', 'Prazo', 'Estado'], [...d.task.map(x => ['Tarefa', x.title, fmtDate(x.due), x.state]), ...d.requirement.map(x => ['Requisito', x.title, fmtDate(x.due), x.state])]))}${section('Preparação', table(['Critério', 'Estado'], r.preparation.criteria.map(c => [c.label, !c.applicable ? 'Não aplicável' : c.completion === 1 ? 'Concluído' : c.completion === 0 ? 'Por preparar' : Math.round(c.completion * 100) + '%'])) + `<p>Preparação: ${r.score}% · Os critérios não aplicáveis são excluídos do cálculo. Os bloqueios são apresentados separadamente.</p>`)}${section('Situação', r.issues.length ? r.issues.map(x => `<div class="alert">⚠ ${esc(x)}</div>`).join('') : '<div class="ok">✓ Sem bloqueios operacionais detetados.</div>')}</div></body></html>`;
-  const w = targetWindow || window.open('about:blank', '_blank'); if (!w) return toast('Não foi possível abrir o dossier.'); w.document.open(); w.document.write(html); w.document.close(); const printButton = w.document.getElementById("dossierPrint"); if (printButton) printButton.onclick = () => w.print(); try { w.focus() } catch {}
+  const f = d.fair,
+    wm = new Map(d.workers.map((x) => [String(x.id), x])),
+    sm = new Map(d.suppliers.map((x) => [String(x.id), x])),
+    team = d.fair_team.map((x) => ({ ...x, worker: wm.get(String(x.workerId)) })).filter((x) => x.worker),
+    budget = d.budget.reduce((n, x) => n + Number(x.amount || 0), 0),
+    spent = d.cost.filter((x) => x.costStage !== 'Adjudicado').reduce((n, x) => n + Number(x.amount || 0), 0),
+    adjudicated = d.cost
+      .filter((x) => x.costStage === 'Adjudicado')
+      .reduce((n, x) => n + Number(x.amount || 0), 0),
+    b = fairBounds(f);
+  const fmtPhase = (value) => {
+      if (!value) return '—';
+      const text = fmtDate(value),
+        m = String(value).match(/[T ](\d{2}:\d{2})/);
+      return m ? `${text} · ${m[1]}` : text;
+    },
+    timeline = [
+      ['Antecipação', f.anticipationStart, f.anticipationEnd],
+      ['Montagem', f.buildStart, f.buildEnd],
+      ['Feira', f.eventStart, f.eventEnd],
+      ['Desmontagem', f.dismantleStart, f.dismantleEnd],
+    ].filter(([, a, z]) => a || z);
+  const section = (title, body) => `<section><h2>${title}</h2>${body}</section>`,
+    table = (headers, rows) =>
+      `<table><thead><tr>${headers.map((x) => `<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.length ? rows.map((r) => `<tr>${r.map((v) => `<td>${esc(v ?? '—')}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${headers.length}">Sem registos.</td></tr>`}</tbody></table>`;
+  const html = `<!doctype html><html><head><meta charset="utf-8"><title>Dossier - ${esc(f.name || 'Feira')}</title><style>body{font:13px Arial;color:#17202a;margin:0}.page{max-width:1000px;margin:auto;padding:36px}.cover{min-height:900px;display:flex;flex-direction:column;justify-content:space-between;border-bottom:3px solid #111827}.brand{font-size:14px;font-weight:800;letter-spacing:.12em}.cover h1{font-size:42px;margin:30px 0 8px}.muted{color:#64748b}.meta{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.meta div{border:1px solid #e5e7eb;border-radius:8px;padding:12px}.meta small{display:block;color:#64748b;text-transform:uppercase;font-size:10px}.meta b{display:block;margin-top:4px}section{break-inside:avoid;margin:28px 0}h2{font-size:17px;border-bottom:1px solid #cbd5e1;padding-bottom:7px}table{width:100%;border-collapse:collapse;font-size:11px}th,td{border-bottom:1px solid #e5e7eb;padding:8px;text-align:left}th{background:#f8fafc}.summary{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.summary div{background:#f8fafc;border-radius:8px;padding:10px}.summary b{display:block;font-size:18px}.alert{padding:8px 10px;background:#fff7ed;border-left:4px solid #f97316;margin:5px 0}.ok{padding:8px 10px;background:#ecfdf5;border-left:4px solid #22c55e}@media print{.no-print{display:none}.page{padding:0;max-width:none}.cover{min-height:260mm}@page{size:A4;margin:12mm}}</style></head><body><div class="page"><div class="cover"><div><div class="brand">DOSSIER OPERACIONAL</div><h1>${esc(f.name || 'Feira')}</h1><p class="muted">${esc([f.city, f.country, f.venue].filter(Boolean).join(' · '))}</p></div><div class="meta"><div><small>Operação</small><b>${fmtDate(b.start)} → ${fmtDate(b.end)}</b></div><div><small>Estado</small><b>${esc(f.state || '—')}</b></div><div><small>Preparação</small><b>${r.score}%</b></div></div><p class="muted">Gerado em ${new Date().toLocaleString('pt-PT')}</p></div><div class="no-print" style="padding:16px 0"><button id="dossierPrint">Imprimir / Guardar PDF</button></div>${section('Resumo', `<div class="summary"><div><b>${d.project.length}</b><span>Projetos</span></div><div><b>${team.length}</b><span>Equipa</span></div><div><b>${d.travel.length}</b><span>Viagens</span></div><div><b>${euro(budget)}</b><span>Orçamento</span></div><div><b>${euro(adjudicated + spent)}</b><span>Comprometido</span></div></div>`)}${
+    timeline.length
+      ? section(
+          'Timeline',
+          table(
+            ['Fase', 'Início', 'Fim'],
+            timeline.map(([name, start, end]) => [name, fmtPhase(start), fmtPhase(end)]),
+          ),
+        )
+      : ''
+  }${section(
+    'Projetos / Stands',
+    table(
+      ['Projeto', 'Cliente', 'Pavilhão', 'Stand'],
+      d.project.map((x) => [x.projectName || x.name, x.client, x.hall, x.stand]),
+    ),
+  )}${section(
+    'Equipa',
+    table(
+      ['Nome', 'Função', 'Empresa'],
+      team.map((x) => [x.worker.name, x.role || x.worker.role, x.worker.company]),
+    ),
+  )}${section(
+    'Viagens',
+    table(
+      ['Tipo', 'Data', 'Hora', 'Companhia', 'N.º Voo', 'Origem → Destino', 'Pessoas'],
+      d.travel.map((x) => [
+        x.type,
+        fmtDate(x.date),
+        x.time,
+        x.company,
+        String(x.flightNumber || x.flight || '').replace(/^voo\s*/i, '') || '—',
+        x.origin || x.destination ? `${x.origin || '?'} → ${x.destination || '?'}` : '—',
+        (x.workerIds || [x.workerId])
+          .filter(Boolean)
+          .map((id) => wm.get(String(id))?.name || id)
+          .join(', '),
+      ]),
+    ),
+  )}${section(
+    'Alojamento',
+    table(
+      ['Hotel', 'Check-in', 'Check-out', 'Pessoas'],
+      d.accommodation.map((x) => [
+        x.hotel,
+        fmtDate(x.checkin),
+        fmtDate(x.checkout),
+        (x.workerIds || []).map((id) => wm.get(String(id))?.name || id).join(', '),
+      ]),
+    ),
+  )}${section(
+    'Orçamento & Custos',
+    table(
+      ['Fase', 'Categoria', 'Descrição', 'Fornecedor', 'Valor'],
+      d.cost.map((x) => [
+        x.costStage,
+        x.category,
+        x.description,
+        sm.get(String(x.supplierId))?.name || x.vendor,
+        euro(x.amount),
+      ]),
+    ) +
+      `<p><b>Orçamento:</b> ${euro(budget)} · <b>Adjudicado:</b> ${euro(adjudicated)} · <b>Gasto:</b> ${euro(spent)} · <b>Disponível:</b> ${euro(budget - adjudicated - spent)}</p>`,
+  )}${section('Tarefas & Requisitos', table(['Tipo', 'Ponto', 'Prazo', 'Estado'], [...d.task.map((x) => ['Tarefa', x.title, fmtDate(x.due), x.state]), ...d.requirement.map((x) => ['Requisito', x.title, fmtDate(x.due), x.state])]))}${section(
+    'Preparação',
+    table(
+      ['Critério', 'Estado'],
+      r.preparation.criteria.map((c) => [
+        c.label,
+        !c.applicable
+          ? 'Não aplicável'
+          : c.completion === 1
+            ? 'Concluído'
+            : c.completion === 0
+              ? 'Por preparar'
+              : Math.round(c.completion * 100) + '%',
+      ]),
+    ) +
+      `<p>Preparação: ${r.score}% · Os critérios não aplicáveis são excluídos do cálculo. Os bloqueios são apresentados separadamente.</p>`,
+  )}${section('Situação', r.issues.length ? r.issues.map((x) => `<div class="alert">⚠ ${esc(x)}</div>`).join('') : '<div class="ok">✓ Sem bloqueios operacionais detetados.</div>')}</div></body></html>`;
+  const w = targetWindow || window.open('about:blank', '_blank');
+  if (!w) return toast('Não foi possível abrir o dossier.');
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+  const printButton = w.document.getElementById('dossierPrint');
+  if (printButton) printButton.onclick = () => w.print();
+  try {
+    w.focus();
+  } catch {}
 }
 
 export async function openRoomPlannerImpl(fid, stayId = '', ctx, openFairDetail) {
-  const { $, $$, records, unique, accommodationIds, accommodationRooms, accommodationRoomStats, roomCapacity, esc, fmtDate, modal, closeModal, toast, api } = ctx;
-  const [stays, team, workers] = await Promise.all([records('accommodation', { fairId: fid, archived: 'all' }), records('fair_team', { fairId: fid, archived: 'all' }), records('worker', { archived: 'all' })]);
+  const {
+    $,
+    $$,
+    records,
+    unique,
+    accommodationIds,
+    accommodationRooms,
+    accommodationRoomStats,
+    roomCapacity,
+    esc,
+    fmtDate,
+    modal,
+    closeModal,
+    toast,
+    api,
+  } = ctx;
+  const [stays, team, workers] = await Promise.all([
+    records('accommodation', { fairId: fid, archived: 'all' }),
+    records('fair_team', { fairId: fid, archived: 'all' }),
+    records('worker', { archived: 'all' }),
+  ]);
   if (!stays.length) return toast('Cria primeiro um alojamento para esta Feira.');
-  const stay = stays.find(x => String(x.id) === String(stayId)) || stays[0], teamIds = new Set(team.map(x => String(x.workerId))), people = workers.filter(w => teamIds.has(String(w.id))), wm = new Map(people.map(x => [String(x.id), x]));
+  const stay = stays.find((x) => String(x.id) === String(stayId)) || stays[0],
+    teamIds = new Set(team.map((x) => String(x.workerId))),
+    people = workers.filter((w) => teamIds.has(String(w.id))),
+    wm = new Map(people.map((x) => [String(x.id), x]));
   let state = { ...stay, workerIds: unique(accommodationIds(stay)), rooms: accommodationRooms(stay) };
-  modal(`<div class="modal-head"><div><h3>Mapa de quartos · ${esc(stay.hotel || 'Alojamento')}</h3><small>Arrasta pessoas entre a lista e os quartos. SINGLE 1 · TWIN 2 · TRIPLE 3.</small></div><button class="btn" data-close>Fechar</button></div><div class="room-planner"><div class="room-toolbar"><select id="roomStay">${stays.map(x => `<option value="${esc(x.id)}" ${String(x.id) === String(stay.id) ? 'selected' : ''}>${esc(x.hotel || 'Alojamento')} · ${fmtDate(x.checkin)} → ${fmtDate(x.checkout)}</option>`).join('')}</select><div class="actions"><button class="btn" id="roomSuggest">Sugerir quartos</button><button class="btn" data-room-add="SINGLE">+ SINGLE</button><button class="btn" data-room-add="TWIN">+ TWIN</button><button class="btn" data-room-add="TRIPLE">+ TRIPLE</button></div></div><div id="roomPlannerHost"></div><div class="modal-actions"><button class="btn" data-close>Cancelar</button><button class="btn primary" id="roomSave">Guardar mapa de quartos</button></div></div>`);
-  const workerChip = (id, roomId = '') => { const w = wm.get(String(id)); return `<span class="room-worker" draggable="true" data-worker-drag="${esc(id)}"><b>${esc(w?.name || 'Trabalhador')}</b><small>${esc(w?.role || '')}</small>${roomId ? `<button data-worker-unassign="${esc(id)}" title="Retirar do quarto">×</button>` : ''}</span>` };
-  const moveWorker = (wid, target) => { wid = String(wid || ''); if (!wid) return; state.rooms = state.rooms.map(r => ({ ...r, workerIds: r.workerIds.filter(x => String(x) !== wid) })); if (target !== 'unassigned') { const r = state.rooms.find(x => String(x.id) === String(target)); if (!r) return; if (r.workerIds.length >= roomCapacity(r.type)) { toast('Este quarto já atingiu a capacidade.'); return render() } r.workerIds.push(wid) } render() };
-  const render = () => {
-    const stats = accommodationRoomStats(state), allPeople = unique(state.workerIds), assigned = new Set(stats.assigned.map(String)), unassigned = allPeople.filter(id => !assigned.has(String(id)));
-    $('#roomPlannerHost').innerHTML = `<div class="room-summary"><div><span>Pessoas</span><b>${allPeople.length}</b></div><div><span>Quartos</span><b>${state.rooms.length}</b></div><div><span>Lugares</span><b>${stats.capacity}</b></div><div><span>Sem quarto</span><b class="${unassigned.length ? 'bad' : 'good'}">${unassigned.length}</b></div></div><section class="room-unassigned" data-room-drop="unassigned"><h4>Sem quarto atribuído</h4><div>${unassigned.map(id => workerChip(id)).join('') || '<span class="good">✓ Toda a gente tem quarto.</span>'}</div></section><div class="room-grid">${state.rooms.map((r, i) => { const cap = roomCapacity(r.type), free = cap - r.workerIds.length; return `<article class="room-card ${free < 0 ? 'overbooked' : ''}" data-room-drop="${esc(r.id)}"><header><div><input class="room-label" data-room-label="${esc(r.id)}" value="${esc(r.label || `Quarto ${i + 1}`)}"><span>${esc(r.type)} · ${r.workerIds.length}/${cap}</span></div><button class="icon-btn danger" data-room-remove="${esc(r.id)}">×</button></header><div class="room-occupants">${r.workerIds.map(id => workerChip(id, r.id)).join('') || '<small>Arrasta uma pessoa para aqui.</small>'}</div><div class="room-add-fallback"><select data-room-person="${esc(r.id)}"><option value="">Adicionar pessoa…</option>${unassigned.map(id => `<option value="${esc(id)}">${esc(wm.get(String(id))?.name || 'Trabalhador')}</option>`).join('')}</select><button class="btn" data-room-person-add="${esc(r.id)}" ${free <= 0 ? 'disabled' : ''}>Adicionar</button></div></article>` }).join('') || '<div class="empty">Ainda não há quartos. Usa + SINGLE, + TWIN ou + TRIPLE.</div>'}</div>`;
-    $$('[data-worker-drag]').forEach(ch => { ch.ondragstart = e => { e.dataTransfer.setData('text/plain', ch.dataset.workerDrag); e.dataTransfer.effectAllowed = 'move' } });
-    $$('[data-room-drop]').forEach(zone => { zone.ondragover = e => { e.preventDefault(); zone.classList.add('drag-over') }; zone.ondragleave = () => zone.classList.remove('drag-over'); zone.ondrop = e => { e.preventDefault(); zone.classList.remove('drag-over'); moveWorker(e.dataTransfer.getData('text/plain'), zone.dataset.roomDrop) } });
-    $$('[data-worker-unassign]').forEach(b => b.onclick = () => moveWorker(b.dataset.workerUnassign, 'unassigned'));
-    $$('[data-room-remove]').forEach(b => b.onclick = () => { const r = state.rooms.find(x => String(x.id) === String(b.dataset.roomRemove)); if (r?.workerIds.length && !confirm('Este quarto tem pessoas atribuídas. Remover o quarto e deixar essas pessoas sem quarto?')) return; state.rooms = state.rooms.filter(x => String(x.id) !== String(b.dataset.roomRemove)); render() });
-    $$('[data-room-label]').forEach(i => i.onchange = () => { const r = state.rooms.find(x => String(x.id) === String(i.dataset.roomLabel)); if (r) r.label = i.value.trim() || r.label });
-    $$('[data-room-person-add]').forEach(b => b.onclick = () => { const sel = $(`[data-room-person="${CSS.escape(b.dataset.roomPersonAdd)}"]`); if (sel?.value) moveWorker(sel.value, b.dataset.roomPersonAdd) });
+  modal(
+    `<div class="modal-head"><div><h3>Mapa de quartos · ${esc(stay.hotel || 'Alojamento')}</h3><small>Arrasta pessoas entre a lista e os quartos. SINGLE 1 · TWIN 2 · TRIPLE 3.</small></div><button class="btn" data-close>Fechar</button></div><div class="room-planner"><div class="room-toolbar"><select id="roomStay">${stays.map((x) => `<option value="${esc(x.id)}" ${String(x.id) === String(stay.id) ? 'selected' : ''}>${esc(x.hotel || 'Alojamento')} · ${fmtDate(x.checkin)} → ${fmtDate(x.checkout)}</option>`).join('')}</select><div class="actions"><button class="btn" id="roomSuggest">Sugerir quartos</button><button class="btn" data-room-add="SINGLE">+ SINGLE</button><button class="btn" data-room-add="TWIN">+ TWIN</button><button class="btn" data-room-add="TRIPLE">+ TRIPLE</button></div></div><div id="roomPlannerHost"></div><div class="modal-actions"><button class="btn" data-close>Cancelar</button><button class="btn primary" id="roomSave">Guardar mapa de quartos</button></div></div>`,
+  );
+  const workerChip = (id, roomId = '') => {
+    const w = wm.get(String(id));
+    return `<span class="room-worker" draggable="true" data-worker-drag="${esc(id)}"><b>${esc(w?.name || 'Trabalhador')}</b><small>${esc(w?.role || '')}</small>${roomId ? `<button data-worker-unassign="${esc(id)}" title="Retirar do quarto">×</button>` : ''}</span>`;
   };
-  $$('[data-room-add]').forEach(b => b.onclick = () => { const type = b.dataset.roomAdd, id = `room_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`; state.rooms.push({ id, type, label: `Quarto ${state.rooms.length + 1}`, workerIds: [] }); render() });
-  $('#roomSuggest').onclick = () => { const people = unique(state.workerIds); if (state.rooms.some(r => (r.workerIds || []).length) && !confirm('Substituir o mapa atual por uma sugestão automática?')) return; state.rooms = []; let i = 0, n = 1; while (i < people.length) { const left = people.length - i, type = left === 1 ? 'SINGLE' : left === 3 ? 'TRIPLE' : 'TWIN', cap = roomCapacity(type); state.rooms.push({ id: `room_${Date.now()}_${n}`, type, label: `Quarto ${n}`, workerIds: people.slice(i, i + cap) }); i += cap; n++ } render() };
-  $('#roomStay').onchange = () => { closeModal(); openRoomPlannerImpl(fid, $('#roomStay').value, ctx, openFairDetail) };
-  $('#roomSave').onclick = async () => { const stats = accommodationRoomStats(state); if (stats.unassigned.length && !confirm(`${__pl(stats.unassigned.length,'pessoa continua','pessoas continuam')} sem quarto. Guardar na mesma?`)) return; await api('/records/accommodation/' + encodeURIComponent(state.id), { method: 'PATCH', json: { ...state, rooms: state.rooms, workerIds: unique(state.workerIds) } }); closeModal(); toast('Mapa de quartos guardado'); openFairDetail(fid) };
+  const moveWorker = (wid, target) => {
+    wid = String(wid || '');
+    if (!wid) return;
+    state.rooms = state.rooms.map((r) => ({ ...r, workerIds: r.workerIds.filter((x) => String(x) !== wid) }));
+    if (target !== 'unassigned') {
+      const r = state.rooms.find((x) => String(x.id) === String(target));
+      if (!r) return;
+      if (r.workerIds.length >= roomCapacity(r.type)) {
+        toast('Este quarto já atingiu a capacidade.');
+        return render();
+      }
+      r.workerIds.push(wid);
+    }
+    render();
+  };
+  const render = () => {
+    const stats = accommodationRoomStats(state),
+      allPeople = unique(state.workerIds),
+      assigned = new Set(stats.assigned.map(String)),
+      unassigned = allPeople.filter((id) => !assigned.has(String(id)));
+    $('#roomPlannerHost').innerHTML =
+      `<div class="room-summary"><div><span>Pessoas</span><b>${allPeople.length}</b></div><div><span>Quartos</span><b>${state.rooms.length}</b></div><div><span>Lugares</span><b>${stats.capacity}</b></div><div><span>Sem quarto</span><b class="${unassigned.length ? 'bad' : 'good'}">${unassigned.length}</b></div></div><section class="room-unassigned" data-room-drop="unassigned"><h4>Sem quarto atribuído</h4><div>${unassigned.map((id) => workerChip(id)).join('') || '<span class="good">✓ Toda a gente tem quarto.</span>'}</div></section><div class="room-grid">${
+        state.rooms
+          .map((r, i) => {
+            const cap = roomCapacity(r.type),
+              free = cap - r.workerIds.length;
+            return `<article class="room-card ${free < 0 ? 'overbooked' : ''}" data-room-drop="${esc(r.id)}"><header><div><input class="room-label" data-room-label="${esc(r.id)}" value="${esc(r.label || `Quarto ${i + 1}`)}"><span>${esc(r.type)} · ${r.workerIds.length}/${cap}</span></div><button class="icon-btn danger" data-room-remove="${esc(r.id)}">×</button></header><div class="room-occupants">${r.workerIds.map((id) => workerChip(id, r.id)).join('') || '<small>Arrasta uma pessoa para aqui.</small>'}</div><div class="room-add-fallback"><select data-room-person="${esc(r.id)}"><option value="">Adicionar pessoa…</option>${unassigned.map((id) => `<option value="${esc(id)}">${esc(wm.get(String(id))?.name || 'Trabalhador')}</option>`).join('')}</select><button class="btn" data-room-person-add="${esc(r.id)}" ${free <= 0 ? 'disabled' : ''}>Adicionar</button></div></article>`;
+          })
+          .join('') || '<div class="empty">Ainda não há quartos. Usa + SINGLE, + TWIN ou + TRIPLE.</div>'
+      }</div>`;
+    $$('[data-worker-drag]').forEach((ch) => {
+      ch.ondragstart = (e) => {
+        e.dataTransfer.setData('text/plain', ch.dataset.workerDrag);
+        e.dataTransfer.effectAllowed = 'move';
+      };
+    });
+    $$('[data-room-drop]').forEach((zone) => {
+      zone.ondragover = (e) => {
+        e.preventDefault();
+        zone.classList.add('drag-over');
+      };
+      zone.ondragleave = () => zone.classList.remove('drag-over');
+      zone.ondrop = (e) => {
+        e.preventDefault();
+        zone.classList.remove('drag-over');
+        moveWorker(e.dataTransfer.getData('text/plain'), zone.dataset.roomDrop);
+      };
+    });
+    $$('[data-worker-unassign]').forEach(
+      (b) => (b.onclick = () => moveWorker(b.dataset.workerUnassign, 'unassigned')),
+    );
+    $$('[data-room-remove]').forEach(
+      (b) =>
+        (b.onclick = () => {
+          const r = state.rooms.find((x) => String(x.id) === String(b.dataset.roomRemove));
+          if (
+            r?.workerIds.length &&
+            !confirm(
+              'Este quarto tem pessoas atribuídas. Remover o quarto e deixar essas pessoas sem quarto?',
+            )
+          )
+            return;
+          state.rooms = state.rooms.filter((x) => String(x.id) !== String(b.dataset.roomRemove));
+          render();
+        }),
+    );
+    $$('[data-room-label]').forEach(
+      (i) =>
+        (i.onchange = () => {
+          const r = state.rooms.find((x) => String(x.id) === String(i.dataset.roomLabel));
+          if (r) r.label = i.value.trim() || r.label;
+        }),
+    );
+    $$('[data-room-person-add]').forEach(
+      (b) =>
+        (b.onclick = () => {
+          const sel = $(`[data-room-person="${CSS.escape(b.dataset.roomPersonAdd)}"]`);
+          if (sel?.value) moveWorker(sel.value, b.dataset.roomPersonAdd);
+        }),
+    );
+  };
+  $$('[data-room-add]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        const type = b.dataset.roomAdd,
+          id = `room_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        state.rooms.push({ id, type, label: `Quarto ${state.rooms.length + 1}`, workerIds: [] });
+        render();
+      }),
+  );
+  $('#roomSuggest').onclick = () => {
+    const people = unique(state.workerIds);
+    if (
+      state.rooms.some((r) => (r.workerIds || []).length) &&
+      !confirm('Substituir o mapa atual por uma sugestão automática?')
+    )
+      return;
+    state.rooms = [];
+    let i = 0,
+      n = 1;
+    while (i < people.length) {
+      const left = people.length - i,
+        type = left === 1 ? 'SINGLE' : left === 3 ? 'TRIPLE' : 'TWIN',
+        cap = roomCapacity(type);
+      state.rooms.push({
+        id: `room_${Date.now()}_${n}`,
+        type,
+        label: `Quarto ${n}`,
+        workerIds: people.slice(i, i + cap),
+      });
+      i += cap;
+      n++;
+    }
+    render();
+  };
+  $('#roomStay').onchange = () => {
+    closeModal();
+    openRoomPlannerImpl(fid, $('#roomStay').value, ctx, openFairDetail);
+  };
+  $('#roomSave').onclick = async () => {
+    const stats = accommodationRoomStats(state);
+    if (
+      stats.unassigned.length &&
+      !confirm(
+        `${__pl(stats.unassigned.length, 'pessoa continua', 'pessoas continuam')} sem quarto. Guardar na mesma?`,
+      )
+    )
+      return;
+    await api('/records/accommodation/' + encodeURIComponent(state.id), {
+      method: 'PATCH',
+      json: { ...state, rooms: state.rooms, workerIds: unique(state.workerIds) },
+    });
+    closeModal();
+    toast('Mapa de quartos guardado');
+    openFairDetail(fid);
+  };
   render();
 }

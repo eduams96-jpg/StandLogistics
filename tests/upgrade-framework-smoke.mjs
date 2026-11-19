@@ -31,10 +31,15 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sl-upgrade-framework-'));
 process.env.STAND_DATA_DIR = path.join(tmp, 'data');
 const { db } = await import('../app/db.mjs');
 try {
-  const table = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='app_migrations'").get();
+  const table = db
+    .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='app_migrations'")
+    .get();
   assert.ok(table, 'tabela app_migrations em falta');
   assert.ok(fs.existsSync(path.join(tmp, 'data', 'stand-logistics.db')), 'base fora de STAND_DATA_DIR');
-  console.log('PASS', JSON.stringify({ version: APP_VERSION, schema: APP_SCHEMA_VERSION, migrationsTable: true }));
+  console.log(
+    'PASS',
+    JSON.stringify({ version: APP_VERSION, schema: APP_SCHEMA_VERSION, migrationsTable: true }),
+  );
 } finally {
   db.close();
   fs.rmSync(tmp, { recursive: true, force: true });

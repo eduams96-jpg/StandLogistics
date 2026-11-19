@@ -1,5 +1,5 @@
 import { extractPhaseDays } from './fair-form-helpers.js';
-const __pl=(n,s,p)=>`${n} ${Number(n)===1?s:p}`;
+const __pl = (n, s, p) => `${n} ${Number(n) === 1 ? s : p}`;
 // Stand Logistics — Clonagem de Stand na Mesma Feira & Exportação de "Mala Digital Offline" (.html autocontido)
 
 export async function cloneProjectWithBudgets(projectId, fairId, opts = {}, api) {
@@ -10,11 +10,13 @@ export async function cloneProjectWithBudgets(projectId, fairId, opts = {}, api)
     ...srcProj,
     id: undefined,
     fairId: fairId || srcProj.fairId,
-    projectName: String(opts.projectName || `${srcProj.projectName || srcProj.name || 'Stand'} · Cópia`).trim(),
-    client: opts.client !== undefined ? String(opts.client).trim() : (srcProj.client || ''),
-    hall: opts.hall !== undefined ? String(opts.hall).trim() : (srcProj.hall || ''),
-    stand: opts.stand !== undefined ? String(opts.stand).trim() : (srcProj.stand || ''),
-    notes: opts.notes !== undefined ? String(opts.notes).trim() : (srcProj.notes || '')
+    projectName: String(
+      opts.projectName || `${srcProj.projectName || srcProj.name || 'Stand'} · Cópia`,
+    ).trim(),
+    client: opts.client !== undefined ? String(opts.client).trim() : srcProj.client || '',
+    hall: opts.hall !== undefined ? String(opts.hall).trim() : srcProj.hall || '',
+    stand: opts.stand !== undefined ? String(opts.stand).trim() : srcProj.stand || '',
+    notes: opts.notes !== undefined ? String(opts.notes).trim() : srcProj.notes || '',
   };
   delete copyProj.createdAt;
   delete copyProj.updatedAt;
@@ -24,22 +26,22 @@ export async function cloneProjectWithBudgets(projectId, fairId, opts = {}, api)
 
   if (opts.cloneBudgets !== false) {
     const budgets = opts.budgets
-      ? opts.budgets.filter(b => !b.archived && String(b.projectId) === String(projectId))
-      : ((await api('/records/budget?projectId=' + encodeURIComponent(projectId))).items || []);
+      ? opts.budgets.filter((b) => !b.archived && String(b.projectId) === String(projectId))
+      : (await api('/records/budget?projectId=' + encodeURIComponent(projectId))).items || [];
 
     await Promise.all(
-      budgets.map(b => {
+      budgets.map((b) => {
         const copyB = {
           ...b,
           id: undefined,
           fairId: createdProj.fairId,
-          projectId: createdProj.id
+          projectId: createdProj.id,
         };
         delete copyB.createdAt;
         delete copyB.updatedAt;
         clonedBudgets++;
         return api('/records/budget', { method: 'POST', json: copyB });
-      })
+      }),
     );
   }
 
@@ -49,9 +51,13 @@ export async function cloneProjectWithBudgets(projectId, fairId, opts = {}, api)
 export async function openCloneStandModal(projectId, fid, fairDataFn, ctx) {
   const { $, esc, api, modal, closeModal, toast, openFairDetail } = ctx;
   const d = await fairDataFn(fid);
-  const src = (d.project || []).find(p => String(p.id) === String(projectId)) || (await api('/records/project/' + encodeURIComponent(projectId))).item;
+  const src =
+    (d.project || []).find((p) => String(p.id) === String(projectId)) ||
+    (await api('/records/project/' + encodeURIComponent(projectId))).item;
   if (!src) return toast('Stand não encontrado.');
-  const linkedBudgets = (d.budget || []).filter(b => !b.archived && String(b.projectId) === String(projectId));
+  const linkedBudgets = (d.budget || []).filter(
+    (b) => !b.archived && String(b.projectId) === String(projectId),
+  );
 
   modal(`
     <div class="modal-head">
@@ -80,7 +86,7 @@ export async function openCloneStandModal(projectId, fid, fairDataFn, ctx) {
       </label>
       <label style="display:flex;align-items:center;gap:8px;padding-top:18px;cursor:pointer">
         <input type="checkbox" id="csCloneBudgets" checked>
-        <span>Copiar <b>${__pl(linkedBudgets.length,'linha','linhas')} de orçamento</b> deste Stand</span>
+        <span>Copiar <b>${__pl(linkedBudgets.length, 'linha', 'linhas')} de orçamento</b> deste Stand</span>
       </label>
       <div class="modal-actions full">
         <button type="button" class="btn" data-close>Cancelar</button>
@@ -89,47 +95,73 @@ export async function openCloneStandModal(projectId, fid, fairDataFn, ctx) {
     </form>
   `);
 
-  $('#cloneStandForm').onsubmit = async e => {
+  $('#cloneStandForm').onsubmit = async (e) => {
     e.preventDefault();
-    const res = await cloneProjectWithBudgets(projectId, fid, {
-      sourceProject: src,
-      budgets: d.budget || [],
-      projectName: $('#csName').value,
-      client: $('#csClient').value,
-      hall: $('#csHall').value,
-      stand: $('#csStand').value,
-      cloneBudgets: $('#csCloneBudgets').checked
-    }, api);
+    const res = await cloneProjectWithBudgets(
+      projectId,
+      fid,
+      {
+        sourceProject: src,
+        budgets: d.budget || [],
+        projectName: $('#csName').value,
+        client: $('#csClient').value,
+        hall: $('#csHall').value,
+        stand: $('#csStand').value,
+        cloneBudgets: $('#csCloneBudgets').checked,
+      },
+      api,
+    );
     closeModal();
-    toast(`Stand "${res.project.projectName}" duplicado (${__pl(res.clonedBudgets,'orçamento copiado','orçamentos copiados')})!`);
+    toast(
+      `Stand "${res.project.projectName}" duplicado (${__pl(res.clonedBudgets, 'orçamento copiado', 'orçamentos copiados')})!`,
+    );
     if (openFairDetail) openFairDetail(fid);
   };
 }
 
 // Secções da Mala (usadas no ficheiro .html e na janela da aplicação, para mostrarem sempre o mesmo)
-export function briefcaseSectionsHtml(d = {}, { esc = v => String(v ?? ''), fmtDate = v => v || '—' } = {}) {
+export function briefcaseSectionsHtml(
+  d = {},
+  { esc = (v) => String(v ?? ''), fmtDate = (v) => v || '—' } = {},
+) {
   const f = d.fair || {};
-  const wm = new Map((d.workers || []).map(w => [String(w.id), w]));
+  const wm = new Map((d.workers || []).map((w) => [String(w.id), w]));
   const projects = d.project || [];
-  const team = (d.fair_team || []).map(t => ({ ...t, worker: wm.get(String(t.workerId)) || {} }));
+  const team = (d.fair_team || []).map((t) => ({ ...t, worker: wm.get(String(t.workerId)) || {} }));
   const travels = d.travel || [];
   const stays = d.accommodation || [];
   const trucks = d.truck || [];
   const contacts = d.contact || [];
-  const names = ids => (ids || []).filter(Boolean).map(id => esc(wm.get(String(id))?.name || id)).join(', ') || '—';
-  const hours = r => [r.startTime, r.endTime].filter(Boolean).join(' – ');
+  const names = (ids) =>
+    (ids || [])
+      .filter(Boolean)
+      .map((id) => esc(wm.get(String(id))?.name || id))
+      .join(', ') || '—';
+  const hours = (r) => [r.startTime, r.endTime].filter(Boolean).join(' – ');
   const phaseCard = (title, days, placeholder = 'horário por definir') => {
-    const rows = days.filter(r => r.date);
-    return `<div class="card"><b>${title}</b>${rows.length ? `<ul>${rows.map(r => `<li><span>${fmtDate(r.date)}</span>${hours(r) || placeholder ? `<em>${esc(hours(r) || placeholder)}</em>` : ''}</li>`).join('')}</ul>` : '<p class="muted">Sem datas</p>'}</div>`;
+    const rows = days.filter((r) => r.date);
+    return `<div class="card"><b>${title}</b>${rows.length ? `<ul>${rows.map((r) => `<li><span>${fmtDate(r.date)}</span>${hours(r) || placeholder ? `<em>${esc(hours(r) || placeholder)}</em>` : ''}</li>`).join('')}</ul>` : '<p class="muted">Sem datas</p>'}</div>`;
   };
-  const eventDays = f.eventStart ? [{ date: String(f.eventStart).slice(0, 10), startTime: '', endTime: '' }, ...(f.eventEnd && String(f.eventEnd).slice(0, 10) !== String(f.eventStart).slice(0, 10) ? [{ date: String(f.eventEnd).slice(0, 10), startTime: '', endTime: '' }] : [])] : [];
-  const rooms = stays.flatMap(s => {
+  const eventDays = f.eventStart
+    ? [
+        { date: String(f.eventStart).slice(0, 10), startTime: '', endTime: '' },
+        ...(f.eventEnd && String(f.eventEnd).slice(0, 10) !== String(f.eventStart).slice(0, 10)
+          ? [{ date: String(f.eventEnd).slice(0, 10), startTime: '', endTime: '' }]
+          : []),
+      ]
+    : [];
+  const rooms = stays.flatMap((s) => {
     const list = (s.rooms || []).length ? s.rooms : [{ label: '—', type: '', workerIds: s.workerIds || [] }];
     return list.map((r, i) => ({ s, r, first: i === 0, span: list.length }));
   });
 
   return {
-    counts: { projects: projects.length, team: team.length, travel: travels.length + stays.length, trucks: trucks.length },
+    counts: {
+      projects: projects.length,
+      team: team.length,
+      travel: travels.length + stays.length,
+      trucks: trucks.length,
+    },
     stands: `
     <h2>Datas e horários</h2>
     <div class="grid">
@@ -142,7 +174,7 @@ export function briefcaseSectionsHtml(d = {}, { esc = v => String(v ?? ''), fmtD
     <table>
       <thead><tr><th>Stand / Projeto</th><th>Cliente</th><th>Pavilhão</th><th>N.º Stand</th><th>Notas</th></tr></thead>
       <tbody>
-        ${projects.length ? projects.map(p => `<tr><td><b>${esc(p.projectName || p.name || 'Stand')}</b></td><td>${esc(p.client || '—')}</td><td>${esc(p.hall || '—')}</td><td><b>${esc(p.stand || '—')}</b></td><td>${esc(p.notes || '—')}</td></tr>`).join('') : '<tr><td colspan="5">Sem stands registados.</td></tr>'}
+        ${projects.length ? projects.map((p) => `<tr><td><b>${esc(p.projectName || p.name || 'Stand')}</b></td><td>${esc(p.client || '—')}</td><td>${esc(p.hall || '—')}</td><td><b>${esc(p.stand || '—')}</b></td><td>${esc(p.notes || '—')}</td></tr>`).join('') : '<tr><td colspan="5">Sem stands registados.</td></tr>'}
       </tbody>
     </table>`,
     team: `
@@ -150,14 +182,23 @@ export function briefcaseSectionsHtml(d = {}, { esc = v => String(v ?? ''), fmtD
     <table>
       <thead><tr><th>Nome</th><th>Função</th><th>Empresa</th><th>Telefone</th></tr></thead>
       <tbody>
-        ${team.length ? team.map(t => { const w = t.worker; return `<tr><td><b>${esc(w.name || 'Trabalhador')}</b></td><td>${esc(t.role || w.role || 'Montador')}</td><td>${esc(w.company || '—')}</td><td>${w.phone ? `<a href="tel:${esc(w.phone)}">${esc(w.phone)}</a>` : '—'}</td></tr>`; }).join('') : '<tr><td colspan="4">Sem equipa atribuída.</td></tr>'}
+        ${
+          team.length
+            ? team
+                .map((t) => {
+                  const w = t.worker;
+                  return `<tr><td><b>${esc(w.name || 'Trabalhador')}</b></td><td>${esc(t.role || w.role || 'Montador')}</td><td>${esc(w.company || '—')}</td><td>${w.phone ? `<a href="tel:${esc(w.phone)}">${esc(w.phone)}</a>` : '—'}</td></tr>`;
+                })
+                .join('')
+            : '<tr><td colspan="4">Sem equipa atribuída.</td></tr>'
+        }
       </tbody>
     </table>
     <h2>Contactos úteis (${contacts.length})</h2>
     <table>
       <thead><tr><th>Nome / Entidade</th><th>Função</th><th>Telefone</th><th>Email</th></tr></thead>
       <tbody>
-        ${contacts.length ? contacts.map(c => `<tr><td><b>${esc(c.name || '—')}</b></td><td>${esc(c.role || '—')}</td><td>${c.phone ? `<a href="tel:${esc(c.phone)}">${esc(c.phone)}</a>` : '—'}</td><td>${esc(c.email || '—')}</td></tr>`).join('') : '<tr><td colspan="4">Sem contactos adicionais.</td></tr>'}
+        ${contacts.length ? contacts.map((c) => `<tr><td><b>${esc(c.name || '—')}</b></td><td>${esc(c.role || '—')}</td><td>${c.phone ? `<a href="tel:${esc(c.phone)}">${esc(c.phone)}</a>` : '—'}</td><td>${esc(c.email || '—')}</td></tr>`).join('') : '<tr><td colspan="4">Sem contactos adicionais.</td></tr>'}
       </tbody>
     </table>`,
     travel: `
@@ -165,14 +206,14 @@ export function briefcaseSectionsHtml(d = {}, { esc = v => String(v ?? ''), fmtD
     <table>
       <thead><tr><th>Tipo</th><th>Data / Hora</th><th>Companhia</th><th>N.º Voo</th><th>Origem → Destino</th><th>Passageiros</th></tr></thead>
       <tbody>
-        ${travels.length ? travels.map(tr => `<tr><td><b>${esc(tr.type || 'Viagem')}</b></td><td>${fmtDate(tr.date)}${tr.time ? ` · ${esc(tr.time)}` : ''}</td><td>${esc(tr.company || '—')}</td><td><b>${esc(String(tr.flightNumber || tr.flight || '').replace(/^voo\s*/i, '') || '—')}</b></td><td><b>${esc(tr.origin || tr.from || '—')} → ${esc(tr.destination || tr.to || '—')}</b></td><td>${names(tr.workerIds || [tr.workerId])}</td></tr>`).join('') : '<tr><td colspan="6">Sem viagens registadas.</td></tr>'}
+        ${travels.length ? travels.map((tr) => `<tr><td><b>${esc(tr.type || 'Viagem')}</b></td><td>${fmtDate(tr.date)}${tr.time ? ` · ${esc(tr.time)}` : ''}</td><td>${esc(tr.company || '—')}</td><td><b>${esc(String(tr.flightNumber || tr.flight || '').replace(/^voo\s*/i, '') || '—')}</b></td><td><b>${esc(tr.origin || tr.from || '—')} → ${esc(tr.destination || tr.to || '—')}</b></td><td>${names(tr.workerIds || [tr.workerId])}</td></tr>`).join('') : '<tr><td colspan="6">Sem viagens registadas.</td></tr>'}
       </tbody>
     </table>
     <h2>Hotel (${stays.length})</h2>
     <table>
       <thead><tr><th>Hotel</th><th>Quarto</th><th>Hóspedes</th><th>Check-in</th><th>Check-out</th></tr></thead>
       <tbody>
-        ${rooms.length ? rooms.map(({ s, r, first, span }) => `<tr>${first ? `<td rowspan="${span}"><b>${esc(s.hotel || 'Hotel')}</b>${s.address ? `<br><small>${esc(s.address)}</small>` : ''}${s.bookingRef ? `<br><small>Reserva ${esc(s.bookingRef)}</small>` : ''}</td>` : ''}<td>${esc([r.label, r.type].filter(x => x && x !== '—').join(' · ') || '—')}</td><td>${names(r.workerIds)}</td>${first ? `<td rowspan="${span}">${fmtDate(s.checkin)}</td><td rowspan="${span}">${fmtDate(s.checkout)}</td>` : ''}</tr>`).join('') : '<tr><td colspan="5">Sem alojamento registado.</td></tr>'}
+        ${rooms.length ? rooms.map(({ s, r, first, span }) => `<tr>${first ? `<td rowspan="${span}"><b>${esc(s.hotel || 'Hotel')}</b>${s.address ? `<br><small>${esc(s.address)}</small>` : ''}${s.bookingRef ? `<br><small>Reserva ${esc(s.bookingRef)}</small>` : ''}</td>` : ''}<td>${esc([r.label, r.type].filter((x) => x && x !== '—').join(' · ') || '—')}</td><td>${names(r.workerIds)}</td>${first ? `<td rowspan="${span}">${fmtDate(s.checkin)}</td><td rowspan="${span}">${fmtDate(s.checkout)}</td>` : ''}</tr>`).join('') : '<tr><td colspan="5">Sem alojamento registado.</td></tr>'}
       </tbody>
     </table>`,
     trucks: `
@@ -180,15 +221,19 @@ export function briefcaseSectionsHtml(d = {}, { esc = v => String(v ?? ''), fmtD
     <table>
       <thead><tr><th>Transportadora</th><th>Matrícula</th><th>Motorista</th><th>Data / Hora</th><th>Passe / Slot</th></tr></thead>
       <tbody>
-        ${trucks.length ? trucks.map(t => `<tr><td><b>${esc(t.company || 'Viatura')}</b></td><td><code>${esc(t.plate || '—')}</code></td><td>${esc(t.driver || '—')}</td><td>${fmtDate(t.date)}${t.time ? ` · ${esc(t.time)}` : ''}</td><td>${esc(t.passStatus || '—')}${t.passSlot ? ` (${esc(t.passSlot)})` : ''}</td></tr>`).join('') : '<tr><td colspan="5">Sem viaturas registadas.</td></tr>'}
+        ${trucks.length ? trucks.map((t) => `<tr><td><b>${esc(t.company || 'Viatura')}</b></td><td><code>${esc(t.plate || '—')}</code></td><td>${esc(t.driver || '—')}</td><td>${fmtDate(t.date)}${t.time ? ` · ${esc(t.time)}` : ''}</td><td>${esc(t.passStatus || '—')}${t.passSlot ? ` (${esc(t.passSlot)})` : ''}</td></tr>`).join('') : '<tr><td colspan="5">Sem viaturas registadas.</td></tr>'}
       </tbody>
-    </table>`
+    </table>`,
   };
 }
 
-export function buildOfflineBriefcaseHtml(d = {}, { esc = v => String(v ?? ''), fmtDate = v => v || '—' } = {}) {
+export function buildOfflineBriefcaseHtml(
+  d = {},
+  { esc = (v) => String(v ?? ''), fmtDate = (v) => v || '—' } = {},
+) {
   const f = d.fair || {};
-  const sec = briefcaseSectionsHtml(d, { esc, fmtDate }), c = sec.counts;
+  const sec = briefcaseSectionsHtml(d, { esc, fmtDate }),
+    c = sec.counts;
   return `<!doctype html>
 <html lang="pt">
 <head>
@@ -287,57 +332,74 @@ function showTab(id,btn){
 </html>`;
 }
 
-export function formatBriefcaseWhatsAppText(d = {}, fmtDate = v => v || '—') {
+export function formatBriefcaseWhatsAppText(d = {}, fmtDate = (v) => v || '—') {
   const f = d.fair || {};
-  const wm = new Map((d.workers || []).map(w => [String(w.id), w]));
+  const wm = new Map((d.workers || []).map((w) => [String(w.id), w]));
   const projects = d.project || [];
-  const team = (d.fair_team || []).map(t => ({ ...t, worker: wm.get(String(t.workerId)) || {} }));
+  const team = (d.fair_team || []).map((t) => ({ ...t, worker: wm.get(String(t.workerId)) || {} }));
   const stays = d.accommodation || [];
   const trucks = d.truck || [];
   const lines = [];
   lines.push(`💼 *MALA OPERACIONAL COMPLETA — ${f.name || 'Feira'}*`);
   lines.push(`📍 *Local:* ${[f.venue, f.city, f.country].filter(Boolean).join(' · ') || '—'}`);
   if (f.address) lines.push(`🗺️ *Morada:* ${f.address}`);
-  lines.push(`📅 *Montagem:* ${fmtDate(f.buildStart)} → ${fmtDate(f.buildEnd)} | *Feira:* ${fmtDate(f.eventStart)} → ${fmtDate(f.eventEnd)} | *Desmontagem:* ${fmtDate(f.dismantleStart)} → ${fmtDate(f.dismantleEnd)}`);
+  lines.push(
+    `📅 *Montagem:* ${fmtDate(f.buildStart)} → ${fmtDate(f.buildEnd)} | *Feira:* ${fmtDate(f.eventStart)} → ${fmtDate(f.eventEnd)} | *Desmontagem:* ${fmtDate(f.dismantleStart)} → ${fmtDate(f.dismantleEnd)}`,
+  );
   lines.push('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
 
   if (projects.length) {
     lines.push(`📐 *1. STANDS / PROJETOS (${projects.length}):*`);
-    projects.forEach(p => {
-      const place = [p.hall && !/^(pav|hall)/i.test(p.hall) ? `Pav. ${p.hall}` : p.hall, p.stand && !/^stand/i.test(p.stand) ? `Stand ${p.stand}` : p.stand].filter(Boolean).join(' · ');
-      lines.push(`  • *${p.projectName || p.name || 'Stand'}* (${p.client || 'Cliente'})${place ? ` — ${place}` : ''}`);
+    projects.forEach((p) => {
+      const place = [
+        p.hall && !/^(pav|hall)/i.test(p.hall) ? `Pav. ${p.hall}` : p.hall,
+        p.stand && !/^stand/i.test(p.stand) ? `Stand ${p.stand}` : p.stand,
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      lines.push(
+        `  • *${p.projectName || p.name || 'Stand'}* (${p.client || 'Cliente'})${place ? ` — ${place}` : ''}`,
+      );
     });
   }
 
   if (team.length) {
     lines.push(`\n👷 *2. EQUIPA & CREDENCIAIS (${team.length}):*`);
-    team.forEach(t => {
+    team.forEach((t) => {
       const w = t.worker;
-      lines.push(`  • *${w.name || 'Trabalhador'}* (${t.role || w.role || 'Montador'}) — Passes: Montagem [${t.badgeStatus || 'Por pedir'}]${t.exhibitorBadgeStatus && t.exhibitorBadgeStatus !== 'Não aplicável' ? ` / Expositor [${t.exhibitorBadgeStatus}]` : ''}${w.phone ? ` · Tel: ${w.phone}` : ''}`);
+      lines.push(
+        `  • *${w.name || 'Trabalhador'}* (${t.role || w.role || 'Montador'}) — Passes: Montagem [${t.badgeStatus || 'Por pedir'}]${t.exhibitorBadgeStatus && t.exhibitorBadgeStatus !== 'Não aplicável' ? ` / Expositor [${t.exhibitorBadgeStatus}]` : ''}${w.phone ? ` · Tel: ${w.phone}` : ''}`,
+      );
     });
   }
 
   const travels = d.travel || [];
   if (travels.length) {
     lines.push(`\n✈️ *VIAGENS (${travels.length}):*`);
-    travels.forEach(tr => {
+    travels.forEach((tr) => {
       const flight = String(tr.flightNumber || tr.flight || '').replace(/^voo\s*/i, '');
       const route = tr.origin || tr.destination ? ` · ${tr.origin || '?'} → ${tr.destination || '?'}` : '';
-      lines.push(`  • *${tr.type || 'Viagem'}* ${fmtDate(tr.date)}${tr.time ? ` ${tr.time}` : ''} — ${tr.company || ''}${flight ? ` ${flight}` : ''}${route}`);
+      lines.push(
+        `  • *${tr.type || 'Viagem'}* ${fmtDate(tr.date)}${tr.time ? ` ${tr.time}` : ''} — ${tr.company || ''}${flight ? ` ${flight}` : ''}${route}`,
+      );
     });
   }
 
   if (stays.length) {
     lines.push(`\n🏨 *3. ALOJAMENTO (${stays.length}):*`);
-    stays.forEach(s => {
-      lines.push(`  • *${s.hotel || 'Hotel'}* (${fmtDate(s.checkin)} → ${fmtDate(s.checkout)})${s.address ? ` · ${s.address}` : ''}`);
+    stays.forEach((s) => {
+      lines.push(
+        `  • *${s.hotel || 'Hotel'}* (${fmtDate(s.checkin)} → ${fmtDate(s.checkout)})${s.address ? ` · ${s.address}` : ''}`,
+      );
     });
   }
 
   if (trucks.length) {
     lines.push(`\n🚛 *4. CAMIÕES (${trucks.length}):*`);
-    trucks.forEach(t => {
-      lines.push(`  • *${t.company || 'Camião'}* [${t.plate || 'Sem matr.'}] — ${fmtDate(t.date)} ${t.time || ''} (${t.driver || 'Motorista'})`);
+    trucks.forEach((t) => {
+      lines.push(
+        `  • *${t.company || 'Camião'}* [${t.plate || 'Sem matr.'}] — ${fmtDate(t.date)} ${t.time || ''} (${t.driver || 'Motorista'})`,
+      );
     });
   }
 
@@ -348,12 +410,13 @@ export async function exportOfflineBriefcase(fid, fairDataFn, ctx) {
   const { esc, fmtDate, downloadText, toast } = ctx;
   const d = await fairDataFn(fid);
   const html = buildOfflineBriefcaseHtml(d, { esc, fmtDate });
-  const safeSlug = String(d.fair?.name || 'feira')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '') || 'feira';
+  const safeSlug =
+    String(d.fair?.name || 'feira')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'feira';
   const fileName = `mala-digital-${safeSlug}-${new Date().toISOString().slice(0, 10)}.html`;
   if (downloadText) {
     downloadText(fileName, html, 'text/html;charset=utf-8');
@@ -366,9 +429,9 @@ export async function openOfflineBriefcaseModal(fid, fairDataFn, ctx) {
   const { $, $$, esc, fmtDate, modal, toast } = ctx;
   const d = await fairDataFn(fid);
   const f = d.fair || {};
-  const wm = new Map((d.workers || []).map(w => [String(w.id), w]));
+  const wm = new Map((d.workers || []).map((w) => [String(w.id), w]));
   const projects = d.project || [];
-  const team = (d.fair_team || []).map(t => ({ ...t, worker: wm.get(String(t.workerId)) || {} }));
+  const team = (d.fair_team || []).map((t) => ({ ...t, worker: wm.get(String(t.workerId)) || {} }));
   const travels = d.travel || [];
   const stays = d.accommodation || [];
   const trucks = d.truck || [];
@@ -388,7 +451,17 @@ export async function openOfflineBriefcaseModal(fid, fairDataFn, ctx) {
 
       <div style="background:#f8fafc;padding:12px 16px;border-bottom:1px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
         <div style="display:flex;gap:6px;flex-wrap:wrap">
-          ${[['p1', '📐 Stands & Datas', sec.counts.projects], ['p2', '👷 Equipa & Contactos', sec.counts.team], ['p3', '✈️ Viagens & Hotel', sec.counts.travel], ['p4', '🚛 Camiões', sec.counts.trucks]].map(([id, label, n]) => `<button type="button" class="btn ${activePane === id ? 'primary' : ''}" data-mb-tab="${id}">${label} (${n})</button>`).join('')}
+          ${[
+            ['p1', '📐 Stands & Datas', sec.counts.projects],
+            ['p2', '👷 Equipa & Contactos', sec.counts.team],
+            ['p3', '✈️ Viagens & Hotel', sec.counts.travel],
+            ['p4', '🚛 Camiões', sec.counts.trucks],
+          ]
+            .map(
+              ([id, label, n]) =>
+                `<button type="button" class="btn ${activePane === id ? 'primary' : ''}" data-mb-tab="${id}">${label} (${n})</button>`,
+            )
+            .join('')}
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button type="button" class="btn primary" id="mbPdfBtn" title="Abre documento pronto a guardar em PDF para enviar no WhatsApp (abre direto em qualquer telemóvel)">📄 Guardar PDF</button>
@@ -400,7 +473,7 @@ export async function openOfflineBriefcaseModal(fid, fairDataFn, ctx) {
       <div class="mb-content">${sec[{ p1: 'stands', p2: 'team', p3: 'travel', p4: 'trucks' }[activePane] || 'stands']}</div>
     `);
 
-    $$('[data-mb-tab]').forEach(b => {
+    $$('[data-mb-tab]').forEach((b) => {
       b.onclick = () => {
         activePane = b.dataset.mbTab;
         renderModal();
@@ -424,7 +497,11 @@ export async function openOfflineBriefcaseModal(fid, fairDataFn, ctx) {
           tabs.forEach((b, i) => b.classList.toggle('active', i === idx));
         };
       });
-      setTimeout(() => { try { w.print(); } catch {} }, 350);
+      setTimeout(() => {
+        try {
+          w.print();
+        } catch {}
+      }, 350);
     };
 
     $('#mbWaBtn').onclick = () => {
@@ -439,4 +516,3 @@ export async function openOfflineBriefcaseModal(fid, fairDataFn, ctx) {
 
   renderModal();
 }
-

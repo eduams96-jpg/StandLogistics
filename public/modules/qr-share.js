@@ -43,9 +43,7 @@ function rsComputeRemainder(data, divisor) {
 
 const FORMAT_INFO_M_EXACT = [0x5412, 0x5125, 0x5e7c, 0x5b4b, 0x45f9, 0x40ce, 0x4f97, 0x4aa0];
 
-const ALIGNMENT_COORDS = [
-  [], [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34]
-];
+const ALIGNMENT_COORDS = [[], [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34]];
 
 const QR_VERSIONS_M = [
   null,
@@ -54,7 +52,7 @@ const QR_VERSIONS_M = [
   { v: 3, total: 70, data: 42, ecPerBlock: 26, g1Blocks: 1, g1Data: 42, g2Blocks: 0, g2Data: 0 },
   { v: 4, total: 100, data: 62, ecPerBlock: 18, g1Blocks: 2, g1Data: 31, g2Blocks: 0, g2Data: 0 },
   { v: 5, total: 134, data: 84, ecPerBlock: 24, g1Blocks: 2, g1Data: 42, g2Blocks: 0, g2Data: 0 },
-  { v: 6, total: 172, data: 106, ecPerBlock: 16, g1Blocks: 4, g1Data: 27, g2Blocks: 0, g2Data: 0 }
+  { v: 6, total: 172, data: 106, ecPerBlock: 16, g1Blocks: 4, g1Data: 27, g2Blocks: 0, g2Data: 0 },
 ];
 
 export function generateQrMatrix(text) {
@@ -98,7 +96,7 @@ export function generateQrMatrix(text) {
   while (bits.length % 8 !== 0) bits.push(0);
 
   // Pad bytes 0xEC, 0x11
-  const padBytes = [0xEC, 0x11];
+  const padBytes = [0xec, 0x11];
   let padIdx = 0;
   while (bits.length < totalDataBits) {
     pushBits(padBytes[padIdx % 2], 8);
@@ -174,8 +172,8 @@ export function generateQrMatrix(text) {
 
   // Timing patterns
   for (let i = 8; i < size - 8; i++) {
-    if (matrix[6][i] === -1) matrix[6][i] = (i % 2 === 0) ? 1 : 0;
-    if (matrix[i][6] === -1) matrix[i][6] = (i % 2 === 0) ? 1 : 0;
+    if (matrix[6][i] === -1) matrix[6][i] = i % 2 === 0 ? 1 : 0;
+    if (matrix[i][6] === -1) matrix[i][6] = i % 2 === 0 ? 1 : 0;
   }
 
   // Alignment patterns
@@ -268,7 +266,16 @@ export function qrToSvg(matrix, { margin = 4, sizePx = 220 } = {}) {
   </svg>`;
 }
 
-export function formatMissionWhatsAppText({ fair = {}, projects = [], team = [], workers = [], stays = [], trucks = [], contacts = [], mobileUrl = '' }) {
+export function formatMissionWhatsAppText({
+  fair = {},
+  projects = [],
+  team = [],
+  workers = [],
+  stays = [],
+  trucks = [],
+  contacts = [],
+  mobileUrl = '',
+}) {
   const lines = [];
 
   lines.push(`🚚 *FICHA DE MISSÃO*`);
@@ -285,8 +292,12 @@ export function formatMissionWhatsAppText({ fair = {}, projects = [], team = [],
     lines.push(``);
     lines.push(`🏗️ *STANDS A MONTAR (${projects.length}):*`);
     for (const p of projects) {
-      const standInfo = [p.hall ? `Pav. ${p.hall}` : '', p.stand ? `Stand ${p.stand}` : ''].filter(Boolean).join(' / ');
-      lines.push(`• *${p.projectName || p.name}* ${standInfo ? `(${standInfo})` : ''} - Cliente: ${p.client || '—'}`);
+      const standInfo = [p.hall ? `Pav. ${p.hall}` : '', p.stand ? `Stand ${p.stand}` : '']
+        .filter(Boolean)
+        .join(' / ');
+      lines.push(
+        `• *${p.projectName || p.name}* ${standInfo ? `(${standInfo})` : ''} - Cliente: ${p.client || '—'}`,
+      );
     }
   }
 
@@ -294,7 +305,9 @@ export function formatMissionWhatsAppText({ fair = {}, projects = [], team = [],
     lines.push(``);
     lines.push(`🚛 *CAMIÕES & TRANSPORTE:*`);
     for (const t of trucks) {
-      lines.push(`• ${t.brand || ''} ${t.model || ''} [${t.plate || 'Sem matrícula'}] - Motorista: ${t.driver || 'A definir'}`);
+      lines.push(
+        `• ${t.brand || ''} ${t.model || ''} [${t.plate || 'Sem matrícula'}] - Motorista: ${t.driver || 'A definir'}`,
+      );
     }
   }
 
@@ -302,7 +315,9 @@ export function formatMissionWhatsAppText({ fair = {}, projects = [], team = [],
     lines.push(``);
     lines.push(`🏨 *ALOJAMENTO:*`);
     for (const s of stays) {
-      lines.push(`• *${s.hotel || 'Hotel'}* (${s.checkin?.slice?.(0, 10) || ''} a ${s.checkout?.slice?.(0, 10) || ''})`);
+      lines.push(
+        `• *${s.hotel || 'Hotel'}* (${s.checkin?.slice?.(0, 10) || ''} a ${s.checkout?.slice?.(0, 10) || ''})`,
+      );
       if (s.address) lines.push(`  Morada: ${s.address}`);
     }
   }
@@ -339,11 +354,11 @@ export async function openMobileConnectModal(fid = '', ctx) {
   const availableUrls = [
     ...(netInfo.lan || []),
     ...(netInfo.tailscale || []),
-    netInfo.local || `http://${window.location.host}`
+    netInfo.local || `http://${window.location.host}`,
   ].filter(Boolean);
 
   const initialBase = availableUrls[0] || `http://${window.location.host}`;
-  const getFullUrl = base => `${base}/field.html${fid ? `?fairId=${encodeURIComponent(fid)}` : ''}`;
+  const getFullUrl = (base) => `${base}/field.html${fid ? `?fairId=${encodeURIComponent(fid)}` : ''}`;
 
   let currentUrl = getFullUrl(initialBase);
   let currentSvg = qrToSvg(generateQrMatrix(currentUrl));
@@ -365,7 +380,7 @@ export async function openMobileConnectModal(fid = '', ctx) {
 
       <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
         <select id="qrNetworkSelect" style="flex:1;padding:8px 10px;border-radius:6px;border:1px solid #cbd5e1;font-size:13px">
-          ${availableUrls.map(u => `<option value="${esc(u)}" ${u === initialBase ? 'selected' : ''}>${u.includes('100.') ? '🔒 Tailscale VPN' : '📶 Rede Local Wi-Fi'}: ${esc(u)}</option>`).join('')}
+          ${availableUrls.map((u) => `<option value="${esc(u)}" ${u === initialBase ? 'selected' : ''}>${u.includes('100.') ? '🔒 Tailscale VPN' : '📶 Rede Local Wi-Fi'}: ${esc(u)}</option>`).join('')}
         </select>
         <button class="btn" id="qrCopyUrlBtn" title="Copiar link para a área de transferência">📋 Copiar Link</button>
       </div>
@@ -429,14 +444,14 @@ export async function openMissionWhatsAppModal(fid, ctx) {
   const { modal, records, api, toast, esc } = ctx;
 
   const [fair, projects, team, workers, stays, trucks, contacts, netInfo] = await Promise.all([
-    records('fair', { archived: 'all' }).then(items => items.find(f => String(f.id) === String(fid))),
+    records('fair', { archived: 'all' }).then((items) => items.find((f) => String(f.id) === String(fid))),
     records('project', { fairId: fid, archived: 'all' }),
     records('fair_team', { fairId: fid, archived: 'all' }),
     records('worker', { archived: 'all' }),
     records('accommodation', { fairId: fid, archived: 'all' }),
     records('truck', { fairId: fid, archived: 'all' }),
     records('contact', { fairId: fid, archived: 'all' }),
-    api('/network').catch(() => ({ lan: [] }))
+    api('/network').catch(() => ({ lan: [] })),
   ]);
 
   if (!fair) return toast('Feira não encontrada');
@@ -452,7 +467,7 @@ export async function openMissionWhatsAppModal(fid, ctx) {
     stays,
     trucks,
     contacts,
-    mobileUrl
+    mobileUrl,
   });
 
   const modalHtml = `

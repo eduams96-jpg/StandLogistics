@@ -50,7 +50,11 @@ try {
   const custom = path.join(tmp, 'custom-updater.exe');
   fs.writeFileSync(custom, '');
   assert.equal(pick({ STAND_UPDATE_HELPER: custom }), custom, 'STAND_UPDATE_HELPER tem prioridade');
-  assert.equal(pick({ STAND_UPDATE_HELPER: path.join(tmp, 'nao-existe.exe') }), bundled, 'helper inexistente é ignorado');
+  assert.equal(
+    pick({ STAND_UPDATE_HELPER: path.join(tmp, 'nao-existe.exe') }),
+    bundled,
+    'helper inexistente é ignorado',
+  );
   console.log('PASS', JSON.stringify({ bundledFirst: true, customOverride: true }));
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });

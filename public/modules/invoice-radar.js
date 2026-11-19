@@ -1,7 +1,7 @@
-import {askText} from './ask-dialog.js';
+import { askText } from './ask-dialog.js';
 // Stand Logistics — Painel Rápido de Vencimentos & Faturas por Receber (Reconciliação de Custos e Faturas)
 
-const isPaidStatus = st => ['Paga', 'Pago'].includes(String(st || '').trim());
+const isPaidStatus = (st) => ['Paga', 'Pago'].includes(String(st || '').trim());
 
 export function analyzePayablesAndMissingInvoices({
   invoices = [],
@@ -9,15 +9,15 @@ export function analyzePayablesAndMissingInvoices({
   fairs = [],
   suppliers = [],
   projects = [],
-  today = new Date().toISOString().slice(0, 10)
+  today = new Date().toISOString().slice(0, 10),
 } = {}) {
-  const fm = new Map((fairs || []).map(f => [String(f.id), f]));
-  const sm = new Map((suppliers || []).map(s => [String(s.id), s]));
-  const pm = new Map((projects || []).map(p => [String(p.id), p]));
-  const cm = new Map((costs || []).map(c => [String(c.id), c]));
+  const fm = new Map((fairs || []).map((f) => [String(f.id), f]));
+  const sm = new Map((suppliers || []).map((s) => [String(s.id), s]));
+  const pm = new Map((projects || []).map((p) => [String(p.id), p]));
+  const cm = new Map((costs || []).map((c) => [String(c.id), c]));
 
   const todayMs = new Date(today + 'T12:00:00').getTime();
-  const daysUntil = iso => {
+  const daysUntil = (iso) => {
     const s = String(iso || '').slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
     return Math.round((new Date(s + 'T12:00:00').getTime() - todayMs) / 86400000);
@@ -46,7 +46,7 @@ export function analyzePayablesAndMissingInvoices({
       supplierName,
       fairName,
       amount,
-      daysToDue: d
+      daysToDue: d,
     };
 
     if (d !== null && d < 0) {
@@ -79,7 +79,7 @@ export function analyzePayablesAndMissingInvoices({
       supplierName,
       fairName,
       projectName,
-      amount
+      amount,
     });
   }
 
@@ -94,34 +94,47 @@ export function analyzePayablesAndMissingInvoices({
     overdueTotal: overdueInvoices.reduce((n, x) => n + x.amount, 0),
     dueSoonTotal: dueSoonInvoices.reduce((n, x) => n + x.amount, 0),
     missingInvoiceTotal: missingInvoices.reduce((n, x) => n + x.amount, 0),
-    urgentCount: overdueInvoices.length + dueSoonInvoices.length
+    urgentCount: overdueInvoices.length + dueSoonInvoices.length,
   };
 }
 
-export function formatPayablesSummaryText(report, { euro = v => `${Number(v || 0).toFixed(2)} €`, fmtDate = v => v || '—' } = {}) {
+export function formatPayablesSummaryText(
+  report,
+  { euro = (v) => `${Number(v || 0).toFixed(2)} €`, fmtDate = (v) => v || '—' } = {},
+) {
   const lines = [];
   lines.push(`💶 MAPA DE VENCIMENTOS & FATURAS EM FALTA (${fmtDate(report.today)})`);
   lines.push('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
   lines.push(`• Faturas Vencidas (${report.overdueInvoices.length}): ${euro(report.overdueTotal)}`);
-  lines.push(`• A Vencer nos Próximos 7 Dias (${report.dueSoonInvoices.length}): ${euro(report.dueSoonTotal)}`);
-  lines.push(`• Custos / Adjudicações Sem Fatura (${report.missingInvoices.length}): ${euro(report.missingInvoiceTotal)}`);
+  lines.push(
+    `• A Vencer nos Próximos 7 Dias (${report.dueSoonInvoices.length}): ${euro(report.dueSoonTotal)}`,
+  );
+  lines.push(
+    `• Custos / Adjudicações Sem Fatura (${report.missingInvoices.length}): ${euro(report.missingInvoiceTotal)}`,
+  );
 
   if (report.overdueInvoices.length) {
     lines.push('\n🔴 FATURAS VENCIDAS:');
     for (const inv of report.overdueInvoices) {
-      lines.push(`  - [${inv.number || 'S/N'}] ${inv.supplierName} · ${inv.fairName} · ${euro(inv.amount)} (Venceu: ${fmtDate(inv.dueDate)}, há ${Math.abs(inv.daysToDue)}d)`);
+      lines.push(
+        `  - [${inv.number || 'S/N'}] ${inv.supplierName} · ${inv.fairName} · ${euro(inv.amount)} (Venceu: ${fmtDate(inv.dueDate)}, há ${Math.abs(inv.daysToDue)}d)`,
+      );
     }
   }
   if (report.dueSoonInvoices.length) {
     lines.push('\n🟠 A VENCER NOS PRÓXIMOS 7 DIAS:');
     for (const inv of report.dueSoonInvoices) {
-      lines.push(`  - [${inv.number || 'S/N'}] ${inv.supplierName} · ${inv.fairName} · ${euro(inv.amount)} (Vence: ${fmtDate(inv.dueDate)}, em ${inv.daysToDue}d)`);
+      lines.push(
+        `  - [${inv.number || 'S/N'}] ${inv.supplierName} · ${inv.fairName} · ${euro(inv.amount)} (Vence: ${fmtDate(inv.dueDate)}, em ${inv.daysToDue}d)`,
+      );
     }
   }
   if (report.missingInvoices.length) {
     lines.push('\n📄 CUSTOS ADJUDICADOS / GASTOS SEM FATURA REGISTADA:');
     for (const c of report.missingInvoices.slice(0, 25)) {
-      lines.push(`  - ${c.supplierName} · ${c.category || c.description || 'Custo'} (${c.fairName}) · ${euro(c.amount)} [${c.costStage || 'Gasto'}]`);
+      lines.push(
+        `  - ${c.supplierName} · ${c.category || c.description || 'Custo'} (${c.fairName}) · ${euro(c.amount)} [${c.costStage || 'Gasto'}]`,
+      );
     }
   }
   return lines.join('\n').trim();
@@ -137,7 +150,7 @@ export async function openInvoiceRadarModal(ctx, { onRefresh } = {}) {
       records('cost', { archived: 'all' }),
       records('fair', { archived: 'all' }),
       records('supplier', { archived: 'all' }),
-      records('project', { archived: 'all' })
+      records('project', { archived: 'all' }),
     ]);
     return { invoices, costs, fairs, suppliers, projects };
   };
@@ -165,7 +178,9 @@ export async function openInvoiceRadarModal(ctx, { onRefresh } = {}) {
       </div>
 
       <div style="max-height:380px;overflow-y:auto;border:1px solid #e2e8f0;border-radius:8px;background:#fff">
-        ${activeTab === 'due' ? `
+        ${
+          activeTab === 'due'
+            ? `
           <table class="table" style="margin:0;width:100%;font-size:12px">
             <thead>
               <tr>
@@ -179,10 +194,17 @@ export async function openInvoiceRadarModal(ctx, { onRefresh } = {}) {
               </tr>
             </thead>
             <tbody>
-              ${urgentList.length ? urgentList.map(inv => {
-                const isOverdue = (inv.daysToDue ?? 0) < 0;
-                const badgeText = isOverdue ? `Vencida há ${Math.abs(inv.daysToDue)}d` : inv.daysToDue === 0 ? 'Vence hoje!' : `Em ${inv.daysToDue}d`;
-                return `
+              ${
+                urgentList.length
+                  ? urgentList
+                      .map((inv) => {
+                        const isOverdue = (inv.daysToDue ?? 0) < 0;
+                        const badgeText = isOverdue
+                          ? `Vencida há ${Math.abs(inv.daysToDue)}d`
+                          : inv.daysToDue === 0
+                            ? 'Vence hoje!'
+                            : `Em ${inv.daysToDue}d`;
+                        return `
                   <tr>
                     <td><b>${esc(inv.number || 'Sem n.º')}</b></td>
                     <td><b>${esc(inv.supplierName)}</b></td>
@@ -196,10 +218,14 @@ export async function openInvoiceRadarModal(ctx, { onRefresh } = {}) {
                     ${canEdit ? `<td style="text-align:right"><button type="button" class="btn primary" style="padding:4px 8px;font-size:11px" data-ir-pay="${esc(inv.id)}">✓ Marcar Paga</button></td>` : ''}
                   </tr>
                 `;
-              }).join('') : '<tr><td colspan="7" class="empty">✓ Sem faturas vencidas ou a vencer nos próximos 7 dias.</td></tr>'}
+                      })
+                      .join('')
+                  : '<tr><td colspan="7" class="empty">✓ Sem faturas vencidas ou a vencer nos próximos 7 dias.</td></tr>'
+              }
             </tbody>
           </table>
-        ` : `
+        `
+            : `
           <table class="table" style="margin:0;width:100%;font-size:12px">
             <thead>
               <tr>
@@ -212,7 +238,11 @@ export async function openInvoiceRadarModal(ctx, { onRefresh } = {}) {
               </tr>
             </thead>
             <tbody>
-              ${report.missingInvoices.length ? report.missingInvoices.map(c => `
+              ${
+                report.missingInvoices.length
+                  ? report.missingInvoices
+                      .map(
+                        (c) => `
                 <tr>
                   <td><b>${esc(c.supplierName)}</b></td>
                   <td><b>${esc(c.category || 'Custo')}</b>${c.description ? `<br><small class="muted">${esc(c.description)}</small>` : ''}</td>
@@ -221,10 +251,15 @@ export async function openInvoiceRadarModal(ctx, { onRefresh } = {}) {
                   <td style="text-align:right"><b>${euro(c.amount)}</b></td>
                   ${canEdit ? `<td style="text-align:right"><button type="button" class="btn" style="padding:4px 8px;font-size:11px" data-ir-create-inv="${esc(c.id)}">+ Registar N.º Fatura</button></td>` : ''}
                 </tr>
-              `).join('') : '<tr><td colspan="6" class="empty">✓ Todos os custos registados já têm fatura associada.</td></tr>'}
+              `,
+                      )
+                      .join('')
+                  : '<tr><td colspan="6" class="empty">✓ Todos os custos registados já têm fatura associada.</td></tr>'
+              }
             </tbody>
           </table>
-        `}
+        `
+        }
       </div>
     `;
   };
@@ -241,7 +276,7 @@ export async function openInvoiceRadarModal(ctx, { onRefresh } = {}) {
   `);
 
   const bindEvents = () => {
-    $$('[data-ir-tab]').forEach(btn => {
+    $$('[data-ir-tab]').forEach((btn) => {
       btn.onclick = () => {
         activeTab = btn.dataset.irTab;
         $('#invoiceRadarHost').innerHTML = renderContent();
@@ -263,22 +298,32 @@ export async function openInvoiceRadarModal(ctx, { onRefresh } = {}) {
       };
     }
 
-    $$('[data-ir-pay]').forEach(btn => {
+    $$('[data-ir-pay]').forEach((btn) => {
       btn.onclick = async () => {
         const invId = btn.dataset.irPay;
-        const inv = data.invoices.find(x => String(x.id) === String(invId));
+        const inv = data.invoices.find((x) => String(x.id) === String(invId));
         if (!inv) return;
         btn.disabled = true;
         await api('/records/invoice/' + encodeURIComponent(inv.id), {
           method: 'PATCH',
-          json: { ...inv, status: 'Paga', paidAt: new Date().toISOString().slice(0, 10), updatedAt: new Date().toISOString() }
+          json: {
+            ...inv,
+            status: 'Paga',
+            paidAt: new Date().toISOString().slice(0, 10),
+            updatedAt: new Date().toISOString(),
+          },
         });
         if (inv.costId) {
-          const cost = data.costs.find(c => String(c.id) === String(inv.costId));
+          const cost = data.costs.find((c) => String(c.id) === String(inv.costId));
           if (cost && cost.costStage !== 'Gasto') {
             await api('/records/cost/' + encodeURIComponent(cost.id), {
               method: 'PATCH',
-              json: { ...cost, costStage: 'Gasto', invoiceId: inv.id, invoiceNumber: inv.number || cost.invoiceNumber || '' }
+              json: {
+                ...cost,
+                costStage: 'Gasto',
+                invoiceId: inv.id,
+                invoiceNumber: inv.number || cost.invoiceNumber || '',
+              },
             });
           }
         }
@@ -290,36 +335,44 @@ export async function openInvoiceRadarModal(ctx, { onRefresh } = {}) {
       };
     });
 
-    $$('[data-ir-create-inv]').forEach(btn => {
+    $$('[data-ir-create-inv]').forEach((btn) => {
       btn.onclick = async () => {
         const costId = btn.dataset.irCreateInv;
-        const cost = data.costs.find(c => String(c.id) === String(costId));
+        const cost = data.costs.find((c) => String(c.id) === String(costId));
         if (!cost) return;
-        const num = await askText(`Número da Fatura para "${cost.category || cost.description || 'Custo'}" (${euro(cost.amount)}):`, '');
+        const num = await askText(
+          `Número da Fatura para "${cost.category || cost.description || 'Custo'}" (${euro(cost.amount)}):`,
+          '',
+        );
         if (num === null) return;
-        const due = await askText('Data de vencimento (AAAA-MM-DD):', new Date(Date.now() + 15 * 86400000).toISOString().slice(0, 10));
+        const due = await askText(
+          'Data de vencimento (AAAA-MM-DD):',
+          new Date(Date.now() + 15 * 86400000).toISOString().slice(0, 10),
+        );
         if (due === null) return;
         btn.disabled = true;
-        const created = (await api('/records/invoice', {
-          method: 'POST',
-          json: {
-            costId: cost.id,
-            fairId: cost.fairId || '',
-            projectId: cost.projectId || '',
-            supplierId: cost.supplierId || '',
-            number: num.trim() || 'S/N',
-            date: new Date().toISOString().slice(0, 10),
-            dueDate: (due || '').trim(),
-            adjudicatedAmount: Number(cost.amount || 0),
-            amount: Number(cost.amount || 0),
-            status: 'Recebida',
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString()
-          }
-        })).item;
+        const created = (
+          await api('/records/invoice', {
+            method: 'POST',
+            json: {
+              costId: cost.id,
+              fairId: cost.fairId || '',
+              projectId: cost.projectId || '',
+              supplierId: cost.supplierId || '',
+              number: num.trim() || 'S/N',
+              date: new Date().toISOString().slice(0, 10),
+              dueDate: (due || '').trim(),
+              adjudicatedAmount: Number(cost.amount || 0),
+              amount: Number(cost.amount || 0),
+              status: 'Recebida',
+              createdAt: new Date().toISOString(),
+              updatedAt: new Date().toISOString(),
+            },
+          })
+        ).item;
         await api('/records/cost/' + encodeURIComponent(cost.id), {
           method: 'PATCH',
-          json: { ...cost, invoiceId: created.id, invoiceNumber: created.number || '' }
+          json: { ...cost, invoiceId: created.id, invoiceNumber: created.number || '' },
         });
         toast(`Fatura ${created.number} registada e associada ao custo!`);
         data = await loadData();

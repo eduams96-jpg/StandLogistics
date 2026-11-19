@@ -3,7 +3,7 @@ import path from 'node:path';
 import assert from 'node:assert';
 import {
   analyzePayablesAndMissingInvoices,
-  formatPayablesSummaryText
+  formatPayablesSummaryText,
 } from '../public/modules/invoice-radar.js';
 
 const root = path.resolve(import.meta.dirname, '..');
@@ -12,18 +12,58 @@ const root = path.resolve(import.meta.dirname, '..');
 const fairs = [{ id: 'f1', name: 'Batimat Paris 2026' }];
 const suppliers = [
   { id: 's1', name: 'TransEuropa Lda' },
-  { id: 's2', name: 'ExpoCarpintaria SA' }
+  { id: 's2', name: 'ExpoCarpintaria SA' },
 ];
 const projects = [{ id: 'p1', fairId: 'f1', projectName: 'Stand Principal' }];
 const costs = [
-  { id: 'c1', fairId: 'f1', supplierId: 's1', category: 'Transporte', amount: 3200, costStage: 'Adjudicado', invoiceId: 'inv1' },
-  { id: 'c2', fairId: 'f1', supplierId: 's2', category: 'Carpintaria', amount: 8500, costStage: 'Adjudicado' }, // Missing invoice!
-  { id: 'c3', fairId: 'f1', supplierId: 's1', category: 'Empilhador', amount: 650, costStage: 'Gasto' } // Missing invoice!
+  {
+    id: 'c1',
+    fairId: 'f1',
+    supplierId: 's1',
+    category: 'Transporte',
+    amount: 3200,
+    costStage: 'Adjudicado',
+    invoiceId: 'inv1',
+  },
+  {
+    id: 'c2',
+    fairId: 'f1',
+    supplierId: 's2',
+    category: 'Carpintaria',
+    amount: 8500,
+    costStage: 'Adjudicado',
+  }, // Missing invoice!
+  { id: 'c3', fairId: 'f1', supplierId: 's1', category: 'Empilhador', amount: 650, costStage: 'Gasto' }, // Missing invoice!
 ];
 const invoices = [
-  { id: 'inv1', costId: 'c1', fairId: 'f1', supplierId: 's1', number: 'FT 2026/101', amount: 3200, dueDate: '2026-10-10', status: 'Validada' }, // Overdue
-  { id: 'inv2', fairId: 'f1', supplierId: 's2', number: 'FT 2026/105', amount: 1500, dueDate: '2026-10-19', status: 'Recebida' }, // Due in 3 days
-  { id: 'inv3', fairId: 'f1', supplierId: 's1', number: 'FT 2026/090', amount: 900, dueDate: '2026-10-01', status: 'Paga' } // Already paid
+  {
+    id: 'inv1',
+    costId: 'c1',
+    fairId: 'f1',
+    supplierId: 's1',
+    number: 'FT 2026/101',
+    amount: 3200,
+    dueDate: '2026-10-10',
+    status: 'Validada',
+  }, // Overdue
+  {
+    id: 'inv2',
+    fairId: 'f1',
+    supplierId: 's2',
+    number: 'FT 2026/105',
+    amount: 1500,
+    dueDate: '2026-10-19',
+    status: 'Recebida',
+  }, // Due in 3 days
+  {
+    id: 'inv3',
+    fairId: 'f1',
+    supplierId: 's1',
+    number: 'FT 2026/090',
+    amount: 900,
+    dueDate: '2026-10-01',
+    status: 'Paga',
+  }, // Already paid
 ];
 
 const report = analyzePayablesAndMissingInvoices({
@@ -32,7 +72,7 @@ const report = analyzePayablesAndMissingInvoices({
   fairs,
   suppliers,
   projects,
-  today: '2026-10-16'
+  today: '2026-10-16',
 });
 
 assert.strictEqual(report.overdueInvoices.length, 1, 'inv1 must be detected as overdue');
@@ -45,7 +85,11 @@ assert.strictEqual(report.dueSoonInvoices[0].id, 'inv2');
 assert.strictEqual(report.dueSoonInvoices[0].daysToDue, 3);
 assert.strictEqual(report.dueSoonTotal, 1500);
 
-assert.strictEqual(report.missingInvoices.length, 2, 'c2 and c3 must be detected as costs missing an invoice');
+assert.strictEqual(
+  report.missingInvoices.length,
+  2,
+  'c2 and c3 must be detected as costs missing an invoice',
+);
 assert.strictEqual(report.missingInvoices[0].id, 'c2');
 assert.strictEqual(report.missingInvoiceTotal, 9150);
 

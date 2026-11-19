@@ -21,16 +21,28 @@ assert.ok(svg.includes('</svg>'), 'Output must close SVG tag');
 assert.ok(svg.includes('<path d="M'), 'Output must contain path drawing modules');
 
 // 2. WhatsApp Message Formatting
-const fair = { name: 'Batimat Paris', venue: 'Paris Expo', city: 'Paris', country: 'França', buildStart: '2026-11-01', eventStart: '2026-11-04' };
+const fair = {
+  name: 'Batimat Paris',
+  venue: 'Paris Expo',
+  city: 'Paris',
+  country: 'França',
+  buildStart: '2026-11-01',
+  eventStart: '2026-11-04',
+};
 const projects = [{ projectName: 'Stand Delta', hall: '4', stand: 'B12', client: 'Delta Corp' }];
 const trucks = [{ brand: 'Scania', plate: '44-ZZ-88', driver: 'António Silva' }];
-const stays = [{ hotel: 'Ibis Paris Expo', checkin: '2026-10-31', checkout: '2026-11-06', address: 'Rue de Paris 10' }];
+const stays = [
+  { hotel: 'Ibis Paris Expo', checkin: '2026-10-31', checkout: '2026-11-06', address: 'Rue de Paris 10' },
+];
 const contacts = [{ name: 'Carlos Chefe', role: 'Chefe de Equipa', phone: '+351912345678' }];
 const mobileUrl = 'http://192.168.1.100:3030/field.html?fairId=f1';
 
 const waText = formatMissionWhatsAppText({ fair, projects, trucks, stays, contacts, mobileUrl });
 
-assert.ok(waText.includes('*FICHA DE MISSÃO*') && !waText.includes('STAND LOGISTICS'), 'Text must have header without product name');
+assert.ok(
+  waText.includes('*FICHA DE MISSÃO*') && !waText.includes('STAND LOGISTICS'),
+  'Text must have header without product name',
+);
 assert.ok(waText.includes('Batimat Paris'), 'Text must include fair name');
 assert.ok(waText.includes('Stand Delta'), 'Text must include stand name');
 assert.ok(waText.includes('44-ZZ-88'), 'Text must include truck plate');

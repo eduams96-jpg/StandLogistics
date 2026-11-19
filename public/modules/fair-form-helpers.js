@@ -3,31 +3,149 @@
 const STORAGE_KEY = 'sl_custom_lists_v1';
 
 export const DEFAULT_VENUES = [
-  { venue: 'Eurexpo Lyon', city: 'Lyon', country: 'França', address: "Bd de l'Europe, 69680 Chassieu, França" },
-  { venue: 'ExCeL London', city: 'Londres', country: 'Reino Unido', address: 'Royal Victoria Dock, 1 Western Gateway, London E16 1XL, Reino Unido' },
-  { venue: 'Expo Porte de Versailles', city: 'Paris', country: 'França', address: '1 Pl. de la Porte de Versailles, 75015 Paris, França' },
-  { venue: 'Exponor', city: 'Matosinhos / Porto', country: 'Portugal', address: 'Av. Dr. António Macedo 574, 4454-515 Leça da Palmeira' },
-  { venue: 'ExpoRiva', city: 'Riva del Garda', country: 'Itália', address: 'Quartiere Fieristico, Via Baltera 20, 38066 Riva del Garda TN, Itália' },
-  { venue: 'Fiera Milano Rho', city: 'Milão (Rho)', country: 'Itália', address: 'Strada Statale Sempione 28, 20017 Rho MI, Itália' },
-  { venue: 'Fiera Verona', city: 'Verona', country: 'Itália', address: 'Viale del Lavoro 8, 37135 Verona VR, Itália' },
-  { venue: 'Fortezza da Basso', city: 'Florença', country: 'Itália', address: 'Viale Filippo Strozzi 1, 50129 Firenze FI, Itália' },
-  { venue: 'IFEMA Madrid', city: 'Madrid', country: 'Espanha', address: 'Av. del Partenón 5, Barajas, 28042 Madrid, Espanha' },
-  { venue: 'Messe Frankfurt', city: 'Frankfurt', country: 'Alemanha', address: 'Ludwig-Erhard-Anlage 1, 60327 Frankfurt am Main, Alemanha' },
-  { venue: 'Messe Hamburg', city: 'Hamburgo', country: 'Alemanha', address: 'Messeplatz 1, 20357 Hamburg, Alemanha' },
-  { venue: 'Paris Nord Villepinte', city: 'Paris', country: 'França', address: 'ZAC Paris Nord 2, 93420 Villepinte, França' }
+  {
+    venue: 'Eurexpo Lyon',
+    city: 'Lyon',
+    country: 'França',
+    address: "Bd de l'Europe, 69680 Chassieu, França",
+  },
+  {
+    venue: 'ExCeL London',
+    city: 'Londres',
+    country: 'Reino Unido',
+    address: 'Royal Victoria Dock, 1 Western Gateway, London E16 1XL, Reino Unido',
+  },
+  {
+    venue: 'Expo Porte de Versailles',
+    city: 'Paris',
+    country: 'França',
+    address: '1 Pl. de la Porte de Versailles, 75015 Paris, França',
+  },
+  {
+    venue: 'Exponor',
+    city: 'Matosinhos / Porto',
+    country: 'Portugal',
+    address: 'Av. Dr. António Macedo 574, 4454-515 Leça da Palmeira',
+  },
+  {
+    venue: 'ExpoRiva',
+    city: 'Riva del Garda',
+    country: 'Itália',
+    address: 'Quartiere Fieristico, Via Baltera 20, 38066 Riva del Garda TN, Itália',
+  },
+  {
+    venue: 'Fiera Milano Rho',
+    city: 'Milão (Rho)',
+    country: 'Itália',
+    address: 'Strada Statale Sempione 28, 20017 Rho MI, Itália',
+  },
+  {
+    venue: 'Fiera Verona',
+    city: 'Verona',
+    country: 'Itália',
+    address: 'Viale del Lavoro 8, 37135 Verona VR, Itália',
+  },
+  {
+    venue: 'Fortezza da Basso',
+    city: 'Florença',
+    country: 'Itália',
+    address: 'Viale Filippo Strozzi 1, 50129 Firenze FI, Itália',
+  },
+  {
+    venue: 'IFEMA Madrid',
+    city: 'Madrid',
+    country: 'Espanha',
+    address: 'Av. del Partenón 5, Barajas, 28042 Madrid, Espanha',
+  },
+  {
+    venue: 'Messe Frankfurt',
+    city: 'Frankfurt',
+    country: 'Alemanha',
+    address: 'Ludwig-Erhard-Anlage 1, 60327 Frankfurt am Main, Alemanha',
+  },
+  {
+    venue: 'Messe Hamburg',
+    city: 'Hamburgo',
+    country: 'Alemanha',
+    address: 'Messeplatz 1, 20357 Hamburg, Alemanha',
+  },
+  {
+    venue: 'Paris Nord Villepinte',
+    city: 'Paris',
+    country: 'França',
+    address: 'ZAC Paris Nord 2, 93420 Villepinte, França',
+  },
 ];
 
 export const DEFAULTS = {
-  countries: ['Alemanha', 'Áustria', 'Bélgica', 'Espanha', 'França', 'Itália', 'Países Baixos', 'Polónia', 'Portugal', 'Reino Unido', 'Suíça'],
-  cities: ['Barcelona', 'Bolonha', 'Colónia', 'Düsseldorf', 'Florença', 'Frankfurt', 'Hamburgo', 'Lisboa', 'Londres', 'Lyon', 'Madrid', 'Matosinhos / Porto', 'Milão (Rho)', 'Munique', 'Paris', 'Riva del Garda', 'Valência', 'Verona'],
-  venues: DEFAULT_VENUES.map(x => x.venue),
-  nationalities: ['Portuguesa', 'Espanhola', 'Francesa', 'Italiana', 'Alemã', 'Brasileira', 'Britânica', 'Belga', 'Neerlandesa', 'Polaca', 'Romena', 'Ucraniana'],
-  roles: ['Chefe de Equipa', 'Montador', 'Carpinteiro', 'Eletricista', 'Pintor', 'Serralheiro', 'Motorista', 'Logística / Carga', 'Encarregado de Terreno']
+  countries: [
+    'Alemanha',
+    'Áustria',
+    'Bélgica',
+    'Espanha',
+    'França',
+    'Itália',
+    'Países Baixos',
+    'Polónia',
+    'Portugal',
+    'Reino Unido',
+    'Suíça',
+  ],
+  cities: [
+    'Barcelona',
+    'Bolonha',
+    'Colónia',
+    'Düsseldorf',
+    'Florença',
+    'Frankfurt',
+    'Hamburgo',
+    'Lisboa',
+    'Londres',
+    'Lyon',
+    'Madrid',
+    'Matosinhos / Porto',
+    'Milão (Rho)',
+    'Munique',
+    'Paris',
+    'Riva del Garda',
+    'Valência',
+    'Verona',
+  ],
+  venues: DEFAULT_VENUES.map((x) => x.venue),
+  nationalities: [
+    'Portuguesa',
+    'Espanhola',
+    'Francesa',
+    'Italiana',
+    'Alemã',
+    'Brasileira',
+    'Britânica',
+    'Belga',
+    'Neerlandesa',
+    'Polaca',
+    'Romena',
+    'Ucraniana',
+  ],
+  roles: [
+    'Chefe de Equipa',
+    'Montador',
+    'Carpinteiro',
+    'Eletricista',
+    'Pintor',
+    'Serralheiro',
+    'Motorista',
+    'Logística / Carga',
+    'Encarregado de Terreno',
+  ],
 };
 export const DEFAULT_COUNTRIES = DEFAULTS.countries;
 export const DEFAULT_CITIES = DEFAULTS.cities;
 
-const safe = s => String(s ?? '').replace(/[&<>'"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[c]));
+const safe = (s) =>
+  String(s ?? '').replace(
+    /[&<>'"]/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[c],
+  );
 
 function readStoredLists() {
   try {
@@ -52,7 +170,10 @@ export function getDynamicList(category, extraValues = []) {
   for (const item of [...base, ...custom, ...(extraValues || [])]) {
     const clean = String(item || '').trim();
     if (!clean) continue;
-    const key = clean.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const key = clean
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
     if (!merged.has(key)) merged.set(key, clean);
   }
   return [...merged.values()].sort((a, b) => a.localeCompare(b, 'pt'));
@@ -63,9 +184,16 @@ export function rememberDynamicValue(category, value) {
   if (!clean) return;
   const stored = readStoredLists();
   const list = Array.isArray(stored[category]) ? stored[category] : [];
-  const key = clean.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const allExisting = [...(DEFAULTS[category] || []), ...list].map(x =>
-    String(x || '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  const key = clean
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  const allExisting = [...(DEFAULTS[category] || []), ...list].map((x) =>
+    String(x || '')
+      .trim()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase(),
   );
   if (!allExisting.includes(key)) {
     list.push(clean);
@@ -74,15 +202,24 @@ export function rememberDynamicValue(category, value) {
   }
 }
 
-export function comboInputHtml({ id = '', dataAttr = '', category = '', value = '', placeholder = '', required = false, extraValues = [], esc = safe } = {}) {
+export function comboInputHtml({
+  id = '',
+  dataAttr = '',
+  category = '',
+  value = '',
+  placeholder = '',
+  required = false,
+  extraValues = [],
+  esc = safe,
+} = {}) {
   const listId = `dl_${category}_${id || Math.random().toString(36).slice(2, 7)}`;
   const items = getDynamicList(category, [value, ...extraValues]);
   return `<div class="combo-field" data-combo-field="${esc(category)}">
     <input ${id ? `id="${esc(id)}"` : ''} ${dataAttr} list="${esc(listId)}" value="${esc(value || '')}" placeholder="${esc(placeholder || 'Selecionar ou escrever...')}" ${required ? 'required' : ''} autocomplete="off">
     <button type="button" class="combo-arrow-btn" data-combo-toggle title="Ver opções disponíveis" tabindex="-1">▾</button>
-    <datalist id="${esc(listId)}">${items.map(x => `<option value="${esc(x)}"></option>`).join('')}</datalist>
+    <datalist id="${esc(listId)}">${items.map((x) => `<option value="${esc(x)}"></option>`).join('')}</datalist>
     <div class="combo-dropdown hidden" data-combo-menu>
-      ${items.map(x => `<button type="button" class="combo-option" data-combo-val="${esc(x)}">${esc(x)}</button>`).join('')}
+      ${items.map((x) => `<button type="button" class="combo-option" data-combo-val="${esc(x)}">${esc(x)}</button>`).join('')}
     </div>
   </div>`;
 }
@@ -90,7 +227,7 @@ export function comboInputHtml({ id = '', dataAttr = '', category = '', value = 
 export function bindComboFields(root, { onSelect } = {}) {
   if (!root) return;
   const fields = root.querySelectorAll('[data-combo-field]');
-  fields.forEach(wrap => {
+  fields.forEach((wrap) => {
     if (wrap.dataset.comboBound === '1') return;
     wrap.dataset.comboBound = '1';
     const category = wrap.dataset.comboField;
@@ -101,25 +238,42 @@ export function bindComboFields(root, { onSelect } = {}) {
 
     const refreshMenu = (filterText = '') => {
       const items = getDynamicList(category, [input.value]);
-      const q = String(filterText || '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      const q = String(filterText || '')
+        .trim()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
       const filtered = q
-        ? items.filter(x => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(q))
+        ? items.filter((x) =>
+            x
+              .normalize('NFD')
+              .replace(/[\u0300-\u036f]/g, '')
+              .toLowerCase()
+              .includes(q),
+          )
         : items;
       menu.innerHTML = filtered.length
-        ? filtered.map(x => `<button type="button" class="combo-option" data-combo-val="${safe(x)}">${safe(x)}</button>`).join('')
+        ? filtered
+            .map(
+              (x) =>
+                `<button type="button" class="combo-option" data-combo-val="${safe(x)}">${safe(x)}</button>`,
+            )
+            .join('')
         : `<div class="combo-empty">Prime Guardar para adicionar "${safe(input.value)}" à lista</div>`;
     };
 
     const closeMenu = () => menu.classList.add('hidden');
     const openMenu = (filterText = '') => {
-      document.querySelectorAll('[data-combo-menu]:not(.hidden)').forEach(m => { if (m !== menu) m.classList.add('hidden'); });
+      document.querySelectorAll('[data-combo-menu]:not(.hidden)').forEach((m) => {
+        if (m !== menu) m.classList.add('hidden');
+      });
       refreshMenu(filterText);
       menu.classList.remove('hidden');
     };
 
     // Sem isto, o mousedown na seta tira o foco ao campo e o fecho por blur (160 ms) fecha o menu acabado de abrir.
-    toggle.addEventListener('mousedown', e => e.preventDefault());
-    toggle.addEventListener('click', e => {
+    toggle.addEventListener('mousedown', (e) => e.preventDefault());
+    toggle.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
       if (menu.classList.contains('hidden')) {
@@ -142,7 +296,7 @@ export function bindComboFields(root, { onSelect } = {}) {
       }, 160);
     });
 
-    menu.addEventListener('mousedown', e => {
+    menu.addEventListener('mousedown', (e) => {
       const opt = e.target.closest('[data-combo-val]');
       if (!opt) return;
       e.preventDefault();
@@ -157,7 +311,7 @@ export function bindComboFields(root, { onSelect } = {}) {
 }
 
 // Helpers para Horários Diários de Antecipação, Montagem e Desmontagem + Feira (só Datas)
-const splitDt = v => {
+const splitDt = (v) => {
   const s = String(v || '').trim();
   if (!s) return { date: '', time: '' };
   const m = s.match(/^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}))?/);
@@ -172,13 +326,18 @@ function addDaysIso(isoDate, days = 1) {
   return d.toISOString().slice(0, 10);
 }
 
-export function extractPhaseDays(fair = {}, phaseKey = 'build', startField = 'buildStart', endField = 'buildEnd') {
+export function extractPhaseDays(
+  fair = {},
+  phaseKey = 'build',
+  startField = 'buildStart',
+  endField = 'buildEnd',
+) {
   const saved = fair?.phaseSchedule?.[phaseKey];
   if (Array.isArray(saved) && saved.length) {
-    return saved.map(r => ({
+    return saved.map((r) => ({
       date: String(r.date || '').slice(0, 10),
       startTime: String(r.startTime || ''),
-      endTime: String(r.endTime || '')
+      endTime: String(r.endTime || ''),
     }));
   }
   const s = splitDt(fair?.[startField]);
@@ -194,7 +353,7 @@ export function extractPhaseDays(fair = {}, phaseKey = 'build', startField = 'bu
     rows.push({
       date: cur,
       startTime: s.time || '08:00',
-      endTime: e.time || '19:00'
+      endTime: e.time || '19:00',
     });
     cur = addDaysIso(cur, 1);
     guard++;
@@ -254,7 +413,7 @@ export function renderFairScheduleSectionHtml(old = {}, esc = safe) {
 
 export function bindFairScheduleSection(root) {
   if (!root) return;
-  root.querySelectorAll('[data-phase-box]').forEach(box => {
+  root.querySelectorAll('[data-phase-box]').forEach((box) => {
     const phaseKey = box.dataset.phaseBox;
     const prefix = box.dataset.phasePrefix;
     const list = box.querySelector(`[data-phase-days-list="${phaseKey}"]`);
@@ -278,7 +437,7 @@ export function bindFairScheduleSection(root) {
     };
 
     const bindRemovers = () => {
-      list.querySelectorAll('[data-phase-day-remove]').forEach(btn => {
+      list.querySelectorAll('[data-phase-day-remove]').forEach((btn) => {
         btn.onclick = () => {
           const rows = list.querySelectorAll('.phase-day-row');
           if (rows.length <= 1) {
@@ -302,7 +461,10 @@ export function bindFairScheduleSection(root) {
         const lastStart = lastRow?.querySelector('[data-day-start]')?.value || '08:00';
         const lastEnd = lastRow?.querySelector('[data-day-end]')?.value || '19:00';
         const nextDate = lastDate ? addDaysIso(lastDate, 1) : '';
-        list.insertAdjacentHTML('beforeend', renderPhaseDayRow(prefix, { date: nextDate, startTime: lastStart, endTime: lastEnd }, rows.length));
+        list.insertAdjacentHTML(
+          'beforeend',
+          renderPhaseDayRow(prefix, { date: nextDate, startTime: lastStart, endTime: lastEnd }, rows.length),
+        );
         reindexRows();
         bindRemovers();
       };
@@ -320,15 +482,17 @@ export function readFairScheduleSection(root, phaseValueFn) {
   for (const [phaseKey, startKey, endKey] of [
     ['anticipation', 'anticipationStart', 'anticipationEnd'],
     ['build', 'buildStart', 'buildEnd'],
-    ['dismantle', 'dismantleStart', 'dismantleEnd']
+    ['dismantle', 'dismantleStart', 'dismantleEnd'],
   ]) {
     const list = root?.querySelector(`[data-phase-days-list="${phaseKey}"]`);
     const rawRows = list
-      ? [...list.querySelectorAll('.phase-day-row')].map(r => ({
-          date: r.querySelector('[data-day-date]')?.value || '',
-          startTime: r.querySelector('[data-day-start]')?.value || '',
-          endTime: r.querySelector('[data-day-end]')?.value || ''
-        })).filter(r => r.date)
+      ? [...list.querySelectorAll('.phase-day-row')]
+          .map((r) => ({
+            date: r.querySelector('[data-day-date]')?.value || '',
+            startTime: r.querySelector('[data-day-start]')?.value || '',
+            endTime: r.querySelector('[data-day-end]')?.value || '',
+          }))
+          .filter((r) => r.date)
       : [];
     rawRows.sort((a, b) => a.date.localeCompare(b.date));
     phaseSchedule[phaseKey] = rawRows;
@@ -350,6 +514,6 @@ export function readFairScheduleSection(root, phaseValueFn) {
     ...bounds,
     eventStart: evStart,
     eventEnd: evEnd || evStart,
-    phaseSchedule
+    phaseSchedule,
   };
 }

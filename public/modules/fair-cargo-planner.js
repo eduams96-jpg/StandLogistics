@@ -1,4 +1,4 @@
-const __pl=(n,s,p)=>`${n} ${Number(n)===1?s:p}`;
+const __pl = (n, s, p) => `${n} ${Number(n) === 1 ? s : p}`;
 // Stand Logistics — Cubagem, Metros de Chão (LDM) & Plano de Carregamento 2D de Camiões
 
 export const VEHICLE_PRESETS = [
@@ -11,7 +11,7 @@ export const VEHICLE_PRESETS = [
     volumeM3: 88.3,
     maxPayloadKg: 24000,
     maxLdm: 13.6,
-    euroPalletCap: 33
+    euroPalletCap: 33,
   },
   {
     id: 'tir_mega',
@@ -22,7 +22,7 @@ export const VEHICLE_PRESETS = [
     volumeM3: 101.2,
     maxPayloadKg: 24000,
     maxLdm: 13.6,
-    euroPalletCap: 33
+    euroPalletCap: 33,
   },
   {
     id: 'van_35t',
@@ -33,33 +33,61 @@ export const VEHICLE_PRESETS = [
     volumeM3: 19.4,
     maxPayloadKg: 1200,
     maxLdm: 4.2,
-    euroPalletCap: 5
-  }
+    euroPalletCap: 5,
+  },
 ];
 
 export const CARGO_VOLUME_PRESETS = [
   { id: 'europallet', label: 'Europalete (1.20 x 0.80 m)', length: 1.2, width: 0.8, height: 1.4, ldm: 0.4 },
-  { id: 'ind_pallet', label: 'Palete Industrial (1.20 x 1.00 m)', length: 1.2, width: 1.0, height: 1.5, ldm: 0.5 },
-  { id: 'crate_long', label: 'Caixa Longa de Perfis (3.00 x 0.80 m)', length: 3.0, width: 0.8, height: 1.2, ldm: 1.0 },
-  { id: 'flightcase_std', label: 'Flightcase / Baú (1.20 x 0.60 m)', length: 1.2, width: 0.6, height: 1.1, ldm: 0.3 },
-  { id: 'custom', label: 'Medida Personalizada (C x L x A)', length: 0, width: 0, height: 0, ldm: 0 }
+  {
+    id: 'ind_pallet',
+    label: 'Palete Industrial (1.20 x 1.00 m)',
+    length: 1.2,
+    width: 1.0,
+    height: 1.5,
+    ldm: 0.5,
+  },
+  {
+    id: 'crate_long',
+    label: 'Caixa Longa de Perfis (3.00 x 0.80 m)',
+    length: 3.0,
+    width: 0.8,
+    height: 1.2,
+    ldm: 1.0,
+  },
+  {
+    id: 'flightcase_std',
+    label: 'Flightcase / Baú (1.20 x 0.60 m)',
+    length: 1.2,
+    width: 0.6,
+    height: 1.1,
+    ldm: 0.3,
+  },
+  { id: 'custom', label: 'Medida Personalizada (C x L x A)', length: 0, width: 0, height: 0, ldm: 0 },
 ];
 
-export function calculateItemLdm(lengthM, widthM, qty = 1, isStackable = false, stackLayers = 1, truckWidthM = 2.4) {
+export function calculateItemLdm(
+  lengthM,
+  widthM,
+  qty = 1,
+  isStackable = false,
+  stackLayers = 1,
+  truckWidthM = 2.4,
+) {
   const l = Number(lengthM) || 0;
   const w = Number(widthM) || 0;
   const q = Number(qty) || 1;
   const refWidth = Number(truckWidthM) > 0 ? Number(truckWidthM) : 2.4;
   if (l <= 0 || w <= 0) return 0;
   const rawLdm = (l * w) / refWidth;
-  const divisor = (isStackable && stackLayers > 1) ? stackLayers : 1;
+  const divisor = isStackable && stackLayers > 1 ? stackLayers : 1;
   const itemLdm = (rawLdm * q) / divisor;
   return Math.round(itemLdm * 100) / 100;
 }
 
 export function buildTruckCargoPlanModel({ truck = {}, cargoItems = [], projects = [] } = {}) {
-  const pMap = new Map((projects || []).map(p => [String(p.id), p]));
-  const preset = VEHICLE_PRESETS.find(p => p.id === truck.vehicleType) || VEHICLE_PRESETS[0];
+  const pMap = new Map((projects || []).map((p) => [String(p.id), p]));
+  const preset = VEHICLE_PRESETS.find((p) => p.id === truck.vehicleType) || VEHICLE_PRESETS[0];
 
   const vehicleLength = Number(truck.customLength || preset.length || 13.6);
   const vehicleWidth = Number(truck.customWidth || preset.width || 2.45);
@@ -70,7 +98,12 @@ export function buildTruckCargoPlanModel({ truck = {}, cargoItems = [], projects
 
   const tid = String(truck.id || '');
   const items = (cargoItems || [])
-    .filter(c => !c.archived && (c.lengthM || c.widthM || c.ldm || c.truckId) && (!tid || tid === 'sim_truck' || !c.truckId || String(c.truckId) === tid))
+    .filter(
+      (c) =>
+        !c.archived &&
+        (c.lengthM || c.widthM || c.ldm || c.truckId) &&
+        (!tid || tid === 'sim_truck' || !c.truckId || String(c.truckId) === tid),
+    )
     .map((c, idx) => {
       const len = Number(c.lengthM || c.length || 1.2);
       const wid = Number(c.widthM || c.width || 0.8);
@@ -83,9 +116,10 @@ export function buildTruckCargoPlanModel({ truck = {}, cargoItems = [], projects
 
       const ldm = Number(c.ldm) || calculateItemLdm(len, wid, qty, isStack, stackLayers, 2.4);
       const totalWeightKg = weightUnitKg * qty;
-      const volumeM3 = Math.round((len * wid * hei * qty) * 100) / 100;
+      const volumeM3 = Math.round(len * wid * hei * qty * 100) / 100;
       const proj = pMap.get(String(c.projectId)) || {};
-      const stackedHeightM = isStack && qty > 1 ? Math.round(hei * Math.min(qty, stackLayers) * 100) / 100 : hei;
+      const stackedHeightM =
+        isStack && qty > 1 ? Math.round(hei * Math.min(qty, stackLayers) * 100) / 100 : hei;
       const isItemOverHeight = stackedHeightM > vehicleHeight;
       const isItemOverWidth = wid > vehicleWidth;
 
@@ -111,7 +145,7 @@ export function buildTruckCargoPlanModel({ truck = {}, cargoItems = [], projects
         totalWeightKg,
         volumeM3,
         stowageOrder: Number(c.stowageOrder || idx + 1), // 1 = fundo do camião, N = porta
-        notes: c.notes || ''
+        notes: c.notes || '',
       };
     });
 
@@ -126,15 +160,14 @@ export function buildTruckCargoPlanModel({ truck = {}, cargoItems = [], projects
   const palette = ['#2563eb', '#0284c7', '#0d9488', '#4f46e5', '#7c3aed', '#059669', '#d97706'];
 
   items.forEach((it, itemIdx) => {
-    const footprintsCount = it.isStackable && it.stackLayers > 1
-      ? Math.ceil(it.quantity / it.stackLayers)
-      : it.quantity;
+    const footprintsCount =
+      it.isStackable && it.stackLayers > 1 ? Math.ceil(it.quantity / it.stackLayers) : it.quantity;
     const color = palette[itemIdx % palette.length];
 
     for (let u = 0; u < footprintsCount; u++) {
       const bLen = it.lengthM;
       const bWid = Math.min(it.widthM, vehicleWidth);
-      if (yCursor > 0 && (yCursor + it.widthM) > (vehicleWidth + 0.03)) {
+      if (yCursor > 0 && yCursor + it.widthM > vehicleWidth + 0.03) {
         xCursor = Math.round((xCursor + rowMaxLen) * 100) / 100;
         yCursor = 0;
         rowMaxLen = 0;
@@ -157,15 +190,15 @@ export function buildTruckCargoPlanModel({ truck = {}, cargoItems = [], projects
         heightM: it.stackedHeightM,
         isStackable: it.isStackable,
         isOverHeight: it.isItemOverHeight,
-        isOverLength: (xPos + bLen) > vehicleLength,
-        color
+        isOverLength: xPos + bLen > vehicleLength,
+        color,
       });
     }
   });
 
   const usedFloorLengthM = Math.round((xCursor + rowMaxLen) * 100) / 100;
   const maxItemHeightM = items.reduce((m, it) => Math.max(m, it.stackedHeightM || 0), 0);
-  const isOverHeight = items.some(it => it.isItemOverHeight);
+  const isOverHeight = items.some((it) => it.isItemOverHeight);
 
   const totalLdm = Math.round(items.reduce((s, it) => s + (Number(it.ldm) || 0), 0) * 100) / 100;
   const totalWeightKg = items.reduce((s, it) => s + (Number(it.totalWeightKg) || 0), 0);
@@ -203,47 +236,66 @@ export function buildTruckCargoPlanModel({ truck = {}, cargoItems = [], projects
     weightOccupancyPct,
     volumeOccupancyPct,
     isOverLdm,
-    isOverWeight
+    isOverWeight,
   };
 }
 
 export function formatCargoPlanSummaryText(plan, fairName = 'Feira') {
   const lines = [];
   lines.push(`🚛 PLANO DE CARGA & LDM — ${fairName}`);
-  lines.push(`Viatura: ${plan.truckName} (${plan.plate}) | Dimensões: ${plan.vehicleLength}m × ${plan.vehicleWidth}m × ${plan.vehicleHeight}m`);
-  lines.push(`• Ocupação LDM: ${plan.totalLdm} / ${plan.vehicleLength} m LDM (${plan.ldmOccupancyPct}%) | Comprimento 2D ocupado: ${plan.usedFloorLengthM} m`);
-  lines.push(`• Peso Estimado: ${plan.totalWeightKg} / ${plan.vehicleMaxPayload} kg (${plan.weightOccupancyPct}%)`);
-  lines.push(`• Volume Total: ${plan.totalVolumeM3} / ${plan.vehicleVolume} m³ (${plan.volumeOccupancyPct}%)`);
-  lines.push(`• Quantidade de Volumes: ${__pl(plan.totalVolumesCount,'unidade','unidades')}`);
+  lines.push(
+    `Viatura: ${plan.truckName} (${plan.plate}) | Dimensões: ${plan.vehicleLength}m × ${plan.vehicleWidth}m × ${plan.vehicleHeight}m`,
+  );
+  lines.push(
+    `• Ocupação LDM: ${plan.totalLdm} / ${plan.vehicleLength} m LDM (${plan.ldmOccupancyPct}%) | Comprimento 2D ocupado: ${plan.usedFloorLengthM} m`,
+  );
+  lines.push(
+    `• Peso Estimado: ${plan.totalWeightKg} / ${plan.vehicleMaxPayload} kg (${plan.weightOccupancyPct}%)`,
+  );
+  lines.push(
+    `• Volume Total: ${plan.totalVolumeM3} / ${plan.vehicleVolume} m³ (${plan.volumeOccupancyPct}%)`,
+  );
+  lines.push(`• Quantidade de Volumes: ${__pl(plan.totalVolumesCount, 'unidade', 'unidades')}`);
   if (plan.isOverLdm) lines.push(`⚠️ ATENÇÃO: Limite de comprimento/LDM excedido!`);
-  if (plan.isOverHeight) lines.push(`⚠️ ATENÇÃO: Altura máxima do camião (${plan.vehicleHeight}m) excedida (${plan.maxItemHeightM}m)!`);
-  if (plan.isOverWeight) lines.push(`⚠️ ATENÇÃO: Carga com excesso de peso em ${plan.totalWeightKg - plan.vehicleMaxPayload} kg!`);
+  if (plan.isOverHeight)
+    lines.push(
+      `⚠️ ATENÇÃO: Altura máxima do camião (${plan.vehicleHeight}m) excedida (${plan.maxItemHeightM}m)!`,
+    );
+  if (plan.isOverWeight)
+    lines.push(`⚠️ ATENÇÃO: Carga com excesso de peso em ${plan.totalWeightKg - plan.vehicleMaxPayload} kg!`);
   lines.push('\nORDEM DE CARGA / ESTIVA (FUNDO → PORTA / LIFO):');
   plan.items.forEach((it, i) => {
-    lines.push(`  ${i + 1}. [${it.stowageOrder}] ${it.title} (${it.quantity}x ${it.lengthM}×${it.widthM}×${it.heightM}m) — ${it.ldm} LDM | ${it.totalWeightKg} kg | Destino: ${it.projectName} ${it.hall ? `(${it.hall}/${it.stand})` : ''}`);
+    lines.push(
+      `  ${i + 1}. [${it.stowageOrder}] ${it.title} (${it.quantity}x ${it.lengthM}×${it.widthM}×${it.heightM}m) — ${it.ldm} LDM | ${it.totalWeightKg} kg | Destino: ${it.projectName} ${it.hall ? `(${it.hall}/${it.stand})` : ''}`,
+    );
   });
   return lines.join('\n');
 }
 
 export async function openCargoPlannerModal(fid, truckId, fairDataFn, ctx) {
   const { $, $$, esc, api, modal, closeModal, toast } = ctx;
-  const d = fid && fairDataFn ? await fairDataFn(fid) : { fair: { name: 'Simulador Global' }, truck: [], fair_checklist: [], project: [] };
+  const d =
+    fid && fairDataFn
+      ? await fairDataFn(fid)
+      : { fair: { name: 'Simulador Global' }, truck: [], fair_checklist: [], project: [] };
   let trucks = d.truck || [];
   let isVirtualTruck = false;
   if (!trucks.length) {
     isVirtualTruck = true;
-    trucks = [{
-      id: 'sim_truck',
-      company: 'Viatura Padrão / Simulador',
-      plate: '13.60m TIR',
-      vehicleType: 'tir_standard',
-      customLength: 13.6,
-      customWidth: 2.45,
-      customHeight: 2.65
-    }];
+    trucks = [
+      {
+        id: 'sim_truck',
+        company: 'Viatura Padrão / Simulador',
+        plate: '13.60m TIR',
+        vehicleType: 'tir_standard',
+        customLength: 13.6,
+        customWidth: 2.45,
+        customHeight: 2.65,
+      },
+    ];
   }
   const curTruckId = truckId || trucks[0].id;
-  const currentTruck = trucks.find(t => String(t.id) === String(curTruckId)) || trucks[0];
+  const currentTruck = trucks.find((t) => String(t.id) === String(curTruckId)) || trucks[0];
 
   let rawChecklist = d.fair_checklist || [];
 
@@ -252,28 +304,35 @@ export async function openCargoPlannerModal(fid, truckId, fairDataFn, ctx) {
     const truckBoxPct = Math.min(100, (plan.vehicleLength / maxLen) * 100);
 
     // Blocos na Planta Superior (Comprimento x Largura)
-    const topBlocksHtml = plan.floorBlocks.map(b => {
-      const leftPct = Math.min(99, (b.x / maxLen) * 100);
-      const widthPct = Math.max(1.8, (b.lengthM / maxLen) * 100);
-      const topPct = Math.min(95, (b.y / (plan.vehicleWidth || 2.45)) * 100);
-      const heightPct = Math.max(12, Math.min(100 - topPct, (b.widthM / (plan.vehicleWidth || 2.45)) * 100));
-      const bg = (b.isOverLength || b.isOverHeight) ? '#dc2626' : b.color;
-      return `<div title="Ordem ${b.order}: ${esc(b.title)} (${b.lengthM}m × ${b.rawWidthM}m × ${b.heightM}m alt.)" style="position:absolute;left:${leftPct}%;top:${topPct}%;width:${widthPct}%;height:${heightPct}%;background:${bg};border:1px solid rgba(255,255,255,0.85);border-radius:3px;color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;padding:0 2px;box-sizing:border-box;box-shadow:0 1px 2px rgba(0,0,0,0.2)">
+    const topBlocksHtml = plan.floorBlocks
+      .map((b) => {
+        const leftPct = Math.min(99, (b.x / maxLen) * 100);
+        const widthPct = Math.max(1.8, (b.lengthM / maxLen) * 100);
+        const topPct = Math.min(95, (b.y / (plan.vehicleWidth || 2.45)) * 100);
+        const heightPct = Math.max(
+          12,
+          Math.min(100 - topPct, (b.widthM / (plan.vehicleWidth || 2.45)) * 100),
+        );
+        const bg = b.isOverLength || b.isOverHeight ? '#dc2626' : b.color;
+        return `<div title="Ordem ${b.order}: ${esc(b.title)} (${b.lengthM}m × ${b.rawWidthM}m × ${b.heightM}m alt.)" style="position:absolute;left:${leftPct}%;top:${topPct}%;width:${widthPct}%;height:${heightPct}%;background:${bg};border:1px solid rgba(255,255,255,0.85);border-radius:3px;color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;padding:0 2px;box-sizing:border-box;box-shadow:0 1px 2px rgba(0,0,0,0.2)">
         <span>${b.order}. ${esc(b.title.slice(0, 10))}</span>
       </div>`;
-    }).join('');
+      })
+      .join('');
 
     // Perfil Lateral de Altura (Comprimento x Altura)
     const maxHei = Math.max(plan.vehicleHeight, plan.maxItemHeightM, 1);
-    const sideBlocksHtml = plan.floorBlocks.map(b => {
-      const leftPct = Math.min(99, (b.x / maxLen) * 100);
-      const widthPct = Math.max(1.8, (b.lengthM / maxLen) * 100);
-      const hPct = Math.min(100, Math.max(10, (b.heightM / maxHei) * 100));
-      const bg = b.isOverHeight ? '#dc2626' : b.color;
-      return `<div title="${esc(b.title)} — Altura: ${b.heightM}m / ${plan.vehicleHeight}m" style="position:absolute;left:${leftPct}%;bottom:0;width:${widthPct}%;height:${hPct}%;background:${bg};opacity:0.88;border:1px solid rgba(255,255,255,0.85);border-radius:3px 3px 0 0;color:#fff;font-size:9px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;padding-bottom:2px;box-sizing:border-box">
+    const sideBlocksHtml = plan.floorBlocks
+      .map((b) => {
+        const leftPct = Math.min(99, (b.x / maxLen) * 100);
+        const widthPct = Math.max(1.8, (b.lengthM / maxLen) * 100);
+        const hPct = Math.min(100, Math.max(10, (b.heightM / maxHei) * 100));
+        const bg = b.isOverHeight ? '#dc2626' : b.color;
+        return `<div title="${esc(b.title)} — Altura: ${b.heightM}m / ${plan.vehicleHeight}m" style="position:absolute;left:${leftPct}%;bottom:0;width:${widthPct}%;height:${hPct}%;background:${bg};opacity:0.88;border:1px solid rgba(255,255,255,0.85);border-radius:3px 3px 0 0;color:#fff;font-size:9px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;padding-bottom:2px;box-sizing:border-box">
         <span>${b.heightM}m</span>
       </div>`;
-    }).join('');
+      })
+      .join('');
 
     const heightLimitBottomPct = Math.min(100, (plan.vehicleHeight / maxHei) * 100);
 
@@ -311,7 +370,7 @@ export async function openCargoPlannerModal(fid, truckId, fairDataFn, ctx) {
     const plan = buildTruckCargoPlanModel({
       truck: currentTruck,
       cargoItems: rawChecklist,
-      projects: d.project || []
+      projects: d.project || [],
     });
 
     const ldmColor = plan.isOverLdm ? '#dc2626' : plan.ldmOccupancyPct > 85 ? '#d97706' : '#16a34a';
@@ -329,12 +388,12 @@ export async function openCargoPlannerModal(fid, truckId, fairDataFn, ctx) {
       <div class="cp-toolbar">
         <label class="cp-f cp-wide"><span>Camião</span>
           <select id="cpTruckSelect">
-            ${trucks.map(t => `<option value="${esc(t.id)}" ${String(t.id) === String(currentTruck.id) ? 'selected' : ''}>${esc(t.company || 'Camião')} (${esc(t.plate || 'Sem matrícula')})</option>`).join('')}
+            ${trucks.map((t) => `<option value="${esc(t.id)}" ${String(t.id) === String(currentTruck.id) ? 'selected' : ''}>${esc(t.company || 'Camião')} (${esc(t.plate || 'Sem matrícula')})</option>`).join('')}
           </select>
         </label>
         <label class="cp-f cp-wide"><span>Tipo de viatura</span>
           <select id="cpPresetSelect">
-            ${VEHICLE_PRESETS.map(vp => `<option value="${vp.id}" ${vp.id === currentTruck.vehicleType ? 'selected' : ''}>${esc(vp.label)}</option>`).join('')}
+            ${VEHICLE_PRESETS.map((vp) => `<option value="${vp.id}" ${vp.id === currentTruck.vehicleType ? 'selected' : ''}>${esc(vp.label)}</option>`).join('')}
           </select>
         </label>
         <div class="cp-dims" title="As medidas gravam ao sair do campo">
@@ -350,7 +409,7 @@ export async function openCargoPlannerModal(fid, truckId, fairDataFn, ctx) {
       <div class="cp-meters">
         <div class="cp-meter"><span>Metros de chão</span><b style="color:${ldmColor}">${plan.totalLdm} <small>/ ${plan.vehicleLength} m</small></b><div class="cp-bar"><i style="width:${Math.min(100, plan.ldmOccupancyPct)}%;background:${ldmColor}"></i></div><small>${plan.ldmOccupancyPct}% ocupado · livres ${Math.max(0, Math.round((plan.vehicleLength - plan.totalLdm) * 100) / 100)} m</small></div>
         <div class="cp-meter"><span>Peso</span><b style="color:${weightColor}">${plan.totalWeightKg} <small>/ ${plan.vehicleMaxPayload} kg</small></b><div class="cp-bar"><i style="width:${Math.min(100, plan.weightOccupancyPct)}%;background:${weightColor}"></i></div><small>${plan.weightOccupancyPct}% da carga útil</small></div>
-        <div class="cp-meter"><span>Volume</span><b>${plan.totalVolumeM3 ?? 0} <small>/ ${plan.vehicleVolume ?? ''} m³</small></b><div class="cp-bar"><i style="width:${Math.min(100, plan.volumeOccupancyPct)}%;background:#0284c7"></i></div><small>${__pl(plan.totalVolumesCount,'volume','volumes')} · alt. máx. ${plan.maxItemHeightM || 0} m</small></div>
+        <div class="cp-meter"><span>Volume</span><b>${plan.totalVolumeM3 ?? 0} <small>/ ${plan.vehicleVolume ?? ''} m³</small></b><div class="cp-bar"><i style="width:${Math.min(100, plan.volumeOccupancyPct)}%;background:#0284c7"></i></div><small>${__pl(plan.totalVolumesCount, 'volume', 'volumes')} · alt. máx. ${plan.maxItemHeightM || 0} m</small></div>
       </div>
 
       ${render2DVisualHtml(plan)}
@@ -359,10 +418,15 @@ export async function openCargoPlannerModal(fid, truckId, fairDataFn, ctx) {
         <h4>Volumes <small>ordem de carga: 1 = fundo do camião → último = porta</small></h4>
       </div>
       <form class="cp-add" id="cpAddForm" autocomplete="off">
-        <div class="cp-presets">${CARGO_VOLUME_PRESETS.filter(p => p.length > 0).map(p => `<button type="button" class="cp-chip" data-cp-preset="${p.id}">${esc(p.label.replace(/\s*\(.*\)$/, ''))}</button>`).join('')}</div>
+        <div class="cp-presets">${CARGO_VOLUME_PRESETS.filter((p) => p.length > 0)
+          .map(
+            (p) =>
+              `<button type="button" class="cp-chip" data-cp-preset="${p.id}">${esc(p.label.replace(/\s*\(.*\)$/, ''))}</button>`,
+          )
+          .join('')}</div>
         <div class="cp-add-row">
           <input id="cpNewTitle" placeholder="Descrição (ex.: Palete painéis)" required>
-          <select id="cpNewProj"><option value="">Geral</option>${(d.project || []).map(p => `<option value="${esc(p.id)}">${esc(p.projectName || p.name || 'Stand')}${p.stand ? ` · ${esc(p.stand)}` : ''}</option>`).join('')}</select>
+          <select id="cpNewProj"><option value="">Geral</option>${(d.project || []).map((p) => `<option value="${esc(p.id)}">${esc(p.projectName || p.name || 'Stand')}${p.stand ? ` · ${esc(p.stand)}` : ''}</option>`).join('')}</select>
           <label title="Quantidade"><span>Qtd</span><input type="number" id="cpNewQty" value="1" min="1"></label>
           <label title="Comprimento (m)"><span>C</span><input type="number" step="0.05" id="cpNewLen" value="1.20"></label>
           <label title="Largura (m)"><span>L</span><input type="number" step="0.05" id="cpNewWid" value="0.80"></label>
@@ -388,7 +452,11 @@ export async function openCargoPlannerModal(fid, truckId, fairDataFn, ctx) {
             </tr>
           </thead>
           <tbody>
-            ${plan.items.length ? plan.items.map((it) => `
+            ${
+              plan.items.length
+                ? plan.items
+                    .map(
+                      (it) => `
               <tr>
                 <td style="text-align:center"><span class="tag" style="font-weight:700">${it.stowageOrder}</span></td>
                 <td>
@@ -407,7 +475,11 @@ export async function openCargoPlannerModal(fid, truckId, fairDataFn, ctx) {
                   <button type="button" class="icon-btn danger" data-cp-del="${esc(it.id)}" title="Remover volume">×</button>
                 </td>
               </tr>
-            `).join('') : '<tr><td colspan="8" style="padding:20px;text-align:center;color:#64748b">Sem volumes. Escolhe um tipo acima (ex.: Europalete), indica a quantidade e carrega em Enter.</td></tr>'}
+            `,
+                    )
+                    .join('')
+                : '<tr><td colspan="8" style="padding:20px;text-align:center;color:#64748b">Sem volumes. Escolhe um tipo acima (ex.: Europalete), indica a quantidade e carrega em Enter.</td></tr>'
+            }
           </tbody>
         </table>
       </div>
@@ -422,7 +494,7 @@ export async function openCargoPlannerModal(fid, truckId, fairDataFn, ctx) {
     if (!isVirtualTruck && currentTruck.id && currentTruck.id !== 'sim_truck') {
       await api('/records/truck/' + encodeURIComponent(currentTruck.id), {
         method: 'PATCH',
-        json: { ...currentTruck, ...patch }
+        json: { ...currentTruck, ...patch },
       });
     }
     $('#modalContainer').innerHTML = renderModal();
@@ -440,13 +512,13 @@ export async function openCargoPlannerModal(fid, truckId, fairDataFn, ctx) {
     const presetSel = $('#cpPresetSelect');
     if (presetSel) {
       presetSel.onchange = async () => {
-        const vp = VEHICLE_PRESETS.find(p => p.id === presetSel.value) || VEHICLE_PRESETS[0];
+        const vp = VEHICLE_PRESETS.find((p) => p.id === presetSel.value) || VEHICLE_PRESETS[0];
         await persistTruckDims({
           vehicleType: vp.id,
           customLength: vp.length,
           customWidth: vp.width,
           customHeight: vp.height,
-          customVolume: vp.volumeM3
+          customVolume: vp.volumeM3,
         });
         toast('Tipo e dimensões da viatura atualizados');
       };
@@ -455,28 +527,36 @@ export async function openCargoPlannerModal(fid, truckId, fairDataFn, ctx) {
       const customLength = Number($('#cpCustomLength')?.value) || 13.6;
       const customWidth = Number($('#cpCustomWidth')?.value) || 2.45;
       const customHeight = Number($('#cpCustomHeight')?.value) || 2.65;
-      if (customLength === Number(currentTruck.customLength) && customWidth === Number(currentTruck.customWidth) && customHeight === Number(currentTruck.customHeight)) return;
+      if (
+        customLength === Number(currentTruck.customLength) &&
+        customWidth === Number(currentTruck.customWidth) &&
+        customHeight === Number(currentTruck.customHeight)
+      )
+        return;
       const customVolume = Math.round(customLength * customWidth * customHeight * 10) / 10;
       await persistTruckDims({ customLength, customWidth, customHeight, customVolume });
       toast('Medidas do camião atualizadas');
     };
-    ['#cpCustomLength', '#cpCustomWidth', '#cpCustomHeight'].forEach(sel => { const el = $(sel); if (el) el.onchange = saveDims; });
-    $$('[data-cp-preset]').forEach(b => {
+    ['#cpCustomLength', '#cpCustomWidth', '#cpCustomHeight'].forEach((sel) => {
+      const el = $(sel);
+      if (el) el.onchange = saveDims;
+    });
+    $$('[data-cp-preset]').forEach((b) => {
       b.onclick = () => {
-        const p = CARGO_VOLUME_PRESETS.find(x => x.id === b.dataset.cpPreset);
+        const p = CARGO_VOLUME_PRESETS.find((x) => x.id === b.dataset.cpPreset);
         if (!p) return;
         $('#cpNewLen').value = p.length.toFixed(2);
         $('#cpNewWid').value = p.width.toFixed(2);
         if (p.height > 0) $('#cpNewHei').value = p.height.toFixed(2);
         if (!$('#cpNewTitle').value.trim()) $('#cpNewTitle').value = p.label.replace(/\s*\(.*\)$/, '');
-        $$('[data-cp-preset]').forEach(x => x.classList.toggle('active', x === b));
+        $$('[data-cp-preset]').forEach((x) => x.classList.toggle('active', x === b));
         $('#cpNewQty').focus();
         $('#cpNewQty').select();
       };
     });
     const addForm = $('#cpAddForm');
     if (addForm) {
-      addForm.onsubmit = async e => {
+      addForm.onsubmit = async (e) => {
         e.preventDefault();
         const len = Number($('#cpNewLen').value) || 1.2;
         const wid = Number($('#cpNewWid').value) || 0.8;
@@ -498,8 +578,16 @@ export async function openCargoPlannerModal(fid, truckId, fairDataFn, ctx) {
           isStackable: stack,
           stackLayers: stack ? 2 : 1,
           ldm: calculateItemLdm(len, wid, qty, stack, stack ? 2 : 1),
-          stowageOrder: Math.max(0, ...buildTruckCargoPlanModel({ truck: currentTruck, cargoItems: rawChecklist, projects: [] }).items.map(x => Number(x.stowageOrder) || 0)) + 1,
-          checked: false
+          stowageOrder:
+            Math.max(
+              0,
+              ...buildTruckCargoPlanModel({
+                truck: currentTruck,
+                cargoItems: rawChecklist,
+                projects: [],
+              }).items.map((x) => Number(x.stowageOrder) || 0),
+            ) + 1,
+          checked: false,
         };
         if (fid) {
           const res = await api('/records/fair_checklist', { method: 'POST', json: newItem });
@@ -519,48 +607,54 @@ export async function openCargoPlannerModal(fid, truckId, fairDataFn, ctx) {
         const plan = buildTruckCargoPlanModel({
           truck: currentTruck,
           cargoItems: rawChecklist,
-          projects: d.project || []
+          projects: d.project || [],
         });
         const txt = formatCargoPlanSummaryText(plan, d.fair?.name || 'Feira');
         navigator.clipboard?.writeText(txt);
         toast('📋 Resumo LDM copiado para a área de transferência!');
       };
     }
-    $$('[data-cp-move-up]').forEach(btn => {
+    $$('[data-cp-move-up]').forEach((btn) => {
       btn.onclick = async () => {
         const id = btn.dataset.cpMoveUp;
-        const item = rawChecklist.find(x => String(x.id) === String(id));
+        const item = rawChecklist.find((x) => String(x.id) === String(id));
         if (item) {
           item.stowageOrder = Math.max(1, (Number(item.stowageOrder) || 1) - 1);
           if (fid && !String(id).startsWith('sim_')) {
-            await api('/records/fair_checklist/' + encodeURIComponent(id), { method: 'PATCH', json: { stowageOrder: item.stowageOrder } });
+            await api('/records/fair_checklist/' + encodeURIComponent(id), {
+              method: 'PATCH',
+              json: { stowageOrder: item.stowageOrder },
+            });
           }
           $('#modalContainer').innerHTML = renderModal();
           attachEvents();
         }
       };
     });
-    $$('[data-cp-move-down]').forEach(btn => {
+    $$('[data-cp-move-down]').forEach((btn) => {
       btn.onclick = async () => {
         const id = btn.dataset.cpMoveDown;
-        const item = rawChecklist.find(x => String(x.id) === String(id));
+        const item = rawChecklist.find((x) => String(x.id) === String(id));
         if (item) {
           item.stowageOrder = (Number(item.stowageOrder) || 1) + 1;
           if (fid && !String(id).startsWith('sim_')) {
-            await api('/records/fair_checklist/' + encodeURIComponent(id), { method: 'PATCH', json: { stowageOrder: item.stowageOrder } });
+            await api('/records/fair_checklist/' + encodeURIComponent(id), {
+              method: 'PATCH',
+              json: { stowageOrder: item.stowageOrder },
+            });
           }
           $('#modalContainer').innerHTML = renderModal();
           attachEvents();
         }
       };
     });
-    $$('[data-cp-del]').forEach(btn => {
+    $$('[data-cp-del]').forEach((btn) => {
       btn.onclick = async () => {
         const id = btn.dataset.cpDel;
         if (fid && !String(id).startsWith('sim_')) {
           await api('/records/fair_checklist/' + encodeURIComponent(id), { method: 'DELETE' });
         }
-        rawChecklist = rawChecklist.filter(x => String(x.id) !== String(id));
+        rawChecklist = rawChecklist.filter((x) => String(x.id) !== String(id));
         $('#modalContainer').innerHTML = renderModal();
         attachEvents();
         toast('Volume removido');

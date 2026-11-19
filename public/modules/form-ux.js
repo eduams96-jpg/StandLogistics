@@ -2,9 +2,13 @@
 
 // Asterisco de campo obrigatório junto ao nome do campo (e não numa linha por baixo).
 export function markRequiredLabels(root) {
-  root?.querySelectorAll('label').forEach(l => {
-    if (l.querySelector('.req-mark') || !l.querySelector('input[required],select[required],textarea[required]')) return;
-    const t = [...l.childNodes].find(n => n.nodeType === 3 && n.textContent.trim());
+  root?.querySelectorAll('label').forEach((l) => {
+    if (
+      l.querySelector('.req-mark') ||
+      !l.querySelector('input[required],select[required],textarea[required]')
+    )
+      return;
+    const t = [...l.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
     const mark = '<span class="req-mark"> *</span>';
     if (t) {
       const w = document.createElement('span');
@@ -24,7 +28,9 @@ export async function openAttachment(path, { api, toast }) {
   const m = String(path || '').match(/^\/attachments\/([^/]+)\/download$/);
   if (!m) return toast('Ficheiro inválido');
   try {
-    const r = await api(`/attachments/${encodeURIComponent(decodeURIComponent(m[1]))}/download-ticket`, { method: 'POST' });
+    const r = await api(`/attachments/${encodeURIComponent(decodeURIComponent(m[1]))}/download-ticket`, {
+      method: 'POST',
+    });
     const url = `${location.origin}/api/attachments/download?ticket=${encodeURIComponent(r.ticket)}&inline=1`;
     if (window.standDesktop?.openAttachment) await window.standDesktop.openAttachment(url);
     else window.open(url, '_blank', 'noopener');
@@ -35,7 +41,8 @@ export async function openAttachment(path, { api, toast }) {
 
 // Data final anterior à inicial? Só compara horas quando ambas as têm (um dia com hora de início e sem hora de fim é válido).
 export function endBeforeStart(start, end) {
-  const s = String(start || ''), e = String(end || '');
+  const s = String(start || ''),
+    e = String(end || '');
   return s.includes('T') && e.includes('T') ? e < s : e.slice(0, 10) < s.slice(0, 10);
 }
 

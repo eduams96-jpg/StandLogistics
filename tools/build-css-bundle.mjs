@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import {fileURLToPath} from 'node:url';
+import { fileURLToPath } from 'node:url';
 
-const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-const sources=[
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const sources = [
   'public/styles.css',
   'public/styles/data-area.css',
   'public/styles/operational-ui.css',
@@ -28,14 +28,16 @@ const sources=[
   'public/styles/money-page.css',
   'public/styles/people.css',
   'public/styles/transport.css',
-  'public/styles/area-overview.css'
+  'public/styles/area-overview.css',
 ];
-const chunks=['/* Stand Logistics runtime CSS bundle. Generated; edit source files, not this file. */'];
-for(const rel of sources){
-  const abs=path.join(root,rel);
-  if(!fs.existsSync(abs))throw new Error(`missing_css_source:${rel}`);
-  chunks.push(`\n/* source: /${rel.replace(/^public\//,'')} */\n${fs.readFileSync(abs,'utf8').trimEnd()}`);
+const chunks = ['/* Stand Logistics runtime CSS bundle. Generated; edit source files, not this file. */'];
+for (const rel of sources) {
+  const abs = path.join(root, rel);
+  if (!fs.existsSync(abs)) throw new Error(`missing_css_source:${rel}`);
+  chunks.push(`\n/* source: /${rel.replace(/^public\//, '')} */\n${fs.readFileSync(abs, 'utf8').trimEnd()}`);
 }
-const out=path.join(root,'public/styles.bundle.css');
-fs.writeFileSync(out,chunks.join('\n')+'\n');
-console.log(JSON.stringify({output:path.relative(root,out),sources:sources.length,bytes:fs.statSync(out).size}));
+const out = path.join(root, 'public/styles.bundle.css');
+fs.writeFileSync(out, chunks.join('\n') + '\n');
+console.log(
+  JSON.stringify({ output: path.relative(root, out), sources: sources.length, bytes: fs.statSync(out).size }),
+);

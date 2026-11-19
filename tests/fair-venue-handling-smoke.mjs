@@ -3,7 +3,7 @@ import {
   FORKLIFT_TONNAGES,
   HANDLING_STAGES,
   buildVenueHandlingModel,
-  formatDockGuideWhatsAppText
+  formatDockGuideWhatsAppText,
 } from '../public/modules/fair-venue-handling.js';
 
 // 1. Validar Constantes
@@ -18,12 +18,10 @@ const mockFair = {
   venue: 'Paris Expo Porte de Versailles',
   city: 'Paris',
   country: 'França',
-  address: '1 Place de la Porte de Versailles, 75015 Paris'
+  address: '1 Place de la Porte de Versailles, 75015 Paris',
 };
 
-const mockTrucks = [
-  { id: 'trk_1', company: 'TIR Ibérica', plate: '88-ZZ-99', driver: 'António Rocha' }
-];
+const mockTrucks = [{ id: 'trk_1', company: 'TIR Ibérica', plate: '88-ZZ-99', driver: 'António Rocha' }];
 
 const mockTransportDocs = [
   {
@@ -36,7 +34,7 @@ const mockTransportDocs = [
     timeSlot: '08:30 - 10:30',
     bookingRef: 'V-PASS-8849',
     portalName: 'Logipass Viparis',
-    notes: 'Seguir sinalização para Camiões Pesados'
+    notes: 'Seguir sinalização para Camiões Pesados',
   },
   {
     id: 'doc_2',
@@ -48,7 +46,7 @@ const mockTransportDocs = [
     date: '2026-11-02',
     startTime: '08:30',
     endTime: '11:00',
-    ref: 'PO-2026-901'
+    ref: 'PO-2026-901',
   },
   {
     id: 'doc_3',
@@ -59,14 +57,14 @@ const mockTransportDocs = [
     storageCompany: 'Schenker Fairs Empties Depot',
     pickupLocation: 'Stand Hall 4 / C12',
     emptiesTagCode: 'EMPTY-PARIS-042',
-    isReturned: false
-  }
+    isReturned: false,
+  },
 ];
 
 const model = buildVenueHandlingModel({
   fair: mockFair,
   transportDocs: mockTransportDocs,
-  trucks: mockTrucks
+  trucks: mockTrucks,
 });
 
 assert.equal(model.fairName, 'Batimat Paris 2026');

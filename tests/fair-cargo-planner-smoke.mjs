@@ -4,15 +4,18 @@ import {
   CARGO_VOLUME_PRESETS,
   calculateItemLdm,
   buildTruckCargoPlanModel,
-  formatCargoPlanSummaryText
+  formatCargoPlanSummaryText,
 } from '../public/modules/fair-cargo-planner.js';
 
 // 1. Validar Presets (Apenas Semi-reboques e Carrinha 3.5t; rígido e contentor marítimo foram retirados)
 assert.equal(VEHICLE_PRESETS.length, 3, 'Deve conter apenas 3 presets de viatura');
-assert.ok(VEHICLE_PRESETS.some(p => p.id === 'tir_standard'));
-assert.ok(VEHICLE_PRESETS.some(p => p.id === 'tir_mega'));
-assert.ok(VEHICLE_PRESETS.some(p => p.id === 'van_35t'));
-assert.ok(!VEHICLE_PRESETS.some(p => p.id.includes('container') || p.id.includes('rigid')), 'Contentor e rígido retirados');
+assert.ok(VEHICLE_PRESETS.some((p) => p.id === 'tir_standard'));
+assert.ok(VEHICLE_PRESETS.some((p) => p.id === 'tir_mega'));
+assert.ok(VEHICLE_PRESETS.some((p) => p.id === 'van_35t'));
+assert.ok(
+  !VEHICLE_PRESETS.some((p) => p.id.includes('container') || p.id.includes('rigid')),
+  'Contentor e rígido retirados',
+);
 
 // 2. Cálculo de LDM
 // Europalete: (1.20 * 0.80) / 2.40 = 0.40 LDM
@@ -29,22 +32,42 @@ const mockTruck = {
   company: 'TransNorte',
   plate: 'AA-10-BB',
   driver: 'Manuel Fernandes',
-  vehicleType: 'tir_standard'
+  vehicleType: 'tir_standard',
 };
 
-const mockProjects = [
-  { id: 'proj_1', name: 'Stand Alpha', hall: 'Hall 14', stand: 'B22' }
-];
+const mockProjects = [{ id: 'proj_1', name: 'Stand Alpha', hall: 'Hall 14', stand: 'B22' }];
 
 const mockItems = [
-  { id: 'c1', truckId: 'tr_1', projectId: 'proj_1', title: 'Palete Perfis Alumínio', lengthM: 1.2, widthM: 0.8, heightM: 1.5, quantity: 4, weightKg: 200, stowageOrder: 1 },
-  { id: 'c2', truckId: 'tr_1', projectId: 'proj_1', title: 'Caixa de Ferragens', lengthM: 1.2, widthM: 1.0, heightM: 1.0, quantity: 2, weightKg: 300, stowageOrder: 2 }
+  {
+    id: 'c1',
+    truckId: 'tr_1',
+    projectId: 'proj_1',
+    title: 'Palete Perfis Alumínio',
+    lengthM: 1.2,
+    widthM: 0.8,
+    heightM: 1.5,
+    quantity: 4,
+    weightKg: 200,
+    stowageOrder: 1,
+  },
+  {
+    id: 'c2',
+    truckId: 'tr_1',
+    projectId: 'proj_1',
+    title: 'Caixa de Ferragens',
+    lengthM: 1.2,
+    widthM: 1.0,
+    heightM: 1.0,
+    quantity: 2,
+    weightKg: 300,
+    stowageOrder: 2,
+  },
 ];
 
 const plan = buildTruckCargoPlanModel({
   truck: mockTruck,
   cargoItems: mockItems,
-  projects: mockProjects
+  projects: mockProjects,
 });
 
 assert.equal(plan.items.length, 2);

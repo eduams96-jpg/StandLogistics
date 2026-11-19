@@ -1,9 +1,15 @@
-const __pl=(n,s,p)=>`${n} ${Number(n)===1?s:p}`;
+const __pl = (n, s, p) => `${n} ${Number(n) === 1 ? s : p}`;
 // Stand Logistics - Modo Terreno (Chefe de Equipa) + Modo Offline Resiliente
 const isBrowser = typeof window !== 'undefined' && typeof document !== 'undefined';
-const queryFairId = isBrowser && typeof location !== 'undefined' ? (new URLSearchParams(location.search).get('fairId') || '') : '';
-let token = isBrowser && typeof localStorage !== 'undefined' ? (localStorage.getItem('stand_logistics_token') || '') : '';
-let currentFairId = queryFairId || (isBrowser && typeof localStorage !== 'undefined' ? (localStorage.getItem('sl_field_fair_id') || '') : '');
+const queryFairId =
+  isBrowser && typeof location !== 'undefined'
+    ? new URLSearchParams(location.search).get('fairId') || ''
+    : '';
+let token =
+  isBrowser && typeof localStorage !== 'undefined' ? localStorage.getItem('stand_logistics_token') || '' : '';
+let currentFairId =
+  queryFairId ||
+  (isBrowser && typeof localStorage !== 'undefined' ? localStorage.getItem('sl_field_fair_id') || '' : '');
 let fairWorkspace = null;
 let isSyncing = false;
 
@@ -38,11 +44,11 @@ export function enqueueOfflineAction(action, storage = defaultStorage()) {
     path: String(action.path || ''),
     method: String(action.method || 'POST').toUpperCase(),
     json: action.json || {},
-    label: action.label || 'Alteração offline'
+    label: action.label || 'Alteração offline',
   };
   // Deduplicar cliques repetidos no mesmo item da checklist
   if (entry.method === 'PATCH' && entry.path.startsWith('/records/fair_checklist/')) {
-    const idx = queue.findIndex(q => q.method === 'PATCH' && q.path === entry.path);
+    const idx = queue.findIndex((q) => q.method === 'PATCH' && q.path === entry.path);
     if (idx >= 0) {
       queue[idx] = entry;
       setOfflineQueue(queue, storage);
@@ -94,15 +100,17 @@ export function loadWorkspaceCache(fairId, storage = defaultStorage()) {
   }
 }
 
-const $ = sel => isBrowser ? document.querySelector(sel) : null;
-const $$ = sel => isBrowser ? document.querySelectorAll(sel) : [];
+const $ = (sel) => (isBrowser ? document.querySelector(sel) : null);
+const $$ = (sel) => (isBrowser ? document.querySelectorAll(sel) : []);
 
 function toast(msg) {
   const t = $('#fieldToast');
   if (!t) return;
   t.textContent = msg;
   t.style.display = 'block';
-  setTimeout(() => { t.style.display = 'none'; }, 2600);
+  setTimeout(() => {
+    t.style.display = 'none';
+  }, 2600);
 }
 
 function updateNetStatusUI() {
@@ -143,12 +151,14 @@ async function api(path, opt = {}) {
   try {
     const res = await fetch('/api' + path, reqInit);
     if (res.status === 401) {
-      const authRes = await fetch('/api/auth/desktop', { method: 'POST' }).then(r => r.json()).catch(() => null);
+      const authRes = await fetch('/api/auth/desktop', { method: 'POST' })
+        .then((r) => r.json())
+        .catch(() => null);
       if (authRes?.token) {
         token = authRes.token;
         if (typeof localStorage !== 'undefined') localStorage.setItem('stand_logistics_token', token);
         headers.authorization = `Bearer ${token}`;
-        return fetch('/api' + path, { ...reqInit, headers }).then(r => r.json());
+        return fetch('/api' + path, { ...reqInit, headers }).then((r) => r.json());
       }
     }
     const data = await res.json().catch(() => ({}));
@@ -176,7 +186,7 @@ async function syncOfflineNow() {
     const res = await flushOfflineQueue(api);
     updateNetStatusUI();
     if (res.synced > 0) {
-      toast(`✓ ${__pl(res.synced,'registo','registos')} offline sincronizado(s) com a sede!`);
+      toast(`✓ ${__pl(res.synced, 'registo', 'registos')} offline sincronizado(s) com a sede!`);
       await loadFairData();
     }
   } finally {
@@ -189,17 +199,20 @@ function renderChecklist() {
   const container = $('#checklistItemsList');
   if (!container) return;
   const stageFilter = $('#checklistStageFilter')?.value || 'all';
-  const items = (fairWorkspace?.fair_checklist || []).filter(item => {
+  const items = (fairWorkspace?.fair_checklist || []).filter((item) => {
     if (stageFilter === 'all') return true;
     return item.stage === stageFilter;
   });
 
   if (!items.length) {
-    container.innerHTML = '<div style="text-align:center;color:#94a3b8;padding:20px">Sem itens para a fase selecionada.</div>';
+    container.innerHTML =
+      '<div style="text-align:center;color:#94a3b8;padding:20px">Sem itens para a fase selecionada.</div>';
     return;
   }
 
-  container.innerHTML = items.map(it => `
+  container.innerHTML = items
+    .map(
+      (it) => `
     <div class="check-item ${it.checked ? 'done' : ''}" data-chk-id="${it.id}">
       <div class="check-box-lg">${it.checked ? '✓' : ''}</div>
       <div class="check-text">
@@ -207,12 +220,14 @@ function renderChecklist() {
         <small>${[it.quantity, it.category, it.stage].filter(Boolean).join(' · ')}</small>
       </div>
     </div>
-  `).join('');
+  `,
+    )
+    .join('');
 
-  container.querySelectorAll('[data-chk-id]').forEach(el => {
+  container.querySelectorAll('[data-chk-id]').forEach((el) => {
     el.onclick = async () => {
       const id = el.dataset.chkId;
-      const it = fairWorkspace.fair_checklist.find(x => String(x.id) === String(id));
+      const it = fairWorkspace.fair_checklist.find((x) => String(x.id) === String(id));
       if (!it) return;
       const nextChecked = !it.checked;
       it.checked = nextChecked;
@@ -221,9 +236,15 @@ function renderChecklist() {
       saveWorkspaceCache(currentFairId, fairWorkspace);
       const r = await api(`/records/fair_checklist/${encodeURIComponent(id)}`, {
         method: 'PATCH',
-        json: { checked: nextChecked, checkedAt: nextChecked ? new Date().toISOString() : '' }
+        json: { checked: nextChecked, checkedAt: nextChecked ? new Date().toISOString() : '' },
       });
-      toast(r?.queuedOffline ? 'Guardado offline · sincroniza ao ter rede' : (nextChecked ? 'Item marcado como conferido' : 'Item desmarcado'));
+      toast(
+        r?.queuedOffline
+          ? 'Guardado offline · sincroniza ao ter rede'
+          : nextChecked
+            ? 'Item marcado como conferido'
+            : 'Item desmarcado',
+      );
     };
   });
 }
@@ -234,21 +255,27 @@ function renderSubcontractors() {
   if (!container) return;
   const team = fairWorkspace?.fair_team || [];
   const workers = fairWorkspace?.workers || [];
-  const wm = new Map(workers.map(w => [String(w.id), w]));
+  const wm = new Map(workers.map((w) => [String(w.id), w]));
 
   // Identificar subcontratados: trabalhador onde contractType === 'subcontractor' OU empresa definida diferente da empresa principal
-  const subs = team.map(t => {
-    const w = wm.get(String(t.workerId));
-    return { ...t, worker: w };
-  }).filter(t => {
-    const w = t.worker;
-    if (!w) return false;
-    const isSub = (w.contractType === 'subcontractor') || (w.isExternal) || (w.company && !w.company.toLowerCase().includes('stand logistics'));
-    return isSub;
-  });
+  const subs = team
+    .map((t) => {
+      const w = wm.get(String(t.workerId));
+      return { ...t, worker: w };
+    })
+    .filter((t) => {
+      const w = t.worker;
+      if (!w) return false;
+      const isSub =
+        w.contractType === 'subcontractor' ||
+        w.isExternal ||
+        (w.company && !w.company.toLowerCase().includes('stand logistics'));
+      return isSub;
+    });
 
   if (!subs.length) {
-    container.innerHTML = '<div style="text-align:center;color:#94a3b8;padding:20px">Sem pessoal subcontratado registado nesta Feira. Todos os elementos atribuídos são equipa interna.</div>';
+    container.innerHTML =
+      '<div style="text-align:center;color:#94a3b8;padding:20px">Sem pessoal subcontratado registado nesta Feira. Todos os elementos atribuídos são equipa interna.</div>';
     const btn = $('#saveSubHoursBtn');
     if (btn) btn.style.display = 'none';
     return;
@@ -256,9 +283,10 @@ function renderSubcontractors() {
   const btn = $('#saveSubHoursBtn');
   if (btn) btn.style.display = 'block';
 
-  container.innerHTML = subs.map(s => {
-    const wid = String(s.workerId);
-    return `
+  container.innerHTML = subs
+    .map((s) => {
+      const wid = String(s.workerId);
+      return `
       <div class="subcontractor-row" data-sub-wid="${wid}">
         <div class="subcontractor-head">
           <b>${s.worker.name}</b>
@@ -276,7 +304,8 @@ function renderSubcontractors() {
         </div>
       </div>
     `;
-  }).join('');
+    })
+    .join('');
 }
 
 // 4. Ficha de Missão e Resumo
@@ -292,22 +321,34 @@ function renderMissionSummary() {
     <div style="font-size:13px;color:#cbd5e1;margin-bottom:12px">📍 ${[f.venue, f.city, f.country].filter(Boolean).join(' · ')}</div>
     
     <div style="font-size:12px;font-weight:700;color:#94a3b8;margin-bottom:6px">STANDS A MONTAR (${projects.length})</div>
-    ${projects.map(p => `
+    ${
+      projects
+        .map(
+          (p) => `
       <div style="background:#1e293b;padding:8px 12px;border-radius:6px;margin-bottom:6px;border:1px solid #334155">
         <b>${p.projectName || p.name}</b> · Hall: ${p.hall || '—'} · Stand: ${p.stand || '—'}
         <br><small style="color:#94a3b8">${p.client || 'Sem cliente'}</small>
       </div>
-    `).join('') || '<div style="color:#94a3b8;font-size:12px">Sem projetos associados.</div>'}
+    `,
+        )
+        .join('') || '<div style="color:#94a3b8;font-size:12px">Sem projetos associados.</div>'
+    }
 
     <div style="font-size:12px;font-weight:700;color:#94a3b8;margin:12px 0 6px">CONTACTOS RÁPIDOS</div>
-    ${contacts.map(c => `
+    ${
+      contacts
+        .map(
+          (c) => `
       <div style="display:flex;justify-content:space-between;align-items:center;background:#1e293b;padding:8px 12px;border-radius:6px;margin-bottom:6px;border:1px solid #334155">
         <div>
           <b>${c.name}</b> (${c.role || 'Contacto'})
         </div>
         ${c.phone ? `<a href="tel:${c.phone}" style="background:#16a34a;color:#fff;padding:4px 8px;border-radius:4px;text-decoration:none;font-size:12px;font-weight:700">📞 Ligar</a>` : ''}
       </div>
-    `).join('') || '<div style="color:#94a3b8;font-size:12px">Sem contactos de emergência.</div>'}
+    `,
+        )
+        .join('') || '<div style="color:#94a3b8;font-size:12px">Sem contactos de emergência.</div>'
+    }
   `;
 }
 
@@ -352,10 +393,10 @@ export async function startFieldApp() {
   }
 
   // Inicialização de Abas
-  $$('.field-tab').forEach(btn => {
+  $$('.field-tab').forEach((btn) => {
     btn.onclick = () => {
-      $$('.field-tab').forEach(b => b.classList.remove('active'));
-      $$('.panel').forEach(p => p.classList.remove('active'));
+      $$('.field-tab').forEach((b) => b.classList.remove('active'));
+      $$('.panel').forEach((p) => p.classList.remove('active'));
       btn.classList.add('active');
       const panel = $('#' + btn.dataset.tab);
       if (panel) panel.classList.add('active');
@@ -390,13 +431,17 @@ export async function startFieldApp() {
             status,
             hours,
             extraHours,
-            notes: 'Registo via Modo Terreno'
-          }
+            notes: 'Registo via Modo Terreno',
+          },
         });
         if (r?.queuedOffline) queued = true;
         count++;
       }
-      toast(queued ? `Horas guardadas na fila offline (${count})` : `Horas guardadas para ${__pl(count,'subcontratado','subcontratados')}`);
+      toast(
+        queued
+          ? `Horas guardadas na fila offline (${count})`
+          : `Horas guardadas para ${__pl(count, 'subcontratado', 'subcontratados')}`,
+      );
     };
   }
 
@@ -406,11 +451,11 @@ export async function startFieldApp() {
   let currentPhotoBase64 = '';
 
   if (photoInput && photoPreview) {
-    photoInput.onchange = e => {
+    photoInput.onchange = (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = evt => {
+      reader.onload = (evt) => {
         currentPhotoBase64 = evt.target.result;
         photoPreview.src = currentPhotoBase64;
         photoPreview.style.display = 'block';
@@ -421,7 +466,7 @@ export async function startFieldApp() {
 
   const occForm = $('#occurrenceForm');
   if (occForm) {
-    occForm.onsubmit = async e => {
+    occForm.onsubmit = async (e) => {
       e.preventDefault();
       const desc = $('#occDesc')?.value.trim();
       const type = $('#occType')?.value;
@@ -436,8 +481,8 @@ export async function startFieldApp() {
             severity,
             description: desc,
             date: new Date().toISOString().slice(0, 10),
-            status: 'Aberta'
-          }
+            status: 'Aberta',
+          },
         });
 
         if (photoInput?.files?.[0] && !r?.queuedOffline) {
@@ -451,11 +496,15 @@ export async function startFieldApp() {
           await fetch('/api/attachments', {
             method: 'POST',
             headers: { authorization: `Bearer ${token}` },
-            body: formData
+            body: formData,
           });
         }
 
-        toast(r?.queuedOffline ? 'Ocorrência guardada na fila offline!' : 'Ocorrência e fotografia enviadas para a sede!');
+        toast(
+          r?.queuedOffline
+            ? 'Ocorrência guardada na fila offline!'
+            : 'Ocorrência e fotografia enviadas para a sede!',
+        );
         if ($('#occDesc')) $('#occDesc').value = '';
         if (photoInput) photoInput.value = '';
         if (photoPreview) photoPreview.style.display = 'none';
@@ -475,9 +524,11 @@ export async function startFieldApp() {
   // Carregar Feiras
   try {
     const fairsRes = await api('/records/fair?archived=0');
-    const fairs = (fairsRes.items || []).filter(f => !f.archived && !f.isClosed && f.state !== 'Cancelada');
+    const fairs = (fairsRes.items || []).filter((f) => !f.archived && !f.isClosed && f.state !== 'Cancelada');
     if (typeof localStorage !== 'undefined') {
-      try { localStorage.setItem('sl_field_fairs_list_v1', JSON.stringify(fairs)); } catch {}
+      try {
+        localStorage.setItem('sl_field_fairs_list_v1', JSON.stringify(fairs));
+      } catch {}
     }
     const select = $('#fieldFairSelect');
     if (!fairs.length) {
@@ -485,7 +536,12 @@ export async function startFieldApp() {
       return;
     }
     if (select) {
-      select.innerHTML = fairs.map(f => `<option value="${f.id}" ${f.id === currentFairId ? 'selected' : ''}>${f.name || 'Feira'} (${f.city || '—'})</option>`).join('');
+      select.innerHTML = fairs
+        .map(
+          (f) =>
+            `<option value="${f.id}" ${f.id === currentFairId ? 'selected' : ''}>${f.name || 'Feira'} (${f.city || '—'})</option>`,
+        )
+        .join('');
       currentFairId = select.value;
       select.onchange = () => {
         currentFairId = select.value;
@@ -499,11 +555,18 @@ export async function startFieldApp() {
     // Fallback offline para lista de feiras
     let cachedFairs = [];
     if (typeof localStorage !== 'undefined') {
-      try { cachedFairs = JSON.parse(localStorage.getItem('sl_field_fairs_list_v1') || '[]'); } catch {}
+      try {
+        cachedFairs = JSON.parse(localStorage.getItem('sl_field_fairs_list_v1') || '[]');
+      } catch {}
     }
     const select = $('#fieldFairSelect');
     if (cachedFairs.length && select) {
-      select.innerHTML = cachedFairs.map(f => `<option value="${f.id}" ${f.id === currentFairId ? 'selected' : ''}>${f.name || 'Feira'} (${f.city || '—'})</option>`).join('');
+      select.innerHTML = cachedFairs
+        .map(
+          (f) =>
+            `<option value="${f.id}" ${f.id === currentFairId ? 'selected' : ''}>${f.name || 'Feira'} (${f.city || '—'})</option>`,
+        )
+        .join('');
       currentFairId = select.value;
       await loadFairData();
     } else {

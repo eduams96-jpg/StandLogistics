@@ -31,7 +31,17 @@ const page = createFairProjectPage({
   entityFiles: async () => [],
   api: async (path) => {
     apiCalls.push(path);
-    return { mode: 'ops', fair: cached.fairs[0], suppliers: [], contact: [], occurrence: [], rfq: [], invoice: [], fair_doc_rule: [], files: [] };
+    return {
+      mode: 'ops',
+      fair: cached.fairs[0],
+      suppliers: [],
+      contact: [],
+      occurrence: [],
+      rfq: [],
+      invoice: [],
+      fair_doc_rule: [],
+      files: [],
+    };
   },
 });
 const fairData = await page.fairData('f1');
@@ -47,4 +57,7 @@ assert.deepEqual(apiCalls, ['/fairs/f1/workspace?base=ops']);
 const bare = createFairProjectPage({});
 assert.equal(typeof bare.reopenFair, 'function', 'Arquivo: reabrir Feira');
 assert.equal(typeof bare.editFairStaffingNeeds, 'function', 'Capacidade: editar necessidades de equipa');
-console.log('PASS', JSON.stringify({ warmFairRecordRequests: recordCalls.length, warmFairWorkspaceRequests: apiCalls.length }));
+console.log(
+  'PASS',
+  JSON.stringify({ warmFairRecordRequests: recordCalls.length, warmFairWorkspaceRequests: apiCalls.length }),
+);

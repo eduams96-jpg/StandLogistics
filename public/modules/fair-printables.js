@@ -1,4 +1,4 @@
-const __pl=(n,s,p)=>`${n} ${Number(n)===1?s:p}`;
+const __pl = (n, s, p) => `${n} ${Number(n) === 1 ? s : p}`;
 // Stand Logistics — Rooming List (Hotel) & Manifesto de Carga / Packing List por Camião
 
 const calcNights = (checkin, checkout) => {
@@ -10,18 +10,20 @@ const calcNights = (checkin, checkout) => {
 };
 
 export function buildRoomingListModel({ fair = {}, stays = [], workers = [], team = [], stayId = '' } = {}) {
-  const wm = new Map((workers || []).map(w => [String(w.id), w]));
-  const roleByWorker = new Map((team || []).map(t => [String(t.workerId), t.role || '']));
-  const filteredStays = (stays || []).filter(s => !s.archived && (!stayId || String(s.id) === String(stayId)));
+  const wm = new Map((workers || []).map((w) => [String(w.id), w]));
+  const roleByWorker = new Map((team || []).map((t) => [String(t.workerId), t.role || '']));
+  const filteredStays = (stays || []).filter(
+    (s) => !s.archived && (!stayId || String(s.id) === String(stayId)),
+  );
 
-  const hotels = filteredStays.map(s => {
+  const hotels = filteredStays.map((s) => {
     const rawRooms = Array.isArray(s.rooms) ? s.rooms : Array.isArray(s.roomRows) ? s.roomRows : [];
     const nights = calcNights(s.checkin, s.checkout);
     const assignedSet = new Set();
 
     const rooms = rawRooms.map((r, idx) => {
       const wids = Array.isArray(r.workerIds) ? r.workerIds.map(String) : [];
-      const occupants = wids.map(wid => {
+      const occupants = wids.map((wid) => {
         assignedSet.add(wid);
         const w = wm.get(wid) || {};
         return {
@@ -34,30 +36,40 @@ export function buildRoomingListModel({ fair = {}, stays = [], workers = [], tea
           ccExpiry: w.ccExpiry || '',
           passportNumber: w.passportNumber || '',
           passportExpiry: w.passportExpiry || '',
-          docLabel: w.passportNumber ? `Passaporte: ${w.passportNumber}` : w.ccNumber ? `CC: ${w.ccNumber}` : '—',
+          docLabel: w.passportNumber
+            ? `Passaporte: ${w.passportNumber}`
+            : w.ccNumber
+              ? `CC: ${w.ccNumber}`
+              : '—',
           checkin: r.dates?.[wid]?.checkin || s.checkin || '',
-          checkout: r.dates?.[wid]?.checkout || s.checkout || ''
+          checkout: r.dates?.[wid]?.checkout || s.checkout || '',
         };
       });
-      const type = String(r.type || (occupants.length === 1 ? 'SINGLE' : occupants.length === 3 ? 'TRIPLE' : 'TWIN')).toUpperCase();
+      const type = String(
+        r.type || (occupants.length === 1 ? 'SINGLE' : occupants.length === 3 ? 'TRIPLE' : 'TWIN'),
+      ).toUpperCase();
       return {
         id: r.id || `room_${idx + 1}`,
         label: r.label || `Quarto ${idx + 1}`,
         type,
-        occupants
+        occupants,
       };
     });
 
     const allStayWorkerIds = [...new Set([...(s.workerIds || []).map(String), ...assignedSet])];
     const unassigned = allStayWorkerIds
-      .filter(wid => !assignedSet.has(wid))
-      .map(wid => {
+      .filter((wid) => !assignedSet.has(wid))
+      .map((wid) => {
         const w = wm.get(wid) || {};
         return {
           id: wid,
           name: w.name || 'Trabalhador',
           role: roleByWorker.get(wid) || w.role || 'Montador',
-          docLabel: w.passportNumber ? `Passaporte: ${w.passportNumber}` : w.ccNumber ? `CC: ${w.ccNumber}` : '—'
+          docLabel: w.passportNumber
+            ? `Passaporte: ${w.passportNumber}`
+            : w.ccNumber
+              ? `CC: ${w.ccNumber}`
+              : '—',
         };
       });
 
@@ -73,9 +85,9 @@ export function buildRoomingListModel({ fair = {}, stays = [], workers = [], tea
       rooms,
       unassigned,
       totalGuests: allStayWorkerIds.length,
-      singleCount: rooms.filter(r => r.type === 'SINGLE').length,
-      twinCount: rooms.filter(r => r.type === 'TWIN').length,
-      tripleCount: rooms.filter(r => r.type === 'TRIPLE').length
+      singleCount: rooms.filter((r) => r.type === 'SINGLE').length,
+      twinCount: rooms.filter((r) => r.type === 'TWIN').length,
+      tripleCount: rooms.filter((r) => r.type === 'TRIPLE').length,
     };
   });
 
@@ -86,15 +98,19 @@ export function buildRoomingListModel({ fair = {}, stays = [], workers = [], tea
     venue: fair.venue || '',
     hotels,
     totalRooms: hotels.reduce((n, h) => n + h.rooms.length, 0),
-    totalGuests: hotels.reduce((n, h) => n + h.totalGuests, 0)
+    totalGuests: hotels.reduce((n, h) => n + h.totalGuests, 0),
   };
 }
 
-
 // Quadro da Rooming List no formato da folha Excel: uma linha por pessoa, hotel e quarto em células unidas
-export function roomingExcelTableHtml(model = {}, { esc = v => String(v ?? ''), fmtDate = v => v || '' } = {}) {
-  const td = 'border:1px solid #475569;padding:7px 10px;text-align:center;vertical-align:middle;font-size:12px';
-  const th = 'border:1px solid #475569;padding:8px 10px;text-align:center;font-size:12px;font-weight:800;background:#f1f5f9';
+export function roomingExcelTableHtml(
+  model = {},
+  { esc = (v) => String(v ?? ''), fmtDate = (v) => v || '' } = {},
+) {
+  const td =
+    'border:1px solid #475569;padding:7px 10px;text-align:center;vertical-align:middle;font-size:12px';
+  const th =
+    'border:1px solid #475569;padding:8px 10px;text-align:center;font-size:12px;font-weight:800;background:#f1f5f9';
   const rows = [];
   for (const h of model.hotels || []) {
     const rooms = h.rooms.length ? h.rooms : [];
@@ -103,7 +119,9 @@ export function roomingExcelTableHtml(model = {}, { esc = v => String(v ?? ''), 
     for (const r of rooms) {
       const occ = r.occupants.length ? r.occupants : [null];
       occ.forEach((o, i) => {
-        rows.push(`<tr><td style="${td};text-align:left">${o ? esc(o.name) : '<span style="color:#94a3b8">— livre —</span>'}</td>${firstOfHotel ? `<td rowspan="${span}" style="${td}"><b>${esc(h.hotel)}</b>${h.bookingRef ? `<br><small>Reserva ${esc(h.bookingRef)}</small>` : ''}</td>` : ''}${i === 0 ? `<td rowspan="${occ.length}" style="${td};font-weight:700">${esc(r.type)}</td>` : ''}<td style="${td}">${fmtDate(o?.checkin || h.checkin)}</td><td style="${td}">${fmtDate(o?.checkout || h.checkout)}</td></tr>`);
+        rows.push(
+          `<tr><td style="${td};text-align:left">${o ? esc(o.name) : '<span style="color:#94a3b8">— livre —</span>'}</td>${firstOfHotel ? `<td rowspan="${span}" style="${td}"><b>${esc(h.hotel)}</b>${h.bookingRef ? `<br><small>Reserva ${esc(h.bookingRef)}</small>` : ''}</td>` : ''}${i === 0 ? `<td rowspan="${occ.length}" style="${td};font-weight:700">${esc(r.type)}</td>` : ''}<td style="${td}">${fmtDate(o?.checkin || h.checkin)}</td><td style="${td}">${fmtDate(o?.checkout || h.checkout)}</td></tr>`,
+        );
         firstOfHotel = false;
       });
     }
@@ -113,13 +131,51 @@ export function roomingExcelTableHtml(model = {}, { esc = v => String(v ?? ''), 
 
 // E-mail ao hotel com a Rooming List (quadro compacto para colar no Outlook) e a assinatura do utilizador
 export function roomingEmailSubject(fair = {}, stay = null) {
-  const ref = String(stay?.checkin || fair.buildStart || fair.eventStart || '').slice(0, 10), m = ref.match(/^(\d{4})-(\d{2})/);
-  const months = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
-  return ['Rooming List', fair.name || 'Feira', m ? months[Number(m[2]) - 1] : '', m ? m[1] : ''].filter(Boolean).join(' ');
+  const ref = String(stay?.checkin || fair.buildStart || fair.eventStart || '').slice(0, 10),
+    m = ref.match(/^(\d{4})-(\d{2})/);
+  const months = [
+    'Janeiro',
+    'Fevereiro',
+    'Março',
+    'Abril',
+    'Maio',
+    'Junho',
+    'Julho',
+    'Agosto',
+    'Setembro',
+    'Outubro',
+    'Novembro',
+    'Dezembro',
+  ];
+  return ['Rooming List', fair.name || 'Feira', m ? months[Number(m[2]) - 1] : '', m ? m[1] : '']
+    .filter(Boolean)
+    .join(' ');
 }
-export function roomingEmailHtml(model = {}, { signature = '', signatureHtml = x => x, esc = v => String(v ?? ''), fmtDate = v => v || '' } = {}) {
-  const table = roomingExcelTableHtml(model, { esc, fmtDate }).replace('width:100%', 'width:auto').split('padding:7px 10px').join('padding:4px 8px').split('padding:8px 10px').join('padding:4px 8px').split('font-size:12px').join('font-size:11px');
-  const hotels = (model.hotels || []).map(h => `${esc(h.hotel)}: ${h.rooms.length} ${h.rooms.length === 1 ? 'quarto' : 'quartos'} (${[['SINGLE', h.singleCount], ['TWIN', h.twinCount], ['TRIPLE', h.tripleCount]].filter(([, n]) => n).map(([t, n]) => `${n} ${t}`).join(', ')})`).join('<br>');
+export function roomingEmailHtml(
+  model = {},
+  { signature = '', signatureHtml = (x) => x, esc = (v) => String(v ?? ''), fmtDate = (v) => v || '' } = {},
+) {
+  const table = roomingExcelTableHtml(model, { esc, fmtDate })
+    .replace('width:100%', 'width:auto')
+    .split('padding:7px 10px')
+    .join('padding:4px 8px')
+    .split('padding:8px 10px')
+    .join('padding:4px 8px')
+    .split('font-size:12px')
+    .join('font-size:11px');
+  const hotels = (model.hotels || [])
+    .map(
+      (h) =>
+        `${esc(h.hotel)}: ${h.rooms.length} ${h.rooms.length === 1 ? 'quarto' : 'quartos'} (${[
+          ['SINGLE', h.singleCount],
+          ['TWIN', h.twinCount],
+          ['TRIPLE', h.tripleCount],
+        ]
+          .filter(([, n]) => n)
+          .map(([t, n]) => `${n} ${t}`)
+          .join(', ')})`,
+    )
+    .join('<br>');
   return `<div style="font-family:Calibri,'Segoe UI',Arial,sans-serif;font-size:12px;color:#0f172a;line-height:1.45">
   <p style="margin:0 0 10px">Exmos. Senhores,</p>
   <p style="margin:0 0 10px">Segue a rooming list da nossa equipa para a feira "${esc(model.fairName || 'Feira')}":</p>
@@ -130,38 +186,62 @@ export function roomingEmailHtml(model = {}, { signature = '', signatureHtml = x
 </div>`;
 }
 
-export function formatRoomingListEmailText(model, fmtDate = v => v || '—') {
+export function formatRoomingListEmailText(model, fmtDate = (v) => v || '—') {
   const lines = [];
   lines.push(`🏨 ROOMING LIST — ${model.fairName}${model.city ? ` (${model.city})` : ''}`);
   lines.push('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
   for (const h of model.hotels || []) {
     lines.push(`\n📍 Hotel: ${h.hotel}`);
     if (h.bookingRef) lines.push(`🔖 Reserva: ${h.bookingRef}`);
-    lines.push(`📅 Check-in: ${fmtDate(h.checkin)} | Check-out: ${fmtDate(h.checkout)}${h.nights ? ` (${__pl(h.nights,'noite','noites')})` : ''}`);
-    lines.push(`🛏️ Resumo: ${__pl(h.rooms.length,'quarto','quartos')} (${h.singleCount} Single, ${h.twinCount} Twin/Duplo, ${h.tripleCount} Triplo) · ${__pl(h.totalGuests,'hóspede','hóspedes')}\n`);
+    lines.push(
+      `📅 Check-in: ${fmtDate(h.checkin)} | Check-out: ${fmtDate(h.checkout)}${h.nights ? ` (${__pl(h.nights, 'noite', 'noites')})` : ''}`,
+    );
+    lines.push(
+      `🛏️ Resumo: ${__pl(h.rooms.length, 'quarto', 'quartos')} (${h.singleCount} Single, ${h.twinCount} Twin/Duplo, ${h.tripleCount} Triplo) · ${__pl(h.totalGuests, 'hóspede', 'hóspedes')}\n`,
+    );
     if (h.rooms.length) {
       for (const r of h.rooms) {
-        const names = r.occupants.map(o => `${o.name}${o.docLabel && o.docLabel !== '—' ? ` [${o.docLabel}]` : ''}`).join(' + ') || 'Livre';
+        const names =
+          r.occupants
+            .map((o) => `${o.name}${o.docLabel && o.docLabel !== '—' ? ` [${o.docLabel}]` : ''}`)
+            .join(' + ') || 'Livre';
         lines.push(`  • ${r.label} (${r.type}): ${names}`);
       }
     } else if (h.unassigned.length) {
-      lines.push(`  • Hóspedes (quartos a distribuir): ${h.unassigned.map(u => `${u.name} [${u.docLabel}]`).join(', ')}`);
+      lines.push(
+        `  • Hóspedes (quartos a distribuir): ${h.unassigned.map((u) => `${u.name} [${u.docLabel}]`).join(', ')}`,
+      );
     }
     if (h.rooms.length && h.unassigned.length) {
-      lines.push(`  ⚠ Sem quarto atribuído (${h.unassigned.length}): ${h.unassigned.map(u => u.name).join(', ')}`);
+      lines.push(
+        `  ⚠ Sem quarto atribuído (${h.unassigned.length}): ${h.unassigned.map((u) => u.name).join(', ')}`,
+      );
     }
   }
   return lines.join('\n').trim();
 }
 
-export function buildTruckManifestModel({ fair = {}, trucks = [], transportDocs = [], checklist = [], projects = [], truckId = '' } = {}) {
-  const filteredTrucks = (trucks || []).filter(t => !t.archived && (!truckId || String(t.id) === String(truckId)));
-  const activeProjects = (projects || []).filter(p => !p.archived);
-  const allDocs = (transportDocs || []).filter(d => !d.archived);
-  const allChecklist = (checklist || []).filter(c => !c.archived);
+export function buildTruckManifestModel({
+  fair = {},
+  trucks = [],
+  transportDocs = [],
+  checklist = [],
+  projects = [],
+  truckId = '',
+} = {}) {
+  const filteredTrucks = (trucks || []).filter(
+    (t) => !t.archived && (!truckId || String(t.id) === String(truckId)),
+  );
+  const activeProjects = (projects || []).filter((p) => !p.archived);
+  const allDocs = (transportDocs || []).filter((d) => !d.archived);
+  const allChecklist = (checklist || []).filter((c) => !c.archived);
 
   const items = filteredTrucks.map((t, idx) => {
-    const docs = allDocs.filter(d => String(d.truckId) === String(t.id) || (t.plate && d.plate && String(d.plate).toUpperCase() === String(t.plate).toUpperCase()));
+    const docs = allDocs.filter(
+      (d) =>
+        String(d.truckId) === String(t.id) ||
+        (t.plate && d.plate && String(d.plate).toUpperCase() === String(t.plate).toUpperCase()),
+    );
     return {
       id: t.id,
       index: idx + 1,
@@ -172,11 +252,11 @@ export function buildTruckManifestModel({ fair = {}, trucks = [], transportDocs 
       time: t.time || '',
       ref: t.ref || '',
       notes: t.notes || '',
-      docs
+      docs,
     };
   });
 
-  const checklistChecked = allChecklist.filter(c => c.checked).length;
+  const checklistChecked = allChecklist.filter((c) => c.checked).length;
 
   return {
     fairName: fair.name || 'Feira',
@@ -184,27 +264,27 @@ export function buildTruckManifestModel({ fair = {}, trucks = [], transportDocs 
     country: fair.country || '',
     venue: fair.venue || '',
     address: fair.address || '',
-    projects: activeProjects.map(p => ({
+    projects: activeProjects.map((p) => ({
       id: p.id,
       name: p.projectName || p.name || 'Stand',
       client: p.client || '—',
       hall: p.hall || '—',
       stand: p.stand || p.standCode || '—',
-      notes: p.notes || ''
+      notes: p.notes || '',
     })),
     trucks: items,
-    unlinkedDocs: truckId ? [] : allDocs.filter(d => !d.truckId),
-    checklist: allChecklist.map(c => ({
+    unlinkedDocs: truckId ? [] : allDocs.filter((d) => !d.truckId),
+    checklist: allChecklist.map((c) => ({
       id: c.id,
       stage: c.stage || 'Carga Armazém',
       category: c.category || 'Geral',
       title: c.title || c.label || 'Material',
       quantity: c.quantity || '1',
       notes: c.notes || '',
-      checked: !!c.checked
+      checked: !!c.checked,
     })),
     checklistTotal: allChecklist.length,
-    checklistChecked
+    checklistChecked,
   };
 }
 
@@ -222,7 +302,7 @@ export async function openRoomingListModal(fid, stayId = '', fairDataFn, ctx) {
       stays,
       workers: d.workers || [],
       team: d.fair_team || [],
-      stayId: currentStayId
+      stayId: currentStayId,
     });
     const emailText = formatRoomingListEmailText(model, fmtDate);
 
@@ -232,7 +312,7 @@ export async function openRoomingListModal(fid, stayId = '', fairDataFn, ctx) {
           Hotel:
           <select id="rlStaySelect" style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px">
             <option value="">Todos os hotéis (${stays.length})</option>
-            ${stays.map(s => `<option value="${esc(s.id)}" ${String(s.id) === String(currentStayId) ? 'selected' : ''}>${esc(s.hotel || 'Hotel')} (${fmtDate(s.checkin)} → ${fmtDate(s.checkout)})</option>`).join('')}
+            ${stays.map((s) => `<option value="${esc(s.id)}" ${String(s.id) === String(currentStayId) ? 'selected' : ''}>${esc(s.hotel || 'Hotel')} (${fmtDate(s.checkin)} → ${fmtDate(s.checkout)})</option>`).join('')}
           </select>
         </label>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -242,21 +322,25 @@ export async function openRoomingListModal(fid, stayId = '', fairDataFn, ctx) {
         </div>
       </div>
       <div style="max-height:420px;overflow-y:auto;display:grid;gap:12px">
-        ${model.hotels.map(h => `
+        ${model.hotels
+          .map(
+            (h) => `
           <div style="border:1px solid #e2e8f0;border-radius:8px;padding:14px;background:#f8fafc">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;margin-bottom:10px">
               <div>
                 <h4 style="margin:0;font-size:15px">🏨 ${esc(h.hotel)}</h4>
-                <small style="color:#475569">Check-in: <b>${fmtDate(h.checkin)}</b> · Check-out: <b>${fmtDate(h.checkout)}</b>${h.nights ? ` · <b>${__pl(h.nights,'noite','noites')}</b>` : ''}${h.bookingRef ? ` · Reserva: <code>${esc(h.bookingRef)}</code>` : ''}</small>
+                <small style="color:#475569">Check-in: <b>${fmtDate(h.checkin)}</b> · Check-out: <b>${fmtDate(h.checkout)}</b>${h.nights ? ` · <b>${__pl(h.nights, 'noite', 'noites')}</b>` : ''}${h.bookingRef ? ` · Reserva: <code>${esc(h.bookingRef)}</code>` : ''}</small>
               </div>
               <div style="font-size:12px;background:#fff;border:1px solid #cbd5e1;padding:4px 10px;border-radius:999px">
-                <b>${__pl(h.rooms.length,'quarto','quartos')}</b> · <b>${__pl(h.totalGuests,'hóspede','hóspedes')}</b>
+                <b>${__pl(h.rooms.length, 'quarto', 'quartos')}</b> · <b>${__pl(h.totalGuests, 'hóspede', 'hóspedes')}</b>
               </div>
             </div>
             ${h.rooms.length ? roomingExcelTableHtml({ hotels: [h] }, { esc, fmtDate }) : '<div class="empty">Ainda sem quartos distribuídos no mapa de quartos.</div>'}
-            ${h.unassigned.length ? `<div style="margin-top:8px;padding:8px 10px;background:#fff7ed;border-left:3px solid #f97316;font-size:12px">⚠ <b>Sem quarto atribuído (${h.unassigned.length}):</b> ${h.unassigned.map(u => esc(u.name)).join(', ')}</div>` : ''}
+            ${h.unassigned.length ? `<div style="margin-top:8px;padding:8px 10px;background:#fff7ed;border-left:3px solid #f97316;font-size:12px">⚠ <b>Sem quarto atribuído (${h.unassigned.length}):</b> ${h.unassigned.map((u) => esc(u.name)).join(', ')}</div>` : ''}
           </div>
-        `).join('')}
+        `,
+          )
+          .join('')}
       </div>
       <details style="margin-top:10px">
         <summary style="cursor:pointer;font-size:12px;color:#475569;font-weight:600">Pré-visualizar texto para Email / Reserva</summary>
@@ -294,7 +378,11 @@ export async function openRoomingListModal(fid, stayId = '', fairDataFn, ctx) {
           toast('Rooming List copiada para a área de transferência!');
         } catch {
           const ta = $('#rlRawText');
-          if (ta) { ta.select(); document.execCommand('copy'); toast('Rooming List copiada!'); }
+          if (ta) {
+            ta.select();
+            document.execCommand('copy');
+            toast('Rooming List copiada!');
+          }
         }
       };
     }
@@ -302,12 +390,41 @@ export async function openRoomingListModal(fid, stayId = '', fairDataFn, ctx) {
     if (mailBtn) {
       mailBtn.onclick = async () => {
         const qi = await import('./email-signature.js');
-        const model = buildRoomingListModel({ fair: d.fair, stays, workers: d.workers || [], team: d.fair_team || [], stayId: currentStayId });
-        const html = roomingEmailHtml(model, { signature: qi.readEmailSignature(), signatureHtml: qi.signatureHtml, esc, fmtDate });
-        const div = document.createElement('div'); div.innerHTML = html;
-        try { await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([div.innerText], { type: 'text/plain' }) })]); } catch { try { await navigator.clipboard.writeText(div.innerText); } catch {} }
-        const stay = currentStayId ? stays.find(x => String(x.id) === String(currentStayId)) : (stays.length === 1 ? stays[0] : null);
-        const sup = stay && (d.suppliers || []).find(x => String(x.id) === String(stay.supplierId) || x.name === stay.hotel);
+        const model = buildRoomingListModel({
+          fair: d.fair,
+          stays,
+          workers: d.workers || [],
+          team: d.fair_team || [],
+          stayId: currentStayId,
+        });
+        const html = roomingEmailHtml(model, {
+          signature: qi.readEmailSignature(),
+          signatureHtml: qi.signatureHtml,
+          esc,
+          fmtDate,
+        });
+        const div = document.createElement('div');
+        div.innerHTML = html;
+        try {
+          await navigator.clipboard.write([
+            new ClipboardItem({
+              'text/html': new Blob([html], { type: 'text/html' }),
+              'text/plain': new Blob([div.innerText], { type: 'text/plain' }),
+            }),
+          ]);
+        } catch {
+          try {
+            await navigator.clipboard.writeText(div.innerText);
+          } catch {}
+        }
+        const stay = currentStayId
+          ? stays.find((x) => String(x.id) === String(currentStayId))
+          : stays.length === 1
+            ? stays[0]
+            : null;
+        const sup =
+          stay &&
+          (d.suppliers || []).find((x) => String(x.id) === String(stay.supplierId) || x.name === stay.hotel);
         const to = sup?.email || stay?.email || '';
         location.href = `mailto:${encodeURIComponent(to).replace(/%40/g, '@')}?subject=${encodeURIComponent(roomingEmailSubject(d.fair, stay))}`;
         toast('E-mail copiado: cola (Ctrl+V) na mensagem nova');
@@ -328,7 +445,7 @@ export async function openRoomingListModal(fid, stayId = '', fairDataFn, ctx) {
           stays,
           workers: d.workers || [],
           team: d.fair_team || [],
-          stayId: currentStayId
+          stayId: currentStayId,
         });
         const w = window.open('about:blank', '_blank');
         if (!w) return toast('Permite a abertura de janelas para imprimir a Rooming List.');
@@ -347,7 +464,7 @@ export async function openRoomingListModal(fid, stayId = '', fairDataFn, ctx) {
           <div class="no-print"><button class="btn" onclick="window.print()">🖨️ Imprimir / Guardar PDF</button></div>
           <div class="head">
             <div><small style="font-weight:700;color:#475569;text-transform:uppercase">Rooming List</small><h1>${esc(model.fairName)}</h1><div>${esc([model.venue, model.city, model.country].filter(Boolean).join(' · '))}</div></div>
-            <div style="text-align:right"><small>Emitido em ${new Date().toLocaleDateString('pt-PT')}</small><br><b>${__pl(model.totalRooms,'quarto','quartos')} · ${__pl(model.totalGuests,'hóspede','hóspedes')}</b></div>
+            <div style="text-align:right"><small>Emitido em ${new Date().toLocaleDateString('pt-PT')}</small><br><b>${__pl(model.totalRooms, 'quarto', 'quartos')} · ${__pl(model.totalGuests, 'hóspede', 'hóspedes')}</b></div>
           </div>
           ${roomingExcelTableHtml(model, { esc, fmtDate })}
         </body></html>`;
@@ -372,7 +489,7 @@ export async function openTruckManifestSheet(fid, truckId = '', fairDataFn, ctx,
     transportDocs: d.fair_transport_doc || [],
     checklist: d.fair_checklist || [],
     projects: d.project || [],
-    truckId
+    truckId,
   });
 
   const w = targetWindow || window.open('about:blank', '_blank');
@@ -412,30 +529,50 @@ export async function openTruckManifestSheet(fid, truckId = '', fairDataFn, ctx,
     </div>
 
     <h2>1. Viaturas & Identificação de Transporte</h2>
-    ${model.trucks.length ? model.trucks.map(t => `
+    ${
+      model.trucks.length
+        ? model.trucks
+            .map(
+              (t) => `
       <div class="truck-card">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
           <div><b style="font-size:14px">🚛 ${esc(t.company)}</b> · Matrícula: <span class="plate">${esc(t.plate)}</span></div>
           <div><b>Motorista:</b> ${esc(t.driver)} · <b>Data/Hora Carga:</b> ${fmtDate(t.date)}${t.time ? ` às ${esc(t.time)}` : ''}</div>
         </div>
-        ${t.docs.length ? `
+        ${
+          t.docs.length
+            ? `
           <table style="margin-top:8px;margin-bottom:0;background:#fff">
             <thead><tr><th>Documento / Passe</th><th>Referência / N.º</th><th>Matrícula</th><th>Validade</th><th>Observações</th></tr></thead>
             <tbody>
-              ${t.docs.map(doc => `<tr><td><b>${esc(doc.docType || 'Guia')}</b></td><td><code>${esc(doc.ref || '—')}</code></td><td>${esc(doc.plate || t.plate)}</td><td>${[doc.validFrom, doc.validUntil].filter(Boolean).map(fmtDate).join(' → ') || '—'}</td><td>${esc(doc.notes || '—')}</td></tr>`).join('')}
+              ${t.docs.map((doc) => `<tr><td><b>${esc(doc.docType || 'Guia')}</b></td><td><code>${esc(doc.ref || '—')}</code></td><td>${esc(doc.plate || t.plate)}</td><td>${[doc.validFrom, doc.validUntil].filter(Boolean).map(fmtDate).join(' → ') || '—'}</td><td>${esc(doc.notes || '—')}</td></tr>`).join('')}
             </tbody>
           </table>
-        ` : '<div style="margin-top:6px;font-size:11px;color:#64748b">Sem guias CMR / passes específicos associados a esta viatura.</div>'}
+        `
+            : '<div style="margin-top:6px;font-size:11px;color:#64748b">Sem guias CMR / passes específicos associados a esta viatura.</div>'
+        }
       </div>
-    `).join('') : '<p>Sem camiões registados nesta feira.</p>'}
+    `,
+            )
+            .join('')
+        : '<p>Sem camiões registados nesta feira.</p>'
+    }
 
     <h2>2. Stands / Projetos a Entregar no Recinto (${model.projects.length})</h2>
     <table>
       <thead><tr><th>Stand / Projeto</th><th>Cliente</th><th>Pavilhão (Hall)</th><th>N.º Stand</th><th>Observações de Entrega</th></tr></thead>
       <tbody>
-        ${model.projects.length ? model.projects.map(p => `
+        ${
+          model.projects.length
+            ? model.projects
+                .map(
+                  (p) => `
           <tr><td><b>${esc(p.name)}</b></td><td>${esc(p.client)}</td><td><b>${esc(p.hall)}</b></td><td><b>${esc(p.stand)}</b></td><td>${esc(p.notes || '—')}</td></tr>
-        `).join('') : '<tr><td colspan="5">Sem stands registados.</td></tr>'}
+        `,
+                )
+                .join('')
+            : '<tr><td colspan="5">Sem stands registados.</td></tr>'
+        }
       </tbody>
     </table>
 
@@ -452,7 +589,11 @@ export async function openTruckManifestSheet(fid, truckId = '', fairDataFn, ctx,
         </tr>
       </thead>
       <tbody>
-        ${model.checklist.length ? model.checklist.map(c => `
+        ${
+          model.checklist.length
+            ? model.checklist
+                .map(
+                  (c) => `
           <tr>
             <td>${esc(c.stage)}</td>
             <td>${esc(c.category)}</td>
@@ -461,7 +602,11 @@ export async function openTruckManifestSheet(fid, truckId = '', fairDataFn, ctx,
             <td style="text-align:center">${c.checked ? '☑ Conferido' : '☐ ______'}</td>
             <td style="text-align:center">☐ ______</td>
           </tr>
-        `).join('') : '<tr><td colspan="6">Sem itens na checklist de carga.</td></tr>'}
+        `,
+                )
+                .join('')
+            : '<tr><td colspan="6">Sem itens na checklist de carga.</td></tr>'
+        }
       </tbody>
     </table>
 
@@ -477,5 +622,7 @@ export async function openTruckManifestSheet(fid, truckId = '', fairDataFn, ctx,
   w.document.close();
   const btn = w.document.getElementById('manifestPrintBtn');
   if (btn) btn.onclick = () => w.print();
-  try { w.focus(); } catch {}
+  try {
+    w.focus();
+  } catch {}
 }

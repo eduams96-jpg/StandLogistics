@@ -2,64 +2,146 @@ import assert from 'node:assert/strict';
 import { buildCapacityModel } from '../public/modules/capacity-planning.js';
 import { isSubcontractorWorker } from '../public/modules/subcontractor-timesheet.js';
 import { saveDirectRubricAmount, rubricStandLines } from '../public/modules/money/direct-amount.js';
-import { defaultAdjudicationRows, adjudicationTotal, adjudicationTableHtml, adjudicationTableText } from '../public/modules/transport/adjudication-email.js';
+import {
+  defaultAdjudicationRows,
+  adjudicationTotal,
+  adjudicationTableHtml,
+  adjudicationTableText,
+} from '../public/modules/transport/adjudication-email.js';
 import { groupTravelLegs } from '../public/modules/travel-roundtrip.js';
 import { buildRoomingListModel, roomingExcelTableHtml } from '../public/modules/fair-printables.js';
-import { buildOfflineBriefcaseHtml, briefcaseSectionsHtml, formatBriefcaseWhatsAppText } from '../public/modules/fair-offline-briefcase.js';
+import {
+  buildOfflineBriefcaseHtml,
+  briefcaseSectionsHtml,
+  formatBriefcaseWhatsAppText,
+} from '../public/modules/fair-offline-briefcase.js';
 import { buildFreightQuotesModel } from '../public/modules/transport/quotes.js';
-
 
 // prompt() não funciona no desktop: code-rules-smoke. Guardar modelo pede o nome com askText: e2e ui-contracts.
 
 // Capacidade: all days of the month count (31 days in October)
 {
-  const m = buildCapacityModel({ fairs: [{ id: 'f', buildStart: '2026-10-01', dismantleEnd: '2026-10-24' }], workers: [{ id: 'w', name: 'A' }], team: [{ workerId: 'w', fairId: 'f' }], availability: [], year: 2026, today: '2026-01-01' });
+  const m = buildCapacityModel({
+    fairs: [{ id: 'f', buildStart: '2026-10-01', dismantleEnd: '2026-10-24' }],
+    workers: [{ id: 'w', name: 'A' }],
+    team: [{ workerId: 'w', fairId: 'f' }],
+    availability: [],
+    year: 2026,
+    today: '2026-01-01',
+  });
   const oct = m.rows[0].monthLoad[9];
   assert.equal(oct.capacity, 31);
   assert.equal(oct.state, 'attention', '24 of 31 days is attention, not overload');
 }
 
 // Subcontractor list: the worker bond wins over the company name
-assert.equal(isSubcontractorWorker({ workerType: 'Externo', company: 'Quality Impact' }, 'Quality Impact'), true);
+assert.equal(
+  isSubcontractorWorker({ workerType: 'Externo', company: 'Quality Impact' }, 'Quality Impact'),
+  true,
+);
 assert.equal(isSubcontractorWorker({ workerType: 'Interno', company: 'Outra' }, 'Quality Impact'), false);
 
 // Apuramento: direct edits save with the fair page's argument names and never overwrite linked costs
 {
   const calls = [];
-  const api = async (url, opts = {}) => { calls.push({ url, method: opts.method, json: opts.json }); return { item: { id: 'x' } }; };
-  await saveDirectRubricAmount({ fairId: 'f1', rubricLabel: 'Hotel', kind: 'budget', amount: 1200, budgets: [], costs: [], api });
+  const api = async (url, opts = {}) => {
+    calls.push({ url, method: opts.method, json: opts.json });
+    return { item: { id: 'x' } };
+  };
+  await saveDirectRubricAmount({
+    fairId: 'f1',
+    rubricLabel: 'Hotel',
+    kind: 'budget',
+    amount: 1200,
+    budgets: [],
+    costs: [],
+    api,
+  });
   assert.equal(calls[0].method, 'POST');
   assert.equal(calls[0].json.category, 'Hotel');
   assert.equal(calls[0].json.amount, 1200);
   calls.length = 0;
-  const linked = { id: 'c_truck', fairId: 'f1', category: 'Camiões', amount: 2650, costStage: 'Adjudicado', linkedEntityType: 'truck' };
-  await saveDirectRubricAmount({ fairId: 'f1', rubricLabel: 'Camiões', kind: 'cost', amount: 3000, budgets: [], costs: [linked], api });
-  assert.ok(!calls.some(c => c.url.includes('c_truck')), 'linked truck cost must not be rewritten');
+  const linked = {
+    id: 'c_truck',
+    fairId: 'f1',
+    category: 'Camiões',
+    amount: 2650,
+    costStage: 'Adjudicado',
+    linkedEntityType: 'truck',
+  };
+  await saveDirectRubricAmount({
+    fairId: 'f1',
+    rubricLabel: 'Camiões',
+    kind: 'cost',
+    amount: 3000,
+    budgets: [],
+    costs: [linked],
+    api,
+  });
+  assert.ok(!calls.some((c) => c.url.includes('c_truck')), 'linked truck cost must not be rewritten');
   assert.equal(calls[0].json.amount, 350, 'only the difference goes into the direct entry');
 }
 // ...and per-stand budget lines sum into the rubric and print as sub-lines
 {
-  const budgets = [{ fairId: 'f1', category: 'Camiões', amount: 1500, projectId: 'p1', isStandBudget: true, description: 'Camiões · Stand A' }, { fairId: 'f1', category: 'Camiões', amount: 1100, projectId: 'p2', isStandBudget: true, description: 'Camiões · Stand B' }];
+  const budgets = [
+    {
+      fairId: 'f1',
+      category: 'Camiões',
+      amount: 1500,
+      projectId: 'p1',
+      isStandBudget: true,
+      description: 'Camiões · Stand A',
+    },
+    {
+      fairId: 'f1',
+      category: 'Camiões',
+      amount: 1100,
+      projectId: 'p2',
+      isStandBudget: true,
+      description: 'Camiões · Stand B',
+    },
+  ];
   assert.equal(rubricStandLines(budgets, 'f1', 'Camiões').length, 2);
 }
 
 // Quadro de adjudicação (Excel layout)
 {
-  const rows = defaultAdjudicationRows({ fair: { buildStart: '2027-10-02T08:00', dismantleEnd: '2027-10-09T22:00' }, quotes: [{ docType: 'freight_quote', status: 'Adjudicada', exportPrice: 2050, importPrice: 2150 }] });
-  assert.deepEqual(rows.map(r => r.service), ['Exportação', 'Importação']);
+  const rows = defaultAdjudicationRows({
+    fair: { buildStart: '2027-10-02T08:00', dismantleEnd: '2027-10-09T22:00' },
+    quotes: [{ docType: 'freight_quote', status: 'Adjudicada', exportPrice: 2050, importPrice: 2150 }],
+  });
+  assert.deepEqual(
+    rows.map((r) => r.service),
+    ['Exportação', 'Importação'],
+  );
   assert.equal(adjudicationTotal(rows), 4200);
   const html = adjudicationTableHtml({ rows, fair: { venue: 'Paris Nord Villepinte' } });
-  assert.ok(html.includes('A definir pelo transportador') && html.includes('#dcfce7') && html.includes('#fecaca') && html.includes('VALOR TOTAL') && html.includes('Morada das Nossas Instalações'));
+  assert.ok(
+    html.includes('A definir pelo transportador') &&
+      html.includes('#dcfce7') &&
+      html.includes('#fecaca') &&
+      html.includes('VALOR TOTAL') &&
+      html.includes('Morada das Nossas Instalações'),
+  );
   assert.ok(adjudicationTableText(rows).includes('Descarga: 02/10/2027 08:00'));
 }
 
 // Nova Viagem em quadro: people on the same flight share one travel record
 {
   const rows = [
-    { workerId: 'a', out: { flight: 'TP432', date: '2027-10-01', from: 'OPO', to: 'ORY', time: '06:40', bag: '23 kg' }, ret: { flight: 'TP439', date: '2027-10-10' } },
-    { workerId: 'b', out: { flight: 'TP432', date: '2027-10-01', from: 'OPO', to: 'ORY', time: '06:40' }, ret: { flight: 'AF1', date: '2027-10-09' } }
+    {
+      workerId: 'a',
+      out: { flight: 'TP432', date: '2027-10-01', from: 'OPO', to: 'ORY', time: '06:40', bag: '23 kg' },
+      ret: { flight: 'TP439', date: '2027-10-10' },
+    },
+    {
+      workerId: 'b',
+      out: { flight: 'TP432', date: '2027-10-01', from: 'OPO', to: 'ORY', time: '06:40' },
+      ret: { flight: 'AF1', date: '2027-10-09' },
+    },
   ];
-  const out = groupTravelLegs(rows, 'out'), ret = groupTravelLegs(rows, 'ret');
+  const out = groupTravelLegs(rows, 'out'),
+    ret = groupTravelLegs(rows, 'ret');
   assert.equal(out.length, 1);
   assert.deepEqual(out[0].workerIds, ['a', 'b']);
   assert.deepEqual(out[0].baggage, { a: '23 kg' });
@@ -68,26 +150,70 @@ assert.equal(isSubcontractorWorker({ workerType: 'Interno', company: 'Outra' }, 
 
 // Rooming list in the Excel layout (hotel and room cells merged)
 {
-  const model = buildRoomingListModel({ stays: [{ id: 's', hotel: 'Mercure', checkin: '2027-10-01', checkout: '2027-10-10', rooms: [{ label: 'Q1', type: 'TWIN', workerIds: ['a', 'b'] }, { label: 'Q2', type: 'SINGLE', workerIds: ['c'] }] }], workers: [{ id: 'a', name: 'Ana' }, { id: 'b', name: 'Bruno' }, { id: 'c', name: 'Carla' }] });
+  const model = buildRoomingListModel({
+    stays: [
+      {
+        id: 's',
+        hotel: 'Mercure',
+        checkin: '2027-10-01',
+        checkout: '2027-10-10',
+        rooms: [
+          { label: 'Q1', type: 'TWIN', workerIds: ['a', 'b'] },
+          { label: 'Q2', type: 'SINGLE', workerIds: ['c'] },
+        ],
+      },
+    ],
+    workers: [
+      { id: 'a', name: 'Ana' },
+      { id: 'b', name: 'Bruno' },
+      { id: 'c', name: 'Carla' },
+    ],
+  });
   const html = roomingExcelTableHtml(model);
-  assert.ok(html.includes('>NAME<') && html.includes('rowspan="3"') && html.includes('rowspan="2"') && html.includes('TWIN'));
+  assert.ok(
+    html.includes('>NAME<') &&
+      html.includes('rowspan="3"') &&
+      html.includes('rowspan="2"') &&
+      html.includes('TWIN'),
+  );
   assert.ok(!html.includes('CC:'), 'no ID numbers in the rooming table');
 }
 
 // Mala da Feira: hours per day, flights with route, no ID documents, same sections in the app and the file
 {
-  const d = { fair: { name: 'F', phaseSchedule: { build: [{ date: '2027-10-02', startTime: '08:00', endTime: '19:00' }] } }, workers: [{ id: 'w', name: 'Ana', ccNumber: '999888' }], fair_team: [{ workerId: 'w' }], travel: [{ type: 'Voo Ida', date: '2027-10-01', flightNumber: 'TP432', origin: 'OPO', destination: 'ORY', workerIds: ['w'] }] };
+  const d = {
+    fair: {
+      name: 'F',
+      phaseSchedule: { build: [{ date: '2027-10-02', startTime: '08:00', endTime: '19:00' }] },
+    },
+    workers: [{ id: 'w', name: 'Ana', ccNumber: '999888' }],
+    fair_team: [{ workerId: 'w' }],
+    travel: [
+      {
+        type: 'Voo Ida',
+        date: '2027-10-01',
+        flightNumber: 'TP432',
+        origin: 'OPO',
+        destination: 'ORY',
+        workerIds: ['w'],
+      },
+    ],
+  };
   const sec = briefcaseSectionsHtml(d, {});
   assert.ok(sec.stands.includes('08:00 – 19:00'));
   assert.ok(sec.travel.includes('TP432') && sec.travel.includes('OPO → ORY'));
   const html = buildOfflineBriefcaseHtml(d, {});
   assert.ok(!html.includes('999888') && !html.includes('Checklist') && !html.includes('CMR'));
-  assert.ok(formatBriefcaseWhatsAppText(d, v => v).includes('TP432 · OPO → ORY'));
+  assert.ok(formatBriefcaseWhatsAppText(d, (v) => v).includes('TP432 · OPO → ORY'));
 }
 
 // Cotações de frete: surcharge on top of the quoted value
 {
-  const m = buildFreightQuotesModel({ transportDocs: [{ id: 'q', docType: 'freight_quote', exportPrice: 2050, importPrice: 2150, surchargePct: 8 }] });
+  const m = buildFreightQuotesModel({
+    transportDocs: [
+      { id: 'q', docType: 'freight_quote', exportPrice: 2050, importPrice: 2150, surchargePct: 8 },
+    ],
+  });
   assert.equal(m.quotes[0].priceTotal, 4536);
   assert.equal(m.minPrice, 4536);
 }
