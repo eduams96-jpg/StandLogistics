@@ -1,0 +1,2 @@
+Arrumação interna do código, sem mudanças no funcionamento: tudo se vê e faz como antes.
+Os ficheiros do programa foram reorganizados para facilitar futuras melhorias; não precisas de fazer nada.
