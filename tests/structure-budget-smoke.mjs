@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { buildGraph, startupBytes, findCycles, listSourceFiles } from '../tools/lib/import-graph.mjs';
+import { buildGraph, startupGzip, findCycles, listSourceFiles } from '../tools/lib/import-graph.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const MAX_LINES = 800;
@@ -66,11 +66,11 @@ try {
   warnings.push('git indisponível: não foi possível confirmar que a lista de ficheiros antigos só diminuiu');
 }
 
-const startup = startupBytes(root, 'public/app.js');
-const limit = Math.floor(legacy.startupBytesBaseline * 1.1);
+const startup = startupGzip(root, 'public/app.js');
+const limit = Math.floor(legacy.startupGzipBaseline * 1.1);
 if (startup > limit)
   errors.push(
-    `JS de arranque: ${startup} bytes > ${limit} (referência ${legacy.startupBytesBaseline} + 10%)`,
+    `JS de arranque (gzip): ${startup} bytes > ${limit} (referência ${legacy.startupGzipBaseline} + 10%)`,
   );
 
 const cycles = findCycles(buildGraph(root, listSourceFiles(root)));
@@ -81,5 +81,5 @@ if (errors.length) {
   console.log(errors.join('\n'));
   process.exitCode = 1;
 } else {
-  console.log(`PASS structure-budget-smoke (arranque ${startup}/${limit} bytes)`);
+  console.log(`PASS structure-budget-smoke (arranque gzip ${startup}/${limit} bytes)`);
 }

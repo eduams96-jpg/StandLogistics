@@ -2,6 +2,7 @@
 // Imports dinâmicos — import('./x.js') — não contam: são o carregamento diferido.
 import fs from 'node:fs';
 import path from 'node:path';
+import { gzipSync } from 'node:zlib';
 
 const SOURCE_DIRS = ['public', 'app', 'desktop', 'tools'];
 const STATIC_IMPORT = /(?:^|[;\s}])(?:import|export)\s*(?:[^'"();]*?\sfrom\s*)?['"](\.{1,2}\/[^'"]+)['"]/g;
@@ -33,7 +34,7 @@ export function buildGraph(root, files) {
   return new Map(files.map((f) => [f, staticImports(root, f)]));
 }
 
-export function startupBytes(root, entry) {
+function startupFiles(root, entry) {
   const seen = new Set();
   const visit = (f) => {
     if (seen.has(f)) return;
@@ -41,7 +42,17 @@ export function startupBytes(root, entry) {
     staticImports(root, f).forEach(visit);
   };
   visit(entry);
-  return [...seen].reduce((n, f) => n + fs.statSync(path.join(root, f)).size, 0);
+  return [...seen].sort();
+}
+
+export function startupBytes(root, entry) {
+  return startupFiles(root, entry).reduce((n, f) => n + fs.statSync(path.join(root, f)).size, 0);
+}
+
+// Tamanho comprimido (gzip) de todo o JS que carrega no arranque (ficheiros ordenados por caminho).
+export function startupGzip(root, entry) {
+  const parts = startupFiles(root, entry).map((f) => fs.readFileSync(path.join(root, f)));
+  return gzipSync(Buffer.concat(parts)).length;
 }
 
 export function findCycles(graph) {

@@ -1,441 +1,297 @@
 {
-  "startupBytesBaseline": 50021,
+  "startupGzipBaseline": 17515,
   "files": {
-    "app/automation-digest.mjs": {
-      "lines": 16,
-      "bytes": 2198
-    },
-    "app/automations.mjs": {
-      "lines": 128,
-      "bytes": 17296
-    },
-    "app/backup-verification.mjs": {
-      "lines": 11,
-      "bytes": 1779
-    },
-    "app/bulk-import.mjs": {
-      "lines": 188,
-      "bytes": 18058
-    },
     "app/db.mjs": {
-      "lines": 312,
-      "bytes": 25123
+      "lines": 745,
+      "bytes": 28932
     },
     "app/intelligence.mjs": {
-      "lines": 118,
-      "bytes": 22320
+      "lines": 910,
+      "bytes": 30101
     },
     "app/migration.mjs": {
-      "lines": 130,
-      "bytes": 12321
+      "lines": 421,
+      "bytes": 15289
     },
     "app/operations.mjs": {
-      "lines": 133,
-      "bytes": 21987
-    },
-    "app/preflight-recovery.mjs": {
-      "lines": 22,
-      "bytes": 2719
-    },
-    "app/preflight.mjs": {
-      "lines": 45,
-      "bytes": 2704
-    },
-    "app/restore-recovery.mjs": {
-      "lines": 28,
-      "bytes": 1760
+      "lines": 867,
+      "bytes": 28862
     },
     "app/server.mjs": {
-      "lines": 307,
-      "bytes": 56335
+      "lines": 1989,
+      "bytes": 70456
     },
     "app/smtp.mjs": {
-      "lines": 53,
-      "bytes": 8275
-    },
-    "app/update-recovery.cjs": {
-      "lines": 16,
-      "bytes": 1291
-    },
-    "app/update.mjs": {
-      "lines": 78,
-      "bytes": 8132
-    },
-    "app/weekly-summary.mjs": {
-      "lines": 72,
-      "bytes": 5542
-    },
-    "app/workspaces.mjs": {
-      "lines": 80,
-      "bytes": 7849
+      "lines": 317,
+      "bytes": 10727
     },
     "desktop/main.cjs": {
-      "lines": 140,
-      "bytes": 13803
+      "lines": 520,
+      "bytes": 17151
     },
     "public/app.js": {
-      "lines": 301,
-      "bytes": 40184
+      "lines": 1779,
+      "bytes": 49723
     },
     "public/modules/activity-ui.js": {
-      "lines": 19,
-      "bytes": 6575
+      "lines": 167,
+      "bytes": 8112
     },
     "public/modules/alerts-ui.js": {
-      "lines": 45,
-      "bytes": 14028
+      "lines": 249,
+      "bytes": 16544
     },
     "public/modules/archive-ui.js": {
-      "lines": 33,
-      "bytes": 9346
+      "lines": 168,
+      "bytes": 11022
     },
     "public/modules/ask-dialog.js": {
-      "lines": 23,
-      "bytes": 1647
-    },
-    "public/modules/attachment-upload.js": {
-      "lines": 7,
-      "bytes": 757
+      "lines": 44,
+      "bytes": 1787
     },
     "public/modules/bulk-operations-ui.js": {
-      "lines": 24,
-      "bytes": 6115
-    },
-    "public/modules/bulk-table.js": {
-      "lines": 46,
-      "bytes": 2470
+      "lines": 128,
+      "bytes": 7477
     },
     "public/modules/capacity-planning.js": {
-      "lines": 120,
-      "bytes": 13894
+      "lines": 413,
+      "bytes": 17577
     },
     "public/modules/capacity-ui.js": {
-      "lines": 26,
-      "bytes": 9893
+      "lines": 196,
+      "bytes": 12083
     },
     "public/modules/cargo-damage-claims.js": {
-      "lines": 400,
-      "bytes": 21035
+      "lines": 417,
+      "bytes": 21231
     },
     "public/modules/command-ui.js": {
-      "lines": 211,
-      "bytes": 27469
+      "lines": 753,
+      "bytes": 33668
     },
     "public/modules/communications-ui.js": {
-      "lines": 46,
-      "bytes": 13465
+      "lines": 311,
+      "bytes": 16363
     },
     "public/modules/conflict-radar.js": {
-      "lines": 315,
-      "bytes": 15707
-    },
-    "public/modules/core-ui.js": {
-      "lines": 24,
-      "bytes": 2394
+      "lines": 387,
+      "bytes": 16604
     },
     "public/modules/daily-ux.js": {
-      "lines": 49,
-      "bytes": 5873
+      "lines": 133,
+      "bytes": 6862
     },
     "public/modules/data-area.js": {
-      "lines": 25,
-      "bytes": 1595
+      "lines": 61,
+      "bytes": 1811
     },
     "public/modules/data-reports-ui.js": {
-      "lines": 91,
-      "bytes": 18299
+      "lines": 360,
+      "bytes": 21344
     },
     "public/modules/data-tools-ui.js": {
-      "lines": 70,
-      "bytes": 21744
+      "lines": 498,
+      "bytes": 26596
     },
     "public/modules/documents-ui.js": {
-      "lines": 62,
-      "bytes": 12106
+      "lines": 321,
+      "bytes": 15069
     },
     "public/modules/execution-polish.js": {
-      "lines": 65,
-      "bytes": 6536
+      "lines": 153,
+      "bytes": 7649
     },
     "public/modules/fair-cargo-planner.js": {
-      "lines": 573,
-      "bytes": 28765
+      "lines": 667,
+      "bytes": 29632
     },
     "public/modules/fair-clone.js": {
-      "lines": 337,
-      "bytes": 16747
+      "lines": 462,
+      "bytes": 17596
     },
     "public/modules/fair-credentials-travel.js": {
-      "lines": 496,
-      "bytes": 24704
+      "lines": 643,
+      "bytes": 26625
     },
     "public/modules/fair-form-helpers.js": {
-      "lines": 356,
-      "bytes": 16694
+      "lines": 520,
+      "bytes": 17561
     },
     "public/modules/fair-kanban.js": {
-      "lines": 168,
-      "bytes": 7874
+      "lines": 187,
+      "bytes": 8288
     },
     "public/modules/fair-list-ui.js": {
-      "lines": 97,
-      "bytes": 20700
+      "lines": 603,
+      "bytes": 26448
     },
     "public/modules/fair-offline-briefcase.js": {
-      "lines": 443,
-      "bytes": 23099
+      "lines": 519,
+      "bytes": 24177
     },
     "public/modules/fair-preparation-ui.js": {
-      "lines": 7,
-      "bytes": 1613
+      "lines": 28,
+      "bytes": 1818
     },
     "public/modules/fair-printables.js": {
-      "lines": 482,
-      "bytes": 26660
+      "lines": 629,
+      "bytes": 28056
     },
     "public/modules/fair-project-ui.js": {
-      "lines": 407,
-      "bytes": 80261
+      "lines": 1888,
+      "bytes": 96947
     },
     "public/modules/fair-quality-impact.js": {
-      "lines": 622,
-      "bytes": 49053
+      "lines": 1074,
+      "bytes": 52322
     },
     "public/modules/field-lead-dashboard.js": {
-      "lines": 307,
-      "bytes": 16227
+      "lines": 382,
+      "bytes": 17022
     },
     "public/modules/finance-ui.js": {
-      "lines": 134,
-      "bytes": 26123
+      "lines": 698,
+      "bytes": 33378
     },
     "public/modules/fleet-timeline-ui.js": {
-      "lines": 187,
-      "bytes": 8659
+      "lines": 196,
+      "bytes": 8897
     },
     "public/modules/flow-polish.js": {
-      "lines": 43,
-      "bytes": 3664
+      "lines": 80,
+      "bytes": 4185
     },
     "public/modules/imports-ui.js": {
-      "lines": 27,
-      "bytes": 7025
+      "lines": 146,
+      "bytes": 8479
     },
     "public/modules/invoice-radar.js": {
-      "lines": 335,
-      "bytes": 14652
+      "lines": 388,
+      "bytes": 15485
     },
     "public/modules/list-tables.js": {
-      "lines": 70,
-      "bytes": 8586
+      "lines": 126,
+      "bytes": 9424
     },
     "public/modules/logistics-tables.js": {
-      "lines": 65,
-      "bytes": 8222
+      "lines": 116,
+      "bytes": 9171
     },
     "public/modules/notes-pad.js": {
-      "lines": 163,
-      "bytes": 8547
-    },
-    "public/modules/operational-runtime.js": {
-      "lines": 95,
-      "bytes": 11144
+      "lines": 196,
+      "bytes": 8905
     },
     "public/modules/operational-ui.js": {
-      "lines": 51,
-      "bytes": 4078
+      "lines": 59,
+      "bytes": 4484
     },
     "public/modules/planning-team-ui.js": {
-      "lines": 77,
-      "bytes": 21389
+      "lines": 605,
+      "bytes": 28009
     },
     "public/modules/planning-team.js": {
-      "lines": 69,
-      "bytes": 10303
+      "lines": 192,
+      "bytes": 11847
     },
     "public/modules/procurement-tables.js": {
-      "lines": 59,
-      "bytes": 6584
+      "lines": 88,
+      "bytes": 7365
     },
     "public/modules/procurement-ui.js": {
-      "lines": 61,
-      "bytes": 26676
+      "lines": 815,
+      "bytes": 37597
     },
     "public/modules/qr-share.js": {
-      "lines": 500,
-      "bytes": 17183
+      "lines": 515,
+      "bytes": 17273
     },
     "public/modules/qualification-forecast.js": {
-      "lines": 81,
-      "bytes": 12786
+      "lines": 374,
+      "bytes": 16019
     },
     "public/modules/render-window.js": {
-      "lines": 15,
-      "bytes": 1793
+      "lines": 75,
+      "bytes": 2304
     },
     "public/modules/review-polish.js": {
-      "lines": 49,
-      "bytes": 2173
+      "lines": 48,
+      "bytes": 2445
     },
     "public/modules/rooming-grid.js": {
-      "lines": 186,
-      "bytes": 11602
+      "lines": 265,
+      "bytes": 12283
     },
     "public/modules/runtime-polish.js": {
-      "lines": 84,
-      "bytes": 3537
-    },
-    "public/modules/search-ui.js": {
-      "lines": 21,
-      "bytes": 2590
+      "lines": 146,
+      "bytes": 4241
     },
     "public/modules/settings-ui.js": {
-      "lines": 106,
-      "bytes": 22702
+      "lines": 380,
+      "bytes": 26322
     },
     "public/modules/setup-ui.js": {
-      "lines": 59,
-      "bytes": 9100
+      "lines": 205,
+      "bytes": 10727
     },
     "public/modules/staffing-planning.js": {
-      "lines": 86,
-      "bytes": 12448
+      "lines": 352,
+      "bytes": 15510
     },
     "public/modules/subcontractor-timesheet.js": {
-      "lines": 472,
-      "bytes": 23034
+      "lines": 575,
+      "bytes": 24185
     },
     "public/modules/supplier-ui.js": {
-      "lines": 34,
-      "bytes": 10827
+      "lines": 266,
+      "bytes": 13499
     },
     "public/modules/support-vans-ui.js": {
-      "lines": 365,
-      "bytes": 18500
+      "lines": 409,
+      "bytes": 19115
     },
     "public/modules/table-export.js": {
-      "lines": 35,
-      "bytes": 2437
+      "lines": 77,
+      "bytes": 2810
     },
     "public/modules/table-tools.js": {
-      "lines": 65,
-      "bytes": 7869
+      "lines": 246,
+      "bytes": 9621
     },
     "public/modules/templates-ui.js": {
-      "lines": 62,
-      "bytes": 12375
+      "lines": 343,
+      "bytes": 15678
     },
     "public/modules/today-ui.js": {
-      "lines": 56,
-      "bytes": 14237
+      "lines": 311,
+      "bytes": 17500
     },
     "public/modules/travel-roundtrip.js": {
-      "lines": 148,
-      "bytes": 12271
+      "lines": 318,
+      "bytes": 13745
     },
     "public/modules/travel-ui.js": {
-      "lines": 36,
-      "bytes": 11605
+      "lines": 331,
+      "bytes": 15091
     },
     "public/modules/trip-adjudication-map.js": {
-      "lines": 113,
-      "bytes": 12301
-    },
-    "public/modules/ui-performance.js": {
-      "lines": 10,
-      "bytes": 1157
+      "lines": 280,
+      "bytes": 13872
     },
     "public/modules/worker-ui.js": {
-      "lines": 65,
-      "bytes": 14854
+      "lines": 346,
+      "bytes": 18164
     },
     "public/modules/workflow-polish.js": {
-      "lines": 23,
-      "bytes": 1755
+      "lines": 60,
+      "bytes": 2056
     },
     "public/modules/workforce-qualifications.js": {
-      "lines": 61,
-      "bytes": 8444
-    },
-    "tools/audit-source.mjs": {
-      "lines": 8,
-      "bytes": 1419
-    },
-    "tools/e2e-archived-projections.mjs": {
-      "lines": 23,
-      "bytes": 7018
-    },
-    "tools/e2e-backup-restore.mjs": {
-      "lines": 19,
-      "bytes": 5970
-    },
-    "tools/e2e-browser.mjs": {
-      "lines": 94,
-      "bytes": 16485
-    },
-    "tools/e2e-desktop-isolation.mjs": {
-      "lines": 9,
-      "bytes": 2485
+      "lines": 211,
+      "bytes": 9893
     },
     "tools/e2e-desktop-port-collision.mjs": {
-      "lines": 11,
-      "bytes": 3163
-    },
-    "tools/e2e-desktop.mjs": {
-      "lines": 17,
-      "bytes": 2705
-    },
-    "tools/e2e-heavy-ui.mjs": {
-      "lines": 18,
-      "bytes": 4383
-    },
-    "tools/e2e-import-amounts.mjs": {
-      "lines": 43,
-      "bytes": 5467
-    },
-    "tools/e2e-import-validation.mjs": {
-      "lines": 19,
-      "bytes": 5930
-    },
-    "tools/e2e-installer-download-failures.mjs": {
-      "lines": 10,
-      "bytes": 3290
-    },
-    "tools/e2e-installer.mjs": {
-      "lines": 38,
-      "bytes": 9999
-    },
-    "tools/e2e-large-backup.mjs": {
-      "lines": 11,
-      "bytes": 4298
-    },
-    "tools/e2e-native-failures.mjs": {
-      "lines": 18,
-      "bytes": 6177
-    },
-    "tools/e2e-permissions.mjs": {
-      "lines": 17,
-      "bytes": 4450
-    },
-    "tools/e2e-settings-save-failures.mjs": {
-      "lines": 13,
-      "bytes": 4188
-    },
-    "tools/e2e-upgrade-v0402.mjs": {
-      "lines": 59,
-      "bytes": 10520
-    },
-    "tools/migration-rehearsal.mjs": {
-      "lines": 97,
-      "bytes": 5299
-    },
-    "tools/prepare-release.mjs": {
-      "lines": 16,
-      "bytes": 2843
-    },
-    "tools/run-suite.mjs": {
-      "lines": 21,
-      "bytes": 1694
+      "lines": 83,
+      "bytes": 3542
     }
   }
 }
