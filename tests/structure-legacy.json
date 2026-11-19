@@ -4,14 +4,6 @@
     "public/app.js": {
       "lines": 1779,
       "bytes": 49723
-    },
-    "public/modules/fair-quality-impact.js": {
-      "lines": 1074,
-      "bytes": 52322
-    },
-    "public/modules/procurement-ui.js": {
-      "lines": 815,
-      "bytes": 37597
     }
   }
 }
