@@ -1,5 +1,3 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import assert from 'node:assert';
 import {
   fairOperationalWindow,
@@ -7,8 +5,6 @@ import {
   analyzeResourceOverlaps
 } from '../public/modules/conflict-radar.js';
 
-const root = path.resolve(import.meta.dirname, '..');
-const automationsCode = fs.readFileSync(path.join(root, 'app', 'automations.mjs'), 'utf8');
 
 const fairs = [
   { id: 'f1', name: 'Batimat Paris', city: 'Paris', buildStart: '2026-11-02', dismantleEnd: '2026-11-10', eventStart: '2026-11-04', eventEnd: '2026-11-08', state: 'Em preparação' },
@@ -54,8 +50,6 @@ assert.ok(unavailOverlap && unavailOverlap.workerId === 'w2', 'Pedro has vacatio
 assert.strictEqual(report.truckConflicts.length, 1, 'Truck AA-11-BB is double-booked in f1 and f2');
 assert.strictEqual(report.truckConflicts[0].plate, 'AA-11-BB');
 
-// 3. Backend smart alerts integration in automations.mjs
-assert.ok(automationsCode.includes("'worker-overlap'"), 'automations must emit worker-overlap alert');
-assert.ok(automationsCode.includes("'truck-overlap'"), 'automations must emit truck-overlap alert');
+// 3. Alertas worker-overlap / truck-overlap do motor: automations-alerts-smoke.
 
 console.log('conflict-radar smoke: ok');
