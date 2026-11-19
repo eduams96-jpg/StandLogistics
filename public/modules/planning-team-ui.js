@@ -14,7 +14,6 @@ export function createPlanningTeamPage(ctx) {
     uiFilter,
     workerProfile,
     editWorker,
-    fairData,
     go,
     openFairDetail,
     addDays,
