@@ -4,6 +4,7 @@ import { e2e, goPage, showFairTab } from './helpers/session.mjs';
 import { seedDemoFair } from './helpers/demo-fair.mjs';
 
 const WIDTHS = [1366, 1024];
+const MONEY_TABS = ['fairs', 'budget', 'cost', 'rfq', 'inv', 'history'];
 const FAIR_TABS = ['orcamentar', 'preparar', 'montar', 'feira', 'fechar', 'tudo'];
 // Botões da ficha que gravam, apagam ou mudam o estado da Feira: não se clicam no varrimento.
 const SKIP = /delete|remove|close|encerr|reopen|clone|bulk|archive|save|template|adjudicat|award|logout/i;
@@ -180,6 +181,19 @@ await e2e('Varrimento dos ecrãs', async ({ api, open }) => {
     for (const name of pages) {
       await goPage(page, name);
       await check(`página ${name}`);
+    }
+    // v0.59: a página Dinheiro com cada um dos 6 separadores; os blocos "Por feira" (Viagens, Transportes) à vista.
+    await goPage(page, 'money');
+    for (const tab of MONEY_TABS) {
+      await page.locator(`[data-money-tab="${tab}"]`).click();
+      await page.locator(`[data-money-tab="${tab}"][aria-selected="true"]`).waitFor();
+      await page.waitForLoadState('networkidle');
+      await check(`página money › separador ${tab}`);
+    }
+    for (const name of ['travel', 'fleet']) {
+      await goPage(page, name);
+      await page.locator('#areaOverviewHost table.area-overview').waitFor();
+      await check(`página ${name} › bloco Por feira`);
     }
 
     // Fecha janelas abertas como o utilizador: botão Fechar/Cancelar; Escape como último recurso.

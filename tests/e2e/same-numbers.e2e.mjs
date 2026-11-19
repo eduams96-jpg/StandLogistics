@@ -8,6 +8,7 @@ import { fairStatus } from '../../public/modules/fair-status/index.js';
 import { localDay } from '../../public/modules/fair-status/text.js';
 import { derive } from '../../public/modules/fair-status/derive.js';
 import { fairTransport } from '../../public/modules/transport/fair-transport.js';
+import { legSummaryText } from '../../public/modules/transport/leg-text.js';
 
 const today = localDay();
 const relevant = (s) => s.pendencias.filter((p) => p.gravidade !== 'info');
@@ -222,4 +223,90 @@ await e2e('Mesmos números: cotação adjudicada com camião ligado', async ({ a
     status: 'Previsto',
   });
   await checkTransportNumbers(api, open, fair.id, 1750);
+});
+
+// v0.59 (Navegação): a página Dinheiro e os blocos "Por feira" das Viagens e dos Transportes dão os mesmos
+// números que a ficha e o "O que falta" (uma só feira com dados: os KPIs são os da ficha).
+await e2e('Mesmos números: Dinheiro, Viagens e Transportes = ficha', async ({ api, open }) => {
+  const { fairId } = await seedDemoFair(api);
+  const post = (type, json) => api.call(`/records/${type}`, { method: 'POST', json: { fairId, ...json } });
+  const cost = (await post('cost', { category: 'Outros', costStage: 'Gasto', amount: 300 })).item;
+  await post('invoice', { costId: cost.id, number: 'FT 9', amount: 300, status: 'Paga' });
+  await post('budget', { category: 'Camiões', amount: 4000 });
+  const ws = await api.call(`/fairs/${fairId}/workspace`);
+  const T = derive(ws, { today }).money.totais;
+  assert(T.pago === 300 && T.faturado === 300, `Modelo sem fatura paga: ${T.faturado}/${T.pago}`);
+
+  const { page, consoleErrors } = await open();
+  await goPage(page, 'fairs');
+  await page.locator(`#view [data-open-fair="${fairId}"]`).click();
+  await showFairTab(page, 'tudo');
+  const sec = page.locator('#fairSecFinance');
+  await sec.waitFor();
+  const ficha = {};
+  for (const k of ['orcamentado', 'comprometido', 'faturado', 'porPagar', 'saldo'])
+    ficha[k] = norm(await sec.locator(`[data-money-total="${k}"]`).innerText());
+
+  // Dinheiro › Por feira: a linha da feira = Comprometido, Faturado e Pago da ficha.
+  await goPage(page, 'money');
+  await page.locator('[data-money-tab="fairs"]').click();
+  const tr = page.locator(`#finFairsOverview [data-fin-fair-row="${fairId}"]`);
+  await tr.waitFor();
+  assert(
+    euro(Number(await tr.getAttribute('data-fin-committed'))) === ficha.comprometido,
+    'Por feira: comprometido',
+  );
+  assert(norm(await tr.locator('[data-fin-invoiced]').innerText()) === ficha.faturado, 'Por feira: faturado');
+  assert(norm(await tr.locator('[data-fin-paid]').innerText()) === euro(T.pago), 'Por feira: pago');
+  // Com uma só feira com dados, os KPIs são os da ficha.
+  const kpi = async (id) => norm(await page.locator(`#${id}`).innerText());
+  for (const [id, k] of [
+    ['moneyKpiBudget', 'orcamentado'],
+    ['moneyKpiCommitted', 'comprometido'],
+    ['moneyKpiInvoiced', 'faturado'],
+    ['moneyKpiDue', 'porPagar'],
+    ['moneyKpiBalance', 'saldo'],
+  ])
+    assert((await kpi(id)) === ficha[k], `KPI ${id}: ${await kpi(id)} ≠ ficha ${ficha[k]}`);
+  assert((await kpi('moneyKpiPaid')) === euro(T.pago), `KPI Pago: ${await kpi('moneyKpiPaid')}`);
+
+  // Viagens: "Sem volta" do bloco = a pendência "sem voo de volta" do "O que falta".
+  const m = fairStatus(ws, { today })
+    .pendencias.map((p) => String(p.texto).match(/^(\d+) pessoas? sem voo de volta/))
+    .find(Boolean);
+  const semVolta = m ? Number(m[1]) : 0;
+  assert(semVolta > 0, 'Sem pendência "sem voo de volta": o teste não prova nada');
+  await goPage(page, 'travel');
+  const cellText = await page
+    .locator(`.area-overview [data-area-fair="${fairId}"] [data-col="semVolta"]`)
+    .innerText();
+  assert(norm(cellText) === String(semVolta), `Sem volta no bloco: "${norm(cellText)}" ≠ ${semVolta}`);
+  assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
+});
+
+await e2e('Mesmos números: texto da Ida nos Transportes = ficha', async ({ api, open }) => {
+  const fair = await createFair(api, { name: 'Feira Ida Adjudicada', buildStart: isoInDays(27) });
+  await api.call('/records/fair_transport_doc', {
+    method: 'POST',
+    json: {
+      fairId: fair.id,
+      docType: 'freight_quote',
+      carrier: 'Transportes Ribeirão',
+      exportPrice: 1750,
+      importPrice: 0,
+      priceBase: 1750,
+      status: 'Adjudicada',
+      route: 'Riva (Exportação e Importação)',
+    },
+  });
+  const ws = await api.call(`/fairs/${fair.id}/workspace`);
+  const ida = norm(legSummaryText(fairTransport(ws, { today }).pernas.ida, { euro }));
+  assert(ida.startsWith('✓ Transportes Ribeirão'), `Texto da ida no modelo: ${ida}`);
+  const { page, consoleErrors } = await open();
+  await goPage(page, 'fleet');
+  const cell = page.locator(`.area-overview [data-area-fair="${fair.id}"] [data-col="ida"]`);
+  await cell.waitFor();
+  const text = norm(await cell.innerText());
+  assert(text.startsWith(ida), `Ida no bloco: "${text}" ≠ "${ida}"`);
+  assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
 });

@@ -1,0 +1,8 @@
+O menu lateral passa a estar organizado por fases do trabalho, para encontrares cada área mais depressa.
+Nova página Dinheiro, que junta o Financeiro e as Compras & Faturas: os separadores de antes (por feira, orçamento, custos, pedidos, faturas e histórico) estão agora todos aqui, com os totais no topo.
+Na página Dinheiro, clicar numa feira em "Por feira" abre os custos dessa feira.
+As Viagens e os Transportes ganham um bloco "Por feira" no topo, com o ponto de situação de cada feira e um clique para ir direto ao assunto na ficha.
+Os alertas mudam de texto: "Viagem por registar" passa a "Sem voo de ida", e aparece o novo alerta "Sem voo de volta".
+Novos alertas de transporte: "Sem transporte de ida", "Sem transporte de volta" e "Transporte de ida/volta por adjudicar".
+O alerta do orçamento geral passa a contar o valor comprometido.
+Nos teus dados atuais nada muda nos números: a página Dinheiro mostra os mesmos valores de antes (orçamento 1000 €, adjudicado 2230 €) e continuas com os mesmos 3 alertas.
