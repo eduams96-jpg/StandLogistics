@@ -55,6 +55,10 @@ export function dataAreaShell(active) {
     <div id="dataContextActions" class="data-context-actions"></div>
   </section>
   <nav class="data-tabs" aria-label="Secções de Dados">
-    ${DATA_TABS.map((x) => `<button type="button" data-data-tab="${x.id}" class="${x.id === meta.id ? 'active' : ''}" ${x.id === meta.id ? 'aria-current="page"' : ''}><i>${x.icon}</i><span>${x.label}</span></button>`).join('')}
+    ${DATA_TABS.map(
+      (x) => `<button type="button" data-data-tab="${x.id}"
+      class="${x.id === meta.id ? 'active' : ''}"
+      ${x.id === meta.id ? 'aria-current="page"' : ''}><i>${x.icon}</i><span>${x.label}</span></button>`,
+    ).join('')}
   </nav>`;
 }

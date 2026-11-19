@@ -34,23 +34,60 @@ export function createDataToolsPage(ctx) {
     const runs = await api('/migration/runs');
     $('#view').innerHTML =
       `<div class="page-head"><div><h3>Migração v0.20.65 → Lite</h3><p>Ensaio, importação e auditoria automática antes de começares a depender da nova base.</p></div></div>
-    <div class="migration-drop"><input id="migFile" type="file" accept=".json"><p id="migStatus">Nenhum ficheiro selecionado.</p><div class="actions" style="justify-content:center"><button class="btn" id="migPreview" disabled>1 · Pré-visualizar</button><button class="btn primary" id="migImport" disabled>2 · Importar + Auditar</button><button class="btn" id="migAudit" disabled>Auditar novamente</button></div><small>Antes da importação é criado um backup automático. Depois é comparado ID a ID, valores financeiros, ficheiros e integridade.</small></div>
+    <div class="migration-drop"><input id="migFile" type="file" accept=".json"><p
+      id="migStatus">Nenhum ficheiro selecionado.</p><div class="actions" style="justify-content:center">
+      <button class="btn" id="migPreview" disabled>1 · Pré-visualizar</button><button class="btn primary"
+      id="migImport" disabled>2 · Importar + Auditar</button><button class="btn" id="migAudit"
+      disabled>Auditar novamente</button></div>
+      <small>Antes da importação é criado um backup automático. Depois é comparado ID a ID, valores financeiros, ficheiros e integridade.</small>
+      </div>
     <div id="migResult"></div>
-    <div class="card" style="margin-top:10px"><h4>Últimas migrações</h4>${runs.items.length ? runs.items.map((r) => `<div class="file-item"><div><b>${esc(r.source_version || '')}</b><small>${esc(r.created_at)} · ${esc(r.status)}</small></div><span>${Object.values(r.counts || {}).reduce((a, b) => a + Number(b || 0), 0)} registos</span></div>`).join('') : '<div class="empty">Nenhuma migração executada.</div>'}</div>`;
+    <div class="card" style="margin-top:10px">
+      <h4>Últimas migrações</h4>${
+        runs.items.length
+          ? runs.items
+              .map(
+                (r) => `<div class="file-item"><div>
+      <b>${esc(r.source_version || '')}</b><small>${esc(r.created_at)} · ${esc(r.status)}</small></div>
+      <span>${Object.values(r.counts || {}).reduce((a, b) => a + Number(b || 0), 0)} registos</span>
+      </div>`,
+              )
+              .join('')
+          : '<div class="empty">Nenhuma migração executada.</div>'
+      }</div>`;
     const drawAudit = (r) => {
       const typeRows = Object.entries(r.types || {});
       $('#migResult').innerHTML +=
-        `<section class="card migration-audit ${r.ok ? 'audit-ok' : 'audit-bad'}" style="margin-top:10px"><div class="card-head"><div><h4>Auditoria pós-migração</h4><small>${esc(r.sourceVersion || '')}</small></div><span class="health-badge">${r.ok ? 'VALIDADA' : 'ATENÇÃO'}</span></div>
-      <div class="kpis kpis4"><div class="kpi"><span>IDs em falta</span><b class="${r.missing?.length ? 'bad' : 'good'}">${r.missing?.length || 0}</b></div><div class="kpi"><span>Registos diferentes</span><b class="${r.mismatched?.length ? 'bad' : 'good'}">${r.mismatched?.length || 0}</b></div><div class="kpi"><span>Ficheiros em falta</span><b class="${r.files?.missingBinary?.length || r.files?.missingManifest?.length ? 'bad' : 'good'}">${(r.files?.missingBinary?.length || 0) + (r.files?.missingManifest?.length || 0)}</b></div><div class="kpi"><span>Problemas integridade</span><b class="${r.diagnostics?.issues?.length ? 'bad' : 'good'}">${r.diagnostics?.issues?.length || 0}</b></div></div>
-      <div class="migration-compare"><div><h5>Entidades</h5>${typeRows.map(([k, v]) => `<div class="compare-line"><span>${esc(k)}</span><b>${v.matched}/${v.expected}</b><small>${v.missing || v.mismatched ? `${v.missing} em falta · ${v.mismatched} diferentes` : 'OK'}</small></div>`).join('')}</div>
+        `<section class="card migration-audit ${r.ok ? 'audit-ok' : 'audit-bad'}" style="margin-top:10px"><div
+          class="card-head"><div><h4>Auditoria pós-migração</h4><small>${esc(r.sourceVersion || '')}</small>
+          </div><span class="health-badge">${r.ok ? 'VALIDADA' : 'ATENÇÃO'}</span></div>
+      <div class="kpis kpis4"><div class="kpi"><span>IDs em falta</span><b
+        class="${r.missing?.length ? 'bad' : 'good'}">${r.missing?.length || 0}</b></div><div class="kpi">
+        <span>Registos diferentes</span><b
+        class="${r.mismatched?.length ? 'bad' : 'good'}">${r.mismatched?.length || 0}</b></div><div
+        class="kpi"><span>Ficheiros em falta</span><b
+        class="${r.files?.missingBinary?.length || r.files?.missingManifest?.length ? 'bad' : 'good'}">${(r.files?.missingBinary?.length || 0) + (r.files?.missingManifest?.length || 0)}</b>
+        </div><div class="kpi"><span>Problemas integridade</span><b
+        class="${r.diagnostics?.issues?.length ? 'bad' : 'good'}">${r.diagnostics?.issues?.length || 0}</b>
+        </div></div>
+      <div class="migration-compare"><div><h5>Entidades</h5>${typeRows
+        .map(
+          ([k, v]) => `<div
+        class="compare-line">
+        <span>${esc(k)}</span><b>${v.matched}/${v.expected}</b><small>${v.missing || v.mismatched ? `${v.missing} em falta · ${v.mismatched} diferentes` : 'OK'}</small>
+        </div>`,
+        )
+        .join('')}</div>
       <div><h5>Financeiro</h5>${Object.entries(r.finance?.source || {})
         .map(
           ([k, v]) =>
             `<div class="compare-line"><span>${esc(k)}</span><b>${euro(v)}</b><small>Destino ${euro(r.finance?.target?.[k] || 0)} · diferença ${euro(r.finance?.difference?.[k] || 0)}</small></div>`,
         )
-        .join(
-          '',
-        )}<h5 style="margin-top:12px">Ficheiros</h5><div class="compare-line"><span>Binários no pacote</span><b>${r.files?.expectedBinary || 0}</b><small>${r.files?.missingBinary?.length || 0} em falta</small></div><div class="compare-line"><span>Manifesto</span><b>${r.files?.manifestCount || 0}</b><small>${r.files?.missingManifest?.length || 0} não reconciliados</small></div></div></div>
+        .join('')}<h5 style="margin-top:12px">Ficheiros</h5><div class="compare-line">
+          <span>Binários no pacote</span><b>${r.files?.expectedBinary || 0}</b><small>${r.files?.missingBinary?.length || 0} em falta</small>
+          </div><div class="compare-line">
+          <span>Manifesto</span><b>${r.files?.manifestCount || 0}</b><small>${r.files?.missingManifest?.length || 0} não reconciliados</small>
+          </div></div></div>
       ${
         r.missing?.length
           ? `<div class="health-list bad"><b>IDs em falta</b>${r.missing
@@ -95,7 +132,12 @@ export function createDataToolsPage(ctx) {
       try {
         const r = await api('/migration/preview', { method: 'POST', json: migrationPkg });
         $('#migResult').innerHTML =
-          `<div class="card" style="margin-top:10px"><h4>Preview</h4><div class="kpis"><div class="kpi"><span>Total</span><b>${r.total}</b></div><div class="kpi"><span>Erros origem</span><b class="${r.integrity?.errors ? 'bad' : 'good'}">${r.integrity?.errors || 0}</b></div><div class="kpi"><span>Avisos origem</span><b>${r.integrity?.warnings || 0}</b></div><div class="kpi"><span>Ficheiros físicos</span><b>${r.binaryFiles || 0}</b><small>+ ${r.fileManifestCount || 0} manifesto</small></div></div></div>`;
+          `<div class="card" style="margin-top:10px"><h4>Preview</h4><div class="kpis"><div class="kpi">
+            <span>Total</span><b>${r.total}</b></div><div class="kpi"><span>Erros origem</span><b
+            class="${r.integrity?.errors ? 'bad' : 'good'}">${r.integrity?.errors || 0}</b></div><div
+            class="kpi"><span>Avisos origem</span><b>${r.integrity?.warnings || 0}</b></div><div class="kpi">
+            <span>Ficheiros físicos</span><b>${r.binaryFiles || 0}</b><small>+ ${r.fileManifestCount || 0} manifesto</small>
+            </div></div></div>`;
         $('#migImport').disabled = !r.ok;
         $('#migAudit').disabled = false;
         if (r.ok) toast('Pacote pronto para ensaio/importação');
@@ -109,8 +151,8 @@ export function createDataToolsPage(ctx) {
       try {
         const r = await api('/migration/import', { method: 'POST', json: migrationPkg });
         toast(r.audit?.ok ? 'Migração validada' : 'Migração concluída com pontos a rever');
-        $('#migResult').innerHTML +=
-          `<div class="card ${r.audit?.ok ? 'good' : 'bad'}" style="margin-top:10px">Importação concluída: ${Object.values(r.imported || {}).reduce((a, b) => a + Number(b || 0), 0)} registos processados.</div>`;
+        $('#migResult').innerHTML += `<div class="card ${r.audit?.ok ? 'good' : 'bad'}"
+            style="margin-top:10px">Importação concluída: ${Object.values(r.imported || {}).reduce((a, b) => a + Number(b || 0), 0)} registos processados.</div>`;
         if (r.audit) drawAudit(r.audit);
       } catch (e) {
         toast(e.message);
@@ -200,13 +242,48 @@ export function createDataToolsPage(ctx) {
       selected = new Set(),
       renderWindow = createRenderWindow({ size: 100, step: 100, perfLabel: 'files:table' });
     let lastRows = [];
-    $('#view').innerHTML =
-      `<div class="page-head"><div><h3>Central de Ficheiros</h3><p>Documentos físicos por Feira, Projeto, Trabalhador e Fornecedor — pesquisáveis e exportáveis.</p></div><div class="actions"><button class="btn" id="fileCategories">Categorias</button><button class="btn" id="fileRules">Documentos obrigatórios</button><button class="btn primary" id="uploadBtn">+ Ficheiro</button></div></div>
-    <div class="kpis kpis4"><div class="kpi"><span>Ficheiros</span><b>${items.length}</b></div><div class="kpi"><span>Espaço</span><b>${bytes(items.reduce((n, x) => n + Number(x.size || 0), 0))}</b></div><div class="kpi"><span>Categorias</span><b>${unique(items.map((x) => x.category)).length}</b></div><div class="kpi"><span>Feiras com ficheiros</span><b>${unique(items.map((x) => x.fair_id).filter(Boolean)).length}</b></div></div>
-    <div class="file-toolbar"><input id="fileQ" placeholder="Pesquisar nome, categoria, entidade..."><select id="fileFair"><option value="">Todas as Feiras</option>${fairs.map((f) => `<option value="${esc(f.id)}">${esc(f.name)}</option>`).join('')}</select><select id="fileEntity"><option value="">Todas as entidades</option>${['fair', 'project', 'worker', 'supplier', 'document', 'travel', 'cost', 'invoice', 'other'].map((x) => `<option value="${x}">${x}</option>`).join('')}</select><select id="fileCat"><option value="">Todas as categorias</option>${categories.map((x) => `<option>${esc(x)}</option>`).join('')}</select><button class="btn" id="fileZipSelected">ZIP selecionados</button><button class="btn" id="fileZipFair">ZIP da Feira</button></div>
+    $('#view').innerHTML = `<div class="page-head"><div><h3>Central de Ficheiros</h3>
+        <p>Documentos físicos por Feira, Projeto, Trabalhador e Fornecedor — pesquisáveis e exportáveis.</p>
+        </div><div class="actions"><button class="btn" id="fileCategories">Categorias</button><button
+        class="btn" id="fileRules">Documentos obrigatórios</button><button class="btn primary"
+        id="uploadBtn">+ Ficheiro</button></div></div>
+    <div class="kpis kpis4"><div class="kpi"><span>Ficheiros</span><b>${items.length}</b></div><div
+      class="kpi"><span>Espaço</span><b>${bytes(items.reduce((n, x) => n + Number(x.size || 0), 0))}</b>
+      </div><div class="kpi"><span>Categorias</span><b>${unique(items.map((x) => x.category)).length}</b>
+      </div><div class="kpi">
+      <span>Feiras com ficheiros</span><b>${unique(items.map((x) => x.fair_id).filter(Boolean)).length}</b>
+      </div></div>
+    <div class="file-toolbar"><input id="fileQ" placeholder="Pesquisar nome, categoria, entidade..."><select
+      id="fileFair"><option value="">Todas as Feiras</option>${fairs
+        .map(
+          (f) => `<option
+      value="${esc(f.id)}">${esc(f.name)}</option>`,
+        )
+        .join('')}</select><select id="fileEntity"><option
+      value="">Todas as entidades</option>${[
+        'fair',
+        'project',
+        'worker',
+        'supplier',
+        'document',
+        'travel',
+        'cost',
+        'invoice',
+        'other',
+      ]
+        .map(
+          (x) => `<option
+      value="${x}">${x}</option>`,
+        )
+        .join('')}</select><select id="fileCat"><option
+      value="">Todas as categorias</option>${categories.map((x) => `<option>${esc(x)}</option>`).join('')}</select>
+      <button class="btn" id="fileZipSelected">ZIP selecionados</button><button class="btn"
+      id="fileZipFair">ZIP da Feira</button></div>
     <div id="fileCoverage"></div>
     <div id="fileDrop" class="file-center-drop"><b>Arrasta ficheiros para aqui</b><span>Com uma Feira selecionada, ficam automaticamente ligados a essa Feira.</span></div>
-    <div class="file-center-list"><div class="file-center-head"><label><input id="fileSelectAll" type="checkbox"> Todos visíveis</label><span>Ficheiro</span><span>Ligação</span><span>Categoria</span><span>Tamanho</span><span>Ações</span></div><div id="fileRows"></div></div>`;
+    <div class="file-center-list"><div class="file-center-head"><label><input id="fileSelectAll"
+      type="checkbox"> Todos visíveis</label><span>Ficheiro</span><span>Ligação</span><span>Categoria</span><span>Tamanho</span><span>Ações</span>
+      </div><div id="fileRows"></div></div>`;
     const paintCoverage = () => {
       const fid = $('#fileFair').value,
         host = $('#fileCoverage');
@@ -224,14 +301,19 @@ export function createDataToolsPage(ctx) {
         missing = [];
       for (const w of assigned)
         for (const type of required) if (!workerHasRequiredDoc(w, type, docIndex)) missing.push({ w, type });
-      host.innerHTML = `<section class="card file-coverage"><div class="card-head"><div><h4>Cobertura documental · ${esc(f?.name || 'Feira')}</h4><small>${__pl(assigned.length, 'pessoa', 'pessoas')} · ${__pl(required.length, 'requisito', 'requisitos')}</small></div><span class="health-badge">${missing.length ? `${missing.length} em falta` : 'Tudo OK'}</span></div><div class="coverage-requirements">${required.map((x) => `<span>${esc(x)}</span>`).join('')}</div>${
-        missing.length
-          ? `<div class="coverage-missing">${missing
-              .slice(0, 20)
-              .map((x) => `<span><b>${esc(x.w.name)}</b> · ${esc(x.type)}</span>`)
-              .join('')}</div>`
-          : '<div class="health-list good"><b>Equipa documentalmente coberta para estes requisitos.</b></div>'
-      }</section>`;
+      host.innerHTML = `<section class="card file-coverage"><div class="card-head"><div>
+        <h4>Cobertura documental · ${esc(f?.name || 'Feira')}</h4>
+        <small>${__pl(assigned.length, 'pessoa', 'pessoas')} · ${__pl(required.length, 'requisito', 'requisitos')}</small>
+        </div><span class="health-badge">${missing.length ? `${missing.length} em falta` : 'Tudo OK'}</span>
+        </div><div
+        class="coverage-requirements">${required.map((x) => `<span>${esc(x)}</span>`).join('')}</div>${
+          missing.length
+            ? `<div class="coverage-missing">${missing
+                .slice(0, 20)
+                .map((x) => `<span><b>${esc(x.w.name)}</b> · ${esc(x.type)}</span>`)
+                .join('')}</div>`
+            : '<div class="health-list good"><b>Equipa documentalmente coberta para estes requisitos.</b></div>'
+        }</section>`;
     };
     const paint = () => {
       const q = $('#fileQ').value,
@@ -256,11 +338,15 @@ export function createDataToolsPage(ctx) {
         (shown
           .map(
             (a) =>
-              `<div class="file-center-row"><label><input type="checkbox" data-file-check value="${esc(a.id)}" ${selected.has(String(a.id)) ? 'checked' : ''}></label><span><b>${esc(a.file_name)}</b><small>${fmtDate(a.created_at)} · ${esc(
-                String(a.mime_type || '')
-                  .split('/')
-                  .pop(),
-              )}</small></span><span><b>${esc(a._entityLabel)}</b><small>${esc(a.entity_type)}</small></span><span><span class="tag">${esc(a.category || 'Geral')}</span></span><span>${bytes(a.size)}</span><span class="actions"><button class="btn" data-file-open="${esc(a.id)}">Download</button><button class="btn danger" data-file-del="${esc(a.id)}">Arquivar</button></span></div>`,
+              `<div class="file-center-row"><label><input type="checkbox" data-file-check value="${esc(a.id)}"
+                ${selected.has(String(a.id)) ? 'checked' : ''}></label><span><b>${esc(a.file_name)}</b><small>${fmtDate(a.created_at)} · ${esc(
+                  String(a.mime_type || '')
+                    .split('/')
+                    .pop(),
+                )}</small></span><span><b>${esc(a._entityLabel)}</b><small>${esc(a.entity_type)}</small></span><span><span
+                class="tag">${esc(a.category || 'Geral')}</span></span><span>${bytes(a.size)}</span><span
+                class="actions"><button class="btn" data-file-open="${esc(a.id)}">Download</button><button
+                class="btn danger" data-file-del="${esc(a.id)}">Arquivar</button></span></div>`,
           )
           .join('') || '<div class="empty">Sem ficheiros com estes filtros.</div>') +
         renderWindow.controlsHtml(xs.length, { label: 'ficheiros' });
@@ -368,7 +454,11 @@ export function createDataToolsPage(ctx) {
   }
   async function manageFileCategories(cfg, categories) {
     modal(
-      `<div class="modal-head"><h3>Categorias de ficheiros</h3><button class="btn" data-close>Fechar</button></div><form id="fileCatForm" class="form"><label class="full">Uma categoria por linha<textarea id="fileCatList" rows="10">${esc(categories.join('\n'))}</textarea></label><div class="modal-actions full"><button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Guardar</button></div></form>`,
+      `<div class="modal-head"><h3>Categorias de ficheiros</h3><button class="btn" data-close>Fechar</button>
+        </div><form id="fileCatForm" class="form"><label class="full">Uma categoria por linha<textarea
+        id="fileCatList" rows="10">${esc(categories.join('\n'))}</textarea></label><div
+        class="modal-actions full"><button type="button" class="btn" data-close>Cancelar</button><button
+        class="btn primary">Guardar</button></div></form>`,
     );
     $('#fileCatForm').onsubmit = async (e) => {
       e.preventDefault();
@@ -396,7 +486,13 @@ export function createDataToolsPage(ctx) {
   async function manageFairDocRules(fairs, rules) {
     if (!fairs.length) return toast('Não existem Feiras ativas.');
     modal(
-      `<div class="modal-head"><h3>Documentos obrigatórios por Feira</h3><button class="btn" data-close>Fechar</button></div><form id="fileRuleForm" class="form"><label class="full">Feira<select id="frFair">${selectOptions(fairs, '', (x) => x.name, 'Selecionar Feira')}</select></label><label class="full">Documentos obrigatórios <small>um por linha</small><textarea id="frTypes" rows="8">CC ou Passaporte\nPasse de Montagem\nPasse de Feira</textarea></label><div class="modal-actions full"><button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Guardar regra</button></div></form>`,
+      `<div class="modal-head"><h3>Documentos obrigatórios por Feira</h3><button class="btn"
+        data-close>Fechar</button></div><form id="fileRuleForm" class="form"><label class="full">Feira<select
+        id="frFair">${selectOptions(fairs, '', (x) => x.name, 'Selecionar Feira')}</select></label><label
+        class="full">Documentos obrigatórios <small>um por linha</small><textarea id="frTypes"
+        rows="8">CC ou Passaporte\nPasse de Montagem\nPasse de Feira</textarea></label><div
+        class="modal-actions full"><button type="button" class="btn" data-close>Cancelar</button><button
+        class="btn primary">Guardar regra</button></div></form>`,
     );
     const fill = () => {
       const r = rules.find((x) => String(x.fairId) === String($('#frFair').value));
@@ -432,7 +528,20 @@ export function createDataToolsPage(ctx) {
       suppliers = ctx.suppliers || [],
       categories = ctx.categories || ['Geral'];
     modal(
-      `<div class="modal-head"><h3>Adicionar ficheiro</h3><button class="btn" data-close>Fechar</button></div><form id="uploadForm" class="form"><label>Tipo de entidade<select id="uType"><option value="fair">Feira</option><option value="project">Projeto</option><option value="worker">Trabalhador</option><option value="supplier">Fornecedor</option><option value="other">Outro</option></select></label><label>Entidade<select id="uEntity"></select></label><label class="full">Feira relacionada <small>opcional para Trabalhadores, Fornecedores e Outros</small><select id="uFairLink">${selectOptions(fairs, ctx.defaultFairId || '', (x) => x.name, 'Sem Feira relacionada')}</select></label><label class="full">Ficheiro<input id="uFile" type="file" required></label><label class="full">Categoria<input id="uCat" list="uCatList" value="Geral"><datalist id="uCatList">${categories.map((x) => `<option value="${esc(x)}"></option>`).join('')}</datalist></label><div class="modal-actions full"><button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Guardar</button></div></form>`,
+      `<div class="modal-head"><h3>Adicionar ficheiro</h3><button class="btn" data-close>Fechar</button></div>
+        <form id="uploadForm" class="form"><label>Tipo de entidade<select id="uType"><option
+        value="fair">Feira</option><option value="project">Projeto</option><option
+        value="worker">Trabalhador</option><option value="supplier">Fornecedor</option><option
+        value="other">Outro</option></select></label><label>Entidade<select id="uEntity"></select>
+        </label><label
+        class="full">Feira relacionada <small>opcional para Trabalhadores, Fornecedores e Outros</small>
+        <select
+        id="uFairLink">${selectOptions(fairs, ctx.defaultFairId || '', (x) => x.name, 'Sem Feira relacionada')}</select>
+        </label><label class="full">Ficheiro<input id="uFile" type="file" required></label><label
+        class="full">Categoria<input id="uCat" list="uCatList" value="Geral"><datalist
+        id="uCatList">${categories.map((x) => `<option value="${esc(x)}"></option>`).join('')}</datalist>
+        </label><div class="modal-actions full"><button type="button" class="btn"
+        data-close>Cancelar</button><button class="btn primary">Guardar</button></div></form>`,
     );
     const fill = () => {
       const type = $('#uType').value,

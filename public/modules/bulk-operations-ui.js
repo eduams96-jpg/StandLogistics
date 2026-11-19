@@ -41,7 +41,15 @@ export function createBulkOperationsPage(ctx) {
       suppliers = await records('supplier', { archived: 'all' }),
       workers = d.workers;
     modal(
-      `<div class="modal-head"><div><h3>Operações em massa</h3><small>Processa vários registos sem abrir um a um.</small></div><button class="btn" data-close>Fechar</button></div><form id="globalBulkForm"><div class="proc-tabs"><button type="button" class="active" data-gb-tab="points">Pontos (${rows.length})</button><button type="button" data-gb-tab="travel">Viagens (${travelRows.length})</button><button type="button" data-gb-tab="workers">Trabalhadores (${workers.length})</button><button type="button" data-gb-tab="suppliers">Fornecedores (${suppliers.length})</button></div><div id="globalBulkHost"></div><div class="modal-actions"><button type="button" class="btn" data-close>Cancelar</button><button class="btn primary" id="globalBulkApply">Aplicar aos selecionados</button></div></form>`,
+      `<div class="modal-head"><div><h3>Operações em massa</h3>
+        <small>Processa vários registos sem abrir um a um.</small></div><button class="btn"
+        data-close>Fechar</button></div><form id="globalBulkForm"><div class="proc-tabs"><button
+        type="button" class="active" data-gb-tab="points">Pontos (${rows.length})</button><button
+        type="button" data-gb-tab="travel">Viagens (${travelRows.length})</button><button type="button"
+        data-gb-tab="workers">Trabalhadores (${workers.length})</button><button type="button"
+        data-gb-tab="suppliers">Fornecedores (${suppliers.length})</button></div><div id="globalBulkHost">
+        </div><div class="modal-actions"><button type="button" class="btn" data-close>Cancelar</button><button
+        class="btn primary" id="globalBulkApply">Aplicar aos selecionados</button></div></form>`,
     );
     let tab = 'points';
     const checks = (arr, fn) => arr.map(fn).join('') || '<div class="empty">Sem registos.</div>';
@@ -49,16 +57,49 @@ export function createBulkOperationsPage(ctx) {
       $$('[data-gb-tab]').forEach((b) => b.classList.toggle('active', b.dataset.gbTab === tab));
       if (tab === 'points')
         $('#globalBulkHost').innerHTML =
-          `<div class="bulk-toolbar"><button type="button" class="btn" id="gbAll">Selecionar todos</button><select id="gbPointState"><option>Concluído</option><option>Em curso</option></select></div><div class="bulk-list">${checks(rows, (x) => `<label><input type="checkbox" value="${esc(x._type + '|' + x.id)}"><span><b>${esc(x.title || 'Ponto')}</b><small>${esc(fm.get(String(x.fairId))?.name || 'Feira')} · ${x._type === 'task' ? 'Tarefa' : 'Requisito'} · ${fmtDate(x.due)}</small></span></label>`)}</div>`;
+          `<div class="bulk-toolbar"><button type="button" class="btn" id="gbAll">Selecionar todos</button>
+            <select id="gbPointState"><option>Concluído</option><option>Em curso</option></select></div><div
+            class="bulk-list">${checks(
+              rows,
+              (x) =>
+                `<label><input type="checkbox"
+            value="${esc(x._type + '|' + x.id)}"><span><b>${esc(x.title || 'Ponto')}</b>` +
+                `<small>${esc(fm.get(String(x.fairId))?.name || 'Feira')} · ${x._type === 'task' ? 'Tarefa' : 'Requisito'} ` +
+                `· ${fmtDate(x.due)}</small></span></label>`,
+            )}</div>`;
       else if (tab === 'travel')
         $('#globalBulkHost').innerHTML =
-          `<div class="bulk-toolbar"><button type="button" class="btn" id="gbAll">Selecionar todos</button><select id="gbTravelState">${['Emitida', 'Confirmada', 'Em espera', 'Por tratar'].map((x) => `<option>${x}</option>`).join('')}</select></div><div class="bulk-list">${checks(travelRows, (x, i) => `<label><input type="checkbox" value="${i}"><span><b>${esc(wm.get(String(x.workerId))?.name || 'Trabalhador')}</b><small>${esc(fm.get(String(x.travel.fairId))?.name || 'Feira')} · ${esc(x.travel.type || 'Viagem')} · ${esc(x.status)}</small></span></label>`)}</div>`;
+          `<div class="bulk-toolbar"><button type="button" class="btn" id="gbAll">Selecionar todos</button>
+            <select
+            id="gbTravelState">${['Emitida', 'Confirmada', 'Em espera', 'Por tratar'].map((x) => `<option>${x}</option>`).join('')}</select>
+            </div><div class="bulk-list">${checks(
+              travelRows,
+              (x, i) =>
+                `<label><input type="checkbox"
+            value="${i}"><span><b>${esc(wm.get(String(x.workerId))?.name || 'Trabalhador')}</b>` +
+                `<small>${esc(fm.get(String(x.travel.fairId))?.name || 'Feira')} · ${esc(x.travel.type || 'Viagem')} ` +
+                `· ${esc(x.status)}</small></span></label>`,
+            )}</div>`;
       else if (tab === 'workers')
         $('#globalBulkHost').innerHTML =
-          `<div class="bulk-toolbar"><button type="button" class="btn" id="gbAll">Selecionar todos</button><select id="gbArchiveState"><option value="0">Marcar ativos</option><option value="1">Arquivar</option></select></div><div class="bulk-list">${checks(workers, (x) => `<label><input type="checkbox" value="${esc(x.id)}"><span><b>${esc(x.name || 'Trabalhador')}</b><small>${esc(x.role || '')} · ${x.archived ? 'Arquivado' : 'Ativo'}</small></span></label>`)}</div>`;
+          `<div class="bulk-toolbar"><button type="button" class="btn" id="gbAll">Selecionar todos</button>
+            <select id="gbArchiveState"><option value="0">Marcar ativos</option><option
+            value="1">Arquivar</option></select></div><div
+            class="bulk-list">${checks(
+              workers,
+              (x) => `<label><input type="checkbox"
+            value="${esc(x.id)}"><span><b>${esc(x.name || 'Trabalhador')}</b><small>${esc(x.role || '')} · ${x.archived ? 'Arquivado' : 'Ativo'}</small></span></label>`,
+            )}</div>`;
       else
         $('#globalBulkHost').innerHTML =
-          `<div class="bulk-toolbar"><button type="button" class="btn" id="gbAll">Selecionar todos</button><select id="gbArchiveState"><option value="0">Marcar ativos</option><option value="1">Arquivar</option></select></div><div class="bulk-list">${checks(suppliers, (x) => `<label><input type="checkbox" value="${esc(x.id)}"><span><b>${esc(x.name || 'Fornecedor')}</b><small>${esc((x.categories || []).join(' · '))} · ${x.archived ? 'Arquivado' : 'Ativo'}</small></span></label>`)}</div>`;
+          `<div class="bulk-toolbar"><button type="button" class="btn" id="gbAll">Selecionar todos</button>
+            <select id="gbArchiveState"><option value="0">Marcar ativos</option><option
+            value="1">Arquivar</option></select></div><div
+            class="bulk-list">${checks(
+              suppliers,
+              (x) => `<label><input type="checkbox"
+            value="${esc(x.id)}"><span><b>${esc(x.name || 'Fornecedor')}</b><small>${esc((x.categories || []).join(' · '))} · ${x.archived ? 'Arquivado' : 'Ativo'}</small></span></label>`,
+            )}</div>`;
       if ($('#gbAll'))
         $('#gbAll').onclick = () =>
           $$('#globalBulkHost input[type=checkbox]').forEach((x) => (x.checked = true));

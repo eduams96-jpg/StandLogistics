@@ -5,57 +5,13 @@
       "lines": 1779,
       "bytes": 49723
     },
-    "public/modules/activity-ui.js": {
-      "lines": 167,
-      "bytes": 8112
-    },
-    "public/modules/alerts-ui.js": {
-      "lines": 249,
-      "bytes": 16544
-    },
-    "public/modules/archive-ui.js": {
-      "lines": 168,
-      "bytes": 11022
-    },
     "public/modules/ask-dialog.js": {
       "lines": 44,
       "bytes": 1787
     },
-    "public/modules/bulk-operations-ui.js": {
-      "lines": 128,
-      "bytes": 7477
-    },
-    "public/modules/command-ui.js": {
-      "lines": 753,
-      "bytes": 33668
-    },
-    "public/modules/communications-ui.js": {
-      "lines": 311,
-      "bytes": 16363
-    },
-    "public/modules/conflict-radar.js": {
-      "lines": 387,
-      "bytes": 16604
-    },
     "public/modules/daily-ux.js": {
       "lines": 133,
       "bytes": 6862
-    },
-    "public/modules/data-area.js": {
-      "lines": 61,
-      "bytes": 1811
-    },
-    "public/modules/data-reports-ui.js": {
-      "lines": 360,
-      "bytes": 21344
-    },
-    "public/modules/data-tools-ui.js": {
-      "lines": 498,
-      "bytes": 26596
-    },
-    "public/modules/documents-ui.js": {
-      "lines": 321,
-      "bytes": 15069
     },
     "public/modules/execution-polish.js": {
       "lines": 153,
@@ -73,10 +29,6 @@
       "lines": 382,
       "bytes": 17022
     },
-    "public/modules/finance-ui.js": {
-      "lines": 698,
-      "bytes": 33378
-    },
     "public/modules/fleet-timeline-ui.js": {
       "lines": 196,
       "bytes": 8897
@@ -84,14 +36,6 @@
     "public/modules/flow-polish.js": {
       "lines": 80,
       "bytes": 4185
-    },
-    "public/modules/imports-ui.js": {
-      "lines": 146,
-      "bytes": 8479
-    },
-    "public/modules/invoice-radar.js": {
-      "lines": 388,
-      "bytes": 15485
     },
     "public/modules/list-tables.js": {
       "lines": 126,
@@ -133,18 +77,6 @@
       "lines": 146,
       "bytes": 4241
     },
-    "public/modules/settings-ui.js": {
-      "lines": 380,
-      "bytes": 26322
-    },
-    "public/modules/setup-ui.js": {
-      "lines": 205,
-      "bytes": 10727
-    },
-    "public/modules/supplier-ui.js": {
-      "lines": 266,
-      "bytes": 13499
-    },
     "public/modules/table-export.js": {
       "lines": 77,
       "bytes": 2810
@@ -152,14 +84,6 @@
     "public/modules/table-tools.js": {
       "lines": 246,
       "bytes": 9621
-    },
-    "public/modules/templates-ui.js": {
-      "lines": 343,
-      "bytes": 15678
-    },
-    "public/modules/today-ui.js": {
-      "lines": 311,
-      "bytes": 17500
     },
     "public/modules/workflow-polish.js": {
       "lines": 60,

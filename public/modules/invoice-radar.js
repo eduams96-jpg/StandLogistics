@@ -164,7 +164,9 @@ export async function openInvoiceRadarModal(ctx, { onRefresh } = {}) {
 
     return `
       <div class="kpis" style="margin-bottom:12px">
-        <div class="kpi"><span style="color:#dc2626;font-weight:700">🔴 Faturas Vencidas (${report.overdueInvoices.length})</span><b class="${report.overdueTotal > 0 ? 'bad' : ''}">${euro(report.overdueTotal)}</b></div>
+        <div class="kpi"><span
+          style="color:#dc2626;font-weight:700">🔴 Faturas Vencidas (${report.overdueInvoices.length})</span><b
+          class="${report.overdueTotal > 0 ? 'bad' : ''}">${euro(report.overdueTotal)}</b></div>
         <div class="kpi"><span style="color:#d97706;font-weight:700">🟠 A Vencer 7 Dias (${report.dueSoonInvoices.length})</span><b>${euro(report.dueSoonTotal)}</b></div>
         <div class="kpi"><span style="color:#2563eb;font-weight:700">📄 Custos Sem Fatura (${report.missingInvoices.length})</span><b>${euro(report.missingInvoiceTotal)}</b></div>
       </div>
@@ -215,7 +217,13 @@ export async function openInvoiceRadarModal(ctx, { onRefresh } = {}) {
                     </td>
                     <td><span class="tag">${esc(inv.status || 'Aguardando')}</span></td>
                     <td style="text-align:right"><b>${euro(inv.amount)}</b></td>
-                    ${canEdit ? `<td style="text-align:right"><button type="button" class="btn primary" style="padding:4px 8px;font-size:11px" data-ir-pay="${esc(inv.id)}">✓ Marcar Paga</button></td>` : ''}
+                    ${
+                      canEdit
+                        ? `<td style="text-align:right"><button type="button" class="btn primary"
+                      style="padding:4px 8px;font-size:11px"
+                      data-ir-pay="${esc(inv.id)}">✓ Marcar Paga</button></td>`
+                        : ''
+                    }
                   </tr>
                 `;
                       })
@@ -249,7 +257,13 @@ export async function openInvoiceRadarModal(ctx, { onRefresh } = {}) {
                   <td>${esc(c.fairName)}${c.projectName ? ` · <small>${esc(c.projectName)}</small>` : ''}</td>
                   <td><span class="tag">${esc(c.costStage || 'Gasto')}</span></td>
                   <td style="text-align:right"><b>${euro(c.amount)}</b></td>
-                  ${canEdit ? `<td style="text-align:right"><button type="button" class="btn" style="padding:4px 8px;font-size:11px" data-ir-create-inv="${esc(c.id)}">+ Registar N.º Fatura</button></td>` : ''}
+                  ${
+                    canEdit
+                      ? `<td style="text-align:right"><button type="button" class="btn"
+                    style="padding:4px 8px;font-size:11px"
+                    data-ir-create-inv="${esc(c.id)}">+ Registar N.º Fatura</button></td>`
+                      : ''
+                  }
                 </tr>
               `,
                       )

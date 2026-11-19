@@ -81,7 +81,33 @@ export function createFinancePage(ctx) {
         .reduce((n, x) => n + Number(x.amount || 0), 0),
       finAttention = financeAttentionModel({ budgets, costs, fairs: fs });
     host.innerHTML = `${financeAttentionHtml(finAttention, { esc, euro })}
-      <div class="toolbar"><select id="finFair"><option value="">Todas as Feiras</option>${fs.map((f) => `<option value="${esc(f.id)}">${esc(f.name)}</option>`).join('')}</select><select id="finStage"><option value="">Todos os estados</option><option>Adjudicado</option><option>Gasto</option></select><input id="finQ" placeholder="Pesquisar categoria, fornecedor..."><button class="btn workflow-clear" id="finClear">Limpar</button>${tab === 'cost' ? `<button type="button" class="btn fin-stage" data-fin-stage-filter="Adjudicado">Adjudicado <b id="finKpiAwarded">${euro(adjudicated)}</b></button><button type="button" class="btn fin-stage" data-fin-stage-filter="Gasto">Gasto <b id="finKpiSpent">${euro(spent)}</b></button>` : ''}<span class="filter-count inline" id="finFilterCount"></span></div><div id="finFairsOverview" class="card fin-fairs${tab === 'fairs' ? '' : ' hidden'}"></div><div id="finVisibleSummary"${tab === 'fairs' ? ' class="hidden"' : ''}></div><div class="grid2 finance-grid modern fin-tabbed" id="finGrid" data-tab="${tab}"><div class="card finance-table-card fin-card-budget"><div class="finance-card-head"><h4>Orçamento</h4></div><div id="budgetTableTools"></div>${canEdit ? '<div id="budgetBulkHost"></div>' : ''}<div class="finance-table-wrap" id="budgetTable"></div><div id="budgetWindow"></div></div><div class="card finance-table-card fin-card-cost"><div class="finance-card-head"><h4>Custos</h4></div><div id="costTableTools"></div>${canEdit ? '<div id="costBulkHost"></div>' : ''}<div class="finance-table-wrap" id="costTable"></div><div id="costWindow"></div></div></div>`;
+      <div class="toolbar"><select id="finFair"><option
+        value="">Todas as Feiras</option>${fs
+          .map(
+            (f) => `<option
+        value="${esc(f.id)}">${esc(f.name)}</option>`,
+          )
+          .join('')}</select><select id="finStage"><option
+        value="">Todos os estados</option><option>Adjudicado</option><option>Gasto</option></select><input
+        id="finQ" placeholder="Pesquisar categoria, fornecedor..."><button class="btn workflow-clear"
+        id="finClear">Limpar</button>${
+          tab === 'cost'
+            ? `<button type="button" class="btn fin-stage"
+        data-fin-stage-filter="Adjudicado">Adjudicado <b
+        id="finKpiAwarded">${euro(adjudicated)}</b></button><button type="button" class="btn fin-stage"
+        data-fin-stage-filter="Gasto">Gasto <b id="finKpiSpent">${euro(spent)}</b></button>`
+            : ''
+        }<span
+        class="filter-count inline" id="finFilterCount"></span></div><div id="finFairsOverview"
+        class="card fin-fairs${tab === 'fairs' ? '' : ' hidden'}"></div><div
+        id="finVisibleSummary"${tab === 'fairs' ? ' class="hidden"' : ''}></div><div
+        class="grid2 finance-grid modern fin-tabbed" id="finGrid" data-tab="${tab}"><div
+        class="card finance-table-card fin-card-budget"><div class="finance-card-head"><h4>Orçamento</h4>
+        </div><div id="budgetTableTools"></div>${canEdit ? '<div id="budgetBulkHost"></div>' : ''}<div
+        class="finance-table-wrap" id="budgetTable"></div><div id="budgetWindow"></div></div><div
+        class="card finance-table-card fin-card-cost"><div class="finance-card-head"><h4>Custos</h4></div>
+        <div id="costTableTools"></div>${canEdit ? '<div id="costBulkHost"></div>' : ''}<div
+        class="finance-table-wrap" id="costTable"></div><div id="costWindow"></div></div></div>`;
     $('#finFair').value = uiFilter('finFair', '');
     $('#finStage').value = uiFilter('finStage', '');
     $('#finQ').value = uiFilter('finQ', '');
@@ -444,7 +470,10 @@ export function createFinancePage(ctx) {
       { cat: 'Viagens', hint: 'Passagens aéreas e deslocações da equipa' },
     ];
     let mode = 'single';
-    modal(`<div class="modal-head"><div><h3>${id ? 'Editar rubrica de orçamento' : 'Novo orçamento da Feira / Stand'}</h3><small>Planeamento estruturado de custos previstos de logística e montagem por Feira e Projeto.</small></div><button class="btn" data-close>Fechar</button></div>
+    modal(`<div class="modal-head"><div>
+      <h3>${id ? 'Editar rubrica de orçamento' : 'Novo orçamento da Feira / Stand'}</h3>
+      <small>Planeamento estruturado de custos previstos de logística e montagem por Feira e Projeto.</small>
+      </div><button class="btn" data-close>Fechar</button></div>
       <form id="budgetForm" class="form budget-redesign-form">
         <fieldset class="fair-phase-row full" style="grid-template-columns:1fr 1fr 1fr">
           <legend>1. Contexto da Operação</legend>
@@ -463,8 +492,11 @@ export function createFinancePage(ctx) {
         </fieldset>
         ${
           !id
-            ? `<div class="full budget-mode-bar" style="display:flex;justify-content:space-between;align-items:center;gap:10px;background:#f8fafc;border:1px solid #e2e8f0;padding:10px 14px;border-radius:10px">
-          <div><b style="font-size:12px">Modo de Preenchimento</b><small style="display:block;color:#64748b;font-size:11px">Podes lançar uma rubrica isolada ou preencher de uma só vez a grelha logística da Feira.</small></div>
+            ? `<div class="full budget-mode-bar"
+              style="display:flex;justify-content:space-between;align-items:center;gap:10px;background:#f8fafc;border:1px solid #e2e8f0;padding:10px 14px;border-radius:10px">
+          <div><b style="font-size:12px">Modo de Preenchimento</b><small
+            style="display:block;color:#64748b;font-size:11px">Podes lançar uma rubrica isolada ou preencher de uma só vez a grelha logística da Feira.</small>
+            </div>
           <div style="display:flex;gap:6px">
             <button type="button" class="btn primary" id="bModeSingle">📋 Rubrica Individual</button>
             <button type="button" class="btn" id="bModeMulti">📊 Grelha Completa da Feira</button>
@@ -475,17 +507,25 @@ export function createFinancePage(ctx) {
         <div id="bSinglePane" class="full" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
           <label class="full">Rubrica / Categoria de Orçamento
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px">
-              <select id="bCatPreset"><option value="">— Escolher rubrica padrão ou escrever ao lado —</option>${RUBRICS.map((r) => `<option value="${esc(r.cat)}" ${old.category === r.cat ? 'selected' : ''}>${esc(r.cat)}</option>`).join('')}</select>
+              <select id="bCatPreset"><option
+                value="">— Escolher rubrica padrão ou escrever ao lado —</option>${RUBRICS.map(
+                  (r) => `<option
+                value="${esc(r.cat)}"
+                ${old.category === r.cat ? 'selected' : ''}>${esc(r.cat)}</option>`,
+                ).join('')}</select>
               <input id="bCat" value="${esc(old.category || '')}" placeholder="Ex.: Transporte / Camiões, Hotel..." required>
             </div>
           </label>
           <label>Quantidade / Unid. (opcional)<input id="bQty" type="number" step="0.01" min="0" value="${esc(old.qty || '')}" placeholder="Ex.: 2 camiões / 5 noites"></label>
-          <label>Custo Unitário Previsto (€) (opcional)<input id="bUnitPrice" type="number" step="0.01" min="0" value="${esc(old.unitPrice || '')}" placeholder="Calcula o total automaticamente"></label>
+          <label>Custo Unitário Previsto (€) (opcional)<input id="bUnitPrice" type="number" step="0.01"
+            min="0" value="${esc(old.unitPrice || '')}"
+            placeholder="Calcula o total automaticamente"></label>
           <label class="full" style="background:#eff6ff;border:1px solid #bfdbfe;padding:12px;border-radius:10px">
             <span style="color:#1e3a8a;font-size:12px">Valor Orçamentado Total (€) *</span>
             <input id="bAmount" type="number" step="0.01" min="0" value="${esc(old.amount || '')}" required style="font-size:16px;font-weight:800">
           </label>
-          <label class="full">Notas / Detalhes da Rubrica<textarea id="bNotes" rows="2" placeholder="Observações, condições incluídas, n.º de viaturas ou quartos previstos...">${esc(old.notes || '')}</textarea></label>
+          <label class="full">Notas / Detalhes da Rubrica<textarea id="bNotes" rows="2"
+            placeholder="Observações, condições incluídas, n.º de viaturas ou quartos previstos...">${esc(old.notes || '')}</textarea></label>
         </div>
         <div id="bMultiPane" class="full hidden" style="border:1px solid #e2e8f0;border-radius:10px;padding:12px;background:#fbfcfe">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
@@ -494,18 +534,22 @@ export function createFinancePage(ctx) {
           </div>
           <div style="display:grid;gap:8px;max-height:320px;overflow-y:auto;padding-right:4px">
             ${RUBRICS.map(
-              (
-                r,
-                idx,
-              ) => `<div style="display:grid;grid-template-columns:1.3fr 1fr 140px;gap:8px;align-items:center;background:#fff;border:1px solid #e2e8f0;padding:8px 10px;border-radius:8px" data-b-multi-row>
+              (r, idx) => `<div
+                style="display:grid;grid-template-columns:1.3fr 1fr 140px;gap:8px;align-items:center;background:#fff;border:1px solid #e2e8f0;padding:8px 10px;border-radius:8px"
+                data-b-multi-row>
               <div><b style="font-size:12px">${esc(r.cat)}</b><small style="display:block;color:#64748b;font-size:10px">${esc(r.hint)}</small></div>
               <input data-b-multi-note placeholder="Detalhe / obs. (opcional)" style="font-size:12px;padding:6px 8px">
-              <input data-b-multi-amount data-b-multi-cat="${esc(r.cat)}" type="number" step="0.01" min="0" placeholder="Valor €" style="font-size:13px;font-weight:700;text-align:right;padding:6px 8px">
+              <input data-b-multi-amount data-b-multi-cat="${esc(r.cat)}" type="number" step="0.01" min="0"
+                placeholder="Valor €"
+                style="font-size:13px;font-weight:700;text-align:right;padding:6px 8px">
             </div>`,
             ).join('')}
           </div>
         </div>
-        <div class="modal-actions full">${id ? '<button type="button" class="btn danger" id="deleteBudgetBtn">Eliminar</button>' : ''}<button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Guardar Orçamento</button></div>
+        <div
+          class="modal-actions full">${id ? '<button type="button" class="btn danger" id="deleteBudgetBtn">Eliminar</button>' : ''}<button
+          type="button" class="btn" data-close>Cancelar</button><button
+          class="btn primary">Guardar Orçamento</button></div>
       </form>`);
     $('#bFair').onchange = () =>
       ($('#bProject').innerHTML = selectOptions(
@@ -627,20 +671,45 @@ export function createFinancePage(ctx) {
         const xs = budgetCategories(fid),
           current = String(old.category || '').trim(),
           all = current && !xs.includes(current) ? [current, ...xs] : xs;
-        return `<option value="">${all.length ? 'Selecionar categoria orçamentada' : 'Sem categorias orçamentadas'}</option>${all.map((x) => `<option value="${esc(x)}" ${x === current ? 'selected' : ''}>${esc(x)}</option>`).join('')}<option value="__other__">Outra categoria…</option>`;
+        return `<option
+          value="">${all.length ? 'Selecionar categoria orçamentada' : 'Sem categorias orçamentadas'}</option>${all
+            .map(
+              (x) => `<option
+          value="${esc(x)}" ${x === current ? 'selected' : ''}>${esc(x)}</option>`,
+            )
+            .join('')}<option
+          value="__other__">Outra categoria…</option>`;
       };
     modal(
-      `<div class="modal-head"><h3>${id ? 'Editar custo' : 'Novo custo'}</h3><button class="btn" data-close>Fechar</button></div><form id="costForm" class="form"><label>Feira<select id="cFair">${selectOptions(fairs, old.fairId, (x) => x.name)}</select></label><label>Projeto<select id="cProject">${selectOptions(
-        projects.filter((p) => !old.fairId || String(p.fairId) === String(old.fairId)),
-        old.projectId,
-        (x) => x.projectName || x.name,
-        'Geral da Feira',
-      )}</select></label><label>Categoria<select id="cCat">${categoryOptions(old.fairId || fairs[0]?.id || '')}</select><input id="cCatOther" class="hidden" placeholder="Outra categoria"></label><label>Estado<select id="cStage" ${linkedInvoice ? 'disabled' : ''}><option ${old.costStage === 'Adjudicado' ? 'selected' : ''}>Adjudicado</option><option ${old.costStage !== 'Adjudicado' ? 'selected' : ''}>Gasto</option></select>${linkedInvoice ? '<small>Estado gerido pela fatura associada.</small>' : ''}</label><label>Fornecedor<select id="cSupplier">${selectOptions(
-        suppliers.filter((s) => !s.archived),
-        old.supplierId,
-        (x) => x.name,
-        'Sem fornecedor',
-      )}</select></label><label>Fornecedor (texto)<input id="cVendor" value="${esc(old.vendor || '')}"></label><label>Valor (€)<input id="cAmount" type="number" step="0.01" min="0" value="${esc(old.amount || '')}" required></label><label>Data<input id="cDate" type="date" value="${esc(old.date || '')}"></label><label class="full">Descrição<input id="cDesc" value="${esc(old.description || '')}"></label><label class="full">Notas<textarea id="cNotes" rows="2">${esc(old.notes || '')}</textarea></label><div class="modal-actions full">${id && !linkedInvoice ? '<button type="button" class="btn danger" id="deleteCost">Eliminar</button>' : ''}<button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Guardar</button></div></form>`,
+      `<div class="modal-head"><h3>${id ? 'Editar custo' : 'Novo custo'}</h3><button class="btn"
+        data-close>Fechar</button></div><form id="costForm" class="form"><label>Feira<select
+        id="cFair">${selectOptions(fairs, old.fairId, (x) => x.name)}</select></label><label>Projeto<select
+        id="cProject">${selectOptions(
+          projects.filter((p) => !old.fairId || String(p.fairId) === String(old.fairId)),
+          old.projectId,
+          (x) => x.projectName || x.name,
+          'Geral da Feira',
+        )}</select></label><label>Categoria<select
+        id="cCat">${categoryOptions(old.fairId || fairs[0]?.id || '')}</select><input id="cCatOther"
+        class="hidden" placeholder="Outra categoria"></label><label>Estado<select id="cStage"
+        ${linkedInvoice ? 'disabled' : ''}><option
+        ${old.costStage === 'Adjudicado' ? 'selected' : ''}>Adjudicado</option><option
+        ${old.costStage !== 'Adjudicado' ? 'selected' : ''}>Gasto</option>
+        </select>${linkedInvoice ? '<small>Estado gerido pela fatura associada.</small>' : ''}</label><label>Fornecedor<select
+        id="cSupplier">${selectOptions(
+          suppliers.filter((s) => !s.archived),
+          old.supplierId,
+          (x) => x.name,
+          'Sem fornecedor',
+        )}</select></label><label>Fornecedor (texto)<input id="cVendor"
+        value="${esc(old.vendor || '')}"></label><label>Valor (€)<input id="cAmount" type="number"
+        step="0.01" min="0" value="${esc(old.amount || '')}" required></label><label>Data<input id="cDate"
+        type="date" value="${esc(old.date || '')}"></label><label class="full">Descrição<input id="cDesc"
+        value="${esc(old.description || '')}"></label><label class="full">Notas<textarea id="cNotes"
+        rows="2">${esc(old.notes || '')}</textarea></label><div
+        class="modal-actions full">${id && !linkedInvoice ? '<button type="button" class="btn danger" id="deleteCost">Eliminar</button>' : ''}<button
+        type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Guardar</button>
+        </div></form>`,
     );
     const syncCostContext = () => {
       $('#cProject').innerHTML = selectOptions(

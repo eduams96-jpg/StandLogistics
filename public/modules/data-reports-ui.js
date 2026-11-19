@@ -101,13 +101,62 @@ export function createDataReportsPage(ctx) {
     const important = (health.bySeverity?.critical || 0) + (health.bySeverity?.high || 0),
       fileBytes = fileItems.reduce((n, x) => n + Number(x.size || 0), 0),
       lastRun = runs[0];
-    $('#view').innerHTML = `<div class="data-inbox-grid"><div class="data-inbox-main">
-    <section class="card data-overview-score"><div class="health-score-ring" style="--score:${Number(health.score || 0)}"><b>${Number(health.score || 0)}</b><span>/100</span></div><div class="data-overview-score-copy"><h4>${dataScoreText(Number(health.score || 0))}</h4><p>${__pl(health.total || 0, 'ponto detetado', 'pontos detetados')} na análise atual${important ? ` · ${important} de prioridade alta ou crítica` : ''}.</p><small>O objetivo da Caixa de Entrada é mostrar primeiro aquilo que realmente merece ação.</small></div><button class="btn primary" data-data-open="quality">Rever qualidade</button></section>
-    <section class="card"><div class="card-head"><div><h4>A rever agora</h4><small>Problemas de dados ordenados por prioridade.</small></div>${issues.length ? `<span class="tag">${issues.length} total</span>` : '<span class="tag good">Tudo limpo</span>'}</div><div class="data-inbox-list">${priority.length ? priority.map((x) => `<article class="data-inbox-issue"><span class="data-inbox-severity ${esc(x.severity)}">${dataSeverityLabel(x.severity).toUpperCase()}</span><div><b>${esc(x.title || 'Ponto a rever')}</b><p>${esc(x.detail || x.entityType || '')}</p></div><button class="btn" data-data-issue="${esc(x.id)}">Abrir</button></article>`).join('') : `<div class="data-empty-success"><b>Sem problemas detetados</b><span>A base não tem pontos pendentes na análise atual.</span></div>`}</div></section>
+    $('#view').innerHTML =
+      `<div class="data-inbox-grid"><div class="data-inbox-main">
+    <section class="card data-overview-score"><div class="health-score-ring"
+      style="--score:${Number(health.score || 0)}"><b>${Number(health.score || 0)}</b><span>/100</span></div>
+      <div class="data-overview-score-copy"><h4>${dataScoreText(Number(health.score || 0))}</h4>
+      <p>${__pl(health.total || 0, 'ponto detetado', 'pontos detetados')} na análise atual${important ? ` · ${important} de prioridade alta ou crítica` : ''}.</p>
+      <small>O objetivo da Caixa de Entrada é mostrar primeiro aquilo que realmente merece ação.</small></div>
+      <button class="btn primary" data-data-open="quality">Rever qualidade</button></section>
+    <section class="card"><div class="card-head"><div><h4>A rever agora</h4>
+      <small>Problemas de dados ordenados por prioridade.</small></div>${
+        issues.length
+          ? `<span
+      class="tag">${issues.length} total</span>`
+          : '<span class="tag good">Tudo limpo</span>'
+      }</div><div
+      class="data-inbox-list">${
+        priority.length
+          ? priority
+              .map(
+                (x) => `<article class="data-inbox-issue">
+      <span
+      class="data-inbox-severity ${esc(x.severity)}">${dataSeverityLabel(x.severity).toUpperCase()}</span>
+      <div><b>${esc(x.title || 'Ponto a rever')}</b><p>${esc(x.detail || x.entityType || '')}</p></div><button
+      class="btn" data-data-issue="${esc(x.id)}">Abrir</button></article>`,
+              )
+              .join('')
+          : `<div
+      class="data-empty-success">
+      <b>Sem problemas detetados</b><span>A base não tem pontos pendentes na análise atual.</span>
+      </div>`
+      }</div></section>
   </div><div class="data-inbox-side">
-    <section class="card"><div class="card-head"><div><h4>Entradas e manutenção</h4><small>Ações frequentes sobre a base.</small></div></div><div class="data-quick-grid"><button class="data-quick" data-data-open="import"><i>↑</i><b>Importar listas</b><small>CSV e Excel com validação antes de gravar.</small></button><button class="data-quick" data-data-open="files"><i>▣</i><b>Ficheiros</b><small>Pesquisar e organizar anexos físicos.</small></button><button class="data-quick" data-data-open="quality"><i>✓</i><b>Qualidade</b><small>Duplicados, falhas e relações incompletas.</small></button><button class="data-quick" data-data-open="migration"><i>↔</i><b>Migração</b><small>Importar bases antigas com auditoria.</small></button></div></section>
-    <section class="card"><div class="card-head"><div><h4>Estado dos dados</h4><small>Resumo técnico sem ruído.</small></div></div><div class="data-stat-list"><div class="data-stat-row"><span>Ficheiros guardados</span><b>${fileItems.length}</b></div><div class="data-stat-row"><span>Espaço em anexos</span><b>${bytes(fileBytes)}</b></div><div class="data-stat-row"><span>Perfis de importação</span><b>${profiles.length}</b></div><div class="data-stat-row"><span>Migrações registadas</span><b>${runs.length}</b></div><div class="data-stat-row"><span>Última migração</span><b>${lastRun ? fmtDate(lastRun.created_at) : '—'}</b></div></div></section>
-    <section class="card"><div class="card-head"><div><h4>Como usar esta área</h4><small>Fluxo recomendado</small></div></div><div class="data-advanced-note"><b>1.</b> Usa a Caixa de Entrada para perceber o que está pendente. <b>2.</b> Corrige em Qualidade. <b>3.</b> Usa Importar e Ficheiros para alimentar a base. <b>4.</b> Migração fica reservada a operações especiais.</div></section>
+    <section class="card"><div class="card-head"><div><h4>Entradas e manutenção</h4>
+      <small>Ações frequentes sobre a base.</small></div></div><div class="data-quick-grid"><button
+      class="data-quick"
+      data-data-open="import"><i>↑</i><b>Importar listas</b><small>CSV e Excel com validação antes de gravar.</small></button><button
+      class="data-quick"
+      data-data-open="files"><i>▣</i><b>Ficheiros</b><small>Pesquisar e organizar anexos físicos.</small></button><button
+      class="data-quick"
+      data-data-open="quality"><i>✓</i><b>Qualidade</b><small>Duplicados, falhas e relações incompletas.</small></button><button
+      class="data-quick"
+      data-data-open="migration"><i>↔</i><b>Migração</b><small>Importar bases antigas com auditoria.</small></button>
+      </div></section>
+    <section class="card"><div class="card-head"><div><h4>Estado dos dados</h4>
+      <small>Resumo técnico sem ruído.</small></div></div><div class="data-stat-list"><div
+      class="data-stat-row"><span>Ficheiros guardados</span><b>${fileItems.length}</b></div><div
+      class="data-stat-row"><span>Espaço em anexos</span><b>${bytes(fileBytes)}</b></div><div
+      class="data-stat-row"><span>Perfis de importação</span><b>${profiles.length}</b></div><div
+      class="data-stat-row"><span>Migrações registadas</span><b>${runs.length}</b></div><div
+      class="data-stat-row"><span>Última migração</span><b>${lastRun ? fmtDate(lastRun.created_at) : '—'}</b>
+      </div></div></section>
+    <section class="card"><div class="card-head"><div><h4>Como usar esta área</h4>
+      <small>Fluxo recomendado</small></div></div><div class="data-advanced-note">
+      <b>1.</b> Usa a Caixa de Entrada para perceber o que está pendente. <b>2.</b> Corrige em Qualidade. <b>3.</b> Usa Importar ` +
+      `e Ficheiros para alimentar a base. <b>4.</b> Migração fica reservada a operações especiais.</div>
+      </section>
   </div></div>`;
     $$('[data-data-open]').forEach((b) => (b.onclick = () => switchDataTab(b.dataset.dataOpen)));
     $$('[data-data-issue]').forEach((b) => {
@@ -175,11 +224,31 @@ export function createDataReportsPage(ctx) {
     if (!pageActive()) return;
     const issues = r.issues || [],
       types = Object.keys(r.byType || {}).sort();
-    $('#view').innerHTML =
-      `<div class="page-head"><div><h3>Saúde dos Dados</h3><p>Qualidade, duplicados, campos incompletos e relações que merecem atenção.</p></div><div class="actions"><button class="btn" id="healthExport">Exportar CSV</button><button class="btn primary" id="healthRefresh">Voltar a analisar</button></div></div>
-    <div class="health-score-layout"><section class="health-score-card ${r.score >= 90 ? 'excellent' : r.score >= 70 ? 'good-score' : r.score >= 50 ? 'warn-score' : 'bad-score'}"><div class="health-score-ring" style="--score:${r.score}"><b>${r.score}</b><span>/100</span></div><div><h4>${r.score >= 90 ? 'Base muito saudável' : r.score >= 70 ? 'Boa base, com pontos a rever' : r.score >= 50 ? 'Convém limpar alguns dados' : 'Existem problemas importantes'}</h4><p>${__pl(r.total, 'ponto encontrado', 'pontos encontrados')} na análise atual.</p></div></section>
-    <div class="kpis kpis4"><div class="kpi"><span>Críticos</span><b class="${r.bySeverity?.critical ? 'bad' : ''}">${r.bySeverity?.critical || 0}</b></div><div class="kpi"><span>Altos</span><b class="${r.bySeverity?.high ? 'bad' : ''}">${r.bySeverity?.high || 0}</b></div><div class="kpi"><span>Médios</span><b>${r.bySeverity?.medium || 0}</b></div><div class="kpi"><span>Baixos</span><b>${r.bySeverity?.low || 0}</b></div></div></div>
-    <div class="toolbar health-toolbar"><input id="healthQ" placeholder="Pesquisar problema, Feira, trabalhador..."><select id="healthSeverity"><option value="">Todas as prioridades</option><option value="critical">Crítico</option><option value="high">Alto</option><option value="medium">Médio</option><option value="low">Baixo</option></select><select id="healthType"><option value="">Todas as áreas</option>${types.map((x) => `<option value="${esc(x)}">${esc(x)} (${r.byType[x]})</option>`).join('')}</select></div>
+    $('#view').innerHTML = `<div class="page-head"><div><h3>Saúde dos Dados</h3>
+        <p>Qualidade, duplicados, campos incompletos e relações que merecem atenção.</p></div><div
+        class="actions"><button class="btn" id="healthExport">Exportar CSV</button><button
+        class="btn primary" id="healthRefresh">Voltar a analisar</button></div></div>
+    <div class="health-score-layout"><section
+      class="health-score-card ${r.score >= 90 ? 'excellent' : r.score >= 70 ? 'good-score' : r.score >= 50 ? 'warn-score' : 'bad-score'}">
+      <div class="health-score-ring" style="--score:${r.score}"><b>${r.score}</b><span>/100</span></div><div>
+      <h4>${r.score >= 90 ? 'Base muito saudável' : r.score >= 70 ? 'Boa base, com pontos a rever' : r.score >= 50 ? 'Convém limpar alguns dados' : 'Existem problemas importantes'}</h4>
+      <p>${__pl(r.total, 'ponto encontrado', 'pontos encontrados')} na análise atual.</p></div></section>
+    <div class="kpis kpis4"><div class="kpi"><span>Críticos</span><b
+      class="${r.bySeverity?.critical ? 'bad' : ''}">${r.bySeverity?.critical || 0}</b></div><div
+      class="kpi"><span>Altos</span><b
+      class="${r.bySeverity?.high ? 'bad' : ''}">${r.bySeverity?.high || 0}</b></div><div class="kpi">
+      <span>Médios</span><b>${r.bySeverity?.medium || 0}</b></div><div class="kpi">
+      <span>Baixos</span><b>${r.bySeverity?.low || 0}</b></div></div></div>
+    <div class="toolbar health-toolbar"><input id="healthQ"
+      placeholder="Pesquisar problema, Feira, trabalhador..."><select id="healthSeverity"><option
+      value="">Todas as prioridades</option><option value="critical">Crítico</option><option
+      value="high">Alto</option><option value="medium">Médio</option><option value="low">Baixo</option>
+      </select><select id="healthType"><option value="">Todas as áreas</option>${types
+        .map(
+          (x) => `<option
+      value="${esc(x)}">${esc(x)} (${r.byType[x]})</option>`,
+        )
+        .join('')}</select></div>
     <div class="health-area-strip">${Object.entries(r.byType || {})
       .sort((a, b) => b[1] - a[1])
       .slice(0, 10)
@@ -203,7 +272,11 @@ export function createDataReportsPage(ctx) {
         currentRows
           .map(
             (x) =>
-              `<article class="health-issue ${x.severity}"><div class="health-severity">${{ critical: 'CRÍTICO', high: 'ALTO', medium: 'MÉDIO', low: 'BAIXO' }[x.severity] || x.severity}</div><div><b>${esc(x.title)}</b><p>${esc(x.detail || '')}</p><small>${esc(x.entityType)}${x.entityId ? ` · ${esc(x.entityId)}` : ''}</small></div><button class="btn" data-health-open="${esc(x.id)}">Rever</button></article>`,
+              `<article class="health-issue ${x.severity}"><div
+                class="health-severity">${{ critical: 'CRÍTICO', high: 'ALTO', medium: 'MÉDIO', low: 'BAIXO' }[x.severity] || x.severity}</div>
+                <div><b>${esc(x.title)}</b><p>${esc(x.detail || '')}</p>
+                <small>${esc(x.entityType)}${x.entityId ? ` · ${esc(x.entityId)}` : ''}</small></div><button
+                class="btn" data-health-open="${esc(x.id)}">Rever</button></article>`,
           )
           .join('') || '<div class="empty good">Sem problemas para os filtros atuais.</div>';
       $$('[data-health-open]').forEach((b) => {
@@ -252,8 +325,16 @@ export function createDataReportsPage(ctx) {
     const years = first.years || [String(new Date().getFullYear())],
       defaultYear = uiFilter('analyticsYear', first.year || years[0]),
       load = async (y) => (y === first.year ? first : pageApi('/analytics?year=' + encodeURIComponent(y)));
-    $('#view').innerHTML =
-      `<div class="page-head"><div><h3>Análises & Inteligência Operacional</h3><p>Custos, fornecedores, tendências, previsões indicativas e situações que merecem atenção.</p></div><div class="actions"><button class="btn" id="analyticsExport">Exportar CSV</button><select id="analyticsYear">${years.map((y) => `<option ${String(y) === String(defaultYear) ? 'selected' : ''}>${y}</option>`).join('')}</select></div></div><div id="analyticsHost"></div>`;
+    $('#view').innerHTML = `<div class="page-head"><div><h3>Análises & Inteligência Operacional</h3>
+        <p>Custos, fornecedores, tendências, previsões indicativas e situações que merecem atenção.</p></div>
+        <div class="actions"><button class="btn" id="analyticsExport">Exportar CSV</button><select
+        id="analyticsYear">${years
+          .map(
+            (y) => `<option
+        ${String(y) === String(defaultYear) ? 'selected' : ''}>${y}</option>`,
+          )
+          .join('')}</select></div></div>
+        <div id="analyticsHost"></div>`;
     let current = first;
     if (String(defaultYear) !== String(first.year)) current = await load(defaultYear);
     const delta = (v) => (v == null ? '—' : `${v > 0 ? '+' : ''}${v.toFixed(1)}%`);
@@ -266,15 +347,44 @@ export function createDataReportsPage(ctx) {
         maxMonth = Math.max(1, ...(current.monthly || []).map((x) => x.spent + x.adjudicated)),
         maxCat = Math.max(1, ...(current.categories || []).map((x) => x.total));
       $('#analyticsHost').innerHTML = `
-    <div class="kpis"><div class="kpi"><span>Feiras</span><b>${current.fairs?.length || 0}</b><small>${delta(current.yearChange?.fairs)} vs ${current.previousYear}</small></div><div class="kpi"><span>Gasto</span><b>${euro(t.spent)}</b><small>${delta(current.yearChange?.spent)} vs ${current.previousYear}</small></div><div class="kpi"><span>Adjudicado</span><b>${euro(t.adjudicated)}</b></div><div class="kpi"><span>Orçamento</span><b>${euro(t.budget)}</b></div><div class="kpi"><span>Saldo</span><b class="${t.variance < 0 ? 'bad' : 'good'}">${euro(t.variance)}</b></div></div>
-    <div class="analytics-grid"><section class="card analytics-wide"><div class="card-head"><div><h4>Evolução mensal</h4><small>Gasto + adjudicado no ano selecionado</small></div></div><div class="month-bars">${(current.monthly || []).map((x) => `<div><span>${new Date(2000, x.month - 1, 1).toLocaleDateString('pt-PT', { month: 'short' })}</span><div class="bar-track"><i style="height:${Math.max(2, ((x.spent + x.adjudicated) / maxMonth) * 100)}%"></i></div><b>${euro(x.spent + x.adjudicated)}</b><small>${__pl(x.fairs, 'feira', 'feiras')}</small></div>`).join('')}</div></section>
-    <section class="card"><h4>Indicadores médios</h4><div class="detail-list"><div><span>Gasto médio / Feira</span><b>${euro(t.avgSpentPerFair)}</b></div><div><span>Gasto médio / Projeto</span><b>${euro(t.avgSpentPerProject)}</b></div><div><span>Projetos</span><b>${t.projects || 0}</b></div><div><span>Viagens</span><b>${t.travel || 0}</b></div><div><span>Amostra histórica</span><b>${__pl(current.historical?.sample || 0, 'Feira', 'Feiras')}</b></div></div></section>
+    <div class="kpis"><div class="kpi">
+      <span>Feiras</span><b>${current.fairs?.length || 0}</b><small>${delta(current.yearChange?.fairs)} vs ${current.previousYear}</small>
+      </div><div class="kpi">
+      <span>Gasto</span><b>${euro(t.spent)}</b><small>${delta(current.yearChange?.spent)} vs ${current.previousYear}</small>
+      </div><div class="kpi"><span>Adjudicado</span><b>${euro(t.adjudicated)}</b></div><div class="kpi">
+      <span>Orçamento</span><b>${euro(t.budget)}</b></div><div class="kpi"><span>Saldo</span><b
+      class="${t.variance < 0 ? 'bad' : 'good'}">${euro(t.variance)}</b></div></div>
+    <div class="analytics-grid"><section class="card analytics-wide"><div class="card-head"><div>
+      <h4>Evolução mensal</h4><small>Gasto + adjudicado no ano selecionado</small></div></div><div
+      class="month-bars">${(current.monthly || [])
+        .map(
+          (x) => `<div>
+      <span>${new Date(2000, x.month - 1, 1).toLocaleDateString('pt-PT', { month: 'short' })}</span><div
+      class="bar-track"><i style="height:${Math.max(2, ((x.spent + x.adjudicated) / maxMonth) * 100)}%"></i>
+      </div><b>${euro(x.spent + x.adjudicated)}</b><small>${__pl(x.fairs, 'feira', 'feiras')}</small>
+      </div>`,
+        )
+        .join('')}</div></section>
+    <section class="card"><h4>Indicadores médios</h4><div class="detail-list"><div>
+      <span>Gasto médio / Feira</span><b>${euro(t.avgSpentPerFair)}</b></div><div>
+      <span>Gasto médio / Projeto</span><b>${euro(t.avgSpentPerProject)}</b></div><div>
+      <span>Projetos</span><b>${t.projects || 0}</b></div><div><span>Viagens</span><b>${t.travel || 0}</b>
+      </div><div>
+      <span>Amostra histórica</span><b>${__pl(current.historical?.sample || 0, 'Feira', 'Feiras')}</b></div>
+      </div></section>
     <section class="card analytics-wide"><div class="card-head"><h4>Inteligência operacional</h4><span class="tag">${current.insights?.length || 0} sinal(is)</span></div><div class="insight-list">${
       (current.insights || [])
         .slice(0, 14)
         .map(
           (x, i) =>
-            `<div class="insight ${x.severity}"><span>${x.severity === 'high' ? '!' : x.severity === 'medium' ? '•' : 'i'}</span><div><b>${esc(x.title)}</b><small>${esc(x.detail)}</small></div>${x.fairId ? `<button class="btn" data-insight-fair="${esc(x.fairId)}">Abrir Feira</button>` : ''}</div>`,
+            `<div class="insight ${x.severity}">
+              <span>${x.severity === 'high' ? '!' : x.severity === 'medium' ? '•' : 'i'}</span><div>
+              <b>${esc(x.title)}</b><small>${esc(x.detail)}</small></div>${
+                x.fairId
+                  ? `<button class="btn"
+              data-insight-fair="${esc(x.fairId)}">Abrir Feira</button>`
+                  : ''
+              }</div>`,
         )
         .join('') ||
       '<div class="empty good">Ainda não há sinais suficientes. À medida que utilizares o programa, esta área ganha contexto.</div>'
@@ -293,12 +403,44 @@ export function createDataReportsPage(ctx) {
         .slice(0, 10)
         .map(
           (x, i) =>
-            `<div class="report-rank"><span>${i + 1}</span><div><b>${esc(x.name)}</b><small>${__pl(x.fairs, 'Feira', 'Feiras')} · ${__pl(x.count, 'lançamento', 'lançamentos')}</small></div><strong>${euro(x.total)}</strong></div>`,
+            `<div class="report-rank"><span>${i + 1}</span><div>
+              <b>${esc(x.name)}</b><small>${__pl(x.fairs, 'Feira', 'Feiras')} · ${__pl(x.count, 'lançamento', 'lançamentos')}</small>
+              </div><strong>${euro(x.total)}</strong></div>`,
         )
         .join('') || '<div class="empty">Sem fornecedores com custos.</div>'
     }</section>
-    <section class="card analytics-wide"><div class="card-head"><div><h4>Previsões indicativas de Feiras ativas</h4><small>Baseadas apenas no histórico existente; não substituem orçamento/adjudicações.</small></div></div><div class="forecast-table"><div class="forecast-row head"><span>Feira</span><span>Comprometido</span><span>Estimativa</span><span>Orçamento</span><span>Confiança</span></div>${(current.forecasts || []).map((x) => `<div class="forecast-row"><span><b>${esc(x.name)}</b><small>${fmtDate(x.date)} · ${__pl(x.projects, 'projeto', 'projetos')}</small></span><span>${euro(x.committed)}</span><span><b>${euro(x.estimate)}</b><small>${esc(x.basis)}</small></span><span class="${x.deltaBudget != null && x.deltaBudget < 0 ? 'bad' : ''}">${x.budget ? euro(x.budget) : '—'}</span><span><span class="tag">${esc(x.confidence)}</span><small>${__pl(x.sample, 'Feira', 'Feiras')} históricas</small></span></div>`).join('') || '<div class="empty">Ainda sem histórico suficiente para estimativas.</div>'}</div></section>
-    <section class="card analytics-wide"><h4>Feiras · ${esc(current.year)}</h4><div class="table"><div class="row head analytics-fair-row"><span>Feira</span><span>Projetos / Equipa</span><span>Orçamento</span><span>Comprometido</span><span>Saldo</span></div>${(current.fairs || []).map((x) => `<div class="row analytics-fair-row"><span><b>${esc(x.name)}</b><small>${esc(x.city)} · ${fmtDate(x.date)}</small></span><span>${x.projects} / ${x.team}</span><span>${euro(x.budget)}</span><span>${euro(x.committed)}</span><span class="${x.variance < 0 ? 'bad' : 'good'}">${euro(x.variance)}</span></div>`).join('') || '<div class="empty">Sem Feiras no ano.</div>'}</div></section></div>`;
+    <section class="card analytics-wide"><div class="card-head"><div>
+      <h4>Previsões indicativas de Feiras ativas</h4>
+      <small>Baseadas apenas no histórico existente; não substituem orçamento/adjudicações.</small></div>
+      </div><div class="forecast-table"><div class="forecast-row head">
+      <span>Feira</span><span>Comprometido</span><span>Estimativa</span><span>Orçamento</span><span>Confiança</span>
+      </div>${
+        (current.forecasts || [])
+          .map(
+            (x) =>
+              `<div class="forecast-row">
+      <span><b>${esc(x.name)}</b><small>${fmtDate(x.date)} · ${__pl(x.projects, 'projeto', 'projetos')}</small></span>` +
+              `<span>${euro(x.committed)}</span><span><b>${euro(x.estimate)}</b><small>${esc(x.basis)}</small></span><span
+      class="${x.deltaBudget != null && x.deltaBudget < 0 ? 'bad' : ''}">${x.budget ? euro(x.budget) : '—'}</span><span><span
+      class="tag">${esc(x.confidence)}</span><small>${__pl(x.sample, 'Feira', 'Feiras')} históricas</small></span>
+      </div>`,
+          )
+          .join('') || '<div class="empty">Ainda sem histórico suficiente para estimativas.</div>'
+      }</div>
+      </section>
+    <section class="card analytics-wide"><h4>Feiras · ${esc(current.year)}</h4><div class="table"><div
+      class="row head analytics-fair-row">
+      <span>Feira</span><span>Projetos / Equipa</span><span>Orçamento</span><span>Comprometido</span><span>Saldo</span>
+      </div>${
+        (current.fairs || [])
+          .map(
+            (x) => `<div class="row analytics-fair-row">
+      <span><b>${esc(x.name)}</b><small>${esc(x.city)} · ${fmtDate(x.date)}</small></span><span>${x.projects} / ${x.team}</span><span>${euro(x.budget)}</span><span>${euro(x.committed)}</span><span
+      class="${x.variance < 0 ? 'bad' : 'good'}">${euro(x.variance)}</span>
+      </div>`,
+          )
+          .join('') || '<div class="empty">Sem Feiras no ano.</div>'
+      }</div></section></div>`;
       $$('[data-insight-fair]').forEach(
         (b) =>
           (b.onclick = async () => {

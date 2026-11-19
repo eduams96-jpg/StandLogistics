@@ -77,7 +77,22 @@ export function createActivityPage(ctx) {
         String(a.created_at || '')
           .replace('T', ' ')
           .slice(0, 19),
-      )}</small></div><button class="btn" data-close>Fechar</button></div><div class="audit-detail-meta"><span><b>Ação</b>${esc(a.action || '—')}</span><span><b>Entidade</b>${esc(a.entity_type || '—')}</span><span><b>ID</b>${esc(a.entity_id || '—')}</span></div><section class="audit-changes">${changes.length ? changes.map((c) => `<div><b>${esc(c.key)}</b><span>${esc(auditValue(c.before))}</span><i>→</i><strong>${esc(auditValue(c.after))}</strong></div>`).join('') : `<div class="empty">Esta ação não tem diferenças de campos para apresentar.</div>`}</section><div class="modal-actions">${a.entity_id ? '<button class="btn" id="auditOpenEntity">Abrir registo</button>' : ''}<button class="btn" data-close>Fechar</button></div>`,
+      )}</small></div><button class="btn" data-close>Fechar</button></div><div class="audit-detail-meta">
+        <span><b>Ação</b>${esc(a.action || '—')}</span><span><b>Entidade</b>${esc(a.entity_type || '—')}</span><span><b>ID</b>${esc(a.entity_id || '—')}</span>
+        </div><section class="audit-changes">${
+          changes.length
+            ? changes
+                .map(
+                  (c) => `<div>
+        <b>${esc(c.key)}</b><span>${esc(auditValue(c.before))}</span><i>→</i><strong>${esc(auditValue(c.after))}</strong>
+        </div>`,
+                )
+                .join('')
+            : `<div
+        class="empty">Esta ação não tem diferenças de campos para apresentar.</div>`
+        }</section><div
+        class="modal-actions">${a.entity_id ? '<button class="btn" id="auditOpenEntity">Abrir registo</button>' : ''}<button
+        class="btn" data-close>Fechar</button></div>`,
     );
     if ($('#auditOpenEntity'))
       $('#auditOpenEntity').onclick = () => {
@@ -91,8 +106,21 @@ export function createActivityPage(ctx) {
       types = unique(items.map((x) => x.entity_type)).sort(),
       actions = unique(items.map((x) => x.action)).sort(),
       users = unique(items.map((x) => x.user_name || x.user_email).filter(Boolean)).sort();
-    $('#view').innerHTML =
-      `<div class="page-head"><div><h3>Atividade</h3><p>Histórico de alterações, utilizadores e ações realizadas no Stand Logistics.</p></div><button class="btn" id="activityExport">Exportar CSV</button></div><div class="kpis kpis4"><div class="kpi"><span>Alterações carregadas</span><b>${items.length}</b></div><div class="kpi"><span>Utilizadores</span><b>${users.length}</b></div><div class="kpi"><span>Entidades</span><b>${types.length}</b></div><div class="kpi"><span>Última atividade</span><b class="small-kpi">${items[0] ? fmtDate(items[0].created_at) : '—'}</b><small>${items[0] ? String(items[0].created_at).slice(11, 16) : ''}</small></div></div><div class="toolbar"><input id="activityQ" placeholder="Pesquisar ação, entidade, ID ou utilizador..."><select id="activityUser"><option value="">Todos os utilizadores</option>${users.map((x) => `<option>${esc(x)}</option>`).join('')}</select><select id="activityType"><option value="">Todas as entidades</option>${types.map((x) => `<option>${esc(x)}</option>`).join('')}</select><select id="activityAction"><option value="">Todas as ações</option>${actions.map((x) => `<option>${esc(x)}</option>`).join('')}</select></div><div id="activityList" class="activity-timeline"></div>`;
+    $('#view').innerHTML = `<div class="page-head"><div><h3>Atividade</h3>
+        <p>Histórico de alterações, utilizadores e ações realizadas no Stand Logistics.</p></div><button
+        class="btn" id="activityExport">Exportar CSV</button></div><div class="kpis kpis4"><div class="kpi">
+        <span>Alterações carregadas</span><b>${items.length}</b></div><div class="kpi">
+        <span>Utilizadores</span><b>${users.length}</b></div><div class="kpi">
+        <span>Entidades</span><b>${types.length}</b></div><div class="kpi"><span>Última atividade</span><b
+        class="small-kpi">${items[0] ? fmtDate(items[0].created_at) : '—'}</b><small>${items[0] ? String(items[0].created_at).slice(11, 16) : ''}</small>
+        </div></div><div class="toolbar"><input id="activityQ"
+        placeholder="Pesquisar ação, entidade, ID ou utilizador..."><select id="activityUser"><option
+        value="">Todos os utilizadores</option>${users.map((x) => `<option>${esc(x)}</option>`).join('')}</select>
+        <select id="activityType"><option
+        value="">Todas as entidades</option>${types.map((x) => `<option>${esc(x)}</option>`).join('')}</select>
+        <select id="activityAction"><option
+        value="">Todas as ações</option>${actions.map((x) => `<option>${esc(x)}</option>`).join('')}</select>
+        </div><div id="activityList" class="activity-timeline"></div>`;
     $('#activityQ').value = uiFilter('activityQ', '');
     $('#activityUser').value = uiFilter('activityUser', '');
     $('#activityType').value = uiFilter('activityType', '');
@@ -126,7 +154,12 @@ export function createActivityPage(ctx) {
               String(a.created_at || '')
                 .replace('T', ' ')
                 .slice(0, 16),
-            )}</time><span class="activity-dot"></span><div><div class="activity-event-head"><b>${esc(a.action || 'alteração')}</b><span>${esc(a.user_name || a.user_email || 'Sistema')}</span></div><p>${esc(a.entity_type || 'registo')} · <code>${esc(a.entity_id || '')}</code>${changes.length ? ` · ${__pl(changes.length, 'campo alterado', 'campos alterados')}` : ''}</p></div><div class="actions"><button class="btn" data-audit-detail="${a.id}">Detalhes</button></div></article>`;
+            )}</time><span class="activity-dot"></span><div><div class="activity-event-head">
+              <b>${esc(a.action || 'alteração')}</b><span>${esc(a.user_name || a.user_email || 'Sistema')}</span>
+              </div>
+              <p>${esc(a.entity_type || 'registo')} · <code>${esc(a.entity_id || '')}</code>${changes.length ? ` · ${__pl(changes.length, 'campo alterado', 'campos alterados')}` : ''}</p>
+              </div><div class="actions"><button class="btn" data-audit-detail="${a.id}">Detalhes</button>
+              </div></article>`;
           })
           .join('') || '<div class="empty">Sem atividade com estes filtros.</div>';
       $$('[data-audit-detail]').forEach(

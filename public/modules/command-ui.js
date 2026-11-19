@@ -33,8 +33,14 @@ export function createCommandUi(ctx) {
     getUser,
     getCurrent,
   } = ctx;
+  const fairPickButton = (f, attr, icon) =>
+    `<button type="button" ${attr}="${esc(f.id)}"><span>${icon}</span><b>${esc(f.name)}</b><small>${esc([f.city, f.country].filter(Boolean).join(' · '))}</small></button>`;
+  const fairPickerHtml = (title, fairs, attr, icon) =>
+    `<div class="modal-head"><div><h3>${title}</h3><small>Escolhe a Feira:</small></div><button class="btn" data-close>Fechar</button></div>` +
+    `<div class="quick-create-grid">${fairs.map((f) => fairPickButton(f, attr, icon)).join('')}</div>`;
   async function openQuickCreate() {
-    modal(`<div class="modal-head"><div><h3>Criação rápida</h3><small>Escolhe o que queres criar. Os dados necessários só são carregados depois da escolha.</small></div><button class="btn" data-close>Fechar</button></div><div class="quick-create-grid">
+    modal(`<div class="modal-head"><div><h3>Criação rápida</h3><small>Escolhe o que queres criar. Os dados necessários só são carregados depois da escolha.</small></div><button class="btn"
+      data-close>Fechar</button></div><div class="quick-create-grid">
     <button data-quick-kind="fair"><span>🌍</span><b>Feira</b><small>Nova operação</small></button>
     <button data-quick-kind="project"><span>🏗️</span><b>Projeto / Stand</b><small>Associar a uma Feira</small></button>
     <button data-quick-kind="worker"><span>👷</span><b>Trabalhador</b><small>Nova pessoa</small></button>
@@ -70,7 +76,10 @@ export function createCommandUi(ctx) {
       return editFair();
     }
     modal(
-      `<div class="modal-head"><h3>Novo Projeto / Stand</h3><button class="btn" data-close>Fechar</button></div><form id="qpForm" class="form"><label class="full">Feira<select id="qpFair">${selectOptions(fairs, '', (x) => x.name, 'Selecionar Feira')}</select></label><label>Projeto / Stand<input id="qpName" required></label><label>Cliente<input id="qpClient"></label><label>Hall<input id="qpHall"></label><label>N.º Stand<input id="qpStand"></label><div class="modal-actions full"><button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Criar</button></div></form>`,
+      `<div class="modal-head"><h3>Novo Projeto / Stand</h3><button class="btn" data-close>Fechar</button></div><form id="qpForm" class="form"><label class="full">Feira<select
+        id="qpFair">${selectOptions(fairs, '', (x) => x.name, 'Selecionar Feira')}</select></label><label>Projeto / Stand<input id="qpName" required></label><label>Cliente<input
+        id="qpClient"></label><label>Hall<input id="qpHall"></label><label>N.º Stand<input id="qpStand"></label><div class="modal-actions full"><button type="button" class="btn"
+        data-close>Cancelar</button><button class="btn primary">Criar</button></div></form>`,
     );
     $('#qpForm').onsubmit = async (e) => {
       e.preventDefault();
@@ -98,7 +107,12 @@ export function createCommandUi(ctx) {
     }
     const label = type === 'task' ? 'Tarefa' : 'Requisito';
     modal(
-      `<div class="modal-head"><h3>Novo ${label}</h3><button class="btn" data-close>Fechar</button></div><form id="qpointForm" class="form"><label class="full">Feira<select id="qpointFair">${selectOptions(fairs, '', (x) => x.name, 'Selecionar Feira')}</select></label><label class="full">${label}<input id="qpointTitle" required></label><label>Prazo<input id="qpointDue" type="date"></label><label>Estado<select id="qpointState">${(type === 'task' ? ['Por fazer', 'Em curso', 'Concluído'] : ['Por tratar', 'Em curso', 'Concluído', 'Não aplicável']).map((x) => `<option>${x}</option>`).join('')}</select></label><label class="full">Notas<textarea id="qpointNotes" rows="2"></textarea></label><div class="modal-actions full"><button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Criar</button></div></form>`,
+      `<div class="modal-head"><h3>Novo ${label}</h3><button class="btn" data-close>Fechar</button></div><form id="qpointForm" class="form"><label class="full">Feira<select
+        id="qpointFair">${selectOptions(fairs, '', (x) => x.name, 'Selecionar Feira')}</select></label><label class="full">${label}<input id="qpointTitle" required></label><label>Prazo<input
+        id="qpointDue" type="date"></label><label>Estado<select
+        id="qpointState">${(type === 'task' ? ['Por fazer', 'Em curso', 'Concluído'] : ['Por tratar', 'Em curso', 'Concluído', 'Não aplicável']).map((x) => `<option>${x}</option>`).join('')}</select>
+        </label><label class="full">Notas<textarea id="qpointNotes" rows="2"></textarea></label><div class="modal-actions full"><button type="button" class="btn" data-close>Cancelar</button><button
+        class="btn primary">Criar</button></div></form>`,
     );
     $('#qpointForm').onsubmit = async (e) => {
       e.preventDefault();
@@ -123,7 +137,13 @@ export function createCommandUi(ctx) {
     if (!fairs.length) return toast('Cria primeiro uma Feira.');
     const workers = (await records('worker', { archived: 'all' })).filter((x) => !x.archived);
     modal(
-      `<div class="modal-head"><h3>Nova viagem</h3><button class="btn" data-close>Fechar</button></div><form id="qtForm" class="form"><label>Feira<select id="qtFair">${selectOptions(fairs, '', (x) => x.name, 'Selecionar Feira')}</select></label><label>Tipo<select id="qtType"><option>Voo Ida</option><option>Voo Volta</option><option>Aluguer de Carro</option></select></label><label>Data<input id="qtDate" type="date"></label><label>Companhia / Empresa<input id="qtCompany"></label><label class="full">Trabalhadores<div class="bulk-list compact">${workers.map((w) => `<label><input type="checkbox" value="${esc(w.id)}"> <span><b>${esc(w.name)}</b><small>${esc(w.role || '')}</small></span></label>`).join('')}</div></label><div class="modal-actions full"><button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Criar</button></div></form>`,
+      `<div class="modal-head"><h3>Nova viagem</h3><button class="btn" data-close>Fechar</button></div><form id="qtForm" class="form"><label>Feira<select
+        id="qtFair">${selectOptions(fairs, '', (x) => x.name, 'Selecionar Feira')}</select></label><label>Tipo<select id="qtType"><option>Voo Ida</option><option>Voo Volta</option>
+        <option>Aluguer de Carro</option></select></label><label>Data<input id="qtDate" type="date"></label><label>Companhia / Empresa<input id="qtCompany"></label><label
+        class="full">Trabalhadores<div
+        class="bulk-list ` +
+        `compact">${workers.map((w) => `<label><input type="checkbox" value="${esc(w.id)}"> <span><b>${esc(w.name)}</b><small>${esc(w.role || '')}</small></span></label>`).join('')}</div>
+        </label><div class="modal-actions full"><button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Criar</button></div></form>`,
     );
     $('#qtForm').onsubmit = async (e) => {
       e.preventDefault();
@@ -165,15 +185,21 @@ export function createCommandUi(ctx) {
       ].sort((a, b) => a.localeCompare(b, 'pt'));
     const categoryOptions = (fid) => {
       const xs = categories(fid);
-      return `<option value="">${xs.length ? 'Selecionar categoria orçamentada' : 'Sem categorias orçamentadas'}</option>${xs.map((x) => `<option value="${esc(x)}">${esc(x)}</option>`).join('')}<option value="__other__">Outra categoria…</option>`;
+      return `<option
+        value="">${xs.length ? 'Selecionar categoria orçamentada' : 'Sem categorias orçamentadas'}</option>${xs.map((x) => `<option value="${esc(x)}">${esc(x)}</option>`).join('')}<option
+        value="__other__">Outra categoria…</option>`;
     };
     modal(
-      `<div class="modal-head"><h3>Novo custo</h3><button class="btn" data-close>Fechar</button></div><form id="qcForm" class="form"><label>Feira<select id="qcFair">${selectOptions(active, preferredFairId, (x) => x.name, 'Selecionar Feira')}</select></label><label>Fase<select id="qcStage"><option>Adjudicado</option><option>Gasto</option></select></label><label>Categoria<select id="qcCat">${categoryOptions(preferredFairId || '')}</select><input id="qcCatOther" class="hidden" placeholder="Outra categoria"></label><label>Valor<input id="qcAmount" type="number" min="0" step="0.01" required></label><label>Fornecedor<select id="qcSupplier">${selectOptions(
-        suppliers.filter((x) => !x.archived),
-        '',
-        (x) => x.name,
-        'Sem fornecedor',
-      )}</select></label><label>Descrição<input id="qcDesc"></label><div class="modal-actions full"><button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Criar</button></div></form>`,
+      `<div class="modal-head"><h3>Novo custo</h3><button class="btn" data-close>Fechar</button></div><form id="qcForm" class="form"><label>Feira<select
+        id="qcFair">${selectOptions(active, preferredFairId, (x) => x.name, 'Selecionar Feira')}</select></label><label>Fase<select id="qcStage"><option>Adjudicado</option><option>Gasto</option>
+        </select></label><label>Categoria<select id="qcCat">${categoryOptions(preferredFairId || '')}</select><input id="qcCatOther" class="hidden"
+        placeholder="Outra categoria"></label><label>Valor<input id="qcAmount" type="number" min="0" step="0.01" required></label><label>Fornecedor<select id="qcSupplier">${selectOptions(
+          suppliers.filter((x) => !x.archived),
+          '',
+          (x) => x.name,
+          'Sem fornecedor',
+        )}</select></label><label>Descrição<input id="qcDesc"></label><div class="modal-actions full"><button type="button" class="btn" data-close>Cancelar</button><button
+        class="btn primary">Criar</button></div></form>`,
     );
     const syncCats = () => {
       $('#qcCat').innerHTML = categoryOptions($('#qcFair').value);
@@ -248,18 +274,24 @@ export function createCommandUi(ctx) {
     const favs = favoritePages().filter((x) => x !== 'templates'),
       recents = recentPages().filter((x) => x !== 'templates' && !favs.includes(x)),
       recentItems = recentEntities();
+    const pageButton = (p) => `<button data-search-page="${p}">${esc(titles[p] || p)}</button>`;
     modal(
-      `<div class="modal-head"><div><h3>Pesquisa global</h3><small>Pesquisa no servidor local sem carregar a base inteira para o ecrã.</small></div><button class="btn" data-close>Fechar</button></div><input id="globalQ" class="global-search-input" autofocus placeholder="Pesquisa ou escreve uma ação…"><div class="global-search-hint"><span>Usa ↑ ↓ para navegar e Enter para abrir</span><span><kbd>Ctrl K</kbd> pesquisar · <kbd>Alt N</kbd> criar</span></div><div id="globalShortcuts" class="global-shortcuts">${favs.length ? `<div><b>★ Favoritos</b>${favs.map((p) => `<button data-search-page="${p}">${esc(titles[p] || p)}</button>`).join('')}</div>` : ''}${recents.length ? `<div><b>Páginas recentes</b>${recents.map((p) => `<button data-search-page="${p}">${esc(titles[p] || p)}</button>`).join('')}</div>` : ''}${
-        recentItems.length
-          ? `<div><b>Registos recentes</b>${recentItems
-              .slice(0, 6)
-              .map(
-                (x) =>
-                  `<button data-recent-type="${esc(x.type)}" data-recent-id="${esc(x.id)}">${esc(x.label)}</button>`,
-              )
-              .join('')}</div>`
-          : ''
-      }</div><div id="globalResults" class="global-results"><div class="empty">${favs.length || recents.length ? 'Pesquisa acima ou usa os atalhos.' : 'Começa a escrever para pesquisar.'}</div></div>`,
+      `<div class="modal-head"><div><h3>Pesquisa global</h3><small>Pesquisa no servidor local sem carregar a base inteira para o ecrã.</small></div><button class="btn" data-close>Fechar</button>
+        </div><input id="globalQ" class="global-search-input" autofocus placeholder="Pesquisa ou escreve uma ação…"><div class="global-search-hint">
+        <span>Usa ↑ ↓ para navegar e Enter para abrir</span><span><kbd>Ctrl K</kbd> pesquisar · <kbd>Alt N</kbd> criar</span></div><div id="globalShortcuts"
+        class="global-shortcuts">` +
+        `${favs.length ? `<div><b>★ Favoritos</b>${favs.map(pageButton).join('')}</div>` : ''}${recents.length ? `<div><b>Páginas recentes</b>${recents.map(pageButton).join('')}</div>` : ''}${
+          recentItems.length
+            ? `<div><b>Registos recentes</b>${recentItems
+                .slice(0, 6)
+                .map(
+                  (x) =>
+                    `<button data-recent-type="${esc(x.type)}" data-recent-id="${esc(x.id)}">${esc(x.label)}</button>`,
+                )
+                .join('')}</div>`
+            : ''
+        }</div><div id="globalResults" class="global-results"><div class="empty">${favs.length || recents.length ? 'Pesquisa acima ou usa os atalhos.' : 'Começa a escrever para pesquisar.'}</div>
+        </div>`,
     );
     $$('[data-search-page]').forEach(
       (b) =>
@@ -360,7 +392,8 @@ export function createCommandUi(ctx) {
         items
           .map(({ type, item }, i) => {
             const p = searchResultPresentation(type, item, { fmtDate, euro });
-            return `<button class="global-result" data-search-index="${i}"><span>${esc(labels[type] || type)}</span><div><b>${esc(p.title || 'Resultado')}</b><small>${esc(p.meta || '')}</small></div><i>→</i></button>`;
+            return `<button class="global-result" data-search-index="${i}"><span>${esc(labels[type] || type)}</span><div><b>${esc(p.title || 'Resultado')}</b><small>${esc(p.meta || '')}</small></div>
+              <i>→</i></button>`;
           })
           .join('');
       if (!cmd.length && !items.length) host.innerHTML = '<div class="empty">Sem resultados.</div>';
@@ -525,7 +558,12 @@ export function createCommandUi(ctx) {
               ${Number(t.costAmount) > 0 ? `<br><b>${euro(t.costAmount)}</b>` : ''}
             </div>
             <div class="fleet-row-actions">
-              ${t.fairId ? `<button class="btn compact" data-tr-ldm="${esc(t.fairId)}" data-tr-id="${esc(t.id)}">📐 LDM</button><button class="btn compact" data-tr-quotes="${esc(t.fairId)}">💶 Frete</button><button class="btn compact" data-tr-fair="${esc(t.fairId)}">Feira →</button>` : ''}
+              ${
+                t.fairId
+                  ? `<button class="btn compact" data-tr-ldm="${esc(t.fairId)}" data-tr-id="${esc(t.id)}">📐 LDM</button>` +
+                    `<button class="btn compact" data-tr-quotes="${esc(t.fairId)}">💶 Frete</button><button class="btn compact" data-tr-fair="${esc(t.fairId)}">Feira →</button>`
+                  : ''
+              }
             </div>
           </div>`;
           })
@@ -621,7 +659,11 @@ export function createCommandUi(ctx) {
   }
   async function renderCargoClaims() {
     $('#view').innerHTML =
-      `<div class="page-head"><div><h3>Danos de Carga & Sinistros (CMR)</h3><p>Registo e emissão de autos formais de não-conformidade e quebras no transporte.</p></div><div class="actions"><button class="btn primary" id="openClaimsBtn">⚠️ Abrir Registo de Danos</button></div></div><div class="empty helpful" style="padding:40px 20px;text-align:center"><h4>⚠️ Registo de Não-Conformidades & Danos de Carga</h4><p style="margin:8px 0 16px;color:#64748b">Regista danos em transporte, reservas no documento CMR e gera o auto formal com 1 clique.</p><button class="btn primary" id="openClaimsCenterBtn">Abrir Danos de Transporte</button></div>`;
+      `<div class="page-head"><div><h3>Danos de Carga & Sinistros (CMR)</h3><p>Registo e emissão de autos formais de não-conformidade e quebras no transporte.</p></div><div class="actions"><button
+        class="btn primary" id="openClaimsBtn">⚠️ Abrir Registo de Danos</button></div></div><div class="empty helpful" style="padding:40px 20px;text-align:center">
+        <h4>⚠️ Registo de Não-Conformidades & Danos de Carga</h4><p
+        style="margin:8px 0 16px;color:#64748b">Regista danos em transporte, reservas no documento CMR e gera o auto formal com 1 clique.</p><button class="btn primary"
+        id="openClaimsCenterBtn">Abrir Danos de Transporte</button></div>`;
     const open = async () => {
       const fairs = (await records('fair', { archived: 'all' })).filter(fairActive);
       if (!fairs.length) return toast('Cria primeiro uma Feira ativa para registar danos de carga.');
@@ -640,9 +682,7 @@ export function createCommandUi(ctx) {
           openFairDetail,
         });
       }
-      modal(
-        `<div class="modal-head"><div><h3>⚠️ Danos de Carga & Sinistros (CMR)</h3><small>Escolhe a Feira:</small></div><button class="btn" data-close>Fechar</button></div><div class="quick-create-grid">${fairs.map((f) => `<button type="button" data-pick-claims-fair="${esc(f.id)}"><span>⚠️</span><b>${esc(f.name)}</b><small>${esc([f.city, f.country].filter(Boolean).join(' · '))}</small></button>`).join('')}</div>`,
-      );
+      modal(fairPickerHtml('⚠️ Danos de Carga & Sinistros (CMR)', fairs, 'data-pick-claims-fair', '⚠️'));
       $$('[data-pick-claims-fair]').forEach(
         (b) =>
           (b.onclick = async () => {
@@ -670,7 +710,10 @@ export function createCommandUi(ctx) {
   }
   async function renderFieldLeadPage() {
     $('#view').innerHTML =
-      `<div class="page-head"><div><h3>Painel do Encarregado de Terreno</h3><p>Modo "Dia de Montagem / Obra" para acompanhamento no local.</p></div><div class="actions"><button class="btn primary" id="openFieldBtn">👷 Abrir Painel de Terreno</button></div></div><div class="empty helpful" style="padding:40px 20px;text-align:center"><h4>👷 Painel do Encarregado de Terreno</h4><p style="margin:8px 0 16px;color:#64748b">Acesso direto ao controlo diário de cais, camiões agendados, equipa e checklist operacional.</p><button class="btn primary" id="openFieldCenterBtn">Abrir Modo Terreno</button></div>`;
+      `<div class="page-head"><div><h3>Painel do Encarregado de Terreno</h3><p>Modo "Dia de Montagem / Obra" para acompanhamento no local.</p></div><div class="actions"><button class="btn primary"
+        id="openFieldBtn">👷 Abrir Painel de Terreno</button></div></div><div class="empty helpful" style="padding:40px 20px;text-align:center"><h4>👷 Painel do Encarregado de Terreno</h4><p
+        style="margin:8px 0 16px;color:#64748b">Acesso direto ao controlo diário de cais, camiões agendados, equipa e checklist operacional.</p><button class="btn primary"
+        id="openFieldCenterBtn">Abrir Modo Terreno</button></div>`;
     const open = async () => {
       const m = await import('./field-lead-dashboard.js');
       m.openFieldLeadFromHeader({
@@ -695,7 +738,11 @@ export function createCommandUi(ctx) {
   }
   async function renderSubcontractorsPage() {
     $('#view').innerHTML =
-      `<div class="page-head"><div><h3>Mapa de Horas de Subcontratados</h3><p>Registo de subcontratados, dias de presença e folha de assinaturas no local.</p></div><div class="actions"><button class="btn primary" id="openSubBtn">⏱️ Abrir Mapa de Horas</button></div></div><div class="empty helpful" style="padding:40px 20px;text-align:center"><h4>⏱️ Mapa de Horas de Subcontratados</h4><p style="margin:8px 0 16px;color:#64748b">Identifica o subcontratado, aponta os dias e imprime a folha para o responsável no local recolher as assinaturas.</p><button class="btn primary" id="openSubCenterBtn">Abrir Folha de Subcontratados</button></div>`;
+      `<div class="page-head"><div><h3>Mapa de Horas de Subcontratados</h3><p>Registo de subcontratados, dias de presença e folha de assinaturas no local.</p></div><div class="actions"><button
+        class="btn primary" id="openSubBtn">⏱️ Abrir Mapa de Horas</button></div></div><div class="empty helpful" style="padding:40px 20px;text-align:center">
+        <h4>⏱️ Mapa de Horas de Subcontratados</h4><p
+        style="margin:8px 0 16px;color:#64748b">Identifica o subcontratado, aponta os dias e imprime a folha para o responsável no local recolher as assinaturas.</p><button class="btn primary"
+        id="openSubCenterBtn">Abrir Folha de Subcontratados</button></div>`;
     const open = async () => {
       const fairs = (await records('fair', { archived: 'all' })).filter(fairActive);
       if (!fairs.length) return toast('Cria primeiro uma Feira ativa para abrir o Mapa de Horas.');
@@ -713,9 +760,7 @@ export function createCommandUi(ctx) {
           openFairDetail,
         });
       }
-      modal(
-        `<div class="modal-head"><div><h3>⏱️ Mapa de Horas de Subcontratados</h3><small>Escolhe a Feira:</small></div><button class="btn" data-close>Fechar</button></div><div class="quick-create-grid">${fairs.map((f) => `<button type="button" data-pick-sub-fair="${esc(f.id)}"><span>⏱️</span><b>${esc(f.name)}</b><small>${esc([f.city, f.country].filter(Boolean).join(' · '))}</small></button>`).join('')}</div>`,
-      );
+      modal(fairPickerHtml('⏱️ Mapa de Horas de Subcontratados', fairs, 'data-pick-sub-fair', '⏱️'));
       $$('[data-pick-sub-fair]').forEach(
         (b) =>
           (b.onclick = async () => {

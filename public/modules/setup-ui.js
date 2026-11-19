@@ -119,16 +119,35 @@ export function createSetupPage(ctx) {
       done = steps.filter((x) => x[1]).length,
       pct = Math.round((done / steps.length) * 100);
     $('#view').innerHTML =
-      `<div class="page-head"><div><h3>Primeiros passos</h3><p>Configura apenas o essencial. Podes completar o resto à medida que fores usando o programa.</p></div>${c.onboardingCompleted ? '<span class="tag">Configuração concluída</span>' : `<span class="tag">${done}/${steps.length} passos</span>`}</div>
-    <div class="setup-overview card"><div><b>${pct}%</b><span>Preparação inicial</span></div><div class="setup-progress-line"><i style="width:${pct}%"></i></div><p>A ordem recomendada é: empresa → alguns trabalhadores → fornecedores habituais → modelo base → primeira Feira real.</p></div>
+      `<div class="page-head"><div><h3>Primeiros passos</h3>
+        <p>Configura apenas o essencial. Podes completar o resto à medida que fores usando o programa.</p>
+        </div>${
+          c.onboardingCompleted
+            ? '<span class="tag">Configuração concluída</span>'
+            : `<span
+        class="tag">${done}/${steps.length} passos</span>`
+        }</div>
+    <div class="setup-overview card"><div><b>${pct}%</b><span>Preparação inicial</span></div><div
+      class="setup-progress-line"><i style="width:${pct}%"></i></div>
+      <p>A ordem recomendada é: empresa → alguns trabalhadores → fornecedores habituais → modelo base → primeira Feira real.</p>
+      </div>
     <div class="onboarding-progress">${steps.map(([n, ok, m]) => `<div class="${ok ? 'done' : ''}"><i>${ok ? '✓' : '○'}</i><b>${n}</b><small>${m}</small></div>`).join('')}</div>
     <div class="setup-layout">
       <section class="card"><div class="card-head"><div><h4>1 · Dados da empresa</h4><small>Já vieram preenchidos do assistente de primeiro arranque. Podes ajustá-los aqui.</small></div></div>
         <form id="setupForm" class="form">
           <label class="full">Nome da empresa<input id="setupCompany" value="${esc(c.companyName || '')}" placeholder="Ex.: Quality Impact LDA" required></label>
           <label>Empresa dos trabalhadores internos<input id="setupInternalCompany" value="${esc(c.defaultInternalCompany || c.companyName || '')}"></label>
-          <label>País<select id="setupCountry">${['Portugal', 'Espanha', 'França', 'Alemanha', 'Itália', 'Outro'].map((x) => `<option ${x === c.country ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
-          <label>Moeda<select id="setupCurrency"><option value="EUR" ${c.currency === 'EUR' ? 'selected' : ''}>EUR (€)</option><option value="GBP" ${c.currency === 'GBP' ? 'selected' : ''}>GBP (£)</option><option value="USD" ${c.currency === 'USD' ? 'selected' : ''}>USD ($)</option></select></label>
+          <label>País<select
+            id="setupCountry">${['Portugal', 'Espanha', 'França', 'Alemanha', 'Itália', 'Outro']
+              .map(
+                (x) => `<option
+            ${x === c.country ? 'selected' : ''}>${x}</option>`,
+              )
+              .join('')}</select></label>
+          <label>Moeda<select id="setupCurrency"><option value="EUR"
+            ${c.currency === 'EUR' ? 'selected' : ''}>EUR (€)</option><option value="GBP"
+            ${c.currency === 'GBP' ? 'selected' : ''}>GBP (£)</option><option value="USD"
+            ${c.currency === 'USD' ? 'selected' : ''}>USD ($)</option></select></label>
           <label>Ano operacional inicial<input id="setupYear" type="number" min="2020" max="2100" value="${Number(c.startYear || new Date().getFullYear())}"></label>
           <label class="full">Notas / convenções internas<textarea id="setupNotes" rows="3">${esc(c.notes || '')}</textarea></label>
           <div class="modal-actions full"><button class="btn primary">Guardar dados base</button></div>
@@ -136,15 +155,30 @@ export function createSetupPage(ctx) {
       </section>
       <section class="card"><h4>2 · Preparar a operação</h4><p class="settings-note">Não precisas de importar tudo. Começa por uma Feira real e vai acrescentando o que precisares.</p>
         <div class="quick-start-grid">
-          <button class="quick-start" id="setupWorker"><span>👷</span><b>Adicionar trabalhador</b><small>Começa por 3–5 pessoas habituais · ${__pl(workersCount, 'registado', 'registados')}</small></button>
-          <button class="quick-start" id="setupSupplier"><span>🤝</span><b>Adicionar fornecedor</b><small>Hotéis, transportes, alugueres… · ${__pl(suppliersCount, 'registado', 'registados')}</small></button>
-          <button class="quick-start" id="setupStarterTemplate"><span>🧩</span><b>${templatesCount ? 'Ver modelos' : 'Criar modelo base recomendado'}</b><small>${templatesCount ? `${__pl(templatesCount, 'modelo', 'modelos')} disponível(is)` : 'Tarefas, requisitos e categorias habituais'}</small></button>
-          <button class="quick-start" id="setupFair"><span>🌍</span><b>Criar primeira Feira</b><small>Usa uma operação real para afinar o fluxo · ${__pl(fairsCount, 'registada', 'registadas')}</small></button>
+          <button class="quick-start"
+            id="setupWorker"><span>👷</span><b>Adicionar trabalhador</b><small>Começa por 3–5 pessoas habituais · ${__pl(workersCount, 'registado', 'registados')}</small></button>
+          <button class="quick-start"
+            id="setupSupplier"><span>🤝</span><b>Adicionar fornecedor</b><small>Hotéis, transportes, alugueres… · ${__pl(suppliersCount, 'registado', 'registados')}</small></button>
+          <button class="quick-start"
+            id="setupStarterTemplate"><span>🧩</span><b>${templatesCount ? 'Ver modelos' : 'Criar modelo base recomendado'}</b>` +
+      `<small>${
+        templatesCount
+          ? `${__pl(templatesCount, 'modelo', 'modelos')} ` + `disponível(is)`
+          : 'Tarefas, requisitos e categorias habituais'
+      }</small></button>
+          <button class="quick-start"
+            id="setupFair"><span>🌍</span><b>Criar primeira Feira</b><small>Usa uma operação real para afinar o fluxo · ${__pl(fairsCount, 'registada', 'registadas')}</small></button>
           <button class="quick-start" id="setupImport"><span>⬆️</span><b>Importar listas</b><small>Opcional · CSV / XLSX</small></button>
           <button class="quick-start" id="setupToday"><span>⚡</span><b>Abrir Hoje</b><small>O cockpit ganha utilidade assim que houver dados reais.</small></button>
         </div>
-        <div class="setup-tip"><b>Recomendação</b><p>Não carregues toda a empresa logo no primeiro dia. Cria uma Feira real, acompanha-a do início ao fim e usa o que encontrares no trabalho diário para afinarmos o programa.</p></div>
-        <div class="setup-finish"><b>Quando estiveres pronto</b><p>Concluir apenas esconde este assistente como página inicial. Podes voltar aqui a qualquer momento pelo menu.</p><button class="btn primary" id="setupFinish">${c.onboardingCompleted ? 'Guardar e ir para Hoje' : 'Concluir configuração e abrir Hoje'}</button></div>
+        <div class="setup-tip"><b>Recomendação</b>
+          <p>Não carregues toda a empresa logo no primeiro dia. Cria uma Feira real, acompanha-a do início ao fim e usa o que encontrares no trabalho diário para afinarmos o programa.</p>
+          </div>
+        <div class="setup-finish"><b>Quando estiveres pronto</b>
+          <p>Concluir apenas esconde este assistente como página inicial. Podes voltar aqui a qualquer momento pelo menu.</p>
+          <button class="btn primary"
+          id="setupFinish">${c.onboardingCompleted ? 'Guardar e ir para Hoje' : 'Concluir configuração e abrir Hoje'}</button>
+          </div>
       </section>
     </div>`;
     $('#setupForm').onsubmit = async (e) => {

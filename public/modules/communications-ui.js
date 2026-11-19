@@ -34,7 +34,9 @@ export function createCommunicationsPage(ctx) {
       channel: 'both',
       audience: 'worker',
       subject: '{{feira}} · Viagem',
-      body: 'Olá {{nome}},\n\nA tua deslocação para a {{feira}} está a ser preparada.\n📍 {{cidade}}, {{pais}}\n📅 {{data_inicio}} → {{data_fim}}\n\nConfirma, por favor, que recebeste esta informação.',
+      body:
+        'Olá {{nome}},\n\nA tua deslocação para a {{feira}} está a ser preparada.\n📍 {{cidade}}, ' +
+        '{{pais}}\n📅 {{data_inicio}} → {{data_fim}}\n\nConfirma, por favor, que recebeste esta informação.',
     },
     {
       id: 'builtin-doc',
@@ -50,7 +52,10 @@ export function createCommunicationsPage(ctx) {
       channel: 'email',
       audience: 'supplier',
       subject: 'Pedido de orçamento · {{feira}}',
-      body: 'Bom dia,\n\nSolicitamos orçamento para os serviços associados à {{feira}}, em {{cidade}}, {{pais}}.\nDatas previstas: {{data_inicio}} → {{data_fim}}.\n\nAgradecemos o envio da melhor proposta e condições.\n\nCumprimentos,\n{{empresa}}',
+      body:
+        'Bom dia,\n\nSolicitamos orçamento para os serviços associados à {{feira}}, em {{cidade}}, ' +
+        '{{pais}}.\nDatas previstas: {{data_inicio}} → {{data_fim}}.\n\nAgradecemos o envio da melhor proposta ' +
+        'e condições.\n\nCumprimentos,\n{{empresa}}',
     },
     {
       id: 'builtin-reminder',
@@ -82,10 +87,45 @@ export function createCommunicationsPage(ctx) {
     const active = fairs
       .filter((f) => !f.isClosed && f.state !== 'Concluída')
       .sort((a, b) => String(a.eventStart || '').localeCompare(String(b.eventStart || '')));
-    $('#view').innerHTML =
-      `<div class="page-head"><div><h3>Centro de Comunicação</h3><p>Prepara mensagens para equipa e fornecedores sem voltar a escrever a mesma informação.</p></div><div class="actions">${getUser()?.role !== 'viewer' ? '<button class="btn" id="commTemplates">Modelos</button>' : ''}<span class="tag">${smtp.configured ? 'SMTP configurado' : 'Email por programa de correio'}</span></div></div>
-      <div class="communication-layout"><section class="card"><h4>Preparar mensagem</h4><div class="form"><label class="full">Feira<select id="commFair">${selectOptions(active, '', (x) => x.name, 'Selecionar Feira')}</select></label><label>Destinatário<select id="commAudience"><option value="worker">Trabalhador</option><option value="supplier">Fornecedor</option></select></label><label>Pessoa / entidade<select id="commRecipient"><option value="">Seleciona primeiro uma Feira</option></select></label><label class="full">Modelo<select id="commTemplate">${templates.map((t) => `<option value="${esc(t.id)}">${esc(t.name)}${t.id.startsWith('builtin-') ? ' · sistema' : ''}</option>`).join('')}</select></label><label class="full">Assunto<input id="commSubject"></label><label class="full">Mensagem<textarea id="commBody" rows="14"></textarea></label></div><div class="communication-actions">${getUser()?.role === 'viewer' ? '<span class="tag">Modo consulta · sem ações externas</span>' : `<button class="btn" id="commCopy">📋 Copiar</button><button class="btn" id="commWhatsapp">💬 WhatsApp</button><button class="btn" id="commMailto">✉️ Abrir email</button>${smtp.configured ? '<button class="btn primary" id="commSend">Enviar por SMTP</button>' : ''}`}</div><small class="settings-note">Placeholders disponíveis nos modelos: {{nome}}, {{feira}}, {{cidade}}, {{pais}}, {{data_inicio}}, {{data_fim}}, {{empresa}}, {{email}}, {{telefone}}.</small></section>
-        <section class="card"><div class="card-head"><div><h4>Histórico</h4><small>${__pl(logs.length, 'ação', 'ações')}</small></div><button class="btn" id="commExport">Exportar</button></div><div class="communication-history-tools"><input id="commHistoryQ" placeholder="Pesquisar destinatário ou assunto..."><select id="commHistoryChannel"><option value="">Todos os canais</option><option value="copy">Cópia</option><option value="whatsapp">WhatsApp</option><option value="mailto">Email app</option><option value="smtp">SMTP</option></select></div><div class="communication-log" id="communicationHistory"></div></section></div>`;
+    $('#view').innerHTML = `<div class="page-head"><div><h3>Centro de Comunicação</h3>
+        <p>Prepara mensagens para equipa e fornecedores sem voltar a escrever a mesma informação.</p></div>
+        <div
+        class="actions">${getUser()?.role !== 'viewer' ? '<button class="btn" id="commTemplates">Modelos</button>' : ''}<span
+        class="tag">${smtp.configured ? 'SMTP configurado' : 'Email por programa de correio'}</span></div>
+        </div>
+      <div class="communication-layout"><section class="card"><h4>Preparar mensagem</h4><div class="form">
+        <label class="full">Feira<select
+        id="commFair">${selectOptions(active, '', (x) => x.name, 'Selecionar Feira')}</select>
+        </label><label>Destinatário<select id="commAudience"><option value="worker">Trabalhador</option>
+        <option value="supplier">Fornecedor</option></select></label><label>Pessoa / entidade<select
+        id="commRecipient"><option value="">Seleciona primeiro uma Feira</option></select></label><label
+        class="full">Modelo<select id="commTemplate">${templates
+          .map(
+            (t) => `<option
+        value="${esc(t.id)}">${esc(t.name)}${t.id.startsWith('builtin-') ? ' · sistema' : ''}</option>`,
+          )
+          .join('')}</select>
+        </label><label class="full">Assunto<input id="commSubject"></label><label
+        class="full">Mensagem<textarea id="commBody" rows="14"></textarea></label></div><div
+        class="communication-actions">${
+          getUser()?.role === 'viewer'
+            ? '<span class="tag">Modo consulta · sem ações externas</span>'
+            : `<button
+        class="btn" id="commCopy">📋 Copiar</button><button class="btn"
+        id="commWhatsapp">💬 WhatsApp</button><button class="btn"
+        id="commMailto">✉️ Abrir email</button>${smtp.configured ? '<button class="btn primary" id="commSend">Enviar por SMTP</button>' : ''}`
+        }</div>
+        <small
+        class="settings-note">Placeholders disponíveis nos modelos: {{nome}}, {{feira}}, {{cidade}}, {{pais}}, {{data_inicio}}, {{data_fim}}, {{empresa}}, {{email}}, {{telefone}}.</small>
+        </section>
+        <section class="card"><div class="card-head"><div><h4>Histórico</h4>
+          <small>${__pl(logs.length, 'ação', 'ações')}</small></div><button class="btn"
+          id="commExport">Exportar</button></div><div class="communication-history-tools"><input
+          id="commHistoryQ" placeholder="Pesquisar destinatário ou assunto..."><select
+          id="commHistoryChannel"><option value="">Todos os canais</option><option
+          value="copy">Cópia</option><option value="whatsapp">WhatsApp</option><option
+          value="mailto">Email app</option><option value="smtp">SMTP</option></select></div><div
+          class="communication-log" id="communicationHistory"></div></section></div>`;
     const fairMap = new Map(fairs.map((x) => [String(x.id), x])),
       workerMap = new Map(workers.map((x) => [String(x.id), x])),
       supplierMap = new Map(suppliers.map((x) => [String(x.id), x]));
@@ -110,7 +150,10 @@ export function createCommunicationsPage(ctx) {
           .slice(0, 80)
           .map(
             (x) =>
-              `<div><span>${esc(x.channel || 'mensagem')}</span><b>${esc(x.recipientName || x.to || '')}</b><small>${esc(x.subject || x.templateName || '')} · ${fmtDate(x.createdAt || x.created_at)}</small></div>`,
+              `<div>
+                <span>${esc(x.channel || 'mensagem')}</span><b>${esc(x.recipientName || x.to || '')}</b>` +
+              `<small>${esc(x.subject || x.templateName || '')} · ${fmtDate(x.createdAt || x.created_at)}</small>
+                </div>`,
           )
           .join('') || '<div class="empty">Sem comunicações com estes filtros.</div>';
     };
@@ -263,7 +306,21 @@ export function createCommunicationsPage(ctx) {
   }
   async function manageMessageTemplates(custom) {
     modal(
-      `<div class="modal-head"><div><h3>Modelos de comunicação</h3><small>Os modelos de sistema mantêm-se sempre disponíveis.</small></div><button class="btn" data-close>Fechar</button></div><div class="actions" style="margin-bottom:10px"><button class="btn primary" id="newMsgTemplate">+ Modelo personalizado</button></div><div class="template-picker">${custom.map((t) => `<div class="message-template-row"><div><b>${esc(t.name)}</b><small>${esc(t.audience || '')} · ${esc(t.channel || 'both')}</small></div><div class="actions"><button class="btn" data-msg-edit="${esc(t.id)}">Editar</button><button class="btn danger" data-msg-del="${esc(t.id)}">Eliminar</button></div></div>`).join('') || '<div class="empty">Ainda sem modelos personalizados.</div>'}</div>`,
+      `<div class="modal-head"><div><h3>Modelos de comunicação</h3>
+        <small>Os modelos de sistema mantêm-se sempre disponíveis.</small></div><button class="btn"
+        data-close>Fechar</button></div><div class="actions" style="margin-bottom:10px"><button
+        class="btn primary" id="newMsgTemplate">+ Modelo personalizado</button></div><div
+        class="template-picker">${
+          custom
+            .map(
+              (t) => `<div class="message-template-row"><div>
+        <b>${esc(t.name)}</b><small>${esc(t.audience || '')} · ${esc(t.channel || 'both')}</small></div><div
+        class="actions"><button class="btn" data-msg-edit="${esc(t.id)}">Editar</button><button
+        class="btn danger" data-msg-del="${esc(t.id)}">Eliminar</button></div>
+        </div>`,
+            )
+            .join('') || '<div class="empty">Ainda sem modelos personalizados.</div>'
+        }</div>`,
     );
     $('#newMsgTemplate').onclick = () => editMessageTemplate();
     $$('[data-msg-edit]').forEach((b) => (b.onclick = () => editMessageTemplate(b.dataset.msgEdit)));
@@ -286,7 +343,20 @@ export function createCommunicationsPage(ctx) {
       : { name: '', audience: 'worker', channel: 'both', subject: '', body: '' };
     closeModal();
     modal(
-      `<div class="modal-head"><h3>${id ? 'Editar' : 'Novo'} modelo</h3><button class="btn" data-close>Fechar</button></div><form id="msgTemplateForm" class="form"><label class="full">Nome<input id="mtName" value="${esc(old.name || '')}" required></label><label>Destinatário<select id="mtAudience"><option value="worker" ${old.audience === 'worker' ? 'selected' : ''}>Trabalhador</option><option value="supplier" ${old.audience === 'supplier' ? 'selected' : ''}>Fornecedor</option></select></label><label>Canal<select id="mtChannel"><option value="both" ${old.channel === 'both' ? 'selected' : ''}>WhatsApp + Email</option><option value="whatsapp" ${old.channel === 'whatsapp' ? 'selected' : ''}>WhatsApp</option><option value="email" ${old.channel === 'email' ? 'selected' : ''}>Email</option></select></label><label class="full">Assunto<input id="mtSubject" value="${esc(old.subject || '')}"></label><label class="full">Texto<textarea id="mtBody" rows="12">${esc(old.body || '')}</textarea></label><div class="modal-actions full"><button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Guardar</button></div></form>`,
+      `<div class="modal-head"><h3>${id ? 'Editar' : 'Novo'} modelo</h3><button class="btn"
+        data-close>Fechar</button></div><form id="msgTemplateForm" class="form"><label
+        class="full">Nome<input id="mtName" value="${esc(old.name || '')}"
+        required></label><label>Destinatário<select id="mtAudience"><option value="worker"
+        ${old.audience === 'worker' ? 'selected' : ''}>Trabalhador</option><option value="supplier"
+        ${old.audience === 'supplier' ? 'selected' : ''}>Fornecedor</option></select>
+        </label><label>Canal<select id="mtChannel"><option value="both"
+        ${old.channel === 'both' ? 'selected' : ''}>WhatsApp + Email</option><option value="whatsapp"
+        ${old.channel === 'whatsapp' ? 'selected' : ''}>WhatsApp</option><option value="email"
+        ${old.channel === 'email' ? 'selected' : ''}>Email</option></select></label><label
+        class="full">Assunto<input id="mtSubject" value="${esc(old.subject || '')}"></label><label
+        class="full">Texto<textarea id="mtBody" rows="12">${esc(old.body || '')}</textarea></label><div
+        class="modal-actions full"><button type="button" class="btn" data-close>Cancelar</button><button
+        class="btn primary">Guardar</button></div></form>`,
     );
     $('#msgTemplateForm').onsubmit = async (e) => {
       e.preventDefault();

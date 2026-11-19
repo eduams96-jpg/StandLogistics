@@ -132,18 +132,39 @@ export function createDocumentsPage(ctx) {
         maxSize: 180,
       });
     let lastRows = [];
-    $('#view').innerHTML =
-      `<div class="page-head"><div><h3>Documentação</h3><p>Controlo transversal de identificação, validades e ficheiros anexados dos trabalhadores.</p></div>${canEdit ? '<button class="btn primary" id="newDoc">+ Documento</button>' : ''}</div>
-      <div class="kpis"><div class="kpi"><span>Em dia</span><b>${counts.ok}</b></div><div class="kpi"><span>A caducar ≤30d</span><b>${counts.soon}</b></div><div class="kpi"><span>Caducados</span><b>${counts.expired}</b></div><div class="kpi"><span>Dados em falta</span><b>${counts.missing}</b></div><div class="kpi"><span class="${noUploadCount ? 'bad' : ''}">⚠️ Sem ficheiro</span><b class="${noUploadCount ? 'bad' : 'good'}">${noUploadCount}</b><small>Sem upload anexado</small></div></div>
-      ${noUploadCount ? `<div class="issue warning" style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px;margin-bottom:10px;font-size:12px"><span>⚠️ <b>Atenção:</b> Existem <b>${__pl(noUploadCount, 'registo', 'registos')} de documentação sem upload de ficheiro</b> associado. Usa o botão <b>📎 Upload</b> na linha correspondente para anexar o comprovativo digital.</span><button type="button" class="btn" id="docFilterNoUpload">Ver sem ficheiro (${noUploadCount})</button></div>` : ''}
-      <div class="toolbar"><input id="docQ" placeholder="Pesquisar trabalhador/documento..."><select id="docStatus"><option value="">Todos os estados</option><option value="no_upload">⚠️ Sem upload de ficheiro (${noUploadCount})</option><option value="has_upload">📎 Com ficheiro anexado</option><option value="ok">Em dia</option><option value="soon">A caducar</option><option value="expired">Caducado</option><option value="missing">Em falta</option></select><select id="docType"><option value="">Todos os tipos</option>${unique(
-        rows.map((x) => x.type),
-      )
-        .sort()
-        .map((x) => `<option>${esc(x)}</option>`)
-        .join(
-          '',
-        )}</select></div><div id="docTableTools"></div>${canEdit ? '<div id="docBulkHost"></div>' : ''}<div class="table" id="docTable"></div><div id="docWindow"></div>`;
+    $('#view').innerHTML = `<div class="page-head"><div><h3>Documentação</h3>
+        <p>Controlo transversal de identificação, validades e ficheiros anexados dos trabalhadores.</p>
+        </div>${canEdit ? '<button class="btn primary" id="newDoc">+ Documento</button>' : ''}</div>
+      <div class="kpis"><div class="kpi"><span>Em dia</span><b>${counts.ok}</b></div><div class="kpi">
+        <span>A caducar ≤30d</span><b>${counts.soon}</b></div><div class="kpi">
+        <span>Caducados</span><b>${counts.expired}</b></div><div class="kpi">
+        <span>Dados em falta</span><b>${counts.missing}</b></div><div class="kpi"><span
+        class="${noUploadCount ? 'bad' : ''}">⚠️ Sem ficheiro</span><b
+        class="${noUploadCount ? 'bad' : 'good'}">${noUploadCount}</b><small>Sem upload anexado</small></div>
+        </div>
+      ${
+        noUploadCount
+          ? `<div class="issue warning"
+        style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px;margin-bottom:10px;font-size:12px">
+        <span>⚠️ <b>Atenção:</b> Existem <b>${__pl(noUploadCount, 'registo', 'registos')} de documentação sem upload de ` +
+            `ficheiro</b> associado. Usa o botão <b>📎 Upload</b> na linha correspondente para anexar o comprovativo digital.</span>` +
+            `<button
+        type="button" class="btn" id="docFilterNoUpload">Ver sem ficheiro (${noUploadCount})</button>
+        </div>`
+          : ''
+      }
+      <div class="toolbar"><input id="docQ" placeholder="Pesquisar trabalhador/documento..."><select
+        id="docStatus"><option value="">Todos os estados</option><option
+        value="no_upload">⚠️ Sem upload de ficheiro (${noUploadCount})</option><option
+        value="has_upload">📎 Com ficheiro anexado</option><option value="ok">Em dia</option><option
+        value="soon">A caducar</option><option value="expired">Caducado</option><option
+        value="missing">Em falta</option></select><select id="docType"><option
+        value="">Todos os tipos</option>${unique(rows.map((x) => x.type))
+          .sort()
+          .map((x) => `<option>${esc(x)}</option>`)
+          .join(
+            '',
+          )}</select></div><div id="docTableTools"></div>${canEdit ? '<div id="docBulkHost"></div>' : ''}<div class="table" id="docTable"></div><div id="docWindow"></div>`;
     $('#docQ').value = uiFilter('docQ', '');
     $('#docStatus').value = uiFilter('docStatus', '');
     $('#docType').value = uiFilter('docType', '');
@@ -276,7 +297,32 @@ export function createDocumentsPage(ctx) {
     if (!workers.length) workers = (await records('worker', { archived: 'all' })).filter((w) => !w.archived);
     const old = id ? (await api('/records/document/' + encodeURIComponent(id))).item : {};
     modal(
-      `<div class="modal-head"><h3>${id ? 'Editar documento' : 'Novo documento'}</h3><button class="btn" data-close>Fechar</button></div><form id="docForm" class="form"><label class="full">Trabalhador<select id="dWorker" required>${selectOptions(workers, old.workerId, (x) => x.name)}</select></label><label>Tipo<input id="dType" value="${esc(old.type || '')}" required placeholder="ex.: Cartão Europeu, A1, Seguro..."></label><label>Validade<input id="dExpiry" type="date" value="${esc(old.expiry || '')}"></label><label>Estado<input id="dState" value="${esc(old.state || 'Completo')}"></label><label>Referência / Ficheiro<input id="dFile" value="${esc(old.file || '')}"></label><label class="full">📎 Anexar Ficheiro / Comprovativo (PDF, Imagem)<input id="dUploadFile" type="file"><small>Opcional · até 25 MB. O ficheiro fica anexado automaticamente a este documento e ao trabalhador.</small></label>${!old.file ? `<div class="full issue warning" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;font-size:11px"><span>⚠️ Este documento ainda não tem referência/upload de ficheiro associado. Seleciona o ficheiro acima antes de guardar.</span>${id && old.workerId ? `<button type="button" class="btn" id="docModalUploadBtn">📎 Fazer Upload Separado</button>` : ''}</div>` : ''}<div class="modal-actions full"><button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Guardar</button></div></form>`,
+      `<div class="modal-head"><h3>${id ? 'Editar documento' : 'Novo documento'}</h3><button class="btn"
+        data-close>Fechar</button></div><form id="docForm" class="form"><label
+        class="full">Trabalhador<select id="dWorker"
+        required>${selectOptions(workers, old.workerId, (x) => x.name)}</select></label><label>Tipo<input
+        id="dType" value="${esc(old.type || '')}" required
+        placeholder="ex.: Cartão Europeu, A1, Seguro..."></label><label>Validade<input id="dExpiry"
+        type="date" value="${esc(old.expiry || '')}"></label><label>Estado<input id="dState"
+        value="${esc(old.state || 'Completo')}"></label><label>Referência / Ficheiro<input id="dFile"
+        value="${esc(old.file || '')}"></label><label
+        class="full">📎 Anexar Ficheiro / Comprovativo (PDF, Imagem)<input id="dUploadFile"
+        type="file"><small>Opcional · até 25 MB. O ficheiro fica anexado automaticamente a este documento e ao trabalhador.</small></label>${
+          !old.file
+            ? `<div
+        class="full issue warning"
+        style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;font-size:11px">
+        <span>⚠️ Este documento ainda não tem referência/upload de ficheiro associado. Seleciona o ficheiro acima antes de guardar.</span>${
+          id && old.workerId
+            ? `<button
+        type="button" class="btn"
+        id="docModalUploadBtn">📎 Fazer Upload Separado</button>`
+            : ''
+        }</div>`
+            : ''
+        }<div
+        class="modal-actions full"><button type="button" class="btn" data-close>Cancelar</button><button
+        class="btn primary">Guardar</button></div></form>`,
     );
     if ($('#docModalUploadBtn'))
       $('#docModalUploadBtn').onclick = () => {

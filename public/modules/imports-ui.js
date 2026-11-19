@@ -30,7 +30,20 @@ export function createImportsPage(ctx) {
     const cfg = await getAppConfig().catch(() => null);
     $('#view').innerHTML =
       `<div class="page-head"><div><h3>Importar listas</h3><p>CSV, TSV, XLSX ou XLSM. O mapeamento pode ser automático ou ajustado manualmente antes de importar.</p></div></div>
-    <div class="import-layout"><section class="card"><h4>1 · Escolher dados</h4><div class="form"><label class="full">Tipo de dados<select id="bulkEntity"><option value="worker">Trabalhadores</option><option value="supplier">Fornecedores</option><option value="fair">Feiras</option><option value="project">Projetos / Stands</option><option value="document">Documentos</option><option value="travel">Viagens</option><option value="accommodation">Alojamento</option><option value="budget">Orçamento</option><option value="cost">Custos</option></select></label><label class="full">Ficheiro<input id="bulkFile" type="file" accept=".csv,.tsv,.txt,.xlsx,.xlsm"></label><label class="full">Duplicados<select id="bulkMode"><option value="skip">Ignorar existentes</option><option value="update">Atualizar existentes</option></select></label><button class="btn primary" id="bulkPreview" disabled>Pré-visualizar</button></div><div class="import-help"><b>Importação assistida</b><p>O programa tenta reconhecer os cabeçalhos. Se o teu Excel usar nomes diferentes, podes escolher manualmente a coluna correspondente no passo seguinte.</p></div></section><section class="card"><h4>2 · Preview e mapeamento</h4><div id="bulkResult" class="empty">Seleciona um ficheiro para começar.</div></section></div>`;
+    <div class="import-layout"><section class="card"><h4>1 · Escolher dados</h4><div class="form"><label
+      class="full">Tipo de dados<select id="bulkEntity"><option value="worker">Trabalhadores</option><option
+      value="supplier">Fornecedores</option><option value="fair">Feiras</option><option
+      value="project">Projetos / Stands</option><option value="document">Documentos</option><option
+      value="travel">Viagens</option><option value="accommodation">Alojamento</option><option
+      value="budget">Orçamento</option><option value="cost">Custos</option></select></label><label
+      class="full">Ficheiro<input id="bulkFile" type="file"
+      accept=".csv,.tsv,.txt,.xlsx,.xlsm"></label><label class="full">Duplicados<select id="bulkMode"><option
+      value="skip">Ignorar existentes</option><option value="update">Atualizar existentes</option></select>
+      </label><button class="btn primary" id="bulkPreview" disabled>Pré-visualizar</button></div><div
+      class="import-help"><b>Importação assistida</b>
+      <p>O programa tenta reconhecer os cabeçalhos. Se o teu Excel usar nomes diferentes, podes escolher manualmente a coluna correspondente no passo seguinte.</p>
+      </div></section><section class="card"><h4>2 · Preview e mapeamento</h4><div id="bulkResult"
+      class="empty">Seleciona um ficheiro para começar.</div></section></div>`;
     $('#bulkFile').onchange = () => {
       $('#bulkPreview').disabled = !$('#bulkFile').files[0];
       bulkImportState = null;
@@ -42,15 +55,39 @@ export function createImportsPage(ctx) {
     const paintPreview = (r) => {
       bulkImportState.preview = r;
       $('#bulkResult').innerHTML =
-        `<div class="kpis kpis4"><div class="kpi"><span>Linhas</span><b>${r.total}</b></div><div class="kpi"><span>Válidas</span><b class="good">${r.valid}</b></div><div class="kpi"><span>Duplicados</span><b>${r.duplicates}</b></div><div class="kpi"><span>Erros</span><b class="${r.errors ? 'bad' : ''}">${r.errors}</b></div></div><div class="import-map"><div class="card-head"><div><b>Mapeamento de colunas</b><small>Ajusta apenas o que o programa não reconheceu corretamente.</small></div><div class="actions"><button class="btn" id="bulkLoadProfile">Usar perfil</button><button class="btn" id="bulkSaveProfile">Guardar perfil</button><button class="btn" id="bulkApplyMap">Aplicar mapeamento</button></div></div><div class="import-mapping-grid">${(r.fields || Object.keys(r.mapping || {})).map((field) => `<label><span>${esc(field)}</span><select data-import-field="${esc(field)}"><option value="">— Ignorar —</option>${r.headers.map((h, i) => `<option value="${i}" ${Number(r.mapping?.[field]) === i ? 'selected' : ''}>${esc(h || `Coluna ${i + 1}`)}</option>`).join('')}</select></label>`).join('')}</div></div><div class="import-preview-table">${r.rows
-          .slice(0, 15)
-          .map(
-            (x) =>
-              `<div class="${x.errors.length ? 'bad-row' : x.duplicate ? 'dup-row' : ''}"><b>#${x.row}</b><span>${esc(Object.values(x.data).filter(Boolean).slice(0, 6).join(' · '))}</span><small>${x.errors.length ? esc(x.errors.join(', ')) : x.duplicate ? 'Duplicado' : 'OK'}</small></div>`,
-          )
-          .join(
-            '',
-          )}</div><button class="btn primary" id="bulkDoImport" ${r.valid ? '' : 'disabled'}>Importar ${__pl(r.valid, 'linha', 'linhas')}</button>`;
+        `<div class="kpis kpis4"><div class="kpi"><span>Linhas</span><b>${r.total}</b></div><div class="kpi">
+          <span>Válidas</span><b class="good">${r.valid}</b></div><div class="kpi">
+          <span>Duplicados</span><b>${r.duplicates}</b></div><div class="kpi"><span>Erros</span><b
+          class="${r.errors ? 'bad' : ''}">${r.errors}</b></div></div><div class="import-map"><div
+          class="card-head"><div>
+          <b>Mapeamento de colunas</b><small>Ajusta apenas o que o programa não reconheceu corretamente.</small>
+          </div><div class="actions"><button class="btn" id="bulkLoadProfile">Usar perfil</button><button
+          class="btn" id="bulkSaveProfile">Guardar perfil</button><button class="btn"
+          id="bulkApplyMap">Aplicar mapeamento</button></div></div><div
+          class="import-mapping-grid">${(r.fields || Object.keys(r.mapping || {}))
+            .map(
+              (field) => `<label><span>${esc(field)}</span>
+          <select data-import-field="${esc(field)}"><option
+          value="">— Ignorar —</option>${r.headers
+            .map(
+              (h, i) => `<option value="${i}"
+          ${Number(r.mapping?.[field]) === i ? 'selected' : ''}>${esc(h || `Coluna ${i + 1}`)}</option>`,
+            )
+            .join('')}</select>
+          </label>`,
+            )
+            .join('')}</div></div><div class="import-preview-table">${r.rows
+            .slice(0, 15)
+            .map(
+              (x) =>
+                `<div class="${x.errors.length ? 'bad-row' : x.duplicate ? 'dup-row' : ''}">
+                <b>#${x.row}</b><span>${esc(Object.values(x.data).filter(Boolean).slice(0, 6).join(' · '))}</span>` +
+                `<small>${x.errors.length ? esc(x.errors.join(', ')) : x.duplicate ? 'Duplicado' : 'OK'}</small>
+                </div>`,
+            )
+            .join(
+              '',
+            )}</div><button class="btn primary" id="bulkDoImport" ${r.valid ? '' : 'disabled'}>Importar ${__pl(r.valid, 'linha', 'linhas')}</button>`;
       $('#bulkSaveProfile').onclick = async () => {
         const mapping = {};
         $$('[data-import-field]').forEach((sel) => {
@@ -115,7 +152,9 @@ export function createImportsPage(ctx) {
         );
         $('#bulkResult').insertAdjacentHTML(
           'beforeend',
-          `<div class="health-list ${result.errors.length ? 'warn' : 'good'}"><b>Importação concluída</b><span>${result.imported} novos · ${result.updated} atualizados · ${result.skipped} duplicados ignorados · ${result.errors.length} erros</span></div>`,
+          `<div class="health-list ${result.errors.length ? 'warn' : 'good'}">
+            <b>Importação concluída</b><span>${result.imported} novos · ${result.updated} atualizados · ${result.skipped} duplicados ignorados · ${result.errors.length} erros</span>
+            </div>`,
         );
       };
       for (const id of ['bulkDoImport', 'bulkApplyMap', 'bulkLoadProfile']) protectAction($('#' + id));

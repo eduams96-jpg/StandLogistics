@@ -341,13 +341,33 @@ export async function openConflictRadarModal(ctx, focusFairId = '') {
                 )
                   months.push(m);
                 return `<div class="conflict-timeline">
-                <div class="ct-row ct-axis"><span></span><div class="ct-track">${months.map((m) => `<i style="left:${pct(m < t0 ? t0 : m)}%">${m.toLocaleDateString('pt-PT', { month: 'short' })}${m.getMonth() === 0 || m === months[0] ? ' ' + String(m.getFullYear()).slice(2) : ''}</i>`).join('')}</div><span></span></div>
+                <div class="ct-row ct-axis"><span></span><div class="ct-track">${months
+                  .map(
+                    (m) => `<i
+                  style="left:${pct(m < t0 ? t0 : m)}%">${m.toLocaleDateString('pt-PT', { month: 'short' })}${m.getMonth() === 0 || m === months[0] ? ' ' + String(m.getFullYear()).slice(2) : ''}</i>`,
+                  )
+                  .join('')}</div>
+                  <span></span></div>
                 ${report.timelineFairs
                   .map(
-                    (tf) => `<div class="ct-row">
-                  <div class="ct-label"><button class="link-btn" data-conflict-fair="${esc(tf.fair.id)}"><b>${esc(tf.fair.name || 'Feira')}</b></button><small>${esc(tf.fair.city || '—')} · ${fmt(tf.start)} → ${fmt(tf.end)} · ${tf.durationDays}d</small></div>
-                  <div class="ct-track">${months.map((m) => `<em style="left:${pct(m < t0 ? t0 : m)}%"></em>`).join('')}<div class="ct-bar ${tf.conflicts ? 'bad' : ''}" style="left:${pct(day(tf.start))}%;width:${Math.max(1.5, (tf.durationDays / span) * 100)}%"></div></div>
-                  <div class="ct-meta">👷 ${tf.teamCount} · 🚛 ${tf.truckCount} ${tf.conflicts ? `<strong>⚠ ${__pl(tf.conflicts, 'conflito', 'conflitos')}</strong>` : '<span class="ok">✓ OK</span>'}</div>
+                    (tf) =>
+                      `<div class="ct-row">
+                  <div class="ct-label"><button class="link-btn"
+                    data-conflict-fair="${esc(tf.fair.id)}"><b>${esc(tf.fair.name || 'Feira')}</b></button>` +
+                      `<small>${esc(tf.fair.city || '—')} · ${fmt(tf.start)} → ${fmt(tf.end)} · ${tf.durationDays}d</small>
+                    </div>
+                  <div class="ct-track">${months
+                    .map(
+                      (m) => `<em
+                    style="left:${pct(m < t0 ? t0 : m)}%"></em>`,
+                    )
+                    .join('')}<div
+                    class="ct-bar ${tf.conflicts ? 'bad' : ''}"
+                    style="left:${pct(day(tf.start))}%;width:${Math.max(1.5, (tf.durationDays / span) * 100)}%">
+                    </div></div>
+                  <div
+                    class="ct-meta">👷 ${tf.teamCount} · ` +
+                      `🚛 ${tf.truckCount} ${tf.conflicts ? `<strong>⚠ ${__pl(tf.conflicts, 'conflito', 'conflitos')}</strong>` : '<span class="ok">✓ OK</span>'}</div>
                 </div>`,
                   )
                   .join('')}

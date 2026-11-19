@@ -102,8 +102,12 @@ export function createTemplatesPage(ctx) {
     if (scope && !scope.active()) return;
     const { templates = [] } = workspace,
       cats = unique(templates.map((x) => x.category || 'Geral')).sort();
-    $('#view').innerHTML =
-      `<div class="page-head"><div><h3>Modelos</h3><p>Estruturas reutilizáveis com categorias e controlo de versão.</p></div><button class="btn primary" id="newTemplate">+ Modelo simples</button></div><div class="toolbar"><input id="tplQ" placeholder="Pesquisar modelo..."><select id="tplCategory"><option value="">Todas as categorias</option>${cats.map((x) => `<option>${esc(x)}</option>`).join('')}</select></div><div id="templateHost"></div>`;
+    $('#view').innerHTML = `<div class="page-head"><div><h3>Modelos</h3>
+        <p>Estruturas reutilizáveis com categorias e controlo de versão.</p></div><button class="btn primary"
+        id="newTemplate">+ Modelo simples</button></div><div class="toolbar"><input id="tplQ"
+        placeholder="Pesquisar modelo..."><select id="tplCategory"><option
+        value="">Todas as categorias</option>${cats.map((x) => `<option>${esc(x)}</option>`).join('')}</select>
+        </div><div id="templateHost"></div>`;
     const paint = () => {
       const q = $('#tplQ').value.toLowerCase(),
         cat = $('#tplCategory').value,
@@ -112,8 +116,29 @@ export function createTemplatesPage(ctx) {
             (!cat || (t.category || 'Geral') === cat) &&
             `${t.name || ''} ${t.category || ''} ${t.base?.city || ''}`.toLowerCase().includes(q),
         );
-      $('#templateHost').innerHTML =
-        `<div class="template-grid">${xs.map((t) => `<article class="template-card"><div><span>${esc(t.category || 'Geral')} · v${Number(t.version || 1)}</span><h4>${esc(t.name || 'Modelo')}</h4><small>${esc([t.base?.city, t.base?.country, t.base?.venue].filter(Boolean).join(' · '))}</small></div><div class="template-metrics"><span><b>${t.projects?.length || 0}</b> projetos</span><span><b>${t.tasks?.length || 0}</b> tarefas</span><span><b>${t.requirements?.length || 0}</b> requisitos</span><span><b>${t.teamWorkerIds?.length || 0}</b> equipa</span><span><b>${normalizeStaffingNeeds(t.staffingNeeds).reduce((n, x) => n + x.required, 0)}</b> necessidade</span></div><div class="actions"><button class="btn primary" data-template-use="${esc(t.id)}">Criar Feira</button><button class="btn" data-template-copy="${esc(t.id)}">Duplicar</button><button class="btn" data-template-edit="${esc(t.id)}">Editar</button><button class="btn danger" data-template-del="${esc(t.id)}">Eliminar</button></div></article>`).join('') || '<div class="empty helpful">Ainda sem modelos. Podes criar um modelo simples aqui ou abrir uma Feira e usar “Guardar modelo”.</div>'}</div>`;
+      $('#templateHost').innerHTML = `<div class="template-grid">${
+        xs
+          .map(
+            (t) =>
+              `<article class="template-card"><div>
+          <span>${esc(t.category || 'Geral')} · v${Number(t.version || 1)}</span>
+          <h4>${esc(t.name || 'Modelo')}</h4>
+          <small>${esc([t.base?.city, t.base?.country, t.base?.venue].filter(Boolean).join(' · '))}</small>
+          </div><div class="template-metrics">
+          <span><b>${t.projects?.length || 0}</b> projetos</span><span><b>${t.tasks?.length || 0}</b> tarefas</span><span>` +
+              `<b>${t.requirements?.length || 0}</b> requisitos</span><span><b>${t.teamWorkerIds?.length || 0}</b> equipa</span>` +
+              `<span><b>${normalizeStaffingNeeds(t.staffingNeeds).reduce((n, x) => n + x.required, 0)}</b> necessidade</span>
+          </div><div class="actions"><button class="btn primary"
+          data-template-use="${esc(t.id)}">Criar Feira</button><button class="btn"
+          data-template-copy="${esc(t.id)}">Duplicar</button><button class="btn"
+          data-template-edit="${esc(t.id)}">Editar</button><button class="btn danger"
+          data-template-del="${esc(t.id)}">Eliminar</button></div></article>`,
+          )
+          .join('') ||
+        '<div ' +
+          'class="empty helpful">Ainda sem modelos. Podes criar um modelo simples aqui ou abrir uma Feira e ' +
+          'usar “Guardar modelo”.</div>'
+      }</div>`;
       $$('[data-template-use]').forEach((b) => (b.onclick = () => applyFairTemplate(b.dataset.templateUse)));
       $$('[data-template-edit]').forEach(
         (b) => (b.onclick = () => editTemplateSimple(b.dataset.templateEdit)),
@@ -170,7 +195,13 @@ export function createTemplatesPage(ctx) {
           teamWorkerIds: [],
         };
     modal(`<div class="modal-head"><h3>${id ? 'Editar modelo' : 'Novo modelo'}</h3><button class="btn" data-close>Fechar</button></div><form id="templateForm" class="form">
-    <label class="full">Nome<input id="tplName" value="${esc(old.name || '')}" required></label><label>Categoria<input id="tplCategoryEdit" value="${esc(old.category || 'Geral')}"></label><label>Versão<input value="v${Number(old.version || 1)}" disabled></label><label>Cidade<input id="tplCity" value="${esc(old.base?.city || '')}"></label><label>País<input id="tplCountry" value="${esc(old.base?.country || '')}"></label><label>Recinto<input id="tplVenue" value="${esc(old.base?.venue || '')}"></label>
+    <label class="full">Nome<input id="tplName" value="${esc(old.name || '')}"
+      required></label><label>Categoria<input id="tplCategoryEdit"
+      value="${esc(old.category || 'Geral')}"></label><label>Versão<input
+      value="v${Number(old.version || 1)}" disabled></label><label>Cidade<input id="tplCity"
+      value="${esc(old.base?.city || '')}"></label><label>País<input id="tplCountry"
+      value="${esc(old.base?.country || '')}"></label><label>Recinto<input id="tplVenue"
+      value="${esc(old.base?.venue || '')}"></label>
     <label class="full">Tarefas padrão <small>uma por linha</small><textarea id="tplTasks" rows="5">${esc((old.tasks || []).map((x) => x.title).join('\n'))}</textarea></label>
     <label class="full">Requisitos padrão <small>um por linha</small><textarea id="tplReqs" rows="5">${esc((old.requirements || []).map((x) => x.title).join('\n'))}</textarea></label>
     <label class="full">Necessidades de equipa <small>Formato: Função;Quantidade</small><textarea id="tplStaffing" rows="4">${esc(
@@ -178,7 +209,9 @@ export function createTemplatesPage(ctx) {
         .map((x) => `${x.role};${x.required}`)
         .join('\n'),
     )}</textarea></label>
-    <label class="full">Categorias de orçamento <small>Formato: Categoria;Valor</small><textarea id="tplBudgets" rows="4">${esc((old.budgets || []).map((x) => `${x.category};${x.amount || 0}`).join('\n'))}</textarea></label>
+    <label class="full">Categorias de orçamento <small>Formato: Categoria;Valor</small><textarea
+      id="tplBudgets"
+      rows="4">${esc((old.budgets || []).map((x) => `${x.category};${x.amount || 0}`).join('\n'))}</textarea></label>
     <div class="modal-actions full"><button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Guardar</button></div></form>`);
     $('#templateForm').onsubmit = async (e) => {
       e.preventDefault();
@@ -235,7 +268,15 @@ export function createTemplatesPage(ctx) {
       return go('templates');
     }
     modal(
-      `<div class="modal-head"><h3>Criar Feira a partir de modelo</h3><button class="btn" data-close>Fechar</button></div><div class="template-picker">${templates.map((t) => `<button data-pick-template="${esc(t.id)}"><b>${esc(t.name)}</b><small>${t.tasks?.length || 0} tarefas · ${t.requirements?.length || 0} requisitos · ${t.budgets?.length || 0} linhas de orçamento</small></button>`).join('')}</div>`,
+      `<div class="modal-head"><h3>Criar Feira a partir de modelo</h3><button class="btn"
+        data-close>Fechar</button></div><div class="template-picker">${templates
+          .map(
+            (t) =>
+              `<button
+        data-pick-template="${esc(t.id)}"><b>${esc(t.name)}</b><small>${t.tasks?.length || 0} tarefas ` +
+              `· ${t.requirements?.length || 0} requisitos · ${t.budgets?.length || 0} linhas de orçamento</small></button>`,
+          )
+          .join('')}</div>`,
     );
     $$('[data-pick-template]').forEach(
       (b) =>
@@ -249,7 +290,18 @@ export function createTemplatesPage(ctx) {
     const { normalizeStaffingNeeds } = await loadUiModule('staffingPlanning');
     const t = (await api('/records/template/' + encodeURIComponent(id))).item;
     modal(
-      `<div class="modal-head"><h3>Nova Feira · ${esc(t.name || 'Modelo')}</h3><button class="btn" data-close>Fechar</button></div><form id="applyTemplate" class="form"><label class="full">Nome da nova Feira<input id="atName" required></label><label>Início da Feira<input id="atStart" type="date" required></label><label>Fim da Feira<input id="atEnd" type="date"></label><label class="full"><span>Copiar</span><div class="copy-options"><label><input type="checkbox" id="atProjects" checked> Projetos</label><label><input type="checkbox" id="atTasks" checked> Tarefas</label><label><input type="checkbox" id="atReqs" checked> Requisitos</label><label><input type="checkbox" id="atBudgets" checked> Orçamento</label><label><input type="checkbox" id="atContacts" checked> Contactos</label><label><input type="checkbox" id="atTeam"> Equipa habitual</label></div></label><div class="modal-actions full"><button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Criar Feira</button></div></form>`,
+      `<div class="modal-head"><h3>Nova Feira · ${esc(t.name || 'Modelo')}</h3><button class="btn"
+        data-close>Fechar</button></div><form id="applyTemplate" class="form"><label
+        class="full">Nome da nova Feira<input id="atName" required></label><label>Início da Feira<input
+        id="atStart" type="date" required></label><label>Fim da Feira<input id="atEnd"
+        type="date"></label><label class="full"><span>Copiar</span><div class="copy-options"><label><input
+        type="checkbox" id="atProjects" checked> Projetos</label><label><input type="checkbox" id="atTasks"
+        checked> Tarefas</label><label><input type="checkbox" id="atReqs"
+        checked> Requisitos</label><label><input type="checkbox" id="atBudgets"
+        checked> Orçamento</label><label><input type="checkbox" id="atContacts"
+        checked> Contactos</label><label><input type="checkbox" id="atTeam"> Equipa habitual</label></div>
+        </label><div class="modal-actions full"><button type="button" class="btn"
+        data-close>Cancelar</button><button class="btn primary">Criar Feira</button></div></form>`,
     );
     $('#applyTemplate').onsubmit = async (e) => {
       e.preventDefault();
