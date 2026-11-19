@@ -115,7 +115,17 @@ async function seed(api) {
     fairName: closed.name,
     closedAt: new Date().toISOString(),
   });
-  return { ...demo, fairId, other, closed, supplier, phoneWorker };
+  // Subcontratado na equipa (horas no Modo Terreno) e 85 pessoas para a lista em janelas de 80 linhas.
+  const sub = await createWorker(api, { name: 'Sérgio Subcontratado', company: 'SubCarp Lda' });
+  await assignToFair(api, fairId, sub.id);
+  for (let i = 0; i < 85; i++)
+    await createWorker(api, { name: `Pessoa Lista ${String(i).padStart(2, '0')}` });
+  const viewerLogin = { email: 'leitor.sessao@example.test', password: 'Leitor-Sessao-123' };
+  await api.call('/users', {
+    method: 'POST',
+    json: { ...viewerLogin, displayName: 'Leitor Sessão', role: 'viewer' },
+  });
+  return { ...demo, fairId, other, closed, supplier, phoneWorker, viewerLogin };
 }
 
 await e2e('Ligações dos ecrãs (administrador)', async ({ api, open, server }) => {
@@ -218,6 +228,20 @@ await e2e('Ligações dos ecrãs (administrador)', async ({ api, open, server })
 
   // Trabalhadores (feedback-ronda-geral, ui-bulk-table-v0394, ui-table-tools-v0396, upgrade-framework).
   await goAny(page, 'workers');
+  // Lista em janelas: mostra 80 linhas e "mostrar mais" traz as restantes (ui-render-window-v03932).
+  const workerRows = () => page.locator('#workerTable .worker-row:not(.head)').count();
+  const allWorkers = (await api.call('/records/worker')).items.filter((w) => !w.archived).length;
+  assert(allWorkers > 80, `Cenário com ${allWorkers} trabalhadores`);
+  await page.locator('#workerTable .worker-row:not(.head)').first().waitFor();
+  assert((await workerRows()) === 80, `Primeira janela com ${await workerRows()} linhas (esperado 80)`);
+  for (let i = 0; i < 5 && (await workerRows()) < allWorkers; i++) {
+    await page.locator('#workerWindow [data-window-more]').click();
+    await page.waitForTimeout(200);
+  }
+  assert(
+    (await workerRows()) === allWorkers,
+    `Depois de "mostrar mais": ${await workerRows()} de ${allWorkers}`,
+  );
   await has(page, '#workerTableTools [data-table-sort]', 'Trabalhadores sem ferramentas de tabela');
   assert(!(await viewText(page)).includes('Todas as qualificações'), 'Filtro de qualificações ainda visível');
   await bulkBar(page, 'workerBulkHost');
@@ -231,6 +255,17 @@ await e2e('Ligações dos ecrãs (administrador)', async ({ api, open, server })
   await closeModal(page);
 
   // Documentação e Viagens (feedback-ronda-geral, ui-table-tools-v0395).
+  // Página com erro do servidor: "Voltar ao Hoje" volta a Hoje (ui-foundation-v040).
+  await page.route('**/api/ui/workspace/documents', (r) =>
+    r.fulfill({ status: 500, body: '{"error":"teste"}' }),
+  );
+  await page.locator('#nav [data-page="documents"]').click();
+  await page.locator('#view [data-view-home]').waitFor();
+  await page.unroute('**/api/ui/workspace/documents');
+  await page.locator('#view [data-view-home]').click();
+  await page.locator('body[data-page="today"]').waitFor({ state: 'attached' });
+  consoleErrors.length = 0; // o erro 500 provocado fica na consola
+
   await goPage(page, 'documents');
   await has(page, '#docStatus option[value="no_upload"]', 'Filtro "Sem upload de ficheiro" em falta');
   assert(
@@ -274,6 +309,8 @@ await e2e('Ligações dos ecrãs (administrador)', async ({ api, open, server })
     await page.locator(`[data-money-tab="${tab}"][aria-selected="true"]`).waitFor();
     await page.waitForLoadState('networkidle');
   };
+  await page.locator('[data-money-tab][aria-selected="true"]').waitFor();
+  await has(page, '#moneyTabHost > *', 'Dinheiro sem conteúdo');
   await hasNot(page, '#finInvoiceRadarBtn');
   await hasNot(page, '#procInvoiceRadarBtn');
   await moneyTab('budget');
@@ -308,6 +345,25 @@ await e2e('Ligações dos ecrãs (administrador)', async ({ api, open, server })
   assert((await viewText(page)).includes('Foco agora'), 'Planeamento sem "Foco agora"');
   await page.locator('#planWindow').selectOption({ index: 1 });
   await has(page, '#view [data-clear-plan-filter]', 'Filtro do planeamento sem etiqueta para limpar');
+  // A janela de datas só filtra a lista; mês e semana mostram tudo (feedback-round3-v050).
+  const visibleCount = async () => {
+    const t = await page.locator('#planningFilterContext').innerText();
+    const m = t.match(/(\d+)\s+de\s+(\d+)/);
+    return m ? [Number(m[1]), Number(m[2])] : [null, null];
+  };
+  await page.locator('#planWindow').selectOption('overdue');
+  await page.locator('[data-plan-view="list"]').click();
+  await page.waitForLoadState('networkidle');
+  const [inList, total] = await visibleCount();
+  assert(total > 0 && inList < total, `Lista com janela "Atrasados": ${inList} de ${total}`);
+  for (const view of ['month', 'week']) {
+    await page.locator(`[data-plan-view="${view}"]`).click();
+    await page.waitForLoadState('networkidle');
+    const [inView, total2] = await visibleCount();
+    assert(inView === total2, `Vista ${view} filtrada pela janela de datas: ${inView} de ${total2}`);
+  }
+  await page.locator('[data-plan-view="list"]').click();
+  await page.locator('#planWindow').selectOption('');
 
   // Equipa: separadores e filtro que ficam, sem botão de subcontratados (ui-planning-team-v0398, feedback-round3).
   await goPage(page, 'team');
@@ -361,6 +417,13 @@ await e2e('Ligações dos ecrãs (administrador)', async ({ api, open, server })
   await hit.waitFor();
   await hit.click();
   await page.locator('.fair-page #fairSecTransport').waitFor();
+  // Um alojamento abre a ficha na secção Alojamento (spotlight-search).
+  await page.keyboard.press('Control+k');
+  await page.locator('#modal input').first().fill('Ibis Roissy');
+  const stay = page.locator('#modal [data-search-type="accommodation"], #modal .global-result').first();
+  await stay.waitFor();
+  await stay.click();
+  await page.locator('.fair-page #fairSecStay').waitFor();
 
   // Ficha da Feira (feedback-ronda-geral, feedback-round3/4, fair-checklist, fair-attendance, fair-closeout,
   // fair-transport-doc, mission-sheet, qr-share, pacote3, ui-flow-polish-v03918).
@@ -486,7 +549,7 @@ await e2e('Ligações dos ecrãs (administrador)', async ({ api, open, server })
     'field.html sem field-app.js',
   );
   // Conferir um item da checklist grava no servidor (field-mobile: /records/fair_checklist).
-  await field.locator('#tabChecklist').click();
+  await field.locator('[data-tab="tabChecklist"]').click();
   const item = field.locator('#checklistItemsList [data-chk-id]').first();
   await item.waitFor();
   const [patch] = await Promise.all([
@@ -494,7 +557,40 @@ await e2e('Ligações dos ecrãs (administrador)', async ({ api, open, server })
     item.click(),
   ]);
   assert(typeof patch.postDataJSON().checked === 'boolean', 'Checklist: pedido sem o estado do item');
+  // Horas de subcontratados e ocorrência com fotografia (field-mobile).
+  await field.locator('[data-tab="tabSubcontractors"]').click();
+  await field.locator('#subcontractorsList .subcontractor-row').first().waitFor();
+  const [att] = await Promise.all([
+    field.waitForRequest((r) => r.method() === 'POST' && r.url().includes('/api/records/fair_attendance')),
+    field.locator('#saveSubHoursBtn').click(),
+  ]);
+  assert(att.postDataJSON().fairId === s.fairId, 'Horas gravadas sem a feira');
+  await field.locator('[data-tab="tabOccurrence"]').click();
+  await field.locator('#occDesc').fill('Cabo danificado no stand');
+  await field
+    .locator('#occPhoto')
+    .setInputFiles({ name: 'foto.png', mimeType: 'image/png', buffer: Buffer.from('89504e47', 'hex') });
+  const [occ, photo] = await Promise.all([
+    field.waitForRequest((r) => r.method() === 'POST' && r.url().includes('/api/records/occurrence')),
+    field.waitForRequest((r) => r.method() === 'POST' && new URL(r.url()).pathname === '/api/attachments'),
+    field.locator('#occurrenceForm').evaluate((f) => f.requestSubmit()),
+  ]);
+  assert(occ.postDataJSON().description === 'Cabo danificado no stand', 'Ocorrência sem a descrição');
+  assert(photo, 'Fotografia não enviada');
   await field.close();
+
+  // Sair e entrar como leitor na mesma janela: nada do administrador fica (ui-core-slim-v03926).
+  await page.locator('#logoutBtn').click();
+  await page.locator('#loginEmail').waitFor();
+  await page.locator('#loginEmail').fill(s.viewerLogin.email);
+  await page.locator('#loginPassword').fill(s.viewerLogin.password);
+  await page.locator('#loginForm').evaluate((f) => f.requestSubmit());
+  await page.locator('#nav').waitFor();
+  await goPage(page, 'fairs');
+  await has(page, '#fairTableTools [data-table-sort]', 'Feiras do leitor sem lista');
+  await hasNot(page, '#view [data-bulk-select]');
+  await hasNot(page, '#newFair');
+  await hasNot(page, '#modal');
 });
 
 await e2e('Ligações dos ecrãs (leitor e entrada)', async ({ server, api, open }) => {
@@ -514,8 +610,11 @@ await e2e('Ligações dos ecrãs (leitor e entrada)', async ({ server, api, open
   const viewer = await open({ token });
   // Leitor: sem seleção em massa nem "concluir" no planeamento; Equipa em modo consulta (ui-planning-team-v0398).
   await goPage(viewer.page, 'fairs');
+  await has(viewer.page, '#fairTableTools [data-table-sort]', 'Feiras do leitor sem lista');
   await hasNot(viewer.page, '#view [data-bulk-select]');
   await goPage(viewer.page, 'planning');
+  await has(viewer.page, '#planWindow', 'Planeamento do leitor por desenhar');
+  await has(viewer.page, '#view [data-plan-view]', 'Planeamento do leitor sem vistas');
   await hasNot(viewer.page, '#view [data-plan-complete]');
   await hasNot(viewer.page, '#view [data-plan-focus-complete]');
   await goPage(viewer.page, 'team');

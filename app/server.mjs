@@ -92,7 +92,7 @@ async function receiveRawAttachment(req,res,url,u){
     return jsonRes(res,201,{ok:true,item:attachmentRow(row),transport:'stream'});
   }catch(e){try{await fh?.close()}catch{};try{fs.rmSync(tmp,{force:true})}catch{};if(e?.code==='FILE_TOO_LARGE'||e?.message==='file_too_large')return bad(res,413,'file_too_large');if(e?.message==='file_required')return bad(res,400,'file_required');throw e}
 }
-function updateHelperSource(){const custom=process.env.STAND_UPDATE_HELPER?path.resolve(process.env.STAND_UPDATE_HELPER):'';if(custom&&fs.existsSync(custom))return custom;const bundled=path.join(ROOT,'desktop','bin','StandLogisticsDesktopUpdater.exe');if(fs.existsSync(bundled))return bundled;const exe=path.join(ROOT,'launcher','StandLogisticsUpdater.exe');if(fs.existsSync(exe))return exe;throw new Error('update_helper_missing')}
+export function updateHelperSource(){const custom=process.env.STAND_UPDATE_HELPER?path.resolve(process.env.STAND_UPDATE_HELPER):'';if(custom&&fs.existsSync(custom))return custom;const bundled=path.join(ROOT,'desktop','bin','StandLogisticsDesktopUpdater.exe');if(fs.existsSync(bundled))return bundled;const exe=path.join(ROOT,'launcher','StandLogisticsUpdater.exe');if(fs.existsSync(exe))return exe;throw new Error('update_helper_missing')}
 async function spawnUpdateHelper(mode,extra={}){
  const src=updateHelperSource(),ext=process.platform==='win32'?'.exe':'',tmp=path.join(os.tmpdir(),`StandLogisticsUpdater-${Date.now()}-${randomBytes(4).toString('hex')}${ext}`);
  const args=['--mode',mode,'--root',ROOT];if(extra.package)args.push('--package',extra.package);if(extra.rollback)args.push('--rollback',extra.rollback);if(extra.noRestart)args.push('--no-restart');

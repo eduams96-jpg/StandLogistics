@@ -139,8 +139,10 @@ await e2e('Pedidos de cada página', async ({ api, open }) => {
   const search = paths(
     await requests(page, async () => {
       await page.keyboard.press('Control+k');
-      await page.locator('#modal input').first().fill('Demonstração');
-      await page.waitForTimeout(600);
+      await Promise.all([
+        page.waitForRequest((r) => r.url().includes('/api/search?q=')),
+        page.locator('#modal input').first().fill('Demonstração'),
+      ]);
     }),
   );
   assert(
@@ -216,11 +218,17 @@ await e2e('Pedidos de cada página', async ({ api, open }) => {
   );
   assert(del.includes('/projects/bulk-delete-safe'), `Apagar projetos sem o pedido seguro: ${del}`);
 
-  // Navegação rápida: fica a última página escolhida (ciclo de vida das páginas).
+  // Navegação rápida com resposta atrasada: a resposta de Fornecedores chega depois de já estarmos em Viagens e
+  // não pode desenhar a página antiga (ui-lifecycle-lazy-v03925, runtime-workspaces-v03930: guarda de render).
+  const held = [];
+  await page.route('**/api/ui/workspace/suppliers', (route) => held.push(route));
   await page.locator('#nav [data-page="suppliers"]').click();
+  for (let i = 0; i < 50 && held.length < 1; i++) await page.waitForTimeout(100);
+  assert(held.length === 1, 'Fornecedores não pediu o espaço de trabalho');
   await page.locator('#nav [data-page="travel"]').click();
-  await page.waitForLoadState('networkidle');
-  await page.waitForTimeout(300);
+  await page.locator('#travelTable').waitFor({ state: 'attached' });
+  await held[0].continue().catch(() => {}); // o pedido pode já ter sido abortado
+  await page.waitForTimeout(800);
   assert(
     (await page.locator('body').getAttribute('data-page')) === 'travel',
     'Navegação rápida: página errada',
@@ -230,5 +238,17 @@ await e2e('Pedidos de cada página', async ({ api, open }) => {
     'Navegação rápida: título errado',
   );
   assert((await page.locator('#travelTable').count()) === 1, 'Navegação rápida: vista de Viagens em falta');
+  assert(
+    (await page.locator('#supplierTableTools').count()) === 0,
+    'Resposta atrasada desenhou Fornecedores',
+  );
+  // Voltar a Fornecedores faz um pedido novo (GET com sinal de aborto não reutiliza o pedido partilhado
+  // abortado — antigo ui-lifecycle-lazy-v03925: "abortable GETs bypass shared inflight pool").
+  await page.locator('#nav [data-page="suppliers"]').click();
+  for (let i = 0; i < 50 && held.length < 2; i++) await page.waitForTimeout(100);
+  assert(held.length === 2, `Voltar a Fornecedores não fez um pedido novo (${held.length})`);
+  await page.unroute('**/api/ui/workspace/suppliers');
+  await held[1].continue().catch(() => {}); // o unroute pode já o ter deixado seguir
+  await page.locator('#supplierTableTools').waitFor({ state: 'attached' });
   assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
 });

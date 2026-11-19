@@ -26,7 +26,13 @@ const SOURCE_DIR = '(?:public|app|desktop)';
 const LITERAL_PATH = new RegExp(`['"\`](?:\\.{1,2}/|/)*${SOURCE_DIR}/`);
 // path.join(root, 'public', …) / path.resolve(…, "app", …)
 const SEGMENT = new RegExp(`['"]${SOURCE_DIR}['"]`);
-const READ_CALL = /\b(?:readFileSync|readFile)\s*\(/g;
+const READ_CALL = /\b(?:readFileSync|readFile|createReadStream|openSync)\s*\(/g;
+// `${root}/public/…`, `${__dirname}/../app/…`
+const TEMPLATE_PATH = new RegExp(
+  String.raw`\$\{\s*(?:root|rootDir|ROOT|repoRoot|__dirname|import\.meta\.dirname)\s*\}[\\/](?:\.\.[\\/])*${SOURCE_DIR}[\\/]`,
+);
+// path.join('public', …) / path.resolve('app/…') relativos à pasta atual (a suite corre na raiz).
+const CWD_SEGMENT = new RegExp(`^['"]${SOURCE_DIR}(?:/[^'"]*)?['"]$`);
 
 function stripComments(text) {
   return text.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
@@ -88,7 +94,7 @@ const IGNORED_WORDS = new Set([
   'fileURLToPath',
   'Buffer',
 ]);
-const escapeRe = (s) => s.replace(/\$/g, '\$');
+const escapeRe = (s) => s.replace(/\$/g, '\\$');
 const re = (src, flags = 'g') => new RegExp(src, flags);
 
 // Argumentos de uma chamada: `inner` começa logo a seguir ao `(`.
@@ -142,12 +148,12 @@ function isSourceExpr(text, expr, depth = 0, seen = new Set()) {
   if (join) {
     const [base, ...rest] = callArgs(expr.slice(join[0].length));
     if (!base) return false;
-    if (isSourceExpr(text, base, depth + 1, seen)) return true;
+    if (CWD_SEGMENT.test(base) || isSourceExpr(text, base, depth + 1, seen)) return true;
     if (!isRepoRoot(text, base)) return false;
     if (rest[0] && SEGMENT.test(rest[0]) && /^['"]\w+['"]$/.test(rest[0])) return true;
     return rest.some((a) => isSourceExpr(text, a, depth + 1, seen));
   }
-  if (LITERAL_PATH.test(expr)) return true;
+  if (LITERAL_PATH.test(expr) || TEMPLATE_PATH.test(expr)) return true;
   for (const m of expr.matchAll(/(?<![\w$.])[A-Za-z_$][\w$]*(?![\w$]|\s*[.(])/g)) {
     const id = m[0];
     if (IGNORED.has(id) || IGNORED_WORDS.has(id) || seen.has(id)) continue;

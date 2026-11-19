@@ -9,8 +9,8 @@ import {
 } from '../public/modules/field-app.js';
 
 // 1–2. field.html (viewport, câmara, separadores, estado da rede, field-app.js) e conferir um item da checklist
-// (PATCH /records/fair_checklist): e2e ui-contracts. Presenças, ocorrências e fotos no terreno: sem e2e
-// (ver text-tests.md). Ligação ao Modo Terreno no cabeçalho: e2e ui-contracts.
+// (PATCH /records/fair_checklist), horas de subcontratados (POST /records/fair_attendance) e ocorrência com
+// fotografia (POST /records/occurrence + /api/attachments): e2e ui-contracts. Ligação no cabeçalho: idem.
 
 // 3. Offline queue & workspace cache unit tests
 const memStore = new Map();

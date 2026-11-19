@@ -8,10 +8,13 @@ import path from 'node:path';
 import { listSourceFiles } from '../tools/lib/import-graph.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
+// prompt( solto, window.prompt( ou globalThis.prompt( — mas não obj.prompt( (ex.: ai.prompt) nem askPrompt(.
+export const PROMPT = /(?:(?<![\w$.])(?:window|globalThis|self)\s*\.\s*|(?<![\w$.]))prompt\s*\(/;
 const errors = [];
 for (const rel of listSourceFiles(root).filter((f) => /^(public|app)\//.test(f))) {
   const text = fs.readFileSync(path.join(root, rel), 'utf8');
-  if (rel.startsWith('public/') && /(?<![.\w])prompt\(/.test(text)) errors.push(`${rel}: window.prompt`);
+  const code = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1'); // sem comentários
+  if (rel.startsWith('public/') && PROMPT.test(code)) errors.push(`${rel}: window.prompt`);
   if (/\$\{[^{}`]{1,90}\} [A-Za-zÀ-ÿ]+\((s|es|ns|ões)\)/.test(text))
     errors.push(`${rel}: plural "(s)" depois de um número`);
   const usesPl = /(?<![\w$.])__pl\s*\(/.test(text);
