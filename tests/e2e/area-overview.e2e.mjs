@@ -29,7 +29,11 @@ const inViewport = (page, sel) =>
 
 async function openArea(page, name) {
   await goPage(page, name);
-  await page.locator('#areaOverviewHost .area-overview').waitFor({ state: 'attached' });
+  // A tabela da página anterior pode ainda estar no ecrã: esperar pela página pedida.
+  await until(page, () => page.evaluate((n) => document.body.dataset.page === n, name));
+  await page
+    .locator(`body[data-page="${name}"] #areaOverviewHost .area-overview`)
+    .waitFor({ state: 'attached' });
 }
 
 const cell = (page, fairId, col) =>
@@ -183,7 +187,10 @@ await e2e('Blocos Por feira nas Viagens e nos Transportes', async ({ server, api
   for (const name of ['travel', 'fleet']) {
     await openArea(viewer.page, name);
     assert(
-      (await viewer.page.locator('.area-overview [data-area-fair]').count()) === 2,
+      await until(
+        viewer.page,
+        async () => (await viewer.page.locator('.area-overview [data-area-fair]').count()) === 2,
+      ),
       `Viewer ${name}: sem 2 linhas`,
     );
   }
