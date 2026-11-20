@@ -118,6 +118,42 @@ const fq = (store) => store.cost.filter((c) => c.linkedEntityType === 'freight_q
   assert.equal(env.store.truck.length, 0, 'não cria camiões');
 }
 
+// Mudar a perna para outra cotação: os camiões ligados à cotação recusada passam para a nova
+{
+  const env = makeEnv({
+    quotes: [
+      q({ id: 'A', carrier: 'A', exportPrice: 1000, includesReturn: false, status: 'Adjudicada' }),
+      q({ id: 'C', carrier: 'C', supplierId: 's9', exportPrice: 800, includesReturn: false }),
+    ],
+    costs: [{ id: 'cA', fairId: 'f1', linkedEntityType: 'freight_quote', linkedEntityId: 'A', amount: 1000 }],
+    trucks: [{ id: 'tA', fairId: 'f1', date: '2026-03-01', quoteId: 'A', leg: 'ida', status: 'Adjudicado' }],
+  });
+  const res = await env.award('C');
+  assert.deepEqual(res.linkedTruckIds, ['tA']);
+  assert.equal(env.store.fair_transport_doc.find((x) => x.id === 'A').status, 'Recusada');
+  const t = env.store.truck[0];
+  assert.equal(t.quoteId, 'C');
+  assert.equal(t.status, 'Adjudicado');
+}
+
+// Cotação recusada que cobria também a volta: só os camiões das pernas da nova cotação mudam
+{
+  const env = makeEnv({
+    quotes: [
+      q({ id: 'A', carrier: 'A', exportPrice: 1000, importPrice: 900, status: 'Adjudicada' }),
+      q({ id: 'C', carrier: 'C', exportPrice: 800, includesReturn: false }),
+    ],
+    costs: [{ id: 'cA', fairId: 'f1', linkedEntityType: 'freight_quote', linkedEntityId: 'A', amount: 1900 }],
+    trucks: [
+      { id: 'tI', fairId: 'f1', quoteId: 'A', leg: 'ida', status: 'Adjudicado' },
+      { id: 'tV', fairId: 'f1', quoteId: 'A', leg: 'volta', status: 'Adjudicado' },
+    ],
+  });
+  await env.award('C');
+  assert.equal(env.store.truck.find((x) => x.id === 'tI').quoteId, 'C');
+  assert.equal(env.store.truck.find((x) => x.id === 'tV').quoteId, 'A');
+}
+
 // Camião com custo truck próprio: não é ligado e o custo fica
 {
   const env = makeEnv({

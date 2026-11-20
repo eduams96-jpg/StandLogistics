@@ -607,7 +607,7 @@ export function createCommandUi(ctx) {
       const m = await import('./freight-quotes-ui.js');
       m.openFreightQuotesModal(targetFid, fairData, {
         $,
-        $$,
+        $,
         esc,
         euro,
         fmtDate,
@@ -616,6 +616,7 @@ export function createCommandUi(ctx) {
         closeModal,
         toast,
         openFairDetail,
+        redrawPage: renderFleet,
       });
     };
     const openClaims = async (fid = '') => {

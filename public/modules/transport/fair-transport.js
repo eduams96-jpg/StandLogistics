@@ -48,7 +48,6 @@ export function fairTransport(data, opts = {}) {
 
   const quotes = buildFreightQuotesModel({ transportDocs: docs, fair }).quotes;
   const liveQuotes = quotes.filter(isLiveQuote);
-  const awardedIds = new Set(liveQuotes.filter((q) => q.status === 'Adjudicada').map((q) => String(q.id)));
   const truckIds = new Set(trucks.map((t) => String(t.id)));
 
   const kinds = docs.map((x) => [x, transportDocKind(x)]);
@@ -67,7 +66,11 @@ export function fairTransport(data, opts = {}) {
 
   // Só um camião adjudicado SEM cotação conta como adjudicação via camião (§8.4).
   const linked = (t) => t.quoteId != null && String(t.quoteId) !== '';
-  const linkedAwarded = (t) => linked(t) && awardedIds.has(String(t.quoteId));
+  // ... e só conta como adjudicado pela cotação se ela cobrir a perna do camião.
+  const awardedLegs = new Map(
+    liveQuotes.filter((q) => q.status === 'Adjudicada').map((q) => [String(q.id), q.pernas]),
+  );
+  const linkedAwarded = (t, leg) => linked(t) && !!awardedLegs.get(String(t.quoteId))?.includes(leg);
 
   const pernas = {};
   for (const leg of LEGS) {
@@ -98,7 +101,7 @@ export function fairTransport(data, opts = {}) {
     }
     const legVia = !!adjudicacao && adjudicacao.via === 'cotacao';
     const camioes = legTrucks.map((t) => {
-      const viaCotacao = legVia && (!linked(t) || linkedAwarded(t));
+      const viaCotacao = legVia && (!linked(t) || linkedAwarded(t, leg));
       return {
         id: t.id,
         transportadora: str(t.company),
@@ -106,7 +109,7 @@ export function fairTransport(data, opts = {}) {
         motorista: str(t.driver),
         data: day(t.date),
         hora: str(t.time),
-        adjudicado: linked(t) ? linkedAwarded(t) : t.status === 'Adjudicado' || viaCotacao,
+        adjudicado: linked(t) ? linkedAwarded(t, leg) : t.status === 'Adjudicado' || viaCotacao,
         viaCotacao,
         documentos: docsByTruck.get(String(t.id)) || [],
         valor: num(t.costAmount),

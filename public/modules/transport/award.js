@@ -50,10 +50,13 @@ export async function awardQuote({
     (costs || []).some(
       (c) => !c.archived && c.linkedEntityType === 'truck' && String(c.linkedEntityId) === String(t.id),
     );
+  const refusedIds = refused.map((d) => String(d.id));
   const linkedTruckIds = [];
   for (const leg of legs) {
     for (const t of trucks || []) {
-      if (t.archived || t.quoteId || linkedTruckIds.includes(t.id)) continue;
+      // Livres, ou ligados a uma cotação que acabou de ser recusada (a perna mudou de cotação).
+      const free = !t.quoteId || refusedIds.includes(String(t.quoteId));
+      if (t.archived || !free || linkedTruckIds.includes(t.id)) continue;
       if (truckLeg(t, fair) !== leg || hasTruckCost(t)) continue;
       await patch(api, 'truck', t.id, {
         ...t,

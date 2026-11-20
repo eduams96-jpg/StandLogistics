@@ -143,6 +143,27 @@ assert.equal(truckLeg({ date: '2026-03-15T23:00' }, fair), 'ida');
   assert.equal(gone.pernas.ida.estado, 'em_cotacao');
 }
 
+// Camião ligado a uma cotação adjudicada que não cobre a sua perna não conta como adjudicado
+{
+  const only = quote({ id: 'q1', status: 'Adjudicada', exportPrice: 1000, includesReturn: false });
+  const t = run({
+    fair_transport_doc: [only],
+    truck: [{ id: 't1', leg: 'volta', status: 'Adjudicado', quoteId: 'q1', plate: 'AA' }],
+  });
+  assert.equal(t.pernas.ida.estado, 'adjudicado');
+  assert.equal(t.pernas.volta.adjudicacao, null);
+  assert.equal(t.pernas.volta.camioes[0].adjudicado, false);
+  assert.equal(t.pernas.volta.camioes[0].viaCotacao, false);
+  assert.equal(t.totais.semDocumento, 0);
+  // na perna que a cotação cobre continua adjudicado
+  const ok = run({
+    fair_transport_doc: [only],
+    truck: [{ id: 't1', leg: 'ida', status: 'Adjudicado', quoteId: 'q1', plate: 'AA' }],
+  });
+  assert.equal(ok.pernas.ida.camioes[0].adjudicado, true);
+  assert.equal(ok.pernas.ida.camioes[0].viaCotacao, true);
+}
+
 // Camião de volta por campo leg
 {
   const t = run({ truck: [{ id: 't1', leg: 'volta' }] });

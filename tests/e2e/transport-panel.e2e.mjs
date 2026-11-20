@@ -247,3 +247,39 @@ await e2e('Painel Transporte: barra de Preparar, Mais ▾, passo e 1024 px', asy
 
   assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
 });
+
+await e2e('Página Transportes: redesenha ao fechar o painel depois de adjudicar', async ({ api, open }) => {
+  const fair = await createFair(api);
+  const doc = await api.call('/records/fair_transport_doc', {
+    method: 'POST',
+    json: quote(fair.id, 'Trans A', 900),
+  });
+  await api.call('/records/truck', {
+    method: 'POST',
+    json: { fairId: fair.id, company: 'Camião Z', status: 'Em Cotação' },
+  });
+  const qid = doc.item?.id || doc.id;
+  const { page, context, consoleErrors } = await open();
+  await context.route('mailto:*', (route) => route.abort());
+  page.on('dialog', (d) => d.accept());
+  await goPage(page, 'fleet');
+  const rows = page.locator('.fleet-trucks .row:not(.head)');
+  await rows.first().waitFor();
+  assert((await rows.first().innerText()).includes('Em Cotação'), 'A linha do camião devia estar em cotação');
+  await page.locator('#transportFairSelect').selectOption(fair.id);
+  await page.locator('#openGlobalQuotesBtn').click();
+  const panel = page.locator('#modal');
+  await panel.locator(`[data-quote-pick="${qid}"]`).click();
+  await panel.locator('#adjMailBtn').click();
+  assert(
+    await until(page, async () => (await list(api, 'truck', fair.id))[0]?.status === 'Adjudicado'),
+    'O camião não foi ligado à cotação',
+  );
+  await panel.locator('[data-close]').first().click();
+  await page.locator('#modal').waitFor({ state: 'detached' });
+  assert(
+    await until(page, async () => (await rows.first().innerText()).includes('Adjudicado')),
+    'A página Transportes não foi redesenhada depois de adjudicar',
+  );
+  assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
+});

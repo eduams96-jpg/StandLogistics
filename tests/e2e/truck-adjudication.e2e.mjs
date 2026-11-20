@@ -131,3 +131,106 @@ await e2e('Novo camião de volta sem data aparece na perna de volta', async ({ a
   const truck = (await api.call(`/records/truck?fairId=${fair.id}`)).items[0];
   assert(truck.leg === 'volta', `leg: ${truck.leg}`);
 });
+
+// Cotação adjudicada só para a ida (1 800 €, custo lançado) + camiões de teste.
+async function awardedIdaQuote(api, fair) {
+  const quote = (
+    await api.call('/records/fair_transport_doc', {
+      method: 'POST',
+      json: {
+        fairId: fair.id,
+        docType: 'freight_quote',
+        status: 'Adjudicada',
+        carrier: 'Transportes Rápidos',
+        exportPrice: 1800,
+        includesReturn: false,
+      },
+    })
+  ).item;
+  await api.call('/records/cost', {
+    method: 'POST',
+    json: {
+      fairId: fair.id,
+      linkedEntityType: 'freight_quote',
+      linkedEntityId: quote.id,
+      costStage: 'Adjudicado',
+      category: 'Camiões',
+      amount: 1800,
+      description: 'Cotação adjudicada',
+    },
+  });
+  return quote;
+}
+
+await e2e('Formulário do camião: mudar a perna mostra ou esconde o valor', async ({ api, open }) => {
+  const fair = await createFair(api);
+  await awardedIdaQuote(api, fair);
+  const { page, consoleErrors } = await open();
+  await openFair(page, fair.id);
+  await page.locator('#fairAddTruck').click();
+  await page.locator('#etLeg').waitFor();
+  const note = page.locator('#etQuoteNote');
+  const cost = page.locator('#etCost');
+  assert((await page.locator('#etLeg').inputValue()) === 'ida', 'Perna inicial');
+  assert(await note.isVisible(), 'Ida: falta a nota da cotação');
+  assert((await note.innerText()).includes('Transportes Rápidos'), `Nota: ${await note.innerText()}`);
+  assert(!(await cost.isVisible()), 'Ida: o valor devia estar escondido');
+  await page.locator('#etLeg').selectOption('volta');
+  assert(!(await note.isVisible()), 'Volta: a nota devia estar escondida');
+  assert(await cost.isVisible(), 'Volta: o valor devia estar visível');
+  assert(await page.locator('#etStatus').isVisible(), 'Volta: o estado devia estar visível');
+  await page.locator('#etLeg').selectOption('ida');
+  assert(await note.isVisible(), 'Ida (outra vez): falta a nota da cotação');
+  assert(!(await cost.isVisible()), 'Ida (outra vez): o valor devia estar escondido');
+  assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
+});
+
+await e2e('Camião com custo próprio movido para uma perna com cotação', async ({ api, open }) => {
+  const fair = await createFair(api);
+  const quote = await awardedIdaQuote(api, fair);
+  const truck = (
+    await api.call('/records/truck', {
+      method: 'POST',
+      json: {
+        fairId: fair.id,
+        leg: 'volta',
+        company: 'Camiões Volta Lda',
+        plate: '11-AA-22',
+        status: 'Adjudicado',
+        costAmount: 500,
+      },
+    })
+  ).item;
+  await api.call('/records/cost', {
+    method: 'POST',
+    json: {
+      fairId: fair.id,
+      linkedEntityType: 'truck',
+      linkedEntityId: truck.id,
+      costStage: 'Adjudicado',
+      category: 'Camiões',
+      amount: 500,
+      description: 'Camião volta',
+    },
+  });
+  const { page, consoleErrors } = await open();
+  await openFair(page, fair.id);
+  await page.locator(`[data-fair-truck="${truck.id}"]`).click();
+  await page.locator('#etLeg').waitFor();
+  assert(await page.locator('#etCost').isVisible(), 'Na volta o camião mostra o seu valor');
+  await page.locator('#etLeg').selectOption('ida');
+  assert(!(await page.locator('#etCost').isVisible()), 'Na ida (com cotação) o valor esconde-se');
+  await page.locator('#modal button.primary', { hasText: 'Guardar' }).click();
+  await page.locator('#modal').waitFor({ state: 'detached' });
+
+  const saved = (await api.call(`/records/truck?fairId=${fair.id}`)).items[0];
+  assert(saved.leg === 'ida', `leg: ${saved.leg}`);
+  assert(String(saved.quoteId) === String(quote.id), `quoteId: ${saved.quoteId}`);
+  assert(saved.status === 'Adjudicado', `Estado: ${saved.status}`);
+  // O custo próprio não é apagado em silêncio: fica à vista e o "O que falta" avisa do custo a dobrar.
+  const costs = (await api.call(`/records/cost?fairId=${fair.id}`)).items;
+  assert(costs.filter((c) => c.linkedEntityType === 'truck').length === 1, 'O custo do camião foi apagado');
+  assert(costs.filter((c) => c.linkedEntityType === 'freight_quote').length === 1, 'Custo da cotação');
+  await page.locator('#fairStatusPanel', { hasText: 'Transporte com custo a dobrar' }).waitFor();
+  assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
+});

@@ -1,5 +1,6 @@
 // Painel "Transporte" de uma feira: cotações → adjudicação → camiões, na mesma vista (spec 2c §4.2).
-// ctx: { $$, esc, euro, fmtDate?, api, modal, toast, fairData, openFairDetail? }. Fechar o painel redesenha a ficha.
+// ctx: { $, esc, euro, fmtDate?, api, modal, toast, fairData, openFairDetail?, redrawPage? }.
+// Fechar o painel redesenha a ficha (openFairDetail) ou, fora da ficha, a página de onde veio (redrawPage).
 // Os blocos redesenham-se no lugar (o quadro de adjudicação mantém-se enquanto o e-mail é aberto).
 import { localDay } from '../fair-status/text.js';
 import { buildFreightQuotesModel } from './quotes.js';
@@ -149,7 +150,7 @@ export async function openTransportPanel(fid, ctx, { passo = 'cotacoes', quoteId
     `<div class="modal-head"><div><h3>🚚 Transporte · ${esc(fair.name || 'Feira')}</h3>` +
       `<small>Cotações → adjudicação → camiões, por perna</small></div><button class="btn" data-close>Fechar</button></div>` +
       `<div class="tp-panel">${stepsHtml(step)}</div>`,
-    { onClose: openFairDetail ? () => redrawFair(openFairDetail, fid) : undefined },
+    { onClose: openFairDetail ? () => redrawFair(openFairDetail, fid) : ctx.redrawPage },
   );
   const box = document.getElementById('modalContainer');
   const body = (s) => box.querySelector(`[data-panel-body="${s}"]`);
