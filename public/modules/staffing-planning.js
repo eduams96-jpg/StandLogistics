@@ -4,6 +4,7 @@ import {
   workerMeetsRequirements,
   qualificationIssueLabel,
 } from './workforce-qualifications.js';
+import { uniqueTeam } from './people/team.js';
 import { comboInputHtml, bindComboFields, rememberDynamicValue } from './fair-form-helpers.js';
 const __pl = (n, s, p) => `${n} ${Number(n) === 1 ? s : p}`;
 const day = (v) => {
@@ -200,8 +201,9 @@ export function buildFairStaffingPlan({
     workerMap = new Map(workers.map((w) => [String(w.id), w])),
     fairMap = new Map(fairs.map((f) => [String(f.id), f]));
   if (!fairMap.has(String(fair.id))) fairMap.set(String(fair.id), fair);
-  const rows = team
-    .filter((t) => !t.archived && String(t.fairId) === String(fair.id) && t.workerId)
+  const rows = uniqueTeam(
+    team.filter((t) => !t.archived && String(t.fairId) === String(fair.id) && t.workerId),
+  )
     .map((t) => {
       const worker = workerMap.get(String(t.workerId));
       return { ...t, worker, effectiveRole: String(t.role || worker?.role || '').trim() };

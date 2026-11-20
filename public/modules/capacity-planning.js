@@ -1,4 +1,5 @@
 import { buildFairStaffingPlan } from './staffing-planning.js';
+import { uniqueTeam } from './people/team.js';
 const __pl = (n, s, p) => `${n} ${Number(n) === 1 ? s : p}`;
 const asDay = (v) => {
   if (!v) return null;
@@ -122,6 +123,7 @@ export function buildCapacityModel({
   year = new Date().getFullYear(),
   today = new Date(),
 } = {}) {
+  team = uniqueTeam(team);
   availability = availability.map((a) => ({
     ...a,
     start: a.start || a.startDate || a.dateStart || '',

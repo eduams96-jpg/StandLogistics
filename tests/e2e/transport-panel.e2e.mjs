@@ -283,3 +283,29 @@ await e2e('Página Transportes: redesenha ao fechar o painel depois de adjudicar
   );
   assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
 });
+
+await e2e('Painel Transporte: camião adjudicado por si não fica ligado a cotação', async ({ api, open }) => {
+  const fair = await createFair(api);
+  await api.call('/records/fair_transport_doc', { method: 'POST', json: quote(fair.id, 'Trans A', 900) });
+  const truck = (
+    await api.call('/records/truck', {
+      method: 'POST',
+      json: { fairId: fair.id, leg: 'ida', company: 'Camiões X', status: 'Adjudicado', costAmount: 700 },
+    })
+  ).item;
+  const { page, consoleErrors } = await open();
+  await openFair(page, fair.id);
+  await page.locator('#fairTransportPanelBtn').click();
+  const row = page.locator('#modal [data-panel-truck="ida"]');
+  await row.waitFor();
+  await row.locator('input[name="matricula"]').fill('00-AA-00');
+  await row.locator('[data-panel-truck-save]').click();
+  assert(
+    await until(page, async () => (await list(api, 'truck', fair.id))[0]?.plate === '00-AA-00'),
+    'Camião não gravado',
+  );
+  const [saved] = await list(api, 'truck', fair.id);
+  assert(saved.id === truck.id && !saved.quoteId, `quoteId: "${saved.quoteId}"`);
+  assert(saved.status === 'Adjudicado', `Estado: ${saved.status}`);
+  assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
+});

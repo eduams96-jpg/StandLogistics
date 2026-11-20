@@ -154,6 +154,36 @@ const fq = (store) => store.cost.filter((c) => c.linkedEntityType === 'freight_q
   assert.equal(env.store.truck.find((x) => x.id === 'tV').quoteId, 'A');
 }
 
+// Ao religar: a transportadora do camião mantém-se, a vazia recebe a da cotação; camião com custo
+// próprio ou de perna não coberta não é tocado (fixa o comportamento atual)
+{
+  const env = makeEnv({
+    quotes: [
+      q({ id: 'A', carrier: 'A', exportPrice: 1000, includesReturn: false, status: 'Adjudicada' }),
+      q({ id: 'C', carrier: 'Nova', supplierId: 's9', exportPrice: 800, includesReturn: false }),
+    ],
+    costs: [
+      { id: 'cA', fairId: 'f1', linkedEntityType: 'freight_quote', linkedEntityId: 'A', amount: 1000 },
+      { id: 'ct', fairId: 'f1', linkedEntityType: 'truck', linkedEntityId: 'tOwn', amount: 500 },
+    ],
+    trucks: [
+      { id: 'tKeep', fairId: 'f1', quoteId: 'A', leg: 'ida', company: 'Minha', supplierId: 's1' },
+      { id: 'tEmpty', fairId: 'f1', quoteId: 'A', leg: 'ida' },
+      { id: 'tOwn', fairId: 'f1', quoteId: 'A', leg: 'ida', company: 'Própria' },
+      { id: 'tVolta', fairId: 'f1', leg: 'volta', company: 'Volta' },
+    ],
+  });
+  const res = await env.award('C');
+  assert.deepEqual(res.linkedTruckIds, ['tKeep', 'tEmpty']);
+  const t = (id) => env.store.truck.find((x) => x.id === id);
+  assert.deepEqual([t('tKeep').company, t('tKeep').supplierId, t('tKeep').quoteId], ['Minha', 's1', 'C']);
+  assert.deepEqual([t('tEmpty').company, t('tEmpty').supplierId, t('tEmpty').quoteId], ['Nova', 's9', 'C']);
+  assert.equal(t('tOwn').quoteId, 'A');
+  assert.equal(t('tOwn').company, 'Própria');
+  assert.equal(t('tVolta').quoteId, undefined);
+  assert.ok(env.store.cost.some((c) => c.id === 'ct'));
+}
+
 // Camião com custo truck próprio: não é ligado e o custo fica
 {
   const env = makeEnv({

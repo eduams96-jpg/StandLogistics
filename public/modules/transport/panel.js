@@ -1,5 +1,5 @@
 // Painel "Transporte" de uma feira: cotações → adjudicação → camiões, na mesma vista (spec 2c §4.2).
-// ctx: { $, esc, euro, fmtDate?, api, modal, toast, fairData, openFairDetail?, redrawPage? }.
+// ctx: { $$, esc, euro, fmtDate?, api, modal, toast, fairData, openFairDetail?, redrawPage? }.
 // Fechar o painel redesenha a ficha (openFairDetail) ou, fora da ficha, a página de onde veio (redrawPage).
 // Os blocos redesenham-se no lugar (o quadro de adjudicação mantém-se enquanto o e-mail é aberto).
 import { localDay } from '../fair-status/text.js';
@@ -242,7 +242,8 @@ export async function openTransportPanel(fid, ctx, { passo = 'cotacoes', quoteId
       time: val('hora'),
     };
     fields.status = 'Adjudicado';
-    if (a.via === 'cotacao') fields.quoteId = a.quoteId;
+    // Adjudicação por cotação liga o camião a ela; por camião, larga qualquer ligação antiga.
+    fields.quoteId = a.via === 'cotacao' ? a.quoteId : '';
     try {
       if (raw)
         await api('/records/truck/' + encodeURIComponent(raw.id), {

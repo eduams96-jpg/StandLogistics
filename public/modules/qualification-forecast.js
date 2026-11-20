@@ -11,6 +11,7 @@ import {
   buildFairStaffingPlan,
 } from './staffing-planning.js';
 import { fairOperationalBounds } from './capacity-planning.js';
+import { uniqueTeam } from './people/team.js';
 const __pl = (n, s, p) => `${n} ${Number(n) === 1 ? s : p}`;
 
 const day = (v) => {
@@ -116,6 +117,7 @@ export function buildQualificationForecast({
   today = new Date(),
   horizonDays = 240,
 } = {}) {
+  team = uniqueTeam(team);
   const ref = day(today) || new Date(),
     horizon = plus(ref, horizonDays),
     activeWorkers = (workers || []).filter((w) => !w.archived),

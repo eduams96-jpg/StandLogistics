@@ -6,6 +6,7 @@ import { active, addDays, day, localDay } from './dates.js';
 import { badgeDone } from './badges.js';
 import { TRAVEL_DONE, isLeg, legOf, passengerStatus } from './legs.js';
 import { documentMissing, fairEnd } from './documents.js';
+import { uniqueTeam } from './team.js';
 
 const uniq = (list) => [...new Set(list.map(String))];
 const passengers = (t) => (t.workerIds || [t.workerId]).filter(Boolean).map(String);
@@ -61,9 +62,7 @@ export function fairPeople(data = {}, { today = '', plano: given = null } = {}) 
   const fid = String(fair.id ?? '');
   const inFair = active(data.fair_team).filter((t) => !fid || !t.fairId || String(t.fairId) === fid);
   // Registos duplicados do mesmo trabalhador contam uma só vez (vale o primeiro, o que a linha mostra).
-  const team = inFair.filter(
-    (t, i) => inFair.findIndex((x) => String(x.workerId) === String(t.workerId)) === i,
-  );
+  const team = uniqueTeam(inFair, { perFair: false });
   const teamIds = uniq(team.map((t) => t.workerId));
   // Todos os trabalhadores (arquivados incluídos): quem saiu continua a ter nome nas feiras passadas.
   const workers = new Map(
@@ -136,9 +135,10 @@ export function fairPeople(data = {}, { today = '', plano: given = null } = {}) 
 
   const foraDaEquipa = [];
   const seen = new Set(teamIds);
-  // O primeiro voo (com número) de cada pessoa, pela data: é o que "Fora da equipa" mostra.
+  // O primeiro voo (com número) de cada pessoa, pela data (os sem data ficam no fim): é o que "Fora da equipa" mostra.
   const vooDe = new Map();
-  for (const t of [...travel].sort((a, b) => day(a.date).localeCompare(day(b.date)))) {
+  const when = (t) => day(t.date) || '9999-12-31';
+  for (const t of [...travel].sort((a, b) => when(a).localeCompare(when(b)))) {
     const num = flightNumber(t);
     if (num) for (const id of passengers(t)) if (!vooDe.has(id)) vooDe.set(id, num);
   }

@@ -159,6 +159,26 @@ assert.deepEqual(
   ]);
 }
 
+// Fora da equipa: um voo sem data não passa à frente dos que têm data
+{
+  const base = {
+    ...full,
+    travel: [...travel, { id: 'v7', type: 'Voo', workerIds: ['w4'], flightNumber: 'XX1' }],
+  };
+  assert.equal(fairPeople(base, { today }).foraDaEquipa[0].voo, 'XX1'); // só há esse
+  const q = fairPeople(
+    {
+      ...base,
+      travel: [
+        ...base.travel,
+        { id: 'v8', type: 'Voo', date: '2026-03-12', workerIds: ['w4'], flightNumber: 'TP2' },
+      ],
+    },
+    { today },
+  );
+  assert.equal(q.foraDaEquipa[0].voo, 'TP2');
+}
+
 // Registos de equipa duplicados para o mesmo trabalhador contam uma só vez
 {
   const dup = { ...full, fair_team: [...team, { id: 't1b', fairId: 'f1', workerId: 'w1', badgeStatus: '' }] };
