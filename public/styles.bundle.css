@@ -3032,18 +3032,20 @@ header h2 {
   margin-bottom: 12px;
 }
 
-/* Status panel: calmer left accent & readable rows */
-.fs-panel {
-  border: 1px solid var(--sl-border);
-  border-radius: var(--sl-radius);
-  box-shadow: var(--sl-shadow-sm);
+/* Status panel: calmer, compact rows */
+.fair-status-panel {
   padding: 12px 14px;
+}
+
+.fs-list {
+  gap: 4px;
+  margin-top: 6px;
 }
 
 .fs-item {
   border-left-width: 2.5px;
-  padding: 6px 10px;
-  font-size: 12.5px;
+  padding: 5px 10px;
+  font-size: 12px;
 }
 
 .fs-area {
@@ -3051,16 +3053,88 @@ header h2 {
   letter-spacing: 0.04em;
 }
 
-/* People board table: avoid mid-word header wrapping */
+.fair-detail-tools {
+  margin: 2px 0 10px;
+}
+
+.fair-linked-actions .btn,
+.fair-detail-tools > .btn {
+  padding: 5px 10px;
+  font-size: 11.5px;
+}
+
+.fair-detail-grid {
+  gap: 12px;
+}
+
+/* People board table: avoid mid-word header wrapping and fit columns */
+.people-table {
+  font-size: 11.5px;
+}
+
 .people-table th {
-  font-size: 11px;
+  font-size: 10.5px;
   white-space: nowrap;
-  padding: 8px 10px;
+  padding: 6px 6px;
 }
 
 .people-table td {
-  font-size: 12.5px;
+  font-size: 11.5px;
+  padding: 6px 6px;
+}
+
+/* Today & secondary pages polish */
+.kpis {
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.ops-layout {
+  gap: 12px;
+}
+
+.today-alert,
+.ops-event {
   padding: 8px 10px;
+}
+
+.active-fairs > div {
+  border: 1px solid var(--sl-border);
+  padding: 10px 12px;
+  border-radius: 10px;
+}
+
+.proc-tabs {
+  gap: 2px;
+  border-bottom: 1px solid var(--sl-border);
+  margin-bottom: 12px;
+}
+
+.proc-tabs button {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--sl-text-muted);
+  padding: 9px 12px;
+}
+
+.proc-tabs button.active {
+  color: var(--sl-accent);
+  font-weight: 700;
+}
+
+.alert-card h4,
+.team-card h4,
+.supplier-head h4,
+.rfq-head h4 {
+  font-size: 13.5px;
+}
+
+.alert-card p,
+.team-card small,
+.supplier-contact,
+.rfq-head small,
+.file-center-row {
+  font-size: 12px;
 }
 
 /* Modals & side panel */
