@@ -92,6 +92,24 @@ await e2e('A11y: janelas (foco, Tab preso, Esc no topo)', async ({ api, open }) 
     await page.keyboard.press('Shift+Tab');
     assert(await insideModal(page), `Shift+Tab escapou da janela ao fim de ${i + 1} passos`);
   }
+  // Shift+Tab com o foco na própria caixa vai para o último focável, sem sair da janela.
+  await page.evaluate(() => {
+    const box = document.getElementById('modalContainer');
+    box.tabIndex = -1;
+    box.focus();
+  });
+  await page.keyboard.press('Shift+Tab');
+  assert(
+    await page.evaluate(() => {
+      const a = document.activeElement;
+      return !!a?.closest('#modal') && a.id !== 'modalContainer';
+    }),
+    'Shift+Tab com o foco na caixa saiu da janela',
+  );
+  // Painel lateral: a ficha atrás continua utilizável; Tab fora do painel não rouba o foco.
+  await page.locator('#fairEdit').focus();
+  await page.keyboard.press('Tab');
+  assert(!(await insideModal(page)), 'O Tab roubou o foco da ficha para o painel lateral');
   await page.keyboard.press('Escape');
   await page.locator('#modal').waitFor({ state: 'detached' });
   const back = await page.evaluate(() => ({ id: document.activeElement?.id, y: window.scrollY }));
@@ -131,8 +149,14 @@ await e2e('A11y: janelas (foco, Tab preso, Esc no topo)', async ({ api, open }) 
   // Pendência aberta pelo "→" (a ficha é redesenhada ao fechar o Transporte): fica no mesmo sítio e o foco volta ao "→".
   await openFromStatusPanel(page, 'sem matrícula');
   await page.locator('#addQuoteBtn').waitFor();
-  await page.waitForTimeout(1500); // fim do scroll suave até à secção
-  const yOpen = await page.evaluate(() => window.scrollY);
+  // fim do scroll suave até à secção: duas leituras iguais seguidas
+  let yOpen = -1;
+  for (let i = 0, same = 0; i < 60 && same < 2; i++) {
+    await page.waitForTimeout(100);
+    const y = await page.evaluate(() => window.scrollY);
+    same = y === yOpen ? same + 1 : 0;
+    yOpen = y;
+  }
   await page.keyboard.press('Escape');
   await page.locator('#modal').waitFor({ state: 'detached' });
   await page.waitForTimeout(600);
@@ -186,8 +210,19 @@ await e2e('A11y: janela centrada e pergunta', async ({ api, open }) => {
       'Tab escapou da pergunta',
     );
   }
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('Tab');
+  assert(
+    await page.evaluate(() => !!document.activeElement?.closest('.ask-dialog')),
+    'Tab com o foco fora da pergunta não voltou a ela',
+  );
   await page.keyboard.press('Escape');
   await page.locator('.ask-dialog').waitFor({ state: 'detached' });
+  assert(
+    (await page.evaluate(() => document.activeElement?.id)) === 'fairAddTruck',
+    'A pergunta não devolveu o foco ao elemento de origem',
+  );
+  assert((await page.evaluate(() => window.__ask)) === null, 'Esc na pergunta não devolve null');
 });
 
 await e2e('A11y: botões só com ícone têm aria-label', async ({ api, open }) => {
@@ -217,6 +252,23 @@ await e2e('A11y: botões só com ícone têm aria-label', async ({ api, open }) 
     bad = await missing();
     assert(bad.length === 0, `Botões de ícone sem aria-label em ${name}: ${bad.slice(0, 5).join(' || ')}`);
   }
+  // Regras do rótulo: "s" não é ícone; aria-label existente fica; o título vence o nome do símbolo.
+  const rules = await page.evaluate(async () => {
+    const host = document.createElement('div');
+    host.innerHTML =
+      '<button id="t1" title="Guardar">s</button><button id="t2" aria-label="Meu nome" title="Outro">×</button>' +
+      '<button id="t3" title="Eliminar custo">×</button><button id="t4">×</button>';
+    document.body.appendChild(host);
+    await new Promise((r) => setTimeout(r, 50));
+    const g = (id) => document.getElementById(id).getAttribute('aria-label');
+    const out = [g('t1'), g('t2'), g('t3'), g('t4')];
+    host.remove();
+    return out;
+  });
+  assert(rules[0] === null, `Botão "s" tratado como ícone: ${rules[0]}`);
+  assert(rules[1] === 'Meu nome', `aria-label existente foi sobreposto: ${rules[1]}`);
+  assert(rules[2] === 'Eliminar custo', `O título não tem precedência: ${rules[2]}`);
+  assert(rules[3] === 'Remover', `Nome do símbolo em falta: ${rules[3]}`);
   await openFair(page, fairId);
   await page.locator('#fairTransportPanelBtn').click();
   await page.locator('#addQuoteBtn').waitFor();

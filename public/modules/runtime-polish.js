@@ -96,7 +96,7 @@ const ICON_NAMES = {
   '✓': 'Confirmar',
   '+': 'Adicionar',
 };
-const ICON_ONLY = /^[s✕✖×→←↑↓▾▸⋯⋮…✎✏️🗑️✓+＋–−-]+$/u;
+const ICON_ONLY = /^[\s✕✖×→←↑↓▾▸⋯⋮…✎✏️🗑️✓+＋–−-]+$/u;
 export function labelIconButtons(root) {
   root.querySelectorAll?.('button,summary').forEach((b) => {
     const text = (b.textContent || '').trim();

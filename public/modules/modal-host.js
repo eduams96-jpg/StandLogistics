@@ -115,9 +115,12 @@ export function createModalHost({
     if (!items.length) return e.preventDefault();
     const [first, last] = [items[0], items[items.length - 1]];
     const at = document.activeElement;
-    if (!box.contains(at) || (e.shiftKey && at === first) || (!e.shiftKey && at === last)) {
+    const inside = box.contains(at);
+    // Painel lateral: a ficha continua utilizável atrás, o Tab só dá a volta quando o foco já está no painel.
+    if (!inside && $('#modal')?.classList.contains('side')) return;
+    if (!inside || (e.shiftKey && (at === first || at === box)) || (!e.shiftKey && at === last)) {
       e.preventDefault();
-      (e.shiftKey && box.contains(at) ? last : first).focus();
+      (e.shiftKey && inside ? last : first).focus();
     }
   }
 

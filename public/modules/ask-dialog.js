@@ -35,7 +35,10 @@ export function askText(label, defaultValue = '') {
         e.stopPropagation();
         const items = [...form.querySelectorAll('input,button')];
         const [first, last] = [items[0], items[items.length - 1]];
-        if (e.shiftKey ? document.activeElement === first : document.activeElement === last) {
+        if (!form.contains(document.activeElement)) {
+          e.preventDefault();
+          first.focus();
+        } else if (e.shiftKey ? document.activeElement === first : document.activeElement === last) {
           e.preventDefault();
           (e.shiftKey ? last : first).focus();
         }
