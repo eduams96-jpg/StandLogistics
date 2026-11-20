@@ -92,128 +92,115 @@ export function createTodayPage(ctx) {
         (command.fairs || [])[0],
       followUp = priorities.slice(5, 10),
       todayFairCards = selectTodayFairCards(command.fairs || [], 6),
+      otherFairs = todayFairCards.selected.filter(
+        (x) => String(x.fairId) !== String(focusFair?.fairId || ''),
+      ),
       visibleFairIds = new Set(todayFairCards.selected.map((x) => String(x.fairId))),
       unmappedActiveToday = activeToday.filter((x) => !visibleFairIds.has(String(x.fairId)));
-    $('#view').innerHTML =
-      `<div class="page-head"><div><h3>Centro Operacional · Hoje</h3>
-        <p>${today.toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · o que precisa de atenção, por ordem.</p>
+    const viewer = getUser()?.role === 'viewer';
+    $('#view').innerHTML = `<div class="page-head"><div><h3>Hoje</h3>
+        <p>${today.toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · ${esc(headline.title)}</p>
         </div><div
-        class="actions">${getUser()?.role !== 'viewer' ? '<button class="btn" id="todayEvaluate">↻ Verificar alertas</button>' : ''}<button
+        class="actions">${!viewer ? '<button class="btn" id="todayEvaluate">Verificar alertas</button>' : ''}<button
         class="btn" id="todayExport">Exportar</button><button class="btn"
         id="todayBulk">Operações em massa</button><button class="btn primary"
         id="todayQuick">＋ Registo rápido</button><div class="today-switch"><button
         class="${todayHorizon === 1 ? 'active' : ''}" data-horizon="1">Hoje</button><button
         class="${todayHorizon === 3 ? 'active' : ''}" data-horizon="3">3 dias</button><button
         class="${todayHorizon === 7 ? 'active' : ''}" data-horizon="7">7 dias</button></div></div></div>
-    <div class="today-operational-headline ${headline.tone}"><div><span></span><div>
-      <b>${esc(headline.title)}</b><small>${esc(headline.detail)}</small></div></div>
-      <strong>${__pl(command.summary?.openActions || 0, 'ação aberta', 'ações abertas')}</strong></div>
-    <div class="today-command-grid">${renderTodayNow(command.queue || [], { esc, fmtDate, viewer: getUser()?.role === 'viewer' })}${renderTodayFocusFair(focusFair, { esc, fmtDate })}</div>
-    <div class="kpis today-kpis-compact"><button type="button" class="kpi today-kpi-action"
-      data-today-route="fairs"><span>Feiras hoje</span><b>${activeToday.length}</b><small>Abrir Feiras</small></button><button
-      type="button" class="kpi today-kpi-action"
-      data-today-route="planning"><span>Agenda</span><b>${range.length}</b><small>${__pl(todayHorizon, 'dia', 'dias')} · abrir</small></button><button
-      type="button" class="kpi today-kpi-action" data-today-route="alerts"><span>Críticos/altos</span><b
-      class="${summary.critical ? 'bad' : ''}">${summary.critical || 0}</b><small>${__pl(summary.open || 0, 'alerta', 'alertas')}</small></button><button
-      type="button" class="kpi today-kpi-action"
-      data-today-route="travel"><span>Bilhetes por confirmar</span><b>${pendingTravel}</b><small>Abrir viagens</small></button><button
-      type="button" class="kpi today-kpi-action"
-      data-today-route="planning-points"><span>Pontos abertos</span><b>${openTasks}</b><small>Ver no Planeamento</small></button>
-      </div>
-    <section class="card command-center-card"><div class="card-head"><div><h4>Feiras a acompanhar</h4>
-      <small>Primeiro aparecem as Feiras críticas/em atenção; as estáveis ficam em segundo plano.</small>
-      </div><div class="today-fair-summary"><span
-      class="tag">${__pl(command.summary?.readyFairs || 0, 'pronta', 'prontas')} · ${command.summary?.attentionFairs || 0} ` +
-      `atenção · ${__pl(command.summary?.criticalFairs || 0, 'crítica', 'críticas')}</span>${
-        todayFairCards.hiddenReady
-          ? `<small
-      class="today-fair-hidden">+ ${todayFairCards.hiddenReady} estável(eis) fora desta vista</small>`
-          : ''
-      }</div>
-      </div><div class="command-fair-grid">${
-        todayFairCards.selected
-          .map(
-            (f) =>
-              `<button
-      class="command-fair ${f.readiness} ${f.readiness === 'ready' ? 'is-secondary' : ''}"
-      data-command-fair="${esc(f.fairId)}"><span><b>${esc(f.name)}</b>` +
-              `<small>${f.days == null ? 'Sem data' : f.days < 0 ? 'Em curso / iniciada' : f.days === 0 ? 'Começa hoje' : `em ${__pl(f.days, 'dia', 'dias')}`}</small>` +
-              `</span><strong>${f.score}%</strong>
-      <div><i style="width:${f.score}%"></i></div>
-      <small>${__pl(f.critical, 'crítico', 'críticos')} · ${__pl(f.pendingTravel, 'bilhete', 'bilhetes')} ` +
-              `· ${f.missingStay + f.missingRoom} alojamento/quarto · ${__pl(f.openPoints, 'ponto', 'pontos')}${
-                f.capaTotal ? ` · ` + `Capa ${f.capaDone}/${f.capaTotal}` : ''
-              }</small></button>`,
-          )
-          .join('') || '<div class="empty">Sem Feiras ativas.</div>'
-      }</div>
-      </section>
-    <div class="ops-layout"><section class="card"><div class="card-head"><div><h4>Agenda operacional</h4>
-      <small>${fmtDate(today.toISOString().slice(0, 10))} → ${fmtDate(end.toISOString().slice(0, 10))}</small>
-      </div><button class="btn" id="todayPlanning">Planeamento</button></div><div
-      class="ops-agenda">${
-        range.length
-          ? range
-              .map(
-                (e) => `<div class="ops-event ${e.severity || ''}">
-      <time>${fmtDate(e.date)}</time><span
-      class="event-icon">${{ fair: '🌍', travel: '✈️', stay: '🏨', truck: '🚚', task: '✓', requirement: '📋', document: '📄' }[e.type] || '•'}</span>
-      <div><b>${esc(e.title)}</b><small>${esc(fm.get(String(e.fairId))?.name || e.meta || '')}</small>
-      </div>${
-        e.type === 'task'
-          ? `<button class="btn"
-      data-quick-task="${esc(e.id.split(':').slice(1).join(':'))}">Concluir</button>`
-          : e.type === 'requirement'
-            ? `<button
-      class="btn"
-      data-quick-req="${esc(e.id.split(':').slice(1).join(':'))}">Concluir</button>`
+    <div class="today-summary-bar">
+      <button type="button" class="today-stat-link" data-today-route="fairs"><b>${activeToday.length}</b> ${__pl(activeToday.length, 'feira hoje', 'feiras hoje').replace(/^\d+\s+/, '')}</button>
+      <span class="today-stat-sep">·</span>
+      <button type="button" class="today-stat-link" data-today-route="planning"><b>${range.length}</b> na agenda (${__pl(todayHorizon, 'dia', 'dias')})</button>
+      <span class="today-stat-sep">·</span>
+      <button type="button" class="today-stat-link ${summary.critical ? 'bad' : ''}" data-today-route="alerts"><b>${summary.critical || 0}</b> ${__pl(summary.critical || 0, 'crítico', 'críticos')} (${__pl(summary.open || 0, 'alerta', 'alertas')})</button>
+      <span class="today-stat-sep">·</span>
+      <button type="button" class="today-stat-link" data-today-route="travel"><b>${pendingTravel}</b> ${__pl(pendingTravel, 'bilhete por confirmar', 'bilhetes por confirmar').replace(/^\d+\s+/, '')}</button>
+      <span class="today-stat-sep">·</span>
+      <button type="button" class="today-stat-link" data-today-route="planning-points"><b>${openTasks}</b> ${__pl(openTasks, 'ponto aberto', 'pontos abertos').replace(/^\d+\s+/, '')}</button>
+    </div>
+    <div class="today-bento">
+      <div class="today-bento-main">
+        ${renderTodayNow(command.queue || [], { esc, fmtDate, viewer })}
+        ${
+          otherFairs.length
+            ? `<section class="today-table-card"><div class="today-table-head"><div><h4>Outras feiras ativas</h4>
+          <small>${__pl(command.summary?.readyFairs || 0, 'pronta', 'prontas')} · ${command.summary?.attentionFairs || 0} atenção · ${__pl(command.summary?.criticalFairs || 0, 'crítica', 'críticas')}</small>
+          </div>${todayFairCards.hiddenReady ? `<small class="today-fair-hidden">+ ${todayFairCards.hiddenReady} estável(eis)</small>` : ''}</div>
+          <div class="today-fairs-list">${otherFairs
+            .map(
+              (f) => `<button type="button" class="today-fair-row" data-command-fair="${esc(f.fairId)}">
+            <span class="today-fair-dot ${f.readiness}"></span>
+            <span class="today-fair-name"><b>${esc(f.name)}</b><small>${f.days == null ? 'Sem data' : f.days < 0 ? 'Em curso' : f.days === 0 ? 'Hoje' : `em ${__pl(f.days, 'dia', 'dias')}`}</small></span>
+            <span class="today-fair-meta">${__pl(f.critical, 'crítico', 'críticos')} · ${__pl(f.pendingTravel, 'bilhete', 'bilhetes')} · ${__pl(f.openPoints, 'ponto', 'pontos')}</span>
+            <span class="today-fair-pct">${f.score}%</span>
+          </button>`,
+            )
+            .join('')}</div></section>`
             : ''
-      }</div>`,
-              )
-              .join('')
-          : '<div class="empty">Sem movimentos neste período.</div>'
-      }</div>
-      </section>
-      <section class="card"><div class="card-head"><div><h4>A acompanhar</h4>
-        <small>${followUp.length ? `${__pl(followUp.length, 'prioridade', 'prioridades')} depois da fila principal` : 'Sem prioridades adicionais neste momento'}</small>
-        </div><button class="btn" id="todayAlerts">Todos</button></div><div
-        class="today-alert-list">${
-          followUp
+        }
+        ${
+          followUp.length
+            ? `<section class="today-table-card"><div class="today-table-head"><div><h4>A acompanhar</h4>
+          <small>${__pl(followUp.length, 'prioridade', 'prioridades')} depois da fila principal</small>
+          </div><button class="btn compact" id="todayAlerts">Todos</button></div><div
+          class="today-alert-list">${followUp
             .map(
               (a) => `<div class="today-alert ${a.severity}">
-        <span>${alertLabel(a.severity || 'medium')}</span><div>
-        <b>${esc(a.title || 'Alerta')}</b><small>${esc(a.meta || '')}${a.dueDate ? ` · ${fmtDate(a.dueDate)}` : ''}</small>
-        </div><div class="actions compact">${
-          a.fairId || a.workerId
-            ? `<button class="btn"
-        data-open-auto="${esc(a.id)}">Abrir</button>`
-            : ''
-        }${
-          getUser()?.role !== 'viewer' && ['task', 'requirement'].includes(a.type)
-            ? `<button
-        class="btn primary"
-        data-complete-auto="${esc(a.id)}">Concluir</button>`
-            : ''
-        }${
-          getUser()?.role !== 'viewer'
-            ? `<button
-        class="btn" data-snooze-auto="${esc(a.id)}">+1d</button><button class="btn"
-        data-resolve-auto="${esc(a.id)}">Resolver</button>`
-            : ''
-        }</div>
-        </div>`,
+          <span>${alertLabel(a.severity || 'medium')}</span><div>
+          <b>${esc(a.title || 'Alerta')}</b><small>${esc(a.meta || '')}${a.dueDate ? ` · ${fmtDate(a.dueDate)}` : ''}</small>
+          </div><div class="actions compact">${
+            a.fairId || a.workerId
+              ? `<button class="btn compact" data-open-auto="${esc(a.id)}">Abrir</button>`
+              : ''
+          }${
+            !viewer && ['task', 'requirement'].includes(a.type)
+              ? `<button class="btn compact primary" data-complete-auto="${esc(a.id)}">Concluir</button>`
+              : ''
+          }${
+            !viewer
+              ? `<button class="btn compact" data-snooze-auto="${esc(a.id)}">+1d</button><button class="btn compact" data-resolve-auto="${esc(a.id)}">Resolver</button>`
+              : ''
+          }</div></div>`,
             )
-            .join('') || '<div class="empty good">Nada adicional para acompanhar.</div>'
-        }</div></section>
-        </div>
+            .join('')}</div></section>`
+            : ''
+        }
+      </div>
+      <div class="today-bento-side">
+        ${renderTodayFocusFair(focusFair, { esc, fmtDate })}
+        <section class="today-table-card"><div class="today-table-head"><div><h4>Agenda · ${__pl(todayHorizon, 'dia', 'dias')}</h4>
+          <small>${fmtDate(today.toISOString().slice(0, 10))} → ${fmtDate(end.toISOString().slice(0, 10))}</small>
+          </div><button class="btn compact" id="todayPlanning">Planeamento →</button></div><div
+          class="ops-agenda">${
+            range.length
+              ? range
+                  .map(
+                    (e) => `<div class="ops-event ${e.severity || ''}">
+          <time>${fmtDate(e.date)}</time><span
+          class="event-icon">${{ fair: 'F', travel: 'V', stay: 'A', truck: 'T', task: '✓', requirement: 'R', document: 'D' }[e.type] || '•'}</span>
+          <div><b>${esc(e.title)}</b><small>${esc(fm.get(String(e.fairId))?.name || e.meta || '')}</small>
+          </div>${
+            e.type === 'task'
+              ? `<button class="btn compact" data-quick-task="${esc(e.id.split(':').slice(1).join(':'))}">Concluir</button>`
+              : e.type === 'requirement'
+                ? `<button class="btn compact" data-quick-req="${esc(e.id.split(':').slice(1).join(':'))}">Concluir</button>`
+                : ''
+          }</div>`,
+                  )
+                  .join('')
+              : '<div class="empty">Sem movimentos neste período.</div>'
+          }</div></section>
+      </div>
+    </div>
     ${
       unmappedActiveToday.length
-        ? `<section class="card ux-stack-gap">
-      <h4>Outras Feiras em operação hoje</h4><div class="active-fairs">${unmappedActiveToday
+        ? `<section class="today-table-card ux-stack-gap">
+      <div class="today-table-head"><h4>Outras Feiras em operação hoje</h4></div><div class="active-fairs">${unmappedActiveToday
         .map(
           (f) => `<div>
       <b>${esc(f.name)}</b><span>${esc([f.city, f.venue].filter(Boolean).join(' · '))}</span><small>${fmtDate(f.start)} → ${fmtDate(f.end)}</small><button
-      class="btn" data-today-fair="${esc(f.fairId)}">Abrir</button></div>`,
+      class="btn compact" data-today-fair="${esc(f.fairId)}">Abrir</button></div>`,
         )
         .join('')}</div>
       </section>`
