@@ -75,6 +75,52 @@ export function pageErrorHtml(label, message) {
     data-view-home>Voltar ao Hoje</button></div></div></section>`;
 }
 
+// Botões cujo texto visível é só um símbolo: nome acessível (o título, se houver; senão o do símbolo).
+const ICON_NAMES = {
+  '✕': 'Fechar',
+  '✖': 'Fechar',
+  '×': 'Remover',
+  '→': 'Abrir',
+  '←': 'Voltar',
+  '↑': 'Subir',
+  '↓': 'Descer',
+  '▾': 'Mostrar opções',
+  '▸': 'Expandir',
+  '⋯': 'Mais ações',
+  '⋮': 'Mais ações',
+  '…': 'Mais ações',
+  '✎': 'Editar',
+  '✏️': 'Editar',
+  '🗑': 'Eliminar',
+  '🗑️': 'Eliminar',
+  '✓': 'Confirmar',
+  '+': 'Adicionar',
+};
+const ICON_ONLY = /^[s✕✖×→←↑↓▾▸⋯⋮…✎✏️🗑️✓+＋–−-]+$/u;
+export function labelIconButtons(root) {
+  root.querySelectorAll?.('button,summary').forEach((b) => {
+    const text = (b.textContent || '').trim();
+    if (!text || !ICON_ONLY.test(text) || b.hasAttribute('aria-label') || b.hasAttribute('aria-labelledby'))
+      return;
+    const name =
+      (b.getAttribute('title') || '').trim() || ICON_NAMES[text.replace(/️/g, '')] || ICON_NAMES[text];
+    if (name) b.setAttribute('aria-label', name);
+  });
+}
+
+// Rotula também o que for desenhado depois (secções da ficha, janelas): observa o corpo da página.
+export function watchIconButtons(root = document.body) {
+  const label = (n) => {
+    if (!n.isConnected) return;
+    if (n.matches('button,summary')) labelIconButtons({ querySelectorAll: () => [n] });
+    labelIconButtons(n);
+  };
+  new MutationObserver((list) => {
+    for (const m of list) for (const n of m.addedNodes) if (n.nodeType === 1) label(n);
+  }).observe(root, { childList: true, subtree: true });
+  labelIconButtons(root);
+}
+
 export function enhanceView(root, { page = '', label = '' } = {}) {
   if (!root) return { tables: 0, buttons: 0 };
   root.dataset.page = page;

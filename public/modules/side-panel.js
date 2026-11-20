@@ -59,6 +59,7 @@ export function createSideExtension({ $ = (s) => document.querySelector(s) } = {
     m.firstElementChild?.remove();
     m.classList.toggle('wide', prev.wide);
     m.append(prev.box);
+    if (prev.opener && prev.box.contains(prev.opener)) prev.opener.focus({ preventScroll: true });
   }
 
   return {
@@ -73,7 +74,8 @@ export function createSideExtension({ $ = (s) => document.querySelector(s) } = {
       const next = titleOf(html);
       const earlier = stack.findIndex((x) => titleOf(x.box) === next);
       if (earlier >= 0) stack.length = earlier;
-      else if (next !== titleOf(box)) stack.push({ box, wide: m.classList.contains('wide') });
+      else if (next !== titleOf(box))
+        stack.push({ box, wide: m.classList.contains('wide'), opener: document.activeElement });
       box?.remove();
       m.classList.remove('wide');
     },

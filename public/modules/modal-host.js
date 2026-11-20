@@ -2,6 +2,8 @@
 // Modo "lateral" (omissão): painel à direita; o resto do painel lateral está em side-panel.js,
 // carregado em segundo plano. Modo "janela": janela centrada. Preferência: localStorage.slLitePanelMode.
 const MODE_KEY = 'slLitePanelMode';
+const FOCUSABLE =
+  'button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),a[href],summary,[tabindex]:not([tabindex="-1"])';
 
 function readMode() {
   try {
@@ -9,6 +11,14 @@ function readMode() {
   } catch {
     return 'lateral';
   }
+}
+
+// Como voltar a achar o botão de origem se a vista for redesenhada (id, ou o primeiro atributo data-*).
+function focusKey(el) {
+  if (!el?.getAttribute) return '';
+  if (el.id) return `#${CSS.escape(el.id)}`;
+  const a = [...el.attributes].find((x) => x.name.startsWith('data-'));
+  return a ? `[${a.name}="${CSS.escape(a.value)}"]` : '';
 }
 
 export function createModalHost({
@@ -26,6 +36,7 @@ export function createModalHost({
   function closeModal(restore = true) {
     const m = $('#modal');
     if (!m) return;
+    const [y, key] = [window.scrollY, focusKey(returnFocus)];
     m.remove();
     side?.reset();
     document.body.classList.remove('modal-open', 'side-open');
@@ -33,7 +44,14 @@ export function createModalHost({
     returnFocus = null;
     const onClose = m.slOnClose;
     m.slOnClose = null;
-    onClose?.();
+    // O gancho pode redesenhar a vista (ex.: Transporte): a ficha fica no mesmo sítio e o foco volta ao botão.
+    const redrawn = onClose?.();
+    if (restore && redrawn?.then)
+      redrawn.then(() => {
+        window.scrollTo({ top: y, behavior: 'instant' });
+        const lost = !document.activeElement || document.activeElement === document.body;
+        if (lost && key) document.querySelector(key)?.focus({ preventScroll: true });
+      });
   }
 
   function modal(html, opts = {}) {
@@ -65,7 +83,7 @@ export function createModalHost({
     if (heading) {
       heading.id = 'modalTitle';
       box.setAttribute('aria-labelledby', 'modalTitle');
-    }
+    } else box.setAttribute('aria-label', 'Janela');
     enhanceView(box, { page: 'modal', label: heading?.textContent || 'Janela' });
     markForm(box);
     box.querySelectorAll('[data-close]').forEach((b) => (b.onclick = () => requestClose()));
@@ -81,8 +99,26 @@ export function createModalHost({
         m.querySelector('[autofocus]:not([disabled])') ||
         m.querySelector(field) ||
         m.querySelector('button:not([disabled]):not([data-side-back-main])');
-      target?.focus();
+      if (target) target.focus();
+      else {
+        box.tabIndex = -1;
+        box.focus({ preventScroll: true });
+      }
     });
+  }
+
+  // Tab/Shift+Tab ficam presos na janela do topo (chamado pelo atalho global de teclado do app.js).
+  function trapTab(e) {
+    const box = $('#modalContainer');
+    if (!box || e.key !== 'Tab') return;
+    const items = [...box.querySelectorAll(FOCUSABLE)].filter((x) => x.getClientRects().length);
+    if (!items.length) return e.preventDefault();
+    const [first, last] = [items[0], items[items.length - 1]];
+    const at = document.activeElement;
+    if (!box.contains(at) || (e.shiftKey && at === first) || (!e.shiftKey && at === last)) {
+      e.preventDefault();
+      (e.shiftKey && box.contains(at) ? last : first).focus();
+    }
   }
 
   // Fecho pedido pelo utilizador (Esc, ×, Cancelar, Voltar à ficha). Devolve false se preferir não fechar.
@@ -103,6 +139,7 @@ export function createModalHost({
   return {
     modal,
     closeModal,
+    trapTab,
     back: () => side?.back(),
     mode: readMode,
     setMode(mode) {

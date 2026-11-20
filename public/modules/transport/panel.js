@@ -120,6 +120,14 @@ function truckRowHtml(p, esc) {
   );
 }
 
+// Ao fechar o painel a ficha é redesenhada: a lista "O que falta" continua aberta se estava (a ficha não encolhe).
+async function redrawFair(openFairDetail, fid) {
+  const wasOpen = !!document.querySelector('#fairStatusPanel details.fs-all')?.open;
+  await openFairDetail(fid);
+  const all = document.querySelector('#fairStatusPanel details.fs-all');
+  if (wasOpen && all) all.open = true;
+}
+
 export async function openTransportPanel(fid, ctx, { passo = 'cotacoes', quoteId = '' } = {}) {
   const { esc, euro, api, modal, toast, fairData, openFairDetail } = ctx;
   const fmtDate = ctx.fmtDate || ((x) => x);
@@ -141,7 +149,7 @@ export async function openTransportPanel(fid, ctx, { passo = 'cotacoes', quoteId
     `<div class="modal-head"><div><h3>🚚 Transporte · ${esc(fair.name || 'Feira')}</h3>` +
       `<small>Cotações → adjudicação → camiões, por perna</small></div><button class="btn" data-close>Fechar</button></div>` +
       `<div class="tp-panel">${stepsHtml(step)}</div>`,
-    { onClose: openFairDetail ? () => openFairDetail(fid) : undefined },
+    { onClose: openFairDetail ? () => redrawFair(openFairDetail, fid) : undefined },
   );
   const box = document.getElementById('modalContainer');
   const body = (s) => box.querySelector(`[data-panel-body="${s}"]`);

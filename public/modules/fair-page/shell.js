@@ -10,12 +10,16 @@ export function fairTabsHtml(status, active) {
   const tabs = TABS.map((tab) => {
     const n = counts[tab] ? ` <span class="fair-tab-count">${counts[tab]}</span>` : '';
     return (
-      `<button type="button" role="tab" class="fair-tab" data-fair-tab="${tab}" ` +
-      `aria-selected="${tab === active}" tabindex="${tab === active ? 0 : -1}">${TAB_LABELS[tab]}${n}</button>`
+      `<button type="button" role="tab" class="fair-tab" id="fairTab-${tab}" data-fair-tab="${tab}" ` +
+      `aria-controls="fairTabPanel" aria-selected="${tab === active}" tabindex="${tab === active ? 0 : -1}">${TAB_LABELS[tab]}${n}</button>`
     );
   });
   return `<nav class="fair-tabs" role="tablist" aria-label="Fases da feira">${tabs.join('')}</nav>`;
 }
+
+// Atributos do painel das secções (todas desenhadas; o CSS esconde as que não são da fase ativa).
+export const fairPanelAttrs = (active) =>
+  ` id="fairTabPanel" role="tabpanel" aria-labelledby="fairTab-${active}"`;
 
 // Fase atual em destaque no cabeçalho da ficha.
 export function phaseTagHtml(fase) {
@@ -84,6 +88,7 @@ export function showFairTab(page, tab, fairId) {
     b.setAttribute('aria-selected', String(b.dataset.fairTab === tab));
     b.tabIndex = b.dataset.fairTab === tab ? 0 : -1;
   });
+  page.querySelector('#fairTabPanel')?.setAttribute('aria-labelledby', `fairTab-${tab}`);
   try {
     sessionStorage.setItem(storageKey(fairId), tab);
   } catch {}

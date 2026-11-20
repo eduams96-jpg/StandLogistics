@@ -1,6 +1,7 @@
 import {
   revealFairElement,
   fairTabsHtml,
+  fairPanelAttrs,
   bindFairTabs,
   savedTab,
   phaseTagHtml,
@@ -301,7 +302,7 @@ export function createFairDetail(ctx, h) {
     <div class="fair-detail-tools">${fairReviewNavHtml(fairReview, { esc })}<div class="fair-linked-actions"><button class="btn" id="fairOpenPlanning">Planeamento</button><button class="btn"
       id="fairOpenProcurement">Compras</button><button class="btn" id="fairOpenFinanceTop">Dinheiro</button>
       </div>${canEdit ? '<button class="btn" id="fairPreparationEdit">Critérios de preparação</button>' : ''}</div>
-    <div class="fair-detail-grid all">
+    <div class="fair-detail-grid all"${fairPanelAttrs(tab)}>
       ${sectionsHtml(v)}
     </div></div>`;
     bindRoomingGrid($('#fairRoomingGrids'), {

@@ -1,6 +1,6 @@
 import { esc, fmtDate } from './modules/core-ui.js';
 import { moneyRoute } from './modules/lazy-ui.js';
-import { enhanceView, pageErrorHtml } from './modules/runtime-polish.js';
+import { enhanceView, pageErrorHtml, watchIconButtons } from './modules/runtime-polish.js';
 import {
   applyDensity,
   applyNavState,
@@ -233,6 +233,7 @@ if ($('#headerConflictsBtn'))
       toast('Erro ao abrir Conflitos: ' + (e?.message || e));
     }
   };
+watchIconButtons();
 if ($('#headerNotesBtn'))
   $('#headerNotesBtn').onclick = async () => {
     const m = await import('./modules/notes-pad.js');
@@ -252,24 +253,7 @@ document.addEventListener('keydown', (e) => {
     modalHost.requestClose();
     return;
   }
-  if (e.key === 'Tab' && activeModal && modalHost.mode() === 'janela') {
-    const focusable = [
-      ...activeModal.querySelectorAll(
-        'button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])',
-      ),
-    ].filter((x) => x.offsetParent !== null);
-    if (focusable.length) {
-      const first = focusable[0],
-        last = focusable[focusable.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    }
-  }
+  if (e.key === 'Tab' && activeModal) modalHost.trapTab(e);
   if (typingTarget(e)) return;
   const k = e.key.toLowerCase();
   if ((e.ctrlKey || e.metaKey) && k === 'k') {

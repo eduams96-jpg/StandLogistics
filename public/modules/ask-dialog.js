@@ -2,10 +2,12 @@
 // Devolve uma Promise com o texto escrito, ou null se o utilizador cancelar.
 export function askText(label, defaultValue = '') {
   return new Promise((resolve) => {
+    const origin = document.activeElement;
     const overlay = document.createElement('div');
     overlay.className = 'ask-dialog-overlay';
-    overlay.innerHTML = `<form class="ask-dialog" role="dialog" aria-modal="true"><label></label><input
-      type="text" autocomplete="off"><div class="ask-dialog-actions"><button type="button" class="btn"
+    overlay.innerHTML = `<form class="ask-dialog" role="dialog" aria-modal="true" aria-labelledby="askDialogLabel"><label
+      id="askDialogLabel" for="askDialogInput"></label><input
+      id="askDialogInput" type="text" autocomplete="off"><div class="ask-dialog-actions"><button type="button" class="btn"
       data-ask-cancel>Cancelar</button><button type="submit" class="btn primary">OK</button></div></form>`;
     const form = overlay.querySelector('form'),
       input = overlay.querySelector('input');
@@ -20,6 +22,7 @@ export function askText(label, defaultValue = '') {
     const done = (value) => {
       document.removeEventListener('keydown', onKey, true);
       overlay.remove();
+      if (origin?.isConnected) origin.focus({ preventScroll: true });
       resolve(value);
     };
     const onKey = (e) => {
@@ -27,6 +30,15 @@ export function askText(label, defaultValue = '') {
         e.preventDefault();
         e.stopPropagation();
         done(null);
+      } else if (e.key === 'Tab') {
+        // Foco preso na pergunta (e longe do atalho global das janelas).
+        e.stopPropagation();
+        const items = [...form.querySelectorAll('input,button')];
+        const [first, last] = [items[0], items[items.length - 1]];
+        if (e.shiftKey ? document.activeElement === first : document.activeElement === last) {
+          e.preventDefault();
+          (e.shiftKey ? last : first).focus();
+        }
       }
     };
     form.onsubmit = (e) => {
