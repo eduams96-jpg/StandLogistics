@@ -226,7 +226,7 @@ export function createTodayPage(ctx) {
         }),
     );
     $('#todayPlanning').onclick = () => go('planning');
-    $('#todayAlerts').onclick = () => go('alerts');
+    if ($('#todayAlerts')) $('#todayAlerts').onclick = () => go('alerts');
     $('#todayQuick').onclick = () => openQuickCreate();
     $('#todayExport').onclick = () => exportOperationalData();
     $('#todayBulk').onclick = () => globalBulkModal();
