@@ -49,7 +49,7 @@ const sources = [
   'public/styles/screens-today.css',
   'public/styles/screens-settings.css',
   'public/styles/screens-fair.css',
-  'public/styles/theme-v2.css',
+  'public/styles/theme-twenty.css',
 ];
 const chunks = ['/* Stand Logistics runtime CSS bundle. Generated; edit source files, not this file. */'];
 for (const rel of sources) {
