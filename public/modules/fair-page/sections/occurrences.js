@@ -16,7 +16,7 @@ export function occurrencesSectionHtml(v) {
     '<div class="empty helpful">Sem ocorrências registadas.</div>';
   return (
     `<section class="card fair-secondary" id="fairSecOccurrences" ${phaseAttr('fairSecOccurrences')}>` +
-    `<div class="card-head"><h4>Ocorrências</h4><button class="btn" id="fairAddOccurrence">+ Ocorrência</button></div>` +
+    `<div class="card-head"><h4>Ocorrências</h4>${v.canEdit === false ? '' : '<button class="btn" id="fairAddOccurrence">+ Ocorrência</button>'}</div>` +
     `${rows}</section>`
   );
 }

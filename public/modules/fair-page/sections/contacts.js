@@ -10,13 +10,14 @@ function contactRow(x, esc) {
   );
 }
 
-export function contactsSectionHtml({ d, esc }) {
+export function contactsSectionHtml({ d, esc, canEdit }) {
+  const add = canEdit === false ? '' : '<button class="btn" id="fairAddContact">+ Contacto</button>';
   const rows =
     d.contact.map((x) => contactRow(x, esc)).join('') ||
     '<div class="empty helpful">Sem contactos. Adiciona organização, cliente, recinto ou emergência.</div>';
   return (
     `<section class="card fair-secondary" id="fairSecContacts" ${phaseAttr('fairSecContacts')}>` +
-    `<div class="card-head"><h4>Contactos</h4><button class="btn" id="fairAddContact">+ Contacto</button></div>` +
+    `<div class="card-head"><h4>Contactos</h4>${add}</div>` +
     `${rows}</section>`
   );
 }

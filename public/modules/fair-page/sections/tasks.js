@@ -37,7 +37,7 @@ export function tasksSectionHtml(v) {
     `<div><h4>📋 Capa da Feira & Requisitos / Tarefas</h4><small>Alíneas operacionais, Quem Trata (Nós/Cliente) ` +
     `e Datas Limite sincronizadas com Alertas e Hoje</small></div><div class="actions">` +
     `<button class="btn primary" id="fairOpenCapaSection">📋 Abrir Capa Completa</button>` +
-    `<button class="btn" id="fairAddPoint">+ Alínea / Ponto</button>` +
+    (v.canEdit === false ? '' : '<button class="btn" id="fairAddPoint">+ Alínea / Ponto</button>') +
     `<button class="btn" id="fairCompleteBulk">Concluir em massa</button></div></div>${rows}</section>`
   );
 }

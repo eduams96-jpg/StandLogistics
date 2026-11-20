@@ -10,7 +10,8 @@ function fileRow(x, esc) {
   );
 }
 
-export function documentsSectionHtml({ d, esc }) {
+export function documentsSectionHtml({ d, esc, canEdit }) {
+  const add = canEdit === false ? '' : '<button class="btn" id="fairAddFile">+ Ficheiro</button>';
   const rows =
     d.files
       .slice(0, 8)
@@ -19,7 +20,7 @@ export function documentsSectionHtml({ d, esc }) {
     '<div class="empty helpful">Sem ficheiros. Arrasta propostas, plantas, credenciais ou documentos para a caixa acima.</div>';
   return (
     `<section class="card ${d.files.length ? '' : 'fair-empty-section'}" id="fairSecDocs" ${phaseAttr('fairSecDocs')}>` +
-    `<div class="card-head"><h4>Central de Documentos</h4><button class="btn" id="fairAddFile">+ Ficheiro</button></div>` +
+    `<div class="card-head"><h4>Central de Documentos</h4>${add}</div>` +
     `<div id="fairDropzone" class="dropzone"><b>Arrasta ficheiros para aqui</b>` +
     `<span>ou clica para escolher · máximo 25 MB por ficheiro</span></div>${rows}</section>`
   );

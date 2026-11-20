@@ -19,6 +19,7 @@ function projectRow(p, { d, esc }) {
 
 export function projectsSectionHtml(v) {
   const { d } = v;
+  const add = v.canEdit === false ? '' : '<button class="btn" id="fairAddProject">+ Projeto</button>';
   const rows =
     d.project.map((p) => projectRow(p, v)).join('') ||
     '<div class="empty helpful">Sem projetos. Usa "+ Projeto" para criar o primeiro Stand.</div>';
@@ -27,6 +28,6 @@ export function projectsSectionHtml(v) {
     `${phaseAttr('fairSecProjects')}><div class="card-head"><h4>Projetos / Stands</h4><div class="actions">` +
     `<button class="btn" id="fairStandProposalBtn" ` +
     `title="Gerar Proposta Formal de Orçamento de Stand ao Cliente (Quality Impact)">📄 Proposta Stand</button>` +
-    `<button class="btn" id="fairAddProject">+ Projeto</button></div></div>${rows}</section>`
+    `${add}</div></div>${rows}</section>`
   );
 }

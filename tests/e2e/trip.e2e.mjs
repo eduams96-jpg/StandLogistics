@@ -102,3 +102,41 @@ await e2e('Nova Deslocação fecha sem aviso', async ({ api, open }) => {
   assert(!(await form.count()), 'A janela não fechou');
   assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
 });
+
+// A janela de rotas só pergunta "Há alterações por gravar" se o utilizador escreveu alguma coisa.
+for (const mode of ['lateral', 'janela'])
+  await e2e(`Janela de rotas (${mode}) fecha sem perguntar quando nada mudou`, async ({ api, open }) => {
+    const fair = await createFair(api);
+    const w = await createWorker(api, { name: 'João Conceição' });
+    await assignToFair(api, fair.id, w.id);
+    const { page, context, consoleErrors } = await open();
+    await context.addInitScript((m) => localStorage.setItem('slLitePanelMode', m), mode);
+    await page.reload();
+    await page.locator('#nav').waitFor();
+    const asked = [];
+    page.on('dialog', (d) => {
+      asked.push(d.message());
+      d.dismiss();
+    });
+    await goPage(page, 'fairs');
+    await page.locator(`#view [data-open-fair="${fair.id}"]`).click();
+    await showFairTab(page, 'tudo');
+    await openFromStatusPanel(page, 'Sem viagens registadas');
+    const form = page.locator('#rtForm');
+    await form.waitFor();
+    // Percorrer os campos sem escrever (foco e cliques, também na linha "Aplicar a todos") não suja a janela.
+    await form.locator('tr.rt-all [data-rt="out.date"]').click();
+    await form.locator('#rtHotel').click();
+    await form.locator('#rtSupplier').focus();
+    await page.locator('#modal [data-close]').first().click();
+    await page.locator('#modal').waitFor({ state: 'detached' });
+    assert(asked.length === 0, `Perguntou sem alterações: ${asked.join(' | ')}`);
+
+    // Com um valor escrito, pergunta; recusar mantém a janela.
+    await openFromStatusPanel(page, 'Sem viagens registadas');
+    await page.locator('#rtForm tr.rt-all [data-rt="out.flight"]').fill('TP1');
+    await page.locator('#modal [data-close]').first().click();
+    assert(asked.length === 1, `Devia ter perguntado uma vez: ${asked.length}`);
+    assert(await page.locator('#rtForm').isVisible(), 'A janela fechou apesar de recusar');
+    assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
+  });

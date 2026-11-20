@@ -3,7 +3,7 @@
 import { phaseAttr } from '../phases.js';
 import { TRAVEL_DONE, passengerStatus } from '../../people/legs.js';
 
-function stayHtml({ d, esc, fmtDate, euro, stayPeople, roomingGridHtml, accommodationRooms }) {
+function stayHtml({ d, esc, fmtDate, euro, stayPeople, roomingGridHtml, accommodationRooms, canEdit }) {
   const grids =
     d.accommodation
       .map((x) =>
@@ -15,7 +15,7 @@ function stayHtml({ d, esc, fmtDate, euro, stayPeople, roomingGridHtml, accommod
     `<section class="card ${d.accommodation.length ? '' : 'fair-empty-section'}" id="fairSecStay">` +
     `<div class="card-head"><h4>Alojamento</h4><div class="actions">` +
     `<button class="btn" id="fairRoomingList" title="Gerar Rooming List para o Hotel (Email / PDF)">🏨 Rooming List</button>` +
-    `<button class="btn" id="fairAddStay">+ Alojamento</button></div></div>` +
+    `${canEdit === false ? '' : '<button class="btn" id="fairAddStay">+ Alojamento</button>'}</div></div>` +
     `<div id="fairRoomingGrids">${grids}</div></section>`
   );
 }
@@ -52,12 +52,14 @@ function travelRow(t, { esc, fmtDate, euro, wm }) {
   );
 }
 
-const TRAVEL_ACTIONS =
+const travelActions = (canEdit) =>
   '<button class="btn" id="fairTravelAgencyBtn" title="Lista para Agência de Viagens & Itinerários Individuais">' +
   '✈️ Agência & Itinerários</button>' +
   '<button class="btn" id="fairTripAdjMap" title="Voos, hotel e rent-a-car num só quadro de adjudicação">' +
   '🧾 Mapa de adjudicação</button>' +
-  '<button class="btn primary" id="fairAddTravel">+ Viagem / Hotel / Carro</button>' +
+  (canEdit === false
+    ? ''
+    : '<button class="btn primary" id="fairAddTravel">+ Viagem / Hotel / Carro</button>') +
   '<button class="btn" id="fairTravelBulk">Estados em massa</button>';
 
 function travelHtml(v) {
@@ -67,7 +69,7 @@ function travelHtml(v) {
     '<div class="empty helpful">Sem viagens. Cria a primeira quando definires deslocações.</div>';
   return (
     `<section class="card ${d.travel.length ? '' : 'fair-empty-section'}" id="fairSecTravel">` +
-    `<div class="card-head"><h4>Viagens</h4><div class="actions">${TRAVEL_ACTIONS}</div></div>${rows}</section>`
+    `<div class="card-head"><h4>Viagens</h4><div class="actions">${travelActions(v.canEdit)}</div></div>${rows}</section>`
   );
 }
 

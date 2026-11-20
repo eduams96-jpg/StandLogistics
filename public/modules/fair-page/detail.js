@@ -422,16 +422,20 @@ export function createFairDetail(ctx, h) {
     $('#fairTeamBulk').onclick = () => fairBulkTeam(fid);
     $('#fairTravelBulk').onclick = () => fairBulkTravel(fid);
     $('#fairCompleteBulk').onclick = () => fairBulkComplete(fid);
-    $('#fairAddProject').onclick = () => editProject('', fid);
-    $('#fairAddFile').onclick = () => uploadEntityFile('fair', fid, { fairId: fid });
-    $('#fairAddPoint').onclick = () => fairQuickPoint(fid);
-    $('#fairAddContact').onclick = () => fairQuickContact(fid);
-    $('#fairAddOccurrence').onclick = () => fairQuickOccurrence(fid);
-    if ($('#fairAddTruck'))
-      $('#fairAddTruck').onclick = () =>
-        import('../transport/truck-form.js').then((m) => m.openTruckForm(fid, tfCtx()));
-    $('#fairAddStay').onclick = () => fairQuickStay(fid);
-    $('#fairAddTravel').onclick = () => fairQuickTravel(fid);
+    // Os botões "+" só existem para quem pode editar (as secções não os desenham só de leitura).
+    const onAdd = (id, fn) => {
+      if ($('#' + id)) $('#' + id).onclick = fn;
+    };
+    onAdd('fairAddProject', () => editProject('', fid));
+    onAdd('fairAddFile', () => uploadEntityFile('fair', fid, { fairId: fid }));
+    onAdd('fairAddPoint', () => fairQuickPoint(fid));
+    onAdd('fairAddContact', () => fairQuickContact(fid));
+    onAdd('fairAddOccurrence', () => fairQuickOccurrence(fid));
+    onAdd('fairAddTruck', () =>
+      import('../transport/truck-form.js').then((m) => m.openTruckForm(fid, tfCtx())),
+    );
+    onAdd('fairAddStay', () => fairQuickStay(fid));
+    onAdd('fairAddTravel', () => fairQuickTravel(fid));
     $('#fairOpenFinance').onclick = () => goScoped('finance', fid);
     if ($('#fairOpenFinanceTop')) $('#fairOpenFinanceTop').onclick = () => goScoped('finance', fid);
     if ($('#fairOpenProcurement')) $('#fairOpenProcurement').onclick = () => goScoped('procurement', fid);

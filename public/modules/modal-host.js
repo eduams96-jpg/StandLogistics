@@ -33,7 +33,8 @@ export function createModalHost({
     () => {},
   );
 
-  function closeModal(restore = true) {
+  // `runHook`: só o fecho pedido pelo utilizador corre o gancho onClose (nunca um fecho programático).
+  function close(restore, runHook) {
     const m = $('#modal');
     if (!m) return;
     const [y, key] = [window.scrollY, focusKey(returnFocus)];
@@ -42,7 +43,7 @@ export function createModalHost({
     document.body.classList.remove('modal-open', 'side-open');
     if (restore && returnFocus && document.contains(returnFocus)) returnFocus.focus({ preventScroll: true }); // a ficha fica onde estava (o "→" está no topo)
     returnFocus = null;
-    const onClose = m.slOnClose;
+    const onClose = runHook ? m.slOnClose : null;
     m.slOnClose = null;
     // O gancho pode redesenhar a vista (ex.: Transporte): a ficha fica no mesmo sítio e o foco volta ao botão.
     const redrawn = onClose?.();
@@ -53,6 +54,8 @@ export function createModalHost({
         if (lost && key) document.querySelector(key)?.focus({ preventScroll: true });
       });
   }
+
+  const closeModal = (restore = true) => close(restore, false);
 
   function modal(html, opts = {}) {
     const lateral = readMode() === 'lateral';
@@ -67,7 +70,7 @@ export function createModalHost({
       m.setAttribute('role', 'presentation');
       m.addEventListener('side-close', () => requestClose({ all: true }));
       m.addEventListener('side-back', () => requestClose());
-      if (!lateral) m.addEventListener('mousedown', (e) => e.target === m && closeModal());
+      if (!lateral) m.addEventListener('mousedown', (e) => e.target === m && close(true, true));
       // Gancho de fecho: só na janela criada agora (uma empilhada fecha com a de baixo).
       m.slOnClose = typeof opts.onClose === 'function' ? opts.onClose : null;
     }
@@ -126,7 +129,8 @@ export function createModalHost({
 
   // Fecho pedido pelo utilizador (Esc, ×, Cancelar, Voltar à ficha). Devolve false se preferir não fechar.
   // Numa janela aberta a partir de outra, fechar volta à anterior; "all" fecha tudo (Voltar à ficha, mudar de página).
-  function requestClose({ all = false } = {}) {
+  // `hook`: false ao mudar de página (a ficha não se redesenha por cima da página nova).
+  function requestClose({ all = false, hook = true } = {}) {
     const box = $('#modalContainer');
     const ask = () => confirm('Há alterações por gravar. Fechar mesmo assim?');
     if (!all && side?.depth()) {
@@ -135,7 +139,7 @@ export function createModalHost({
       return true;
     }
     if ((box?.dataset.dirty || side?.anyDirty()) && !ask()) return false;
-    closeModal();
+    close(true, hook);
     return true;
   }
 
@@ -153,6 +157,6 @@ export function createModalHost({
     isOpen: () => !!$('#modal'),
     requestClose,
     // Antes de mudar de página: false se o utilizador quiser ficar (alterações por gravar).
-    leave: () => !$('#modal') || requestClose({ all: true }),
+    leave: () => !$('#modal') || requestClose({ all: true, hook: false }),
   };
 }
