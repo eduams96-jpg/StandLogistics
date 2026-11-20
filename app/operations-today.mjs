@@ -3,6 +3,7 @@ import { listRecords } from './db.mjs';
 import { automationEvents } from './automations.mjs';
 import { today, fairStart, fairEnd } from './operations-helpers.mjs';
 import { operationalCommandCenter } from './operations-command.mjs';
+import { withFairStatus } from './fair-workspace.mjs';
 
 function inDateWindow(value, start, end) {
   const d = date(value);
@@ -229,7 +230,8 @@ export function operationalTodayWorkspace({ limit = 50, days = 7 } = {}) {
       invoices,
       events,
     },
-    command = operationalCommandCenter({ limit, source }),
+    // As linhas das feiras levam as contagens do modelo comum antes de se somarem os totais do cabeçalho.
+    command = withFairStatus(operationalCommandCenter({ limit, source })),
     iso = today().toISOString().slice(0, 10),
     activeToday = command.fairs.filter(
       (x) =>

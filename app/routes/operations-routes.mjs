@@ -14,8 +14,6 @@ import {
   editionComparison,
 } from '../operations.mjs';
 
-const todayWithStatus = (r) => (withFairStatus(r.command || { fairs: [] }), r);
-
 export async function handleOperationsRoutes(ctx, { req, res, url, p, method }) {
   const { jsonRes, bad, readJson, auth, okRoute, requireWrite } = ctx;
   if (p === '/api/operations/snapshot' && method === 'GET') return okRoute(req, res, operationalSnapshot);
@@ -25,12 +23,10 @@ export async function handleOperationsRoutes(ctx, { req, res, url, p, method }) 
     try {
       return jsonRes(res, 200, {
         ok: true,
-        ...todayWithStatus(
-          operationalTodayWorkspace({
-            limit: Number(url.searchParams.get('limit') || 50),
-            days: Number(url.searchParams.get('days') || 7),
-          }),
-        ),
+        ...operationalTodayWorkspace({
+          limit: Number(url.searchParams.get('limit') || 50),
+          days: Number(url.searchParams.get('days') || 7),
+        }),
       });
     } catch (e) {
       return bad(res, 400, e.message);

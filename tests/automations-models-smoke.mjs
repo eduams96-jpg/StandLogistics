@@ -81,6 +81,15 @@ try {
   put('cost', { id: 'am_c6', fairId: 'am_f6', category: 'Geral', amount: 900, costStage: 'Gasto' });
   put('invoice', { id: 'am_i6', fairId: 'am_f6', number: 'FT-1', amount: 500, status: 'Recebida' });
 
+  // F8: rubrica oficial acima do orçamento (Hotel 1000 / 1100). F9: categorias fora das 8 contam juntas em
+  // "Outras despesas" (orçamento 'Geral' 500, custo 'Extra' 600), como na ficha e no alerta do total.
+  fair('am_f8', 'Feira Rubrica', dates(60));
+  put('budget', { id: 'am_b8', fairId: 'am_f8', category: 'Hotel', amount: 1000 });
+  put('cost', { id: 'am_c8', fairId: 'am_f8', category: 'Hotel', amount: 1100, costStage: 'Gasto' });
+  fair('am_f9', 'Feira Outras', dates(60));
+  put('budget', { id: 'am_b9', fairId: 'am_f9', category: 'Geral', amount: 500 });
+  put('cost', { id: 'am_c9', fairId: 'am_f9', category: 'Extra', amount: 600, costStage: 'Adjudicado' });
+
   const events = deriveAutomationEvents();
   const of = (fid) => events.filter((e) => String(e.fairId) === fid);
   const titles = (fid) => of(fid).map((e) => e.title);
@@ -142,6 +151,16 @@ try {
     events.find((e) => e.id === handId('budget', 'am_f6', 'over')),
     undefined,
   );
+
+  // Categoria acima do orçamento: mesma medida do alerta do total (fairMoney, por rubrica)
+  const cat8 = events.find((e) => e.id === handId('budget-category', 'am_f8', 'Hotel'));
+  assert.ok(cat8, `budget-category F8: ${titles('am_f8').join(' | ')}`);
+  assert.equal(cat8.title, 'Categoria acima do orçamento · Hotel');
+  assert.match(cat8.meta.replace(/\s/g, ' '), /^Feira Rubrica · 110% · 1100,00 € \/ 1000,00 €$/);
+  const cat9 = events.find((e) => e.id === handId('budget-category', 'am_f9', 'Outras despesas'));
+  assert.ok(cat9, `budget-category F9: ${titles('am_f9').join(' | ')}`);
+  assert.equal(cat9.title, 'Categoria acima do orçamento · Outras despesas');
+  assert.ok(!events.some((e) => e.id === handId('budget-category', 'am_f6', 'Geral')));
 
   // Nunca um alerta para o que o modelo dá como tratado
   const models = new Map();

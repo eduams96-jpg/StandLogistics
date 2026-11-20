@@ -1,5 +1,6 @@
 // Resumo por feira de pessoas e transporte, no servidor: o mesmo modelo da ficha (fairPeople, fairTransport)
 // para cada feira ativa. Usado por GET /api/areas/overview (páginas Pessoas e Transporte).
+import { activeFair } from './record-helpers.mjs';
 import { sharedWorkspaceLists, fairWorkspace } from './fair-workspace.mjs';
 import { fairPeople } from '../public/modules/people/fair-people.js';
 import { fairTransport } from '../public/modules/transport/fair-transport.js';
@@ -8,9 +9,6 @@ import { currentPhase } from '../public/modules/fair-status/phase.js';
 import { localDay, addDays, day, active } from '../public/modules/fair-status/text.js';
 
 const euro = (n) => Number(n || 0).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' });
-const DONE_STATES = ['Concluída', 'Concluído', 'Fechada', 'Cancelada'];
-// Mesma regra de "feira ativa" que app/operations.mjs.
-const isActive = (f) => !f.archived && !f.isClosed && !DONE_STATES.includes(f.state);
 const startOf = (f) => day(f.buildStart) || day(f.eventStart);
 const endOf = (f) => day(f.dismantleEnd) || day(f.eventEnd) || day(f.eventStart);
 
@@ -65,7 +63,7 @@ export function areaOverview({ today = localDay() } = {}) {
   const shared = sharedWorkspaceLists();
   const limit = addDays(today, -7);
   const fairs = shared.allFairs
-    .filter((f) => isActive(f) && startOf(f) && endOf(f) >= limit)
+    .filter((f) => activeFair(f) && startOf(f) && endOf(f) >= limit)
     .sort(
       (a, b) =>
         startOf(a).localeCompare(startOf(b)) ||

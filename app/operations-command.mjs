@@ -1,6 +1,5 @@
 import { n, activeFair } from './record-helpers.mjs';
-import { QI_CAPA_ITEMS } from '../public/modules/fair-quality-impact.js';
-import { db, listRecords } from './db.mjs';
+import { listRecords } from './db.mjs';
 import { automationEvents } from './automations.mjs';
 import {
   uniq,
@@ -73,29 +72,13 @@ export function operationalCommandCenter({ limit = 60, source = null } = {}) {
     fairs: listRecords('fair', { archived: 'all' }),
     projects: listRecords('project', { archived: 'all' }),
     team: listRecords('fair_team', { archived: 'all' }),
-    travels: listRecords('travel', { archived: 'all' }),
-    stays: listRecords('accommodation', { archived: 'all' }),
-    tasks: listRecords('task', { archived: 'all' }),
-    requirements: listRecords('requirement', { archived: 'all' }),
     budgets: listRecords('budget', { archived: 'all' }),
     costs: listRecords('cost', { archived: 'all' }),
     rfqs: listRecords('rfq', { archived: 'all' }),
     invoices: listRecords('invoice', { archived: 'all' }),
     events: automationEvents({ status: 'all' }),
   };
-  const {
-      fairs = [],
-      projects = [],
-      team = [],
-      travels = [],
-      stays = [],
-      tasks = [],
-      requirements = [],
-      budgets = [],
-      costs = [],
-      rfqs = [],
-      invoices = [],
-    } = src,
+  const { fairs = [], projects = [], team = [], budgets = [], costs = [], rfqs = [], invoices = [] } = src,
     events = (src.events || []).filter(
       (x) =>
         x.status !== 'resolved' &&
@@ -105,20 +88,9 @@ export function operationalCommandCenter({ limit = 60, source = null } = {}) {
       .filter(activeFair)
       .sort((a, b) => String(fairStart(a) || '9999').localeCompare(String(fairStart(b) || '9999'))),
     fm = new Map(fairs.map((x) => [String(x.id), x]));
-  const fileCounts = new Map();
-  for (const a of db
-    .prepare('SELECT fair_id,entity_type,entity_id FROM attachments WHERE archived=0')
-    .all()) {
-    const id = String(a.fair_id || (a.entity_type === 'fair' ? a.entity_id : ''));
-    if (id) fileCounts.set(id, (fileCounts.get(id) || 0) + 1);
-  }
   const idx = {
     projects: groupByFair(projects),
     team: groupByFair(team),
-    travels: groupByFair(travels),
-    stays: groupByFair(stays),
-    tasks: groupByFair(tasks),
-    requirements: groupByFair(requirements),
     budgets: groupByFair(budgets),
     costs: groupByFair(costs),
     rfqs: groupByFair(rfqs),
@@ -138,10 +110,6 @@ export function operationalCommandCenter({ limit = 60, source = null } = {}) {
       days = daysTo(start),
       fairTeam = (idx.team.get(fid) || []).filter((x) => !x.archived),
       assigned = uniq(fairTeam.map((x) => x.workerId)),
-      fairTravels = (idx.travels.get(fid) || []).filter((x) => !x.archived),
-      fairStays = (idx.stays.get(fid) || []).filter((x) => !x.archived),
-      fairTasks = (idx.tasks.get(fid) || []).filter((x) => !x.archived),
-      fairReq = (idx.requirements.get(fid) || []).filter((x) => !x.archived),
       fairBudgets = (idx.budgets.get(fid) || []).filter((x) => !x.archived),
       fairCosts = (idx.costs.get(fid) || []).filter((x) => !x.archived),
       fairRfqs = (idx.rfqs.get(fid) || []).filter((x) => !x.archived),
@@ -151,36 +119,6 @@ export function operationalCommandCenter({ limit = 60, source = null } = {}) {
     for (const e of fe) {
       if (['critical', 'high'].includes(e.severity)) critical++;
       else if (e.severity === 'medium') medium++;
-    }
-    let openPoints = 0;
-    for (const x of fairTasks) if (x.state !== 'Concluído') openPoints++;
-    for (const x of fairReq) if (!['Concluído', 'Não aplicável'].includes(x.state)) openPoints++;
-    let pendingTravel = 0;
-    for (const t of fairTravels)
-      for (const w of (t.workerIds || [t.workerId]).filter(Boolean))
-        if (
-          !['Confirmada', 'Emitida', 'Confirmada / Emitida'].includes(
-            String((t.passengerStatus || {})[String(w)] || 'Por tratar'),
-          )
-        )
-          pendingTravel++;
-    const roomed = new Set(),
-      covered = new Set();
-    for (const a of fairStays) {
-      for (const w of a.workerIds || []) covered.add(String(w));
-      for (const room of a.rooms || a.roomRows || [])
-        for (const w of room.workerIds || []) {
-          const sw = String(w);
-          covered.add(sw);
-          roomed.add(sw);
-        }
-    }
-    let missingStay = 0,
-      missingRoom = 0;
-    for (const wid of assigned) {
-      const sw = String(wid);
-      if (!covered.has(sw)) missingStay++;
-      else if (!roomed.has(sw)) missingRoom++;
     }
     let budget = 0,
       awarded = 0,
@@ -198,38 +136,8 @@ export function operationalCommandCenter({ limit = 60, source = null } = {}) {
       if (['Paga', 'Pago'].includes(x.status || x.state)) paid += n(x.amount);
     }
     for (const x of fairRfqs) if (!['Adjudicado', 'Fechado'].includes(x.status)) pendingRfq++;
-    const projectCount = (idx.projects.get(fid) || []).reduce((z, x) => z + (!x.archived ? 1 : 0), 0),
-      pointTotal = fairTasks.length + fairReq.filter((x) => x.state !== 'Não aplicável').length,
-      pointDone =
-        fairTasks.filter((x) => x.state === 'Concluído').length +
-        fairReq.filter((x) => x.state === 'Concluído').length,
-      travelPeople = fairTravels.reduce(
-        (z, t) => z + (t.workerIds || [t.workerId]).filter(Boolean).length,
-        0,
-      ),
-      travelDone = Math.max(0, travelPeople - pendingTravel),
-      stayCovered = Math.max(0, assigned.length - missingStay - missingRoom),
-      configured = !!(
-        projectCount ||
-        assigned.length ||
-        pointTotal ||
-        fairTravels.length ||
-        fairStays.length ||
-        fairBudgets.length ||
-        fairCosts.length ||
-        fairRfqs.length ||
-        fairInv.length ||
-        fileCounts.get(fid)
-      );
-    const removedCapa = new Set(f.removedCapaIds || []),
-      capaState = (d) => fairTasks.find((t) => t.qiCapaId === d.id || t.title === d.label)?.state || '',
-      capaItems = QI_CAPA_ITEMS.filter((d) => !removedCapa.has(d.id) && capaState(d) !== 'Não aplicável'),
-      capaTotal = capaItems.length,
-      capaDone = capaItems.filter((d) => capaState(d) === 'Concluído').length;
-    if ((f.preparationApplicability || {}).accommodation === false && !fairStays.length) {
-      missingStay = 0;
-      missingRoom = 0;
-    }
+    const projectCount = (idx.projects.get(fid) || []).reduce((z, x) => z + (!x.archived ? 1 : 0), 0);
+    // Contagens de pontos, viagens, alojamento e CAPA: preenchidas pelo modelo comum (fair-workspace › todayCounts).
     return {
       fairId: f.id,
       name: f.name || 'Feira',
@@ -247,13 +155,13 @@ export function operationalCommandCenter({ limit = 60, source = null } = {}) {
       alerts: fe.length,
       critical,
       medium,
-      openPoints,
-      pendingTravel,
-      missingStay,
-      missingRoom,
+      openPoints: 0,
+      pendingTravel: 0,
+      missingStay: 0,
+      missingRoom: 0,
       pendingRfq,
-      capaDone,
-      capaTotal,
+      capaDone: 0,
+      capaTotal: 0,
       finance: {
         budget: money(budget),
         awarded: money(awarded),

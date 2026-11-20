@@ -472,30 +472,6 @@ export function deriveAutomationEvents(rules = automationRules()) {
           entityId: inv.id,
         });
     }
-  if (rules.categories.budget) {
-    for (const f of fairs.filter(activeFair)) {
-      const fb = budgets.filter((x) => String(x.fairId) === String(f.id)),
-        fc = costs.filter((x) => String(x.fairId) === String(f.id));
-      const cats = uniq([...fb.map((x) => x.category), ...fc.map((x) => x.category)]);
-      for (const cat of cats) {
-        const cb = fb.filter((x) => x.category === cat).reduce((n, x) => n + Number(x.amount || 0), 0);
-        if (!cb) continue;
-        const cu = fc.filter((x) => x.category === cat).reduce((n, x) => n + Number(x.amount || 0), 0),
-          cp = Math.round((cu / cb) * 100);
-        if (cp >= 100)
-          add({
-            id: eventId('budget-category', f.id, cat),
-            type: 'budget',
-            severity: 'high',
-            fairId: f.id,
-            title: `Categoria acima do orçamento · ${cat || 'Sem categoria'}`,
-            meta: `${fairLabel(f)} · ${cp}% · ${cu.toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })} / ${cb.toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}`,
-            entityType: 'fair',
-            entityId: f.id,
-          });
-      }
-    }
-  }
   return events;
 }
 export function syncAutomationEvents(userId = null) {

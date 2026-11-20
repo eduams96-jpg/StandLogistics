@@ -141,22 +141,38 @@ function transportAlerts(ctx, transport) {
 
 function budgetAlert(ctx, money) {
   const { fair: f, rules, eventId, fairLabel } = ctx;
+  const out = [];
   const { orcamentado: b, comprometido: used } = money.totais;
-  if (!b) return [];
-  const pct = Math.round((used / b) * 100);
-  if (pct < Number(rules.budgetWarningPct || 85)) return [];
-  return [
-    {
-      id: eventId('budget', f.id, pct >= 100 ? 'over' : 'warning'),
-      type: 'budget',
-      severity: pct >= 100 ? 'high' : 'medium',
-      fairId: f.id,
-      title: `Orçamento ${pct >= 100 ? 'ultrapassado' : 'próximo do limite'} · ${fairLabel(f)}`,
-      meta: `${pct}% · ${eur(used)} / ${eur(b)}`,
-      entityType: 'fair',
-      entityId: f.id,
-    },
-  ];
+  if (b) {
+    const pct = Math.round((used / b) * 100);
+    if (pct >= Number(rules.budgetWarningPct || 85))
+      out.push({
+        id: eventId('budget', f.id, pct >= 100 ? 'over' : 'warning'),
+        type: 'budget',
+        severity: pct >= 100 ? 'high' : 'medium',
+        fairId: f.id,
+        title: `Orçamento ${pct >= 100 ? 'ultrapassado' : 'próximo do limite'} · ${fairLabel(f)}`,
+        meta: `${pct}% · ${eur(used)} / ${eur(b)}`,
+        entityType: 'fair',
+        entityId: f.id,
+      });
+  }
+  for (const r of money.rubricas) {
+    if (!r.orcamentado) continue;
+    const pct = Math.round((r.comprometido / r.orcamentado) * 100);
+    if (pct >= 100)
+      out.push({
+        id: eventId('budget-category', f.id, r.rubrica),
+        type: 'budget',
+        severity: 'high',
+        fairId: f.id,
+        title: `Categoria acima do orçamento · ${r.rubrica}`,
+        meta: `${fairLabel(f)} · ${pct}% · ${eur(r.comprometido)} / ${eur(r.orcamentado)}`,
+        entityType: 'fair',
+        entityId: f.id,
+      });
+  }
+  return out;
 }
 
 /**
