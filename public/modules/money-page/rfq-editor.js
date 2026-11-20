@@ -2,6 +2,16 @@
 // por isso não precisa de estado partilhado com procurement-ui.js.
 export function createRfqEditor(ctx) {
   const { $, $$, api, euro, esc, toast, modal, closeModal, selectOptions, records, rerender } = ctx;
+  // Um erro numa ação do utilizador não pode ficar calado: mostra o aviso e deixa a janela aberta para tentar outra vez.
+  const safe =
+    (fn, msg) =>
+    async (...a) => {
+      try {
+        return await fn(...a);
+      } catch (err) {
+        toast(`${msg}: ${err?.message || err}`);
+      }
+    };
   async function editRfq(id = '', fairs = [], projects = [], suppliers = []) {
     const old = id
       ? (await api('/records/rfq/' + encodeURIComponent(id))).item
@@ -58,7 +68,7 @@ export function createRfqEditor(ctx) {
         (x) => x.projectName || x.name,
         'Geral da Feira',
       ));
-    $('#rfqForm').onsubmit = async (e) => {
+    $('#rfqForm').onsubmit = safe(async (e) => {
       e.preventDefault();
       const ids = $$('#rfqSuppliers input[type=checkbox]:checked').map((x) => x.value),
         quotes = { ...old.quotes };
@@ -120,7 +130,7 @@ export function createRfqEditor(ctx) {
       closeModal();
       toast('Pedido guardado');
       rerender();
-    };
+    }, 'Não foi possível guardar o pedido');
   }
   async function awardRfqRecord(rfq, supplierId, amount, suppliers = []) {
     const sup = suppliers.find((s) => String(s.id) === String(supplierId));
@@ -220,7 +230,7 @@ export function createRfqEditor(ctx) {
       });
       return quotes;
     };
-    $('#saveRfqComparison').onclick = async () => {
+    $('#saveRfqComparison').onclick = safe(async () => {
       rfq = (
         await api('/records/rfq/' + encodeURIComponent(id), {
           method: 'PATCH',
@@ -235,10 +245,10 @@ export function createRfqEditor(ctx) {
       closeModal();
       toast('Propostas guardadas');
       rerender();
-    };
+    }, 'Não foi possível guardar as propostas');
     $$('[data-award]').forEach(
       (b) =>
-        (b.onclick = async () => {
+        (b.onclick = safe(async () => {
           const quotes = collect(),
             q = quotes[b.dataset.award],
             amount = Number(q?.amount) || 0;
@@ -256,7 +266,7 @@ export function createRfqEditor(ctx) {
           closeModal();
           toast('Pedido adjudicado');
           rerender();
-        }),
+        }, 'Não foi possível adjudicar')),
     );
   }
   return { editRfq, awardRfqRecord, openRfqComparison };

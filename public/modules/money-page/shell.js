@@ -2,6 +2,7 @@
 // (de /api/money/overview; não reagem aos filtros), os separadores (padrão WAI-ARIA) e o anfitrião onde
 // finance-ui (fairs, budget, cost) e procurement-ui (rfq, inv, history) desenham o separador ativo.
 import { MONEY_TABS } from './routes.js';
+import { tabFromKey } from '../tab-keyboard.js';
 import { renderProcurementExtras } from './extras.js';
 
 const LABELS = {
@@ -51,12 +52,26 @@ function headHtml(canEdit) {
   );
 }
 
+// Limpezas dos separadores: o separador novo corre as do anterior (em vez de se acumularem na página) e a página
+// regista uma só limpeza no seu âmbito, para o caso de sair com um separador aberto.
+export function tabCleanups(page) {
+  let list = [];
+  const run = () => {
+    const todo = list;
+    list = [];
+    for (const fn of todo) fn();
+  };
+  page?.onCleanup?.(run);
+  return { add: (fn) => list.push(fn), run };
+}
+
 export function createMoneyPage(ctx) {
   const { $, $$, api, records, euro, esc, uiFilter, setUiFilter, toast, modal, supplierProfile, getUser } =
     ctx;
   const { financePage, procurementPage } = ctx;
   let scope = null;
   let seq = 0;
+  let cleanups = tabCleanups(null);
 
   function paintTabs(tab, focus) {
     for (const b of $$('[data-money-tab]')) {
@@ -76,11 +91,12 @@ export function createMoneyPage(ctx) {
     if (!host) return;
     host.setAttribute('aria-labelledby', `moneyTab-${tab}`);
     const mine = ++seq;
+    cleanups.run();
     const page = scope;
     const sub = {
       active: () => mine === seq && (!page || page.active()),
       signal: page?.signal,
-      onCleanup: (fn) => page?.onCleanup?.(fn),
+      onCleanup: (fn) => cleanups.add(fn),
     };
     host.setAttribute('aria-busy', 'true');
     try {
@@ -130,19 +146,21 @@ export function createMoneyPage(ctx) {
       if (b && b.getAttribute('aria-selected') !== 'true') openTab(b.dataset.moneyTab);
     };
     list.onkeydown = (e) => {
-      const n = MONEY_TABS.length;
-      const i = MONEY_TABS.indexOf(e.target.closest('[data-money-tab]')?.dataset.moneyTab);
-      const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: n - 1 }[e.key];
-      if (i < 0 || next === undefined) return;
-      e.preventDefault();
-      openTab(MONEY_TABS[(next + n) % n], true);
+      const tab = tabFromKey(e, MONEY_TABS, 'data-money-tab');
+      if (tab) openTab(tab, true);
     };
   }
 
   function bindHead() {
     const on = (id, fn) => {
       const b = $('#' + id);
-      if (b) b.onclick = fn;
+      if (b)
+        b.onclick = () =>
+          Promise.resolve()
+            .then(fn)
+            .catch((e) => {
+              if (e?.name !== 'AbortError') toast('Não foi possível abrir. Tenta outra vez.');
+            });
     };
     on('finCompareFairsBtn', async () => {
       const [ws, invoices, m] = await Promise.all([
@@ -167,6 +185,7 @@ export function createMoneyPage(ctx) {
 
   async function renderMoney(s = null) {
     scope = s;
+    cleanups = tabCleanups(s);
     const { totals = {} } = await api('/money/overview', s?.signal ? { signal: s.signal } : {});
     if (s && !s.active()) return;
     const tab = MONEY_TABS.includes(uiFilter('moneyTab', 'fairs')) ? uiFilter('moneyTab', 'fairs') : 'fairs';
@@ -189,6 +208,7 @@ export function createMoneyPage(ctx) {
     dispose() {
       scope = null;
       seq++;
+      cleanups.run();
     },
   };
 }

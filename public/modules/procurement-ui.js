@@ -442,17 +442,20 @@ export function createProcurementPage(ctx) {
                   const inv = invoices.find((x) => String(x.id) === String(id));
                   if (!inv) continue;
                   const cost = cm.get(String(inv.costId)),
-                    plan = invoiceStatusPlan(inv, cost, action);
+                    plan = invoiceStatusPlan(inv, cost, action, invoices);
                   if (!plan.allowed) continue;
                   await api('/records/invoice/' + encodeURIComponent(id), {
                     method: 'PATCH',
                     json: plan.invoice,
                   });
-                  if (cost && plan.cost)
+                  Object.assign(inv, plan.invoice); // a fatura seguinte do mesmo custo já vê este estado
+                  if (cost && plan.cost) {
                     await api('/records/cost/' + encodeURIComponent(cost.id), {
                       method: 'PATCH',
                       json: plan.cost,
                     });
+                    Object.assign(cost, plan.cost);
+                  }
                   changed++;
                 }
                 toast(`${__pl(changed, 'fatura atualizada', 'faturas atualizadas')} para ${target}`);
@@ -550,7 +553,7 @@ export function createProcurementPage(ctx) {
               if (!inv) return;
               const prev = inv.status || 'Aguardando',
                 cost = cm.get(String(inv.costId)),
-                plan = invoiceStatusPlan(inv, cost, sel.value);
+                plan = invoiceStatusPlan(inv, cost, sel.value, invoices);
               if (!plan.allowed) {
                 sel.value = prev;
                 return;

@@ -1,7 +1,7 @@
 // Formulário de fatura (novo / editar), partilhado por Compras & Faturas e pela ficha da feira.
 // Ao gravar recalcula o custo ligado a partir de TODAS as faturas dele (invoice-sync.js): todas Validada/Paga →
 // Gasto com a soma; senão Adjudicado. `prefill` = { costId, fairId, supplierId, amount } para uma fatura nova.
-import { costPatchFromInvoices } from './invoice-sync.js';
+import { costPatchFromInvoices, costPatchWithout } from './invoice-sync.js';
 
 const STATUSES = ['Aguardando', 'Recebida', 'Validada', 'Paga'];
 const byId = (list, id) => list.find((x) => String(x.id) === String(id));
@@ -39,13 +39,27 @@ async function withOwnCost(costs, costId, api) {
   return [...costs, item || { id: costId, description: 'Custo ligado', missing: true }];
 }
 
-// Recalcula o custo ligado a partir de todas as faturas ativas dele (sinal + restante não se reescrevem).
-async function syncCost(api, cost, item) {
-  const current = (await api('/records/cost/' + enc(cost.id)).catch(() => null))?.item || cost;
-  const all = (await api('/records/invoice')).items || [];
-  const mine = [...all.filter((i) => String(i.id) !== String(item.id)), item];
-  const patch = costPatchFromInvoices(current, mine);
-  if (patch) await api('/records/cost/' + enc(cost.id), { method: 'PATCH', json: { ...current, ...patch } });
+// Faturas ativas de um custo (o servidor filtra por custo), sem a que se está a gravar.
+const invoicesOf = async (api, costId, item) =>
+  ((await api('/records/invoice?costId=' + enc(costId))).items || []).filter(
+    (i) => String(i.id) !== String(item.id),
+  );
+
+// Recalcula o(s) custo(s) tocados pela fatura gravada a partir de todas as faturas ativas deles (sinal + restante
+// não se reescrevem): o custo da fatura (`cost`) e, se a fatura mudou de custo, também o de onde saiu.
+export async function syncInvoiceCosts(api, { item, cost, previousCostId = '' }) {
+  if (cost) {
+    const current = (await api('/records/cost/' + enc(cost.id)).catch(() => null))?.item || cost;
+    const patch = costPatchFromInvoices(current, [...(await invoicesOf(api, cost.id, item)), item]);
+    if (patch)
+      await api('/records/cost/' + enc(cost.id), { method: 'PATCH', json: { ...current, ...patch } });
+  }
+  const prev = String(previousCostId || '');
+  if (!prev || prev === String(item.costId ?? '')) return;
+  const before = (await api('/records/cost/' + enc(prev)).catch(() => null))?.item;
+  if (!before) return;
+  const patch = costPatchWithout(before, await invoicesOf(api, prev, item), item);
+  await api('/records/cost/' + enc(prev), { method: 'PATCH', json: { ...before, ...patch } });
 }
 
 // `fairs` e `suppliers` fazem parte da interface (chamadores passam-nos), mas o formulário só lista custos.
@@ -59,6 +73,7 @@ export async function openInvoiceForm({ id = '', prefill = {}, costs: list = [],
     return toast('Não foi possível abrir a fatura.');
   }
   if (!old) return toast('Não foi possível abrir a fatura.');
+  const before = old.costId || ''; // custo ao abrir: se mudar, também se recalcula o antigo
   let curId = id; // depois de um POST bem-sucedido, uma nova tentativa (ex.: falhou o custo) faz PATCH
   modal(formHtml(id, old, costs, ctx));
   const el = (x) => document.getElementById(x);
@@ -99,7 +114,7 @@ export async function openInvoiceForm({ id = '', prefill = {}, costs: list = [],
       item = saved.item;
       curId = item.id;
       old = item;
-      if (c) await syncCost(api, c, item);
+      await syncInvoiceCosts(api, { item, cost: c, previousCostId: before });
     } catch (err) {
       btn.disabled = false;
       return toast(`Não foi possível gravar a fatura: ${err?.message || err}`);

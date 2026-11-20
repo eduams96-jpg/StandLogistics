@@ -1,6 +1,7 @@
 // Ficha da Feira: separadores de fase (Orçamentar · Preparar · Montar · Feira · Fechar · Ver tudo).
 // O separador ativo vive em `.fair-page[data-tab]`; o CSS (styles/fair-page.css) esconde as secções
 // cujo `data-phases` não inclui essa fase. Guardado por feira em sessionStorage.
+import { tabFromKey } from '../tab-keyboard.js';
 import { PHASES, PHASE_ACTIONS, TABS, TAB_LABELS, tabCounts } from './phases.js';
 
 const storageKey = (fairId) => `slFairTab:${fairId}`;
@@ -143,11 +144,8 @@ export function bindFairTabs(page, fairId) {
   });
   // Teclado (padrão WAI-ARIA de separadores): setas mudam e focam o separador; Home/End o primeiro/último.
   page.querySelector('.fair-tabs')?.addEventListener('keydown', (e) => {
-    const i = TABS.indexOf(e.target.closest('[data-fair-tab]')?.dataset.fairTab);
-    const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: TABS.length - 1 }[e.key];
-    if (i < 0 || next === undefined) return;
-    e.preventDefault();
-    const tab = TABS[(next + TABS.length) % TABS.length];
+    const tab = tabFromKey(e, TABS, 'data-fair-tab');
+    if (!tab) return;
     showFairTab(page, tab, fairId);
     page.querySelector(`[data-fair-tab="${tab}"]`)?.focus();
   });

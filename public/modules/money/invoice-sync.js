@@ -36,3 +36,21 @@ export function costPatchFromInvoices(cost = {}, invoices = []) {
     invoiceStatus: last.status,
   };
 }
+
+/**
+ * O custo de onde uma fatura saiu (mudou para outro custo): recalcula-se com as faturas que lhe restam.
+ * Sem faturas restantes volta a Adjudicado com o valor adjudicado e sem a ligação à fatura que saiu.
+ * @param {object[]} remaining faturas do custo, sem a que saiu
+ * @param {object} removed a fatura que saiu (dá a base adjudicada quando o custo não a guardou)
+ */
+export function costPatchWithout(cost = {}, remaining = [], removed = {}) {
+  const patch = costPatchFromInvoices(cost, remaining);
+  if (patch) return patch;
+  return {
+    costStage: 'Adjudicado',
+    amount: firstPositive(cost.adjudicatedAmount, removed.adjudicatedAmount, cost.amount),
+    invoiceId: '',
+    invoiceNumber: '',
+    invoiceStatus: '',
+  };
+}

@@ -222,3 +222,13 @@ await e2e('Página Dinheiro para viewer', async ({ server, api, open }) => {
   }
   assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
 });
+
+// Os botões do cabeçalho mostram o erro em vez de falhar calados.
+await e2e('Página Dinheiro: botão do cabeçalho com erro mostra aviso', async ({ api, open }) => {
+  await seed(api);
+  const { page } = await open();
+  await openMoney(page);
+  await page.route('**/api/procurement/workspace', (route) => route.abort());
+  await page.locator('#newRfq').click();
+  await page.locator('#toast.show', { hasText: 'Não foi possível abrir' }).waitFor({ timeout: 5000 });
+});
