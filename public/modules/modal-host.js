@@ -70,7 +70,7 @@ export function createModalHost({
       m.setAttribute('role', 'presentation');
       m.addEventListener('side-close', () => requestClose({ all: true }));
       m.addEventListener('side-back', () => requestClose());
-      if (!lateral) m.addEventListener('mousedown', (e) => e.target === m && close(true, true));
+      if (!lateral) m.addEventListener('mousedown', (e) => e.target === m && requestClose());
       // Gancho de fecho: só na janela criada agora (uma empilhada fecha com a de baixo).
       m.slOnClose = typeof opts.onClose === 'function' ? opts.onClose : null;
     }

@@ -88,14 +88,17 @@ export async function openInvoiceForm({ id = '', prefill = {}, costs: list = [],
     const c = found?.missing ? null : found;
     // O custo da própria fatura vindo de fora da lista não muda a feira da fatura.
     const ownFair = found && !byId(list, found.id) ? old.fairId : '';
+    const movedCost = String(el('iCost').value) !== String(before);
     const now = new Date().toISOString();
     const data = {
       ...old,
       costId: el('iCost').value,
       fairId: ownFair || c?.fairId || old.fairId || '',
-      projectId: c?.projectId || old.projectId || '',
-      supplierId: c?.supplierId || old.supplierId || '',
-      adjudicatedAmount: old.adjudicatedAmount ?? Number(c?.adjudicatedAmount || c?.amount || 0),
+      projectId: movedCost ? c?.projectId || '' : c?.projectId || old.projectId || '',
+      supplierId: movedCost ? c?.supplierId || '' : c?.supplierId || old.supplierId || '',
+      adjudicatedAmount: movedCost
+        ? Number(c?.adjudicatedAmount || c?.amount || 0)
+        : (old.adjudicatedAmount ?? Number(c?.adjudicatedAmount || c?.amount || 0)),
       number: el('iNumber').value.trim(),
       date: el('iDate').value,
       dueDate: el('iDue').value,

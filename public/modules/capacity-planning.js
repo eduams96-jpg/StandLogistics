@@ -123,7 +123,7 @@ export function buildCapacityModel({
   year = new Date().getFullYear(),
   today = new Date(),
 } = {}) {
-  team = uniqueTeam(team);
+  team = uniqueTeam((team || []).filter((t) => !t.archived));
   availability = availability.map((a) => ({
     ...a,
     start: a.start || a.startDate || a.dateStart || '',

@@ -117,7 +117,7 @@ export function buildQualificationForecast({
   today = new Date(),
   horizonDays = 240,
 } = {}) {
-  team = uniqueTeam(team);
+  team = uniqueTeam((team || []).filter((t) => !t.archived));
   const ref = day(today) || new Date(),
     horizon = plus(ref, horizonDays),
     activeWorkers = (workers || []).filter((w) => !w.archived),

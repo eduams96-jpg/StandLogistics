@@ -1,11 +1,9 @@
 // Ficha da Feira: Encerramento Pós-Feira (só existe com registo de encerramento). Puro: recebe `v`, devolve HTML.
 import { phaseAttr } from '../phases.js';
 
-const P_STYLE = 'margin:4px 0;font-size:12px;color:#334155';
-
 function noteHtml(label, text, esc) {
   if (!text) return '';
-  return `<div class="mini-row"><b>${label}</b><p style="${P_STYLE}">${esc(text).replace(/\n/g, '<br>')}</p></div>`;
+  return `<div class="mini-row"><b>${label}</b><p class="fp-closeout-p">${esc(text).replace(/\n/g, '<br>')}</p></div>`;
 }
 
 function ratingsHtml(ratings, esc) {

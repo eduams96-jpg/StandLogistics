@@ -192,7 +192,6 @@ export function createFairDetail(ctx, h) {
         .map((id) => wm.get(id))
         .filter(Boolean)
         .sort((x, y) => String(x.name || '').localeCompare(String(y.name || ''), 'pt')),
-      sm = new Map(d.suppliers.map((x) => [String(x.id), x])),
       b = fairBounds(f);
     $('#pageTitle').textContent = f.name || 'Feira';
     $('#crumb').textContent = `Stand Logistics › Feiras › ${f.name || 'Feira'}`;
@@ -210,11 +209,7 @@ export function createFairDetail(ctx, h) {
         committed: T.comprometido,
         start: b.start,
       }),
-      fairReview = fairReviewModel(allFairs, fid),
-      checklist = d.fair_checklist || [],
-      chkTotal = checklist.length,
-      chkDone = checklist.filter((x) => x.checked).length,
-      chkPct = chkTotal ? Math.round((chkDone / chkTotal) * 100) : 0;
+      fairReview = fairReviewModel(allFairs, fid);
     const attendances = d.fair_attendance || [],
       closeout = (d.fair_closeout || [])[0] || null;
     const fst = fairStatus(d, { today, people }),
@@ -552,17 +547,6 @@ export function createFairDetail(ctx, h) {
             ? `As linhas ligadas já somam ${euro(s.ligadas)}; a linha direta fica a 0 €.`
             : 'Gasto / Adjudicado da rubrica atualizado',
         );
-        return openFairDetail(fid);
-      }
-      const chk = e.target.closest('[data-checklist-toggle]');
-      if (chk && root.contains(chk)) {
-        const id = chk.dataset.checklistToggle,
-          checked = chk.checked;
-        await api('/records/fair_checklist/' + encodeURIComponent(id), {
-          method: 'PATCH',
-          json: { checked, checkedAt: checked ? new Date().toISOString() : '' },
-        });
-        toast(checked ? 'Item marcado como verificado' : 'Item desmarcado');
         return openFairDetail(fid);
       }
       const sel = e.target.closest('[data-inline-point-state]');

@@ -97,12 +97,6 @@ export function operationalCommandCenter({ limit = 60, source = null } = {}) {
     invoices: groupByFair(invoices),
     events: groupByFair(events),
   };
-  const preparationDocuments = source ? src.documents || [] : listRecords('document', { archived: 'all' }),
-    preparationRules = source ? src.documentRules || [] : listRecords('fair_doc_rule', { archived: 'all' });
-  const preparationWorkers = source ? src.workers || [] : listRecords('worker', { archived: 'all' }),
-    preparationAvailability = source
-      ? src.availability || []
-      : listRecords('availability', { archived: 'all' });
   const fairRows = active.map((f) => {
     const fid = String(f.id),
       fe = idx.events.get(fid) || [],

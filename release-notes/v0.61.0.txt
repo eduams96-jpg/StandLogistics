@@ -1,0 +1,4 @@
+Polimento visual, acessibilidade básica e correções acumuladas do redesign:
+- Navegação por teclado nos separadores da ficha e do Dinheiro, foco preso e devolvido ao botão de origem nas janelas, e rótulos de acessibilidade nos botões de ícone.
+- Estilos dos ecrãs arrumados em folhas CSS sem alterar o aspeto nem os dados.
+- Correções em Pessoas, Transporte, Dinheiro, Hoje e Alertas (contagens unificadas, faturas entre custos, cotações/camiões por perna e avisos de alterações por gravar).
