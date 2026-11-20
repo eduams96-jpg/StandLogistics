@@ -113,9 +113,12 @@ export function createTodayPage(ctx) {
       <span class="today-stat-sep">·</span>
       <button type="button" class="today-stat-link" data-today-route="planning"><b>${range.length}</b> na agenda (${__pl(todayHorizon, 'dia', 'dias')})</button>
       <span class="today-stat-sep">·</span>
-      <button type="button" class="today-stat-link ${summary.critical ? 'bad' : ''}" data-today-route="alerts"><b>${summary.critical || 0}</b> ${__pl(summary.critical || 0, 'crítico', 'críticos')} (${__pl(summary.open || 0, 'alerta', 'alertas')})</button>
+      <button type="button" class="today-stat-link ${summary.critical ? 'bad' : ''}" data-today-route="alerts">
+        <b>${summary.critical || 0}</b> ${__pl(summary.critical || 0, 'crítico', 'críticos')}
+        (${__pl(summary.open || 0, 'alerta', 'alertas')})</button>
       <span class="today-stat-sep">·</span>
-      <button type="button" class="today-stat-link" data-today-route="travel"><b>${pendingTravel}</b> ${__pl(pendingTravel, 'bilhete por confirmar', 'bilhetes por confirmar').replace(/^\d+\s+/, '')}</button>
+      <button type="button" class="today-stat-link" data-today-route="travel">
+        <b>${pendingTravel}</b> ${__pl(pendingTravel, 'bilhete por confirmar', 'bilhetes por confirmar').replace(/^\d+\s+/, '')}</button>
       <span class="today-stat-sep">·</span>
       <button type="button" class="today-stat-link" data-today-route="planning-points"><b>${openTasks}</b> ${__pl(openTasks, 'ponto aberto', 'pontos abertos').replace(/^\d+\s+/, '')}</button>
     </div>
@@ -125,13 +128,22 @@ export function createTodayPage(ctx) {
         ${
           otherFairs.length
             ? `<section class="today-table-card"><div class="today-table-head"><div><h4>Outras feiras ativas</h4>
-          <small>${__pl(command.summary?.readyFairs || 0, 'pronta', 'prontas')} · ${command.summary?.attentionFairs || 0} atenção · ${__pl(command.summary?.criticalFairs || 0, 'crítica', 'críticas')}</small>
+          <small>${__pl(command.summary?.readyFairs || 0, 'pronta', 'prontas')} · ${command.summary?.attentionFairs || 0}
+            atenção · ${__pl(command.summary?.criticalFairs || 0, 'crítica', 'críticas')}</small>
           </div>${todayFairCards.hiddenReady ? `<small class="today-fair-hidden">+ ${todayFairCards.hiddenReady} estável(eis)</small>` : ''}</div>
           <div class="today-fairs-list">${otherFairs
             .map(
               (f) => `<button type="button" class="today-fair-row" data-command-fair="${esc(f.fairId)}">
             <span class="today-fair-dot ${f.readiness}"></span>
-            <span class="today-fair-name"><b>${esc(f.name)}</b><small>${f.days == null ? 'Sem data' : f.days < 0 ? 'Em curso' : f.days === 0 ? 'Hoje' : `em ${__pl(f.days, 'dia', 'dias')}`}</small></span>
+            <span class="today-fair-name"><b>${esc(f.name)}</b><small>${
+              f.days == null
+                ? 'Sem data'
+                : f.days < 0
+                  ? 'Em curso'
+                  : f.days === 0
+                    ? 'Hoje'
+                    : `em ${__pl(f.days, 'dia', 'dias')}`
+            }</small></span>
             <span class="today-fair-meta">${__pl(f.critical, 'crítico', 'críticos')} · ${__pl(f.pendingTravel, 'bilhete', 'bilhetes')} · ${__pl(f.openPoints, 'ponto', 'pontos')}</span>
             <span class="today-fair-pct">${f.score}%</span>
           </button>`,
