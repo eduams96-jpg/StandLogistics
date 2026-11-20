@@ -1,7 +1,7 @@
 import { selectionCell, selectionHead } from './bulk-table.js';
 import { visibleColumns, tableGrid } from './table-tools.js';
 import { quickStatusSelectHtml } from './workflow-polish.js';
-const __pl = (n, s, p) => `${n} ${Number(n) === 1 ? s : p}`;
+import { __pl } from './fair-page/pl.js';
 
 export const SUPPLIER_COLUMNS = [
   { id: 'supplier', label: 'Fornecedor', width: '1.3fr' },

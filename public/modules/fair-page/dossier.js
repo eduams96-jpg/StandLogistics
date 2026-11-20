@@ -1,6 +1,6 @@
 import { fairStatus } from '../fair-status/index.js';
 import { dossierStatus } from '../fair-status-panel.js';
-import { openFairDossierImpl } from '../fair-quality-impact.js';
+import { openFairDossierImpl } from './dossier-view.js';
 import { __pl } from './pl.js';
 export function createDossier(ctx, h) {
   const { esc, toast, fairBounds, fmtDate, accommodationRooms } = ctx;

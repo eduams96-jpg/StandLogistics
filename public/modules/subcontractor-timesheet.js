@@ -1,4 +1,4 @@
-const __pl = (n, s, p) => `${n} ${Number(n) === 1 ? s : p}`;
+import { __pl } from './fair-page/pl.js';
 // Stand Logistics — Mapa de Conferência de Horas de Subcontratados (Validação de Faturas de Equipas Externas)
 import { formatSubcontractorTimesheetSheet } from './subcontractor-timesheet-sheet.js';
 

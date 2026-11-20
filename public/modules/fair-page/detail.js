@@ -18,11 +18,8 @@ import { fairMoney } from '../money/fair-money.js';
 import { fairPeople } from '../people/fair-people.js';
 import { fairTransport } from '../transport/fair-transport.js';
 import { localDay } from '../fair-status/text.js';
-import {
-  buildUnifiedCapaModel,
-  exportFairCapaAndCostsCsv,
-  openFairCapaAndCostsPrint,
-} from '../fair-quality-impact.js';
+import { buildUnifiedCapaModel } from './capa-model.js';
+import { exportFairCapaAndCostsCsv, openFairCapaAndCostsPrint } from '../money/export.js';
 import { saveDirectRubricAmount } from '../money/direct-amount.js';
 import { syncEntityAdjudicationCost } from '../money/adjudication.js';
 import { bindMoneySection } from './sections/finance-bind.js';
@@ -68,34 +65,6 @@ export function createFairDetail(ctx, h) {
     detailCleanup = null,
     renderSerial = 0;
   const pageActive = () => !activeScope || activeScope.active();
-  const editFairStaffingNeeds = (...args) => h.editFairStaffingNeeds(...args);
-  const editPreparationCriteria = (...args) => h.editPreparationCriteria(...args);
-  const fairAttendanceWorkerDetail = (...args) => h.fairAttendanceWorkerDetail(...args);
-  const tfCtx = (...args) => h.tfCtx(...args);
-  const fairQuickTransportDoc = (...args) => h.fairQuickTransportDoc(...args);
-  const fairCloseoutModal = (...args) => h.fairCloseoutModal(...args);
-  const deleteFairEntity = (...args) => h.deleteFairEntity(...args);
-  const editFairPoint = (...args) => h.editFairPoint(...args);
-  const editFairContact = (...args) => h.editFairContact(...args);
-  const editFairOccurrence = (...args) => h.editFairOccurrence(...args);
-  const editFairTruck = (...args) => h.editFairTruck(...args);
-  const editFairStay = (...args) => h.editFairStay(...args);
-  const openRoomPlanner = (...args) => h.openRoomPlanner(...args);
-  const fairQuickPoint = (...args) => h.fairQuickPoint(...args);
-  const fairQuickContact = (...args) => h.fairQuickContact(...args);
-  const fairQuickOccurrence = (...args) => h.fairQuickOccurrence(...args);
-  const fairQuickStay = (...args) => h.fairQuickStay(...args);
-  const fairQuickTravel = (...args) => h.fairQuickTravel(...args);
-  const fairBulkModal = (...args) => h.fairBulkModal(...args);
-  const editFairTeamRole = (...args) => h.editFairTeamRole(...args);
-  const fairBulkTeam = (...args) => h.fairBulkTeam(...args);
-  const fairBulkTravel = (...args) => h.fairBulkTravel(...args);
-  const fairBulkComplete = (...args) => h.fairBulkComplete(...args);
-  const closeFair = (...args) => h.closeFair(...args);
-  const reopenFair = (...args) => h.reopenFair(...args);
-  const openFairDossier = (...args) => h.openFairDossier(...args);
-  const openFairMissionSheet = (...args) => h.openFairMissionSheet(...args);
-  const duplicateFair = (...args) => h.duplicateFair(...args);
   async function fairData(fid, scope = null) {
     const activeData = (d) => {
       for (const type of [
@@ -327,13 +296,13 @@ export function createFairDetail(ctx, h) {
     bindStatusPanel($('#view'), { status: fst, fair: f, fmtDate, toast });
     const untrack = bindFairTabs($('.fair-page'), fid);
     bindPhaseBars($('.fair-page'), { toast });
-    if ($('#fairQuickPoint')) $('#fairQuickPoint').onclick = () => fairQuickPoint(fid);
-    if ($('#fairQuickTravel')) $('#fairQuickTravel').onclick = () => fairQuickTravel(fid);
+    if ($('#fairQuickPoint')) $('#fairQuickPoint').onclick = () => h.fairQuickPoint(fid);
+    if ($('#fairQuickTravel')) $('#fairQuickTravel').onclick = () => h.fairQuickTravel(fid);
     if ($('#fairQuickCost')) $('#fairQuickCost').onclick = () => quickCostGlobal(fid);
     if ($('#fairQuickFile'))
       $('#fairQuickFile').onclick = () => uploadEntityFile('fair', fid, { fairId: fid });
     const openCapa = async () => {
-      const m = await import('../fair-quality-impact.js');
+      const m = await import('./capa-modal.js');
       m.openFairCapaModal(fid, fairData, ctx);
     };
     if ($('#fairCapaBtn')) $('#fairCapaBtn').onclick = openCapa;
@@ -351,7 +320,7 @@ export function createFairDetail(ctx, h) {
     $$('[data-rubric-stands]').forEach(
       (x) =>
         (x.onclick = async () => {
-          const m = await import('../fair-quality-impact.js');
+          const m = await import('./rubric-budget.js');
           m.openRubricStandBudgetModal({
             fairId: fid,
             rubric: x.dataset.rubricStands,
@@ -367,12 +336,12 @@ export function createFairDetail(ctx, h) {
         openFairCapaAndCostsPrint(f, capaRows, d, toast, { showCapa: false });
     if ($('#fairProcessDeliveryBtn'))
       $('#fairProcessDeliveryBtn').onclick = async () => {
-        const m = await import('../fair-quality-impact.js');
+        const m = await import('./proposals.js');
         m.openProcessDeliverySheet({ fair: f, team: d.fair_team || [], workers: d.workers || [] }, ctx);
       };
     if ($('#fairStandProposalBtn'))
       $('#fairStandProposalBtn').onclick = async () => {
-        const m = await import('../fair-quality-impact.js');
+        const m = await import('./proposals.js');
         m.openStandProposalFlow({ fair: f, projects: d.project || [] }, ctx);
       };
     if ($('#fairFieldDashboardBtn'))
@@ -385,7 +354,7 @@ export function createFairDetail(ctx, h) {
         const m = await import('../conflict-radar.js');
         m.openConflictRadarModal({ ...ctx, openFairDetail }, fid);
       };
-    if ($('#fairCloneQuick')) $('#fairCloneQuick').onclick = () => duplicateFair(fid);
+    if ($('#fairCloneQuick')) $('#fairCloneQuick').onclick = () => h.duplicateFair(fid);
     $('#fairBack').onclick = () => {
       $('#pageTitle').textContent = 'Feiras';
       $('#crumb').textContent = 'Stand Logistics › Feiras';
@@ -395,7 +364,7 @@ export function createFairDetail(ctx, h) {
       const w = window.open('about:blank', '_blank');
       if (!w) return toast('Não foi possível abrir a ficha. Verifica se as janelas estão permitidas.');
       w.document.write(printPlaceholderHtml('A preparar ficha de missão…'));
-      openFairMissionSheet(fid, w).catch((e) => {
+      h.openFairMissionSheet(fid, w).catch((e) => {
         try {
           w.close();
         } catch {}
@@ -406,36 +375,36 @@ export function createFairDetail(ctx, h) {
       const w = window.open('about:blank', '_blank');
       if (!w) return toast('Não foi possível abrir o dossier. Verifica se as janelas estão permitidas.');
       w.document.write(printPlaceholderHtml('A preparar dossier…'));
-      openFairDossier(fid, w).catch((e) => {
+      h.openFairDossier(fid, w).catch((e) => {
         try {
           w.close();
         } catch {}
         toast('Não foi possível gerar o dossier: ' + e.message);
       });
     };
-    if ($('#fairPreparationEdit')) $('#fairPreparationEdit').onclick = () => editPreparationCriteria(fid);
+    if ($('#fairPreparationEdit')) $('#fairPreparationEdit').onclick = () => h.editPreparationCriteria(fid);
     $('#fairEdit').onclick = () => editFair(fid);
-    $('#fairStaffingEdit').onclick = () => editFairStaffingNeeds(fid);
+    $('#fairStaffingEdit').onclick = () => h.editFairStaffingNeeds(fid);
     if ($('#fairSaveTemplate')) $('#fairSaveTemplate').onclick = () => saveFairAsTemplate(fid);
-    if ($('#fairDuplicate')) $('#fairDuplicate').onclick = () => duplicateFair(fid);
-    $('#fairBulk').onclick = () => fairBulkModal(fid);
-    $('#fairTeamBulk').onclick = () => fairBulkTeam(fid);
-    $('#fairTravelBulk').onclick = () => fairBulkTravel(fid);
-    $('#fairCompleteBulk').onclick = () => fairBulkComplete(fid);
+    if ($('#fairDuplicate')) $('#fairDuplicate').onclick = () => h.duplicateFair(fid);
+    $('#fairBulk').onclick = () => h.fairBulkModal(fid);
+    $('#fairTeamBulk').onclick = () => h.fairBulkTeam(fid);
+    $('#fairTravelBulk').onclick = () => h.fairBulkTravel(fid);
+    $('#fairCompleteBulk').onclick = () => h.fairBulkComplete(fid);
     // Os botões "+" só existem para quem pode editar (as secções não os desenham só de leitura).
     const onAdd = (id, fn) => {
       if ($('#' + id)) $('#' + id).onclick = fn;
     };
     onAdd('fairAddProject', () => editProject('', fid));
     onAdd('fairAddFile', () => uploadEntityFile('fair', fid, { fairId: fid }));
-    onAdd('fairAddPoint', () => fairQuickPoint(fid));
-    onAdd('fairAddContact', () => fairQuickContact(fid));
-    onAdd('fairAddOccurrence', () => fairQuickOccurrence(fid));
+    onAdd('fairAddPoint', () => h.fairQuickPoint(fid));
+    onAdd('fairAddContact', () => h.fairQuickContact(fid));
+    onAdd('fairAddOccurrence', () => h.fairQuickOccurrence(fid));
     onAdd('fairAddTruck', () =>
-      import('../transport/truck-form.js').then((m) => m.openTruckForm(fid, tfCtx())),
+      import('../transport/truck-form.js').then((m) => m.openTruckForm(fid, h.tfCtx())),
     );
-    onAdd('fairAddStay', () => fairQuickStay(fid));
-    onAdd('fairAddTravel', () => fairQuickTravel(fid));
+    onAdd('fairAddStay', () => h.fairQuickStay(fid));
+    onAdd('fairAddTravel', () => h.fairQuickTravel(fid));
     $('#fairOpenFinance').onclick = () => goScoped('finance', fid);
     if ($('#fairOpenFinanceTop')) $('#fairOpenFinanceTop').onclick = () => goScoped('finance', fid);
     if ($('#fairOpenProcurement')) $('#fairOpenProcurement').onclick = () => goScoped('procurement', fid);
@@ -443,15 +412,15 @@ export function createFairDetail(ctx, h) {
     bindMoneySection(fid, ctx, d, openFairDetail);
     bindPeopleBoard(
       fid,
-      { api, toast, openQuickTravel: fairQuickTravel, openQuickStay: fairQuickStay, revealFairElement },
+      { api, toast, openQuickTravel: h.fairQuickTravel, openQuickStay: h.fairQuickStay, revealFairElement },
       d,
       openFairDetail,
     );
     bindTransportSection(fid, { ...ctx, fairData }, d, openFairDetail);
     bindFairDropzone(fid);
-    if ($('#fairAddTransportDoc')) $('#fairAddTransportDoc').onclick = () => fairQuickTransportDoc(fid, '');
+    if ($('#fairAddTransportDoc')) $('#fairAddTransportDoc').onclick = () => h.fairQuickTransportDoc(fid, '');
     if ($('#fairCloseoutBtn'))
-      $('#fairCloseoutBtn').onclick = () => fairCloseoutModal(fid, closeout, d.suppliers, d.truck);
+      $('#fairCloseoutBtn').onclick = () => h.fairCloseoutModal(fid, closeout, d.suppliers, d.truck);
     if ($('#fairOfflineBriefcase'))
       $('#fairOfflineBriefcase').onclick = async () => {
         const m = await import('../fair-offline-briefcase.js');
@@ -478,7 +447,7 @@ export function createFairDetail(ctx, h) {
         m.openRoomingListModal(fid, '', fairData, ctx);
       };
     if ($('#fairCloseoutEdit'))
-      $('#fairCloseoutEdit').onclick = () => fairCloseoutModal(fid, closeout, d.suppliers, d.truck);
+      $('#fairCloseoutEdit').onclick = () => h.fairCloseoutModal(fid, closeout, d.suppliers, d.truck);
     const root = $('#view'),
       click = async (e) => {
         const b = e.target.closest(
@@ -492,14 +461,14 @@ export function createFairDetail(ctx, h) {
         if (b.dataset.fairSetupAction)
           return {
             project: () => editProject('', fid),
-            team: () => fairBulkTeam(fid),
-            point: () => fairQuickPoint(fid),
+            team: () => h.fairBulkTeam(fid),
+            point: () => h.fairQuickPoint(fid),
             file: () => uploadEntityFile('fair', fid, { fairId: fid }),
-            stay: () => fairQuickStay(fid),
-            travel: () => fairQuickTravel(fid),
+            stay: () => h.fairQuickStay(fid),
+            travel: () => h.fairQuickTravel(fid),
           }[b.dataset.fairSetupAction]?.();
-        if (b.dataset.truckAdjudicate) return editFairTruck(b.dataset.truckAdjudicate, fid, true);
-        if (b.dataset.stayAdjudicate) return editFairStay(b.dataset.stayAdjudicate, fid, true);
+        if (b.dataset.truckAdjudicate) return h.editFairTruck(b.dataset.truckAdjudicate, fid, true);
+        if (b.dataset.stayAdjudicate) return h.editFairStay(b.dataset.stayAdjudicate, fid, true);
         if (b.dataset.travelAdjudicate) return editTravel(b.dataset.travelAdjudicate);
         if (b.dataset.fairProjectClone) {
           const m = await import('../fair-offline-briefcase.js');
@@ -517,7 +486,7 @@ export function createFairDetail(ctx, h) {
           const m = await import('../fair-printables.js');
           return m.openRoomingListModal(fid, b.dataset.stayRooming, fairData, ctx);
         }
-        if (b.dataset.fairRoom) return openRoomPlanner(fid, b.dataset.fairRoom);
+        if (b.dataset.fairRoom) return h.openRoomPlanner(fid, b.dataset.fairRoom);
         if (b.dataset.fairReview) return openFairDetail(b.dataset.fairReview);
         if (b.dataset.fairFile || b.dataset.fairPlan)
           return openAuth(
@@ -531,25 +500,25 @@ export function createFairDetail(ctx, h) {
           return;
         }
         if (b.dataset.fairWorker) return workerProfile(b.dataset.fairWorker);
-        if (b.dataset.fairRole) return editFairTeamRole(fid, b.dataset.fairRole);
+        if (b.dataset.fairRole) return h.editFairTeamRole(fid, b.dataset.fairRole);
         if (b.dataset.fairProjectOpen || b.dataset.fairProjectEdit)
           return editProject(b.dataset.fairProjectOpen || b.dataset.fairProjectEdit, fid);
         if (b.dataset.fairPoint) {
           const [type, id] = b.dataset.fairPoint.split('|');
-          return editFairPoint(type, id, fid);
+          return h.editFairPoint(type, id, fid);
         }
-        if (b.dataset.fairContact) return editFairContact(b.dataset.fairContact, fid);
-        if (b.dataset.fairOccurrence) return editFairOccurrence(b.dataset.fairOccurrence, fid);
-        if (b.dataset.fairTruck) return editFairTruck(b.dataset.fairTruck, fid);
-        if (b.dataset.truckAddDoc) return fairQuickTransportDoc(fid, b.dataset.truckAddDoc);
-        if (b.dataset.transportDocEdit) return fairQuickTransportDoc(fid, '', b.dataset.transportDocEdit);
+        if (b.dataset.fairContact) return h.editFairContact(b.dataset.fairContact, fid);
+        if (b.dataset.fairOccurrence) return h.editFairOccurrence(b.dataset.fairOccurrence, fid);
+        if (b.dataset.fairTruck) return h.editFairTruck(b.dataset.fairTruck, fid);
+        if (b.dataset.truckAddDoc) return h.fairQuickTransportDoc(fid, b.dataset.truckAddDoc);
+        if (b.dataset.transportDocEdit) return h.fairQuickTransportDoc(fid, '', b.dataset.transportDocEdit);
         if (b.dataset.attWorker)
-          return fairAttendanceWorkerDetail(fid, b.dataset.attWorker, d.fair_attendance, d.workers);
-        if (b.dataset.fairStay) return editFairStay(b.dataset.fairStay, fid);
+          return h.fairAttendanceWorkerDetail(fid, b.dataset.attWorker, d.fair_attendance, d.workers);
+        if (b.dataset.fairStay) return h.editFairStay(b.dataset.fairStay, fid);
         if (b.dataset.fairTravel) return editTravel(b.dataset.fairTravel);
         if (b.dataset.fairDelete) {
           const [type, id, label] = b.dataset.fairDelete.split('|');
-          return deleteFairEntity(type, id, fid, label);
+          return h.deleteFairEntity(type, id, fid, label);
         }
       };
     const change = async (e) => {
@@ -622,8 +591,8 @@ export function createFairDetail(ctx, h) {
       root.removeEventListener('click', clickSafe);
       root.removeEventListener('change', changeSafe);
     };
-    if ($('#fairClose')) $('#fairClose').onclick = () => closeFair(fid);
-    if ($('#fairReopen')) $('#fairReopen').onclick = () => reopenFair(fid);
+    if ($('#fairClose')) $('#fairClose').onclick = () => h.closeFair(fid);
+    if ($('#fairReopen')) $('#fairReopen').onclick = () => h.reopenFair(fid);
   }
   function dispose() {
     if (detailCleanup) detailCleanup();

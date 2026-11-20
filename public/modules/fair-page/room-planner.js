@@ -1,4 +1,4 @@
-const __pl = (n, s, p) => `${n} ${Number(n) === 1 ? s : p}`;
+import { __pl } from './pl.js';
 
 export async function openRoomPlannerImpl(fid, stayId = '', ctx, openFairDetail) {
   const {

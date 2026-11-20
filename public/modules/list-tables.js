@@ -5,7 +5,7 @@ const safe = (v) =>
     /[&<>"']/g,
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
   );
-const __pl = (n, s, p) => `${n} ${Number(n) === 1 ? s : p}`;
+import { __pl } from './fair-page/pl.js';
 
 export const FAIR_COLUMNS = [
   { id: 'fair', label: 'Feira', width: '1.25fr' },

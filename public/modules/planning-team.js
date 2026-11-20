@@ -1,4 +1,4 @@
-const __pl = (n, s, p) => `${n} ${Number(n) === 1 ? s : p}`;
+import { __pl } from './fair-page/pl.js';
 const day = (v) => {
   if (!v) return null;
   const d = v instanceof Date ? new Date(v) : new Date(String(v).slice(0, 10) + 'T12:00:00');

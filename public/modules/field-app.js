@@ -1,4 +1,4 @@
-const __pl = (n, s, p) => `${n} ${Number(n) === 1 ? s : p}`;
+import { __pl } from './fair-page/pl.js';
 // Stand Logistics - Modo Terreno (Chefe de Equipa) + Modo Offline Resiliente
 const isBrowser = typeof window !== 'undefined' && typeof document !== 'undefined';
 const queryFairId =

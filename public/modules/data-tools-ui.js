@@ -1,6 +1,6 @@
 import { createRenderWindow } from './render-window.js';
 import { withSearch, searchMatch } from './search-index.js';
-const __pl = (n, s, p) => `${n} ${Number(n) === 1 ? s : p}`;
+import { __pl } from './fair-page/pl.js';
 export function createDataToolsPage(ctx) {
   const {
     $,

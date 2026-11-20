@@ -1,5 +1,5 @@
 import { askText } from './ask-dialog.js';
-const __pl = (n, s, p) => `${n} ${Number(n) === 1 ? s : p}`;
+import { __pl } from './fair-page/pl.js';
 export function createImportsPage(ctx) {
   const { $, $$, getAppConfig, esc, toast, api, file64 } = ctx;
   let bulkImportState = null;

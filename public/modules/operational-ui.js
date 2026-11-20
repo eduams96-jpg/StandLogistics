@@ -1,4 +1,4 @@
-const __pl = (n, s, p) => `${n} ${Number(n) === 1 ? s : p}`;
+import { __pl } from './fair-page/pl.js';
 const sevLabel = (v) =>
   ({ critical: 'Crítico', high: 'Alto', medium: 'Médio', low: 'Baixo' })[String(v || '').toLowerCase()] ||
   'Atenção';

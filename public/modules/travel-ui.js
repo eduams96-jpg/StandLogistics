@@ -3,7 +3,7 @@ import { measureUi } from './ui-performance.js';
 import { normalizeSearch, withSearch } from './search-index.js';
 import { syncEntityAdjudicationCost } from './money/adjudication.js';
 import { renderTravelOverview, travelHead } from './area-overview/travel-block.js';
-const __pl = (n, s, p) => `${n} ${Number(n) === 1 ? s : p}`;
+import { __pl } from './fair-page/pl.js';
 export function createTravelPage(ctx) {
   const {
     $,

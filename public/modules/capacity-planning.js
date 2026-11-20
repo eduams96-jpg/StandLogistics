@@ -1,6 +1,6 @@
 import { buildFairStaffingPlan } from './staffing-planning.js';
 import { uniqueTeam } from './people/team.js';
-const __pl = (n, s, p) => `${n} ${Number(n) === 1 ? s : p}`;
+import { __pl } from './fair-page/pl.js';
 const asDay = (v) => {
   if (!v) return null;
   const d = v instanceof Date ? new Date(v) : new Date(String(v).slice(0, 10) + 'T12:00:00');

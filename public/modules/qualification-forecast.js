@@ -12,7 +12,7 @@ import {
 } from './staffing-planning.js';
 import { fairOperationalBounds } from './capacity-planning.js';
 import { uniqueTeam } from './people/team.js';
-const __pl = (n, s, p) => `${n} ${Number(n) === 1 ? s : p}`;
+import { __pl } from './fair-page/pl.js';
 
 const day = (v) => {
   if (!v) return null;

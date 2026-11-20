@@ -1,4 +1,4 @@
-const __pl = (n, s, p) => `${n} ${Number(n) === 1 ? s : p}`;
+import { __pl } from './fair-page/pl.js';
 // Stand Logistics — Cronograma Global de Frotas & Trânsitos Multi-Feira (Timeline de Camiões)
 
 export function buildFleetTimelineModel({ fairs = [], trucks = [], supportVans = [], baseDate = '' } = {}) {

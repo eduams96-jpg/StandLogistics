@@ -1,5 +1,5 @@
 import { extractPhaseDays } from './fair-form-helpers.js';
-const __pl = (n, s, p) => `${n} ${Number(n) === 1 ? s : p}`;
+import { __pl } from './fair-page/pl.js';
 // Stand Logistics — Clonagem de Stand na Mesma Feira & Exportação de "Mala Digital Offline" (.html autocontido)
 
 export async function cloneProjectWithBudgets(projectId, fairId, opts = {}, api) {

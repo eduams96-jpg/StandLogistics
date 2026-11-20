@@ -1,4 +1,4 @@
-const __pl = (n, s, p) => `${n} ${Number(n) === 1 ? s : p}`;
+import { __pl } from './fair-page/pl.js';
 const norm = (s) => String(s ?? '');
 const fairStart = (f) => f?.anticipationStart || f?.buildStart || f?.eventStart || '';
 

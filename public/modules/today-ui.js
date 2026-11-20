@@ -1,7 +1,7 @@
 import { renderTodayNow, renderTodayFocusFair, todayOperationalHeadline } from './operational-ui.js';
 import { selectTodayFairCards } from './review-polish.js';
 import { esc, fmtDate } from './core-ui.js';
-const __pl = (n, s, p) => `${n} ${Number(n) === 1 ? s : p}`;
+import { __pl } from './fair-page/pl.js';
 
 export function createTodayPage(ctx) {
   const {

@@ -6,7 +6,7 @@ import {
 } from './workforce-qualifications.js';
 import { uniqueTeam } from './people/team.js';
 import { comboInputHtml, bindComboFields, rememberDynamicValue } from './fair-form-helpers.js';
-const __pl = (n, s, p) => `${n} ${Number(n) === 1 ? s : p}`;
+import { __pl } from './fair-page/pl.js';
 const day = (v) => {
   if (!v) return null;
   const d = v instanceof Date ? new Date(v) : new Date(String(v).slice(0, 10) + 'T12:00:00');

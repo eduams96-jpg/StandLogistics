@@ -1,4 +1,4 @@
-import { openRoomPlannerImpl } from '../../fair-quality-impact.js';
+import { openRoomPlannerImpl } from '../room-planner.js';
 import { syncEntityAdjudicationCost } from '../../money/adjudication.js';
 import { __pl } from '../pl.js';
 export function createEntityForms(ctx, h) {

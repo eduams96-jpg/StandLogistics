@@ -125,6 +125,16 @@ const SKIP_VIEWER = [
   '/api/system/open-data',
   '/api/system/open-root',
 ];
+const SKIP_ADMIN_WRITE = [
+  '/api/auth/logout',
+  '/api/auth/password',
+  '/api/system/shutdown',
+  '/api/system/open-data',
+  '/api/system/open-root',
+  '/api/update/install',
+  '/api/update/rollback',
+  '/api/backup/restore',
+];
 const child = spawn(process.execPath, ['app/server.mjs'], {
   cwd: root,
   env,
@@ -183,7 +193,7 @@ try {
     got.anon[k] = await call('', m, p);
     if (WRITE_METHODS.includes(m) && !SKIP_VIEWER.includes(p.split('?')[0]))
       got.viewer[k] = await call(viewer, m, p);
-    if (m === GET) got.admin[k] = await call(admin, m, p);
+    if (m === GET || !SKIP_ADMIN_WRITE.includes(p.split('?')[0])) got.admin[k] = await call(admin, m, p);
   }
   if (RECORD)
     fs.writeFileSync(

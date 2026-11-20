@@ -1,6 +1,6 @@
 import { revealFairElement } from './fair-page/shell.js';
 import { renderTransportOverview } from './area-overview/transport-block.js';
-const __pl = (n, s, p) => `${n} ${Number(n) === 1 ? s : p}`;
+import { __pl } from './fair-page/pl.js';
 export function createCommandUi(ctx) {
   const {
     $,

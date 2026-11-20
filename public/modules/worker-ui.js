@@ -3,7 +3,7 @@ import { createRenderWindow } from './render-window.js';
 import { measureUi } from './ui-performance.js';
 import { normalizeSearch, withSearch } from './search-index.js';
 import { comboInputHtml, bindComboFields, rememberDynamicValue } from './fair-form-helpers.js';
-const __pl = (n, s, p) => `${n} ${Number(n) === 1 ? s : p}`;
+import { __pl } from './fair-page/pl.js';
 export function createWorkerPage(ctx) {
   const {
     $,

@@ -1,4 +1,4 @@
-const __pl = (n, s, p) => `${n} ${Number(n) === 1 ? s : p}`;
+import { __pl } from './fair-page/pl.js';
 // Stand Logistics — Duplicar / Clonar Feira para Nova Edição ("Repetir Feira em 10 Segundos")
 
 export function suggestNextFairName(name = '') {
