@@ -1,0 +1,4 @@
+Renovação visual e limpeza de interface:
+- Menu lateral e barra de topo com ícones uniformes, melhor legibilidade e sem cortes nem sobreposição no rodapé.
+- Tipografia mais legível em cartões, tabelas e painéis, com hierarquia mais calma na Ficha da Feira (painel "O que falta" mais compacto e apenas uma ação primária por barra de fase).
+- Polimento visual do Hoje, Dinheiro, Planeamento e páginas secundárias, sem alterações às regras nem aos dados.
