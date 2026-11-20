@@ -7,8 +7,9 @@ import { fairTransport } from '../transport/fair-transport.js';
 import { active } from './text.js';
 
 // opts.today (AAAA-MM-DD) marca as faturas vencidas no modelo do dinheiro (`money`).
-export function derive(data = {}, { today = '' } = {}) {
-  const people = fairPeople(data, { today });
+// opts.people: as pessoas já calculadas (a ficha calcula-as uma vez por desenho).
+export function derive(data = {}, { today = '', people: given = null } = {}) {
+  const people = given || fairPeople(data, { today });
   const { team, teamIds, stays, pendingFlights, roomed } = people;
   const fair = data.fair || {};
   const { bilhetesPorConfirmar: pendingTravel, viajantes: travelPeople } = people.totais;

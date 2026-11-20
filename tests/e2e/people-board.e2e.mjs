@@ -229,3 +229,39 @@ await e2e(
     assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
   },
 );
+
+await e2e('Ficha: o plano de cobertura calcula-se uma só vez por desenho', async ({ api, open }) => {
+  const fair = await createFair(api);
+  const ana = await createWorker(api, { name: 'Ana Simões' });
+  await assignToFair(api, fair.id, ana.id);
+  const { page, context, consoleErrors } = await open();
+  // O plano lê `fair.staffingNeeds` uma vez de cada vez que é calculado: conta as leituras.
+  await context.addInitScript(() => {
+    window.__planReads = 0;
+    Object.defineProperty(Object.prototype, 'staffingNeeds', {
+      configurable: true,
+      get() {
+        window.__planReads += 1;
+        return undefined;
+      },
+      set(v) {
+        Object.defineProperty(this, 'staffingNeeds', {
+          value: v,
+          writable: true,
+          enumerable: true,
+          configurable: true,
+        });
+      },
+    });
+  });
+  await page.reload();
+  await page.locator('#nav').waitFor();
+  await goPage(page, 'fairs');
+  await page.evaluate(() => (window.__planReads = 0));
+  await page.locator(`#view [data-open-fair="${fair.id}"]`).click();
+  await page.locator('#fairSecTeam [data-people-row]').first().waitFor();
+  await page.waitForLoadState('networkidle');
+  const reads = await page.evaluate(() => window.__planReads);
+  assert(reads === 1, `O plano de cobertura foi calculado ${reads} vezes ao desenhar a ficha`);
+  assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
+});

@@ -153,35 +153,23 @@ export function createFairDetail(ctx, h) {
     }
     return activeData(workspace);
   }
-  function fairReadiness(d, staffingPlan = null, money = fairMoney(d)) {
-    const pp = fairPeople(d, { today: localDay() }),
-      teamIds = pp.teamIds,
-      pendingTravel = pp.totais.bilhetesPorConfirmar,
-      missingStay = pp.missingStay,
-      roomUnassigned = pp.roomUnassigned,
-      docMissing = pp.docMissing,
+  // Números de prontidão da ficha. `people`: as pessoas já calculadas (o plano de cobertura calcula-se uma vez).
+  function fairReadiness(d, people = fairPeople(d, { today: localDay() }), money = fairMoney(d)) {
+    const { teamIds, missingStay, roomUnassigned, docMissing } = people,
       openTasks =
         d.task.filter((x) => x.state !== 'Concluído').length +
         d.requirement.filter((x) => x.state !== 'Concluído' && x.state !== 'Não aplicável').length;
-    const staffingIssue =
-      staffingPlan?.hasPlan && staffingPlan.gapTotal
-        ? `${__pl(staffingPlan.gapTotal, 'vaga', 'vagas')} de equipa por preencher`
-        : !teamIds.length
-          ? 'Sem equipa'
-          : '';
-    const { orcamentado: budget, comprometido: committed } = money.totais,
-      issues = [
-        staffingIssue,
-        pendingTravel ? `${__pl(pendingTravel, 'bilhete', 'bilhetes')} por confirmar` : '',
-        missingStay.length ? `${__pl(missingStay.length, 'pessoa', 'pessoas')} sem alojamento` : '',
-        roomUnassigned.length ? `${__pl(roomUnassigned.length, 'pessoa', 'pessoas')} sem quarto` : '',
-        docMissing.length
-          ? `${__pl(docMissing.length, 'documento obrigatório', 'documentos obrigatórios')} em falta`
-          : '',
-        openTasks ? `${__pl(openTasks, 'ponto', 'pontos')} por concluir` : '',
-        budget && committed > budget ? 'Orçamento ultrapassado' : '',
-      ].filter(Boolean);
-    return { teamIds, pendingTravel, openTasks, missingStay, roomUnassigned, docMissing, budget, committed };
+    const { orcamentado: budget, comprometido: committed } = money.totais;
+    return {
+      teamIds,
+      pendingTravel: people.totais.bilhetesPorConfirmar,
+      openTasks,
+      missingStay,
+      roomUnassigned,
+      docMissing,
+      budget,
+      committed,
+    };
   }
   async function openFairDetail(fid, scope = null) {
     const ticket = ++renderSerial;
@@ -228,9 +216,9 @@ export function createFairDetail(ctx, h) {
       }),
       today = localDay(),
       money = fairMoney(d, { today }),
-      r = fairReadiness(d, staffingPlan, money),
+      people = fairPeople(d, { today, plano: staffingPlan }),
+      r = fairReadiness(d, people, money),
       wm = new Map(d.workers.map((x) => [String(x.id), x])),
-      people = fairPeople(d, { today }),
       stayPeople = [...new Set([...people.teamIds, ...people.stays.flatMap(accommodationIds)].map(String))]
         .map((id) => wm.get(id))
         .filter(Boolean)
@@ -260,7 +248,7 @@ export function createFairDetail(ctx, h) {
       chkPct = chkTotal ? Math.round((chkDone / chkTotal) * 100) : 0;
     const attendances = d.fair_attendance || [],
       closeout = (d.fair_closeout || [])[0] || null;
-    const fst = fairStatus(d, { today }),
+    const fst = fairStatus(d, { today, people }),
       tab = initialTab(savedTab(fid), fst) || 'orcamentar',
       capaRows = buildUnifiedCapaModel(f, d.task, d.requirement);
     const v = {

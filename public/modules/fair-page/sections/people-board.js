@@ -97,7 +97,7 @@ function outsideHtml(list, { esc, canEdit }) {
         canEdit && o.existe
           ? ` <button class="btn compact" data-people-add="${esc(o.workerId)}">Adicionar à equipa</button>`
           : '';
-      return `<li><b>${esc(o.nome)}</b> (${esc(o.onde)})${add}</li>`;
+      return `<li><b>${esc(o.nome)}</b> (${esc(o.voo ? `voo ${o.voo}` : o.onde)})${add}</li>`;
     })
     .join('');
   return `<div class="people-outside"><span>Fora da equipa:</span><ul>${items}</ul></div>`;

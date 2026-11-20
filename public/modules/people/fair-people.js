@@ -10,14 +10,17 @@ import { documentMissing, fairEnd } from './documents.js';
 const uniq = (list) => [...new Set(list.map(String))];
 const passengers = (t) => (t.workerIds || [t.workerId]).filter(Boolean).map(String);
 
+const flightNumber = (t) =>
+  String(t.flightNumber || t.flight || '')
+    .replace(/^voo\s*/i, '')
+    .trim();
+
 function toLeg(t, workerId) {
   const estado = passengerStatus(t, workerId);
   return {
     travelId: t.id,
     data: day(t.date),
-    voo: String(t.flightNumber || t.flight || '')
-      .replace(/^voo\s*/i, '')
-      .trim(),
+    voo: flightNumber(t),
     rota: [t.origin || t.from, t.destination || t.to].filter(Boolean).join(' → '),
     estado,
     confirmada: TRAVEL_DONE.includes(estado),
@@ -52,22 +55,29 @@ function stayOf(stays, workerId) {
   };
 }
 
-export function fairPeople(data = {}, { today = '' } = {}) {
+// `plano`: o plano de cobertura já calculado por quem chama (calcula-se uma vez por desenho da ficha).
+export function fairPeople(data = {}, { today = '', plano: given = null } = {}) {
   const fair = data.fair || {};
   const fid = String(fair.id ?? '');
-  const team = active(data.fair_team).filter((t) => !fid || !t.fairId || String(t.fairId) === fid);
+  const inFair = active(data.fair_team).filter((t) => !fid || !t.fairId || String(t.fairId) === fid);
+  // Registos duplicados do mesmo trabalhador contam uma só vez (vale o primeiro, o que a linha mostra).
+  const team = inFair.filter(
+    (t, i) => inFair.findIndex((x) => String(x.workerId) === String(t.workerId)) === i,
+  );
   const teamIds = uniq(team.map((t) => t.workerId));
   // Todos os trabalhadores (arquivados incluídos): quem saiu continua a ter nome nas feiras passadas.
   const workers = new Map(
     (Array.isArray(data.workers) ? data.workers : []).filter(Boolean).map((w) => [String(w.id), w]),
   );
-  const plano = buildFairStaffingPlan({
-    fair,
-    workers: data.workers || [],
-    team: data.allTeam || data.fair_team || [],
-    fairs: data.allFairs || [],
-    availability: data.availability || [],
-  });
+  const plano =
+    given ||
+    buildFairStaffingPlan({
+      fair,
+      workers: data.workers || [],
+      team: data.allTeam || data.fair_team || [],
+      fairs: data.allFairs || [],
+      availability: data.availability || [],
+    });
 
   const travel = active(data.travel);
   const pendingFlights = [];
@@ -126,6 +136,12 @@ export function fairPeople(data = {}, { today = '' } = {}) {
 
   const foraDaEquipa = [];
   const seen = new Set(teamIds);
+  // O primeiro voo (com número) de cada pessoa, pela data: é o que "Fora da equipa" mostra.
+  const vooDe = new Map();
+  for (const t of [...travel].sort((a, b) => day(a.date).localeCompare(day(b.date)))) {
+    const num = flightNumber(t);
+    if (num) for (const id of passengers(t)) if (!vooDe.has(id)) vooDe.set(id, num);
+  }
   const outside = (ids, onde) => {
     for (const id of ids.map(String)) {
       if (seen.has(id)) continue;
@@ -134,6 +150,7 @@ export function fairPeople(data = {}, { today = '' } = {}) {
         workerId: id,
         nome: (workers.get(id) || {}).name || 'Trabalhador',
         onde,
+        voo: onde === 'viagem' ? vooDe.get(id) || '' : '',
         existe: workers.has(id),
       });
     }

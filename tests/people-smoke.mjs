@@ -103,7 +103,9 @@ assert.deepEqual(
   assert.equal(r.volta, null);
   assert.equal(p.totais.semIda, 1);
   assert.equal(p.totais.semVolta, 2);
-  assert.deepEqual(p.foraDaEquipa, [{ workerId: 'w4', nome: 'Pedro', onde: 'viagem', existe: true }]);
+  assert.deepEqual(p.foraDaEquipa, [
+    { workerId: 'w4', nome: 'Pedro', onde: 'viagem', voo: '', existe: true },
+  ]);
 }
 
 // Alojamento
@@ -134,9 +136,60 @@ assert.deepEqual(
     { today },
   );
   assert.deepEqual(q.foraDaEquipa, [
-    { workerId: 'w4', nome: 'Pedro', onde: 'viagem', existe: true },
-    { workerId: 'w5', nome: 'Trabalhador', onde: 'alojamento', existe: false },
+    { workerId: 'w4', nome: 'Pedro', onde: 'viagem', voo: '', existe: true },
+    { workerId: 'w5', nome: 'Trabalhador', onde: 'alojamento', voo: '', existe: false },
   ]);
+}
+
+// Fora da equipa: mostra o voo (o mais cedo, sem o prefixo "Voo"); sem número fica vazio
+{
+  const q = fairPeople(
+    {
+      ...full,
+      travel: [
+        ...travel,
+        { id: 'v7', type: 'Voo Volta', date: '2026-03-18', workerIds: ['w4'], flightNumber: 'TP433' },
+        { id: 'v8', type: 'Voo Ida', date: '2026-03-10', workerIds: ['w4'], flightNumber: 'Voo TP432' },
+      ],
+    },
+    { today },
+  );
+  assert.deepEqual(q.foraDaEquipa, [
+    { workerId: 'w4', nome: 'Pedro', onde: 'viagem', voo: 'TP432', existe: true },
+  ]);
+}
+
+// Registos de equipa duplicados para o mesmo trabalhador contam uma só vez
+{
+  const dup = { ...full, fair_team: [...team, { id: 't1b', fairId: 'f1', workerId: 'w1', badgeStatus: '' }] };
+  const q = fairPeople(dup, { today });
+  assert.equal(q.pessoas.length, 3);
+  assert.equal(q.team.length, 3);
+  assert.equal(q.totais.passesPorEmitir, p.totais.passesPorEmitir);
+  assert.equal(q.totais.equipa, 3);
+  assert.equal(by(q, 'João').passe.ref, 'X1');
+  assert.equal(derive(dup, { today }).team.length, 3);
+}
+
+// O plano de cobertura calcula-se uma vez: quem já o tem passa-o (fairPeople e derive)
+{
+  let reads = 0;
+  const counted = { ...full, fair: { ...fair } };
+  Object.defineProperty(counted.fair, 'staffingNeeds', {
+    get() {
+      reads += 1;
+      return [];
+    },
+  });
+  const first = fairPeople(counted, { today });
+  assert.equal(reads, 1);
+  const again = fairPeople(counted, { today, plano: first.plano });
+  assert.equal(reads, 1, 'fairPeople recalculou o plano que lhe passaram');
+  assert.equal(again.plano, first.plano);
+  derive(counted, { today, people: first });
+  assert.equal(reads, 1, 'derive recalculou as pessoas que lhe passaram');
+  derive(counted, { today });
+  assert.equal(reads, 2);
 }
 
 // Passes

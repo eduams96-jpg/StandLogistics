@@ -29,11 +29,11 @@ function sortPendencias(list, { today, fase }) {
     .map((x) => x.p);
 }
 
-export function fairStatus(data = {}, { today = localDay() } = {}) {
+export function fairStatus(data = {}, { today = localDay(), people = null } = {}) {
   const fair = data.fair || {};
   const hasAwardedCost = active(data.cost).some((c) => c.costStage === 'Adjudicado');
   const fase = currentPhase(fair, today, { hasAwardedCost });
-  const d = derive(data, { today });
+  const d = derive(data, { today, people });
   const ctx = { today, fase, d };
 
   const raw = [];

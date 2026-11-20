@@ -97,6 +97,18 @@ assert.ok(!/conflito/.test(rui));
 assert.match(html, /Fora da equipa/);
 assert.match(html, /Pedro/);
 assert.match(html, /data-people-add="w4"/);
+assert.match(html, /Pedro<\/b> \(viagem\)/); // sem número de voo: mantém "viagem"
+{
+  const h = peopleBoardHtml(
+    make({
+      travel: [
+        ...data.travel.slice(0, 2),
+        { id: 'v6', type: 'Voo', date: '2026-03-11', flight: 'TP99', workerIds: ['w4'] },
+      ],
+    }),
+  );
+  assert.match(h, /Pedro<\/b> \(voo TP99\)/);
+}
 
 // Estado de passe em branco
 assert.match(rui, /<option value="Por pedir" selected>/);
