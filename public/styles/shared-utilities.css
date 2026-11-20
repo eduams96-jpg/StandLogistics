@@ -14,5 +14,4 @@ button.btn.ux-wa-btn:not(:disabled):not([hidden]){background:#16a34a;border-colo
 .modal-box>.modal-head.ux-modal-head-dark,.modal-head.ux-modal-head-dark{background:#0f172a;color:#fff;border-bottom:none}
 .modal-head h3.ux-modal-title-dark{color:#fff}
 .modal-head small.ux-modal-sub-dark{color:#cbd5e1}
-button.btn.ux-modal-close-dark{color:#fff;border-color:#475569}
 .ux-toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}

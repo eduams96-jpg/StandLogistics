@@ -543,7 +543,7 @@ export async function openOfflineBriefcaseModal(fid, fairDataFn, ctx) {
           <h3 class="ux-modal-title-dark">💼 Mala Operacional da Feira — ${esc(f.name || 'Feira')}</h3>
           <small class="ux-modal-sub-dark">Consulta por botões abaixo ou envia em <b>PDF (ideal para WhatsApp no telemóvel)</b>, <b>Texto WhatsApp</b> ou <b>HTML interativo</b>.</small>
         </div>
-        <button class="btn ux-modal-close-dark" data-close>Fechar</button>
+        <button class="btn" data-close>Fechar</button>
       </div>
 
       <div class="ux-row-between fob-toolbar">
