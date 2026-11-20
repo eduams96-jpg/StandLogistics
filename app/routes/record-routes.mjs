@@ -14,6 +14,7 @@ export async function handleRecordRoutes(ctx, { req, res, url, p, method }) {
         projectId: url.searchParams.get('projectId') || '',
         workerId: url.searchParams.get('workerId') || '',
         supplierId: url.searchParams.get('supplierId') || '',
+        costId: url.searchParams.get('costId') || '',
         archived: url.searchParams.get('archived') || '',
       };
       return jsonRes(res, 200, { ok: true, items: listRecords(type, filters) });
