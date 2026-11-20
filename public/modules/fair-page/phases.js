@@ -53,7 +53,7 @@ export const PHASE_ACTIONS = {
       primary: true,
     },
     { id: 'fairCredMatrixBtn', label: 'Credenciação', kind: 'proxy' },
-    { id: 'fairTransportPanelBtn', label: '🚚 Transporte', kind: 'proxy', primary: true },
+    { id: 'fairTransportPanelBtn', label: '🚚 Transporte', kind: 'proxy' },
     {
       id: 'fairConflictsBtn',
       label: '📅 Conflitos',
