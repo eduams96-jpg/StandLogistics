@@ -607,9 +607,14 @@ header h2 {
   .fair-workspace-split {
     grid-template-columns: 1fr;
   }
-  .fair-workspace-rail {
-    order: -1;
-  }
+}
+
+body.side-open .fair-workspace-split {
+  grid-template-columns: 1fr;
+}
+
+body.side-open .fair-workspace-rail {
+  order: -1;
 }
 
 .fair-status-panel {
