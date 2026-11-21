@@ -109,7 +109,8 @@ export function createTodayPage(ctx) {
         class="${todayHorizon === 3 ? 'active' : ''}" data-horizon="3">3 dias</button><button
         class="${todayHorizon === 7 ? 'active' : ''}" data-horizon="7">7 dias</button></div></div></div>
     <div class="today-summary-bar">
-      <button type="button" class="today-stat-link today-kpi-action" data-today-route="fairs"><b>${activeToday.length}</b> ${__pl(activeToday.length, 'feira hoje', 'feiras hoje').replace(/^\d+\s+/, '')}</button>
+      <button type="button" class="today-stat-link today-kpi-action" data-today-route="fairs">
+        <b>${activeToday.length}</b> ${__pl(activeToday.length, 'feira hoje', 'feiras hoje').replace(/^\d+\s+/, '')}</button>
       <span class="today-stat-sep">·</span>
       <button type="button" class="today-stat-link today-kpi-action" data-today-route="planning"><b>${range.length}</b> na agenda (${__pl(todayHorizon, 'dia', 'dias')})</button>
       <span class="today-stat-sep">·</span>
@@ -120,11 +121,12 @@ export function createTodayPage(ctx) {
       <button type="button" class="today-stat-link today-kpi-action" data-today-route="travel">
         Bilhetes por confirmar: <b>${pendingTravel}</b></button>
       <span class="today-stat-sep">·</span>
-      <button type="button" class="today-stat-link today-kpi-action" data-today-route="planning-points"><b>${openTasks}</b> ${__pl(openTasks, 'ponto aberto', 'pontos abertos').replace(/^\d+\s+/, '')}</button>${
-        focusFair?.capaTotal
-          ? `<span class="today-stat-sep">·</span><span class="today-stat-link">Capa ${focusFair.capaDone}/${focusFair.capaTotal}</span>`
-          : ''
-      }
+      <button type="button" class="today-stat-link today-kpi-action" data-today-route="planning-points">
+        <b>${openTasks}</b> ${__pl(openTasks, 'ponto aberto', 'pontos abertos').replace(/^\d+\s+/, '')}</button>${
+          focusFair?.capaTotal
+            ? `<span class="today-stat-sep">·</span><span class="today-stat-link">Capa ${focusFair.capaDone}/${focusFair.capaTotal}</span>`
+            : ''
+        }
     </div>
     <div class="today-bento">
       <div class="today-bento-main">
