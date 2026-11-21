@@ -554,6 +554,64 @@ header h2 {
   gap: 12px;
 }
 
+.fair-workspace-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 16px;
+  align-items: start;
+}
+
+.fair-workspace-main {
+  min-width: 0;
+}
+
+.fair-workspace-rail {
+  position: static;
+  width: auto;
+  height: auto;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.fair-workspace-rail .fair-detail-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+}
+
+.fair-workspace-rail .fair-status-panel .card-head {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.fair-workspace-rail .fs-item {
+  grid-template-columns: 1fr auto;
+  gap: 4px 8px;
+}
+
+.fair-workspace-rail .fs-area {
+  grid-column: 1 / -1;
+}
+
+.fair-workspace-rail .fs-go {
+  grid-column: 2;
+  justify-self: end;
+}
+
+@media (max-width: 1200px) {
+  .fair-workspace-split {
+    grid-template-columns: 1fr;
+  }
+  .fair-workspace-rail {
+    order: -1;
+  }
+}
+
 .fair-status-panel {
   padding: 10px 14px;
   margin-bottom: 10px;

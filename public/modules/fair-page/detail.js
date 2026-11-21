@@ -250,12 +250,20 @@ export function createFairDetail(ctx, h) {
         title="Duplicar Feira para Nova Edição em segundos">🔄 Duplicar Edição</button><button class="btn" id="fairSaveTemplate">Guardar modelo</button><button class="btn"
         id="fairBulk">Operações em massa</button><button class="btn" id="fairDossier">Dossier / PDF</button>
         <hr>${fairActive(f) ? '<button class="btn danger" id="fairClose">Encerrar Feira</button>' : '<button class="btn primary" id="fairReopen">Reabrir Feira</button>'}</div></details></div></div>
-    ${statusPanelHtml(fst, { esc, fmtDate })}${fairTabsHtml(fst, tab)}${phaseBarsHtml(fairActive(f))}
-    <div class="fair-detail-tools">${fairReviewNavHtml(fairReview, { esc })}<div class="fair-linked-actions"><button class="btn" id="fairOpenPlanning">Planeamento</button><button class="btn"
-      id="fairOpenProcurement">Compras</button><button class="btn" id="fairOpenFinanceTop">Dinheiro</button>
-      </div>${canEdit ? '<button class="btn" id="fairPreparationEdit">Critérios de preparação</button>' : ''}</div>
-    <div class="fair-detail-grid all"${fairPanelAttrs(tab)}>
-      ${sectionsHtml(v)}
+    ${fairTabsHtml(fst, tab)}
+    <div class="fair-workspace-split">
+      <div class="fair-workspace-main">
+        ${phaseBarsHtml(fairActive(f))}
+        <div class="fair-detail-grid all"${fairPanelAttrs(tab)}>
+          ${sectionsHtml(v)}
+        </div>
+      </div>
+      <aside class="fair-workspace-rail">
+        ${statusPanelHtml(fst, { esc, fmtDate })}
+        <div class="fair-detail-tools">${fairReviewNavHtml(fairReview, { esc })}<div class="fair-linked-actions"><button class="btn" id="fairOpenPlanning">Planeamento</button><button class="btn"
+          id="fairOpenProcurement">Compras</button><button class="btn" id="fairOpenFinanceTop">Dinheiro</button>
+          </div>${canEdit ? '<button class="btn" id="fairPreparationEdit">Critérios de preparação</button>' : ''}</div>
+      </aside>
     </div></div>`;
     bindRoomingGrid($('#fairRoomingGrids'), {
       stays: d.accommodation,

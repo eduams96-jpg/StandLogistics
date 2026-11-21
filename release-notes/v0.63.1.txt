@@ -1,0 +1,3 @@
+Melhoria na organização da Ficha da Feira:
+- Separadores das fases no topo e secções da fase escolhida visíveis logo à esquerda, sem barras empilhadas a empurrar o conteúdo.
+- Painel "O que falta" e atalhos arrumados numa coluna lateral à direita.
