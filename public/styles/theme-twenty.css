@@ -556,16 +556,20 @@ header h2 {
 
 .fair-workspace-split {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-columns: 300px minmax(0, 1fr);
   gap: 16px;
   align-items: start;
 }
 
 .fair-workspace-main {
+  grid-column: 2;
+  grid-row: 1;
   min-width: 0;
 }
 
 .fair-workspace-rail {
+  grid-column: 1;
+  grid-row: 1;
   position: static;
   width: auto;
   height: auto;
@@ -607,14 +611,11 @@ header h2 {
   .fair-workspace-split {
     grid-template-columns: 1fr;
   }
-}
-
-body.side-open .fair-workspace-split {
-  grid-template-columns: 1fr;
-}
-
-body.side-open .fair-workspace-rail {
-  order: -1;
+  .fair-workspace-main,
+  .fair-workspace-rail {
+    grid-column: 1;
+    grid-row: auto;
+  }
 }
 
 .fair-status-panel {
