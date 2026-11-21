@@ -23,6 +23,7 @@ const activeTab = (page) =>
   page.locator('[data-money-tab][aria-selected="true"]').getAttribute('data-money-tab');
 async function waitTab(page, tab) {
   await page.locator(`[data-money-tab="${tab}"][aria-selected="true"]`).waitFor();
+  await page.locator('#moneyTabHost[aria-busy="false"]').waitFor();
   await page.waitForLoadState('networkidle');
 }
 
@@ -146,7 +147,6 @@ await e2e('Página Dinheiro', async ({ api, open }) => {
   }
 
   // (c) Clicar numa feira do "Por feira" abre Custos filtrados por essa feira.
-  await page.waitForLoadState('networkidle');
   await page.locator(`#finFairsOverview [data-fin-fair-row="${b.id}"]`).click();
   await waitTab(page, 'cost');
   await page.locator('#costTable').waitFor();
