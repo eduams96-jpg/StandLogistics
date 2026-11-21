@@ -1,0 +1,4 @@
+Renovação visual completa no estilo Twenty CRM (etapas 0 a 5):
+- Barra lateral clara, área principal numa única folha branca, botões monocromáticos e tabelas densas sem cartões empilhados.
+- Novo ecrã Hoje sem 5 cartões KPI soltos nem repetição de feiras; Feiras e Ficha da Feira com cabeçalho em breadcrumb e tabelas a largura total.
+- Nova vista Linha do tempo (Gantt) multi-feira com aviso de sobreposição de datas, e acabamento de login, primeiros passos e estados vazios.
