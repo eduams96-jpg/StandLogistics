@@ -87,8 +87,9 @@ export function createFairListPage(ctx) {
     let viewMode = uiFilter('fairListMode', 'list');
     $('#view').innerHTML =
       `<div class="page-head"><div><h3>Feiras</h3><p>Centro de entrada para toda a operação da Feira.</p>
-        </div><div class="actions"><button class="btn" id="fairFleetTimelineTop"
-        title="Cronograma Global de Frotas">🚚 Frotas</button><button class="btn" id="fairFieldDashboardTop"
+        </div><div class="actions"><button class="btn" id="fairGanttBtn"
+        title="Linha do tempo das Feiras">Linha do tempo</button><button class="btn" id="fairFleetTimelineTop"
+        title="Cronograma Global de Frotas">Frotas</button><button class="btn" id="fairFieldDashboardTop"
         title="Painel do Encarregado de Terreno">👷 Terreno</button><button class="btn"
         id="fairViewModeBtn">${viewMode === 'kanban' ? '📋 Vista Lista' : '📌 Vista Kanban'}</button><button
         class="btn" id="fairArchiveShortcut">Arquivo (${closed.length})</button><button class="btn"
@@ -228,6 +229,11 @@ export function createFairListPage(ctx) {
       });
       refreshBulk();
     };
+    if ($('#fairGanttBtn'))
+      $('#fairGanttBtn').onclick = async () => {
+        const m = await import('./fair-timeline.js');
+        m.openFairTimelineModal(active, { modal, closeModal, esc, fmtDate, openFairDetail });
+      };
     if ($('#fairFleetTimelineTop')) $('#fairFleetTimelineTop').onclick = () => go('fleet');
     if ($('#fairFieldDashboardTop'))
       $('#fairFieldDashboardTop').onclick = async () => {

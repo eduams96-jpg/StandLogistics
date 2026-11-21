@@ -41,13 +41,13 @@ export function phaseAttr(sectionId) {
 export const PHASE_ACTIONS = {
   orcamentar: [
     { id: 'fairStandProposalBtn', label: 'Proposta ao cliente', kind: 'proxy' },
-    { id: 'fairFreightQuotesBtn', label: '💶 Cotações de frete', kind: 'proxy' },
-    { id: 'fairTripAdjMap', label: '✈️ Voos e hotel em cotação', kind: 'proxy' },
+    { id: 'fairFreightQuotesBtn', label: 'Cotações de frete', kind: 'proxy' },
+    { id: 'fairTripAdjMap', label: 'Voos e hotel em cotação', kind: 'proxy' },
   ],
   preparar: [
     {
       id: 'fairCapaBtn',
-      label: '📋 Capa da Feira',
+      label: 'Capa da Feira',
       title: 'Capa Operacional, Requisitos, Tarefas & Prazos',
       kind: 'move',
       primary: true,
@@ -56,7 +56,7 @@ export const PHASE_ACTIONS = {
     { id: 'fairTransportPanelBtn', label: '🚚 Transporte', kind: 'proxy' },
     {
       id: 'fairConflictsBtn',
-      label: '📅 Conflitos',
+      label: 'Conflitos',
       title: 'Detetor e Mapa Visual de Sobreposições de Equipa e Camiões',
       kind: 'move',
     },
@@ -70,22 +70,22 @@ export const PHASE_ACTIONS = {
     },
     {
       id: 'fairOfflineBriefcase',
-      label: '💼 Mala Offline',
+      label: 'Mala Offline',
       title: 'Mala Offline (PDF, WhatsApp ou Painel com Botões)',
       kind: 'move',
     },
     { id: 'fairMission', label: 'Ficha de Missão', kind: 'move' },
     {
       id: 'fairProcessDeliveryBtn',
-      label: '📝 Entrega Processo',
+      label: 'Entrega Processo',
       title: 'Folha de Entrega de Processo para Assinatura dos Montadores',
       kind: 'move',
     },
     { id: 'fairVenueHandlingBtn', label: '🏗️ Empilhadores / Time-slots', kind: 'proxy' },
-    { id: 'fairCargoClaimsBtn', label: '⚠️ Danos de carga', kind: 'proxy' },
+    { id: 'fairCargoClaimsBtn', label: 'Danos de carga', kind: 'proxy' },
   ],
   feira: [
-    { id: 'fairNotesBtn', label: '📝 Notas', kind: 'proxy' },
+    { id: 'fairNotesBtn', label: 'Notas', kind: 'proxy' },
     { id: 'fairAddOccurrence', label: '+ Ocorrência', kind: 'proxy' },
   ],
   fechar: [

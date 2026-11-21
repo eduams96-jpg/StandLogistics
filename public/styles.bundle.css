@@ -3468,3 +3468,163 @@ header h2 {
     grid-template-columns: 1fr;
   }
 }
+
+/* Etapa 3: Linha do tempo (Gantt) */
+.tl-axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--sl-text-subtle);
+  padding: 6px 12px;
+  background: var(--sl-surface-soft);
+  border: 1px solid var(--sl-border);
+  border-bottom: 0;
+  border-radius: var(--sl-radius) var(--sl-radius) 0 0;
+}
+
+.tl-list {
+  border: 1px solid var(--sl-border);
+  border-radius: 0 0 var(--sl-radius) var(--sl-radius);
+  overflow: hidden;
+}
+
+.tl-row {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr) 105px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-top: 1px solid var(--sl-border-subtle);
+  background: var(--sl-surface);
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+
+.tl-row:first-child {
+  border-top: 0;
+}
+
+.tl-row:hover {
+  background: var(--sl-surface-soft);
+}
+
+.tl-label b {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--sl-text);
+}
+
+.tl-label small {
+  font-size: 11px;
+  color: var(--sl-text-subtle);
+}
+
+.tl-track {
+  position: relative;
+  height: 16px;
+  background: var(--sl-surface-soft);
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.tl-bar {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: var(--tl-left, 0%);
+  width: var(--tl-width, 10%);
+  background: #171717;
+  border-radius: 99px;
+}
+
+.tl-bar.overlap {
+  background: #d97706;
+}
+
+.tl-today {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--tl-today, 0%);
+  width: 2px;
+  background: #ef4444;
+  z-index: 1;
+}
+
+.tl-meta {
+  text-align: right;
+}
+
+.tl-tag-warn {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+/* Etapa 4: Dinheiro, Viagens, Transportes em estilo Twenty CRM */
+.money-table,
+.area-overview-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.money-table th,
+.area-overview-table th {
+  background: var(--sl-surface-soft);
+  color: var(--sl-text-subtle);
+  font-size: 11px;
+  font-weight: 500;
+  border-bottom: 1px solid var(--sl-border);
+  padding: 8px 10px;
+}
+
+.money-table td,
+.area-overview-table td {
+  border-top: 1px solid var(--sl-border-subtle);
+  padding: 8px 10px;
+}
+
+.money-table tbody tr:hover,
+.area-overview-table tbody tr:hover {
+  background: var(--sl-surface-soft);
+}
+
+.travel-status {
+  font-size: 11px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+/* Etapa 5: Login, Primeiros Passos e Estados Vazios */
+.login-shell {
+  background: var(--sl-shell);
+}
+
+.login-card,
+.first-run-card {
+  background: var(--sl-surface);
+  border: 1px solid var(--sl-border);
+  border-radius: 12px;
+  box-shadow: var(--sl-shadow-md);
+}
+
+.brand-mark {
+  background: var(--sl-primary);
+  border-radius: 8px;
+}
+
+.empty,
+.empty.helpful {
+  background: var(--sl-surface-soft);
+  border: 1px dashed var(--sl-border-strong);
+  border-radius: var(--sl-radius);
+  color: var(--sl-text-subtle);
+  font-size: 12.5px;
+  padding: 22px 16px;
+}
