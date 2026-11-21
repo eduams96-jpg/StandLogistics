@@ -3250,6 +3250,13 @@ header h2 {
   padding: 7px 8px;
 }
 
+[data-people-row] td:last-child .people-menu {
+  top: 0;
+  right: 100%;
+  margin-top: 0;
+  margin-right: 6px;
+}
+
 /* Right Drawer / Side Panel (Twenty style) */
 .modal.side .modal-box {
   border-left: 1px solid var(--sl-border);
