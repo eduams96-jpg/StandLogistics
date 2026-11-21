@@ -146,6 +146,7 @@ await e2e('Página Dinheiro', async ({ api, open }) => {
   }
 
   // (c) Clicar numa feira do "Por feira" abre Custos filtrados por essa feira.
+  await page.waitForLoadState('networkidle');
   await page.locator(`#finFairsOverview [data-fin-fair-row="${b.id}"]`).click();
   await waitTab(page, 'cost');
   await page.locator('#costTable').waitFor();
