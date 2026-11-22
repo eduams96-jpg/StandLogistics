@@ -1,0 +1,604 @@
+import { useEffect, useState, useMemo, useCallback } from 'react';
+import {
+  MapPin,
+  Calendar,
+  ArrowRight,
+  CheckCircle2,
+  AlertCircle,
+  Plane,
+  Truck,
+  Users,
+  Wallet,
+  FolderKanban,
+  FileText,
+  Pencil,
+} from 'lucide-react';
+import { api, fmtDate, euro } from '../lib/api.js';
+import { Badge, StatusDot } from '../components/Badge.jsx';
+import { Drawer } from '../components/Drawer.jsx';
+import { fairStatus, AREA_LABELS } from '@models/fair-status/index.js';
+import { fairMoney } from '@models/money/fair-money.js';
+import { fairPeople } from '@models/people/fair-people.js';
+import { fairTransport } from '@models/transport/fair-transport.js';
+import { localDay } from '@models/fair-status/text.js';
+
+const PHASES = [
+  { id: 'orcamentar', label: 'Orçamentar' },
+  { id: 'preparar', label: 'Preparar' },
+  { id: 'montar', label: 'Montar' },
+  { id: 'feira', label: 'Feira' },
+  { id: 'fechar', label: 'Fechar' },
+  { id: 'tudo', label: 'Ver tudo' },
+];
+
+const PASS_STATES = ['Por pedir', 'Pedido', 'Aprovado', 'Emitido / Entregue', 'Não aplicável'];
+
+const AREA_PHASE = {
+  orcamento: 'orcamentar',
+  projetos: 'orcamentar',
+  capa: 'preparar',
+  equipa: 'preparar',
+  credenciacao: 'preparar',
+  viagens: 'preparar',
+  alojamento: 'preparar',
+  transportes: 'preparar',
+  documentos: 'preparar',
+  presencas: 'montar',
+  encerramento: 'fechar',
+};
+
+function toneOf(estado) {
+  if (estado === 'ok' || estado === 'pronto') return 'ok';
+  if (estado === 'atencao' || estado === 'warn' || estado === 'em_cotacao') return 'warn';
+  if (estado === 'critico' || estado === 'bad') return 'bad';
+  return 'muted';
+}
+
+function Section({ icon: Icon, title, count, action, children }) {
+  return (
+    <section className="border-b border-zinc-100 last:border-b-0">
+      <div className="px-6 py-3 bg-zinc-50/50 border-b border-zinc-100 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2 text-[13px] font-semibold text-zinc-900">
+          {Icon && <Icon className="w-4 h-4 text-zinc-500" strokeWidth={1.75} />}
+          <span>{title}</span>
+          {count != null && <span className="text-[11.5px] font-normal text-zinc-400">({count})</span>}
+        </div>
+        {action && <div className="flex items-center gap-2">{action}</div>}
+      </div>
+      <div>{children}</div>
+    </section>
+  );
+}
+
+export function FairRecordPage({ fairId, onBack, onFairLoaded }) {
+  const [ws, setWs] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [tab, setTab] = useState(null);
+  const [drawer, setDrawer] = useState(null);
+  const [saving, setSaving] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data = await api(`/fairs/${encodeURIComponent(fairId)}/workspace`);
+      setWs(data);
+      onFairLoaded?.(data.fair);
+    } finally {
+      setLoading(false);
+    }
+  }, [fairId, onFairLoaded]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const today = useMemo(() => localDay(), []);
+  const computed = useMemo(() => {
+    if (!ws) return null;
+    const money = fairMoney(ws, { today });
+    const people = fairPeople(ws, { today });
+    const transport = fairTransport(ws, { today });
+    const status = fairStatus(ws, { today, people });
+    return { money, people, transport, status };
+  }, [ws, today]);
+
+  useEffect(() => {
+    if (computed && !tab) setTab(computed.status.fase || 'preparar');
+  }, [computed, tab]);
+
+  const activeTab = tab || computed?.status?.fase || 'preparar';
+
+  async function updatePass(teamRowId, nextState) {
+    await api(`/records/fair_team/${encodeURIComponent(teamRowId)}`, {
+      method: 'PATCH',
+      json: { badgeStatus: nextState, passState: nextState },
+    });
+    load();
+  }
+
+  async function saveFairEdit(e) {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const patch = Object.fromEntries(fd.entries());
+    setSaving(true);
+    try {
+      await api(`/records/fair/${encodeURIComponent(fairId)}`, { method: 'PATCH', json: patch });
+      setDrawer(null);
+      await load();
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (loading && !ws) {
+    return <div className="p-8 text-zinc-400 text-[12.5px]">A carregar ficha da feira…</div>;
+  }
+  if (!ws || !computed) {
+    return <div className="p-8 text-red-600 text-[13px]">Não foi possível carregar esta feira.</div>;
+  }
+
+  const f = ws.fair || {};
+  const { money, people, transport, status } = computed;
+  const pct = status.preparacao.pct;
+  const showPhase = (p) => activeTab === 'tudo' || activeTab === p;
+
+  const phaseCounts = {};
+  for (const p of status.pendencias) {
+    const ph = AREA_PHASE[p.area] || 'preparar';
+    phaseCounts[ph] = (phaseCounts[ph] || 0) + 1;
+  }
+
+  return (
+    <div className="flex-1 flex min-h-0 overflow-hidden">
+      {/* LEFT PROPERTIES RAIL (Twenty CRM Record Sidebar) */}
+      <aside className="w-[290px] shrink-0 bg-[#fafafa] border-r border-zinc-200/80 overflow-y-auto flex flex-col">
+        <div className="p-5 border-b border-zinc-200/70">
+          <div className="flex items-start justify-between gap-2">
+            <h1 className="text-[16px] font-semibold text-zinc-950 leading-snug">{f.name || 'Feira'}</h1>
+            <button
+              type="button"
+              onClick={() => setDrawer('edit-fair')}
+              title="Editar feira"
+              className="p-1.5 rounded-md text-zinc-500 hover:bg-zinc-200/70 hover:text-zinc-900 cursor-pointer"
+            >
+              <Pencil className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          <div className="mt-1.5 flex items-center gap-1.5 text-[12px] text-zinc-500">
+            <MapPin className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">{[f.city, f.country, f.venue].filter(Boolean).join(' · ') || 'Sem local'}</span>
+          </div>
+
+          <div className="mt-4 flex items-center gap-3">
+            <svg width="44" height="44" viewBox="0 0 36 36" className="shrink-0">
+              <circle cx="18" cy="18" r="15" fill="none" stroke="#e4e4e7" strokeWidth="3.5" />
+              <circle
+                cx="18"
+                cy="18"
+                r="15"
+                fill="none"
+                stroke={status.semaforo.estado === 'ok' ? '#16a34a' : status.semaforo.estado === 'bad' ? '#dc2626' : '#d97706'}
+                strokeWidth="3.5"
+                strokeDasharray={`${pct} 100`}
+                strokeLinecap="round"
+                transform="rotate(-90 18 18)"
+              />
+              <text x="18" y="21.5" textAnchor="middle" fontSize="8.5" fontWeight="600" fill="#171717">
+                {pct}%
+              </text>
+            </svg>
+            <div className="min-w-0">
+              <Badge tone={toneOf(status.semaforo.estado)}>{status.semaforo.label}</Badge>
+              <div className="text-[11.5px] text-zinc-500 mt-1">
+                {status.semaforo.ok}/{status.semaforo.total} áreas em dia
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Properties table */}
+        <div className="p-5 border-b border-zinc-200/70 space-y-2.5 text-[12px]">
+          <div className="text-[10.5px] font-semibold uppercase tracking-wider text-zinc-400">Propriedades</div>
+          <div className="flex justify-between gap-2">
+            <span className="text-zinc-500">Estado</span>
+            <span className="font-medium text-zinc-900">{f.state || '—'}</span>
+          </div>
+          <div className="flex justify-between gap-2">
+            <span className="text-zinc-500">Montagem</span>
+            <span className="tabular-nums text-zinc-800">{fmtDate(f.buildStart)}</span>
+          </div>
+          <div className="flex justify-between gap-2">
+            <span className="text-zinc-500">Evento</span>
+            <span className="tabular-nums text-zinc-800">
+              {fmtDate(f.eventStart)} → {fmtDate(f.eventEnd)}
+            </span>
+          </div>
+          <div className="flex justify-between gap-2">
+            <span className="text-zinc-500">Desmontagem</span>
+            <span className="tabular-nums text-zinc-800">{fmtDate(f.dismantleEnd)}</span>
+          </div>
+          <div className="pt-2 border-t border-zinc-200/60 flex justify-between gap-2">
+            <span className="text-zinc-500">Orçamento</span>
+            <span className="tabular-nums font-medium text-zinc-900">{euro(money.totais.orcamentado)}</span>
+          </div>
+          <div className="flex justify-between gap-2">
+            <span className="text-zinc-500">Comprometido</span>
+            <span
+              className={`tabular-nums font-medium ${
+                money.totais.orcamentado && money.totais.comprometido > money.totais.orcamentado
+                  ? 'text-red-600'
+                  : 'text-zinc-900'
+              }`}
+            >
+              {euro(money.totais.comprometido)}
+            </span>
+          </div>
+        </div>
+
+        {/* Compact O que falta */}
+        <div className="p-4 flex-1">
+          <div className="flex items-center justify-between mb-2 px-1">
+            <span className="text-[10.5px] font-semibold uppercase tracking-wider text-zinc-400">
+              O que falta ({status.pendencias.length})
+            </span>
+          </div>
+          {!status.pendencias.length ? (
+            <div className="px-2 py-3 text-[12px] text-emerald-700 flex items-center gap-1.5">
+              <CheckCircle2 className="w-4 h-4" /> Tudo em dia.
+            </div>
+          ) : (
+            <div className="space-y-1">
+              {status.pendencias.slice(0, 6).map((p, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => setTab(AREA_PHASE[p.area] || 'preparar')}
+                  className="w-full text-left px-2.5 py-2 rounded-md hover:bg-zinc-200/60 transition-colors flex items-start gap-2 cursor-pointer group"
+                >
+                  <StatusDot tone={toneOf(p.gravidade)} />
+                  <div className="flex-1 min-w-0">
+                    <div className="text-[10px] font-semibold uppercase tracking-wide text-zinc-400">
+                      {AREA_LABELS[p.area] || p.area}
+                    </div>
+                    <div className="text-[12px] text-zinc-800 leading-snug">{p.texto}</div>
+                    {p.prazo && <div className="text-[11px] text-zinc-500 mt-0.5">{fmtDate(p.prazo)}</div>}
+                  </div>
+                  <ArrowRight className="w-3.5 h-3.5 text-zinc-300 group-hover:text-zinc-700 mt-1 shrink-0" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </aside>
+
+      {/* RIGHT MAIN WORKSPACE (Full-bleed phase tabs + flat tables) */}
+      <div className="flex-1 min-w-0 flex flex-col bg-white overflow-hidden">
+        {/* Clean single-row phase tabs */}
+        <div className="px-6 border-b border-zinc-200/80 flex items-center justify-between gap-4 shrink-0">
+          <div className="flex items-center gap-5 overflow-x-auto" role="tablist">
+            {PHASES.map((ph) => {
+              const on = activeTab === ph.id;
+              const cnt = ph.id === 'tudo' ? status.pendencias.length : phaseCounts[ph.id] || 0;
+              return (
+                <button
+                  key={ph.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={on}
+                  onClick={() => setTab(ph.id)}
+                  className={`py-3 border-b-2 text-[12.5px] whitespace-nowrap flex items-center gap-1.5 transition-colors cursor-pointer ${
+                    on
+                      ? 'border-zinc-900 text-zinc-950 font-semibold'
+                      : 'border-transparent text-zinc-500 hover:text-zinc-800'
+                  }`}
+                >
+                  <span>{ph.label}</span>
+                  {cnt > 0 && (
+                    <span
+                      className={`text-[10.5px] px-1.5 py-0.2 rounded-full tabular-nums ${
+                        on ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-zinc-600'
+                      }`}
+                    >
+                      {cnt}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          <a
+            href={`/`}
+            title="Abrir versão clássica com todos os formulários"
+            className="text-[11.5px] text-zinc-400 hover:text-zinc-800 whitespace-nowrap"
+          >
+            Vista clássica ↗
+          </a>
+        </div>
+
+        {/* Scrollable flat sections */}
+        <div className="flex-1 overflow-y-auto">
+          {showPhase('orcamentar') && (
+            <>
+              <Section icon={FolderKanban} title="Projetos / Stands" count={(ws.project || []).length}>
+                {!(ws.project || []).length ? (
+                  <div className="px-6 py-5 text-[12.5px] text-zinc-400">Sem projetos registados.</div>
+                ) : (
+                  <table className="w-full text-left border-collapse text-[12.5px]">
+                    <thead className="text-[11px] text-zinc-400 border-b border-zinc-100">
+                      <tr>
+                        <th className="py-2 pl-6 font-medium">Projeto</th>
+                        <th className="py-2 px-3 font-medium">Cliente</th>
+                        <th className="py-2 px-3 font-medium">Pavilhão / Stand</th>
+                        <th className="py-2 pr-6 font-medium text-right">Estado</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-zinc-100">
+                      {ws.project.map((p) => (
+                        <tr key={p.id} className="hover:bg-zinc-50">
+                          <td className="py-2.5 pl-6 font-medium text-zinc-900">{p.projectName || p.name}</td>
+                          <td className="py-2.5 px-3 text-zinc-600">{p.client || '—'}</td>
+                          <td className="py-2.5 px-3 text-zinc-500">
+                            {[p.hall, p.stand].filter(Boolean).join(' · ') || '—'}
+                          </td>
+                          <td className="py-2.5 pr-6 text-right">
+                            <Badge>{p.state || 'Ativo'}</Badge>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </Section>
+
+              <Section icon={Wallet} title="Apuramento de Custos" count={money.rubricas.length}>
+                <table className="w-full text-left border-collapse text-[12.5px] tabular-nums">
+                  <thead className="text-[11px] text-zinc-400 border-b border-zinc-100">
+                    <tr>
+                      <th className="py-2 pl-6 font-medium">Rubrica</th>
+                      <th className="py-2 px-3 font-medium text-right">Orçamentado</th>
+                      <th className="py-2 px-3 font-medium text-right">Adjudicado</th>
+                      <th className="py-2 px-3 font-medium text-right">Gasto</th>
+                      <th className="py-2 pr-6 font-medium text-right">Saldo</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-100">
+                    {money.rubricas.map((r) => (
+                      <tr key={r.rubrica} className="hover:bg-zinc-50">
+                        <td className="py-2.5 pl-6 font-medium text-zinc-900">{r.rubrica}</td>
+                        <td className="py-2.5 px-3 text-right text-zinc-600">
+                          {r.orcamentado ? euro(r.orcamentado) : '—'}
+                        </td>
+                        <td className="py-2.5 px-3 text-right text-zinc-600">
+                          {r.adjudicado ? euro(r.adjudicado) : '—'}
+                        </td>
+                        <td className="py-2.5 px-3 text-right text-zinc-600">{r.gasto ? euro(r.gasto) : '—'}</td>
+                        <td
+                          className={`py-2.5 pr-6 text-right font-medium ${
+                            r.saldo < 0 ? 'text-red-600' : r.saldo > 0 ? 'text-emerald-700' : 'text-zinc-400'
+                          }`}
+                        >
+                          {r.orcamentado || r.comprometido ? euro(r.saldo) : '—'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </Section>
+            </>
+          )}
+
+          {showPhase('preparar') && (
+            <>
+              <Section icon={Users} title="Equipa & Credenciação" count={people.pessoas.length}>
+                {!people.pessoas.length ? (
+                  <div className="px-6 py-5 text-[12.5px] text-zinc-400">Sem pessoas atribuídas a esta feira.</div>
+                ) : (
+                  <table className="w-full text-left border-collapse text-[12.5px]">
+                    <thead className="text-[11px] text-zinc-400 border-b border-zinc-100">
+                      <tr>
+                        <th className="py-2 pl-6 font-medium">Pessoa</th>
+                        <th className="py-2 px-3 font-medium">Função</th>
+                        <th className="py-2 px-3 font-medium">Passe</th>
+                        <th className="py-2 px-3 font-medium">Docs</th>
+                        <th className="py-2 px-3 font-medium">Ida / Volta</th>
+                        <th className="py-2 pr-6 font-medium">Hotel · Quarto</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-zinc-100">
+                      {people.pessoas.map((p) => (
+                        <tr key={p.workerId} className="hover:bg-zinc-50">
+                          <td className="py-2.5 pl-6 font-medium text-zinc-900">{p.nome}</td>
+                          <td className="py-2.5 px-3 text-zinc-600">{p.funcao || '—'}</td>
+                          <td className="py-2.5 px-3">
+                            <select
+                              value={p.passe || 'Por pedir'}
+                              onChange={(e) => p.teamId && updatePass(p.teamId, e.target.value)}
+                              className="border border-zinc-200 rounded-md px-2 py-1 text-[12px] bg-white hover:border-zinc-300 outline-none"
+                            >
+                              {PASS_STATES.map((s) => (
+                                <option key={s} value={s}>
+                                  {s}
+                                </option>
+                              ))}
+                            </select>
+                          </td>
+                          <td className="py-2.5 px-3">
+                            {p.docsEmFalta?.length ? (
+                              <Badge tone="bad">{p.docsEmFalta.length} em falta</Badge>
+                            ) : (
+                              <Badge tone="ok">Em dia</Badge>
+                            )}
+                          </td>
+                          <td className="py-2.5 px-3 text-[12px] text-zinc-600">
+                            {p.ida ? `${p.ida.rota || 'Voo'}` : <span className="text-zinc-400">Sem ida</span>}
+                            {' · '}
+                            {p.volta ? `${p.volta.rota || 'Voo'}` : <span className="text-zinc-400">Sem volta</span>}
+                          </td>
+                          <td className="py-2.5 pr-6 text-[12px] text-zinc-600">
+                            {p.alojamento ? (
+                              <span>
+                                {p.alojamento.hotel}{' '}
+                                <span className="text-zinc-400">· {p.alojamento.quarto || 'sem quarto'}</span>
+                              </span>
+                            ) : (
+                              <span className="text-zinc-400">Sem hotel</span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </Section>
+
+              <Section icon={Truck} title="Transportes">
+                <div className="divide-y divide-zinc-100">
+                  {['ida', 'volta'].map((leg) => {
+                    const p = transport.pernas[leg];
+                    return (
+                      <div key={leg} className="px-6 py-3 flex items-center justify-between gap-4 hover:bg-zinc-50">
+                        <div>
+                          <div className="font-medium text-[13px] text-zinc-900 capitalize">
+                            {leg === 'ida' ? 'Ida (Exportação)' : 'Volta (Importação)'}
+                          </div>
+                          <div className="text-[12px] text-zinc-500">
+                            {p.adjudicacao
+                              ? `${p.adjudicacao.transportadora} · ${euro(p.adjudicacao.valor)}`
+                              : p.cotacoes
+                                ? `${p.cotacoes} cotações recebidas`
+                                : 'Sem cotações nem camiões'}
+                          </div>
+                        </div>
+                        <Badge tone={toneOf(p.estado)}>{p.estado.replace('_', ' ')}</Badge>
+                      </div>
+                    );
+                  })}
+                </div>
+              </Section>
+
+              <Section icon={Plane} title="Viagens" count={(ws.travel || []).length}>
+                {!(ws.travel || []).length ? (
+                  <div className="px-6 py-5 text-[12.5px] text-zinc-400">Sem viagens registadas.</div>
+                ) : (
+                  <div className="divide-y divide-zinc-100">
+                    {ws.travel.map((t) => (
+                      <div key={t.id} className="px-6 py-2.5 flex items-center justify-between gap-4 hover:bg-zinc-50">
+                        <div>
+                          <div className="font-medium text-zinc-900">
+                            {t.type || 'Viagem'} · {[t.origin, t.destination].filter(Boolean).join(' → ') || t.company}
+                          </div>
+                          <div className="text-[12px] text-zinc-500">{fmtDate(t.date || t.departureDate)}</div>
+                        </div>
+                        <Badge tone={t.status === 'Adjudicado' || t.status === 'Confirmado' ? 'ok' : 'warn'}>
+                          {t.status || 'Em cotação'}
+                        </Badge>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </Section>
+            </>
+          )}
+
+          {(showPhase('montar') || showPhase('feira') || showPhase('fechar')) && (
+            <Section icon={FileText} title="Tarefas, Documentos & Encerramento">
+              <div className="px-6 py-5 text-[12.5px] text-zinc-500 space-y-1">
+                <div>
+                  Requisitos / Tarefas abertas:{' '}
+                  <b className="text-zinc-900">
+                    {(ws.task || []).length + (ws.requirement || []).length}
+                  </b>
+                </div>
+                <div>
+                  Ficheiros anexados: <b className="text-zinc-900">{(ws.files || []).length}</b>
+                </div>
+              </div>
+            </Section>
+          )}
+        </div>
+      </div>
+
+      {/* Slide-over Drawer: Edit Fair */}
+      <Drawer
+        open={drawer === 'edit-fair'}
+        title="Editar Feira"
+        subtitle={f.name}
+        onClose={() => setDrawer(null)}
+      >
+        <form id="editFairV2Form" onSubmit={saveFairEdit} className="space-y-3 text-[12.5px]">
+          <label className="block">
+            <span className="text-zinc-600 font-medium">Nome</span>
+            <input
+              name="name"
+              defaultValue={f.name || ''}
+              required
+              className="mt-1 w-full border border-zinc-200 rounded-md px-3 py-1.5 outline-none focus:border-zinc-500"
+            />
+          </label>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block">
+              <span className="text-zinc-600 font-medium">Cidade</span>
+              <input
+                name="city"
+                defaultValue={f.city || ''}
+                className="mt-1 w-full border border-zinc-200 rounded-md px-3 py-1.5 outline-none focus:border-zinc-500"
+              />
+            </label>
+            <label className="block">
+              <span className="text-zinc-600 font-medium">País</span>
+              <input
+                name="country"
+                defaultValue={f.country || ''}
+                className="mt-1 w-full border border-zinc-200 rounded-md px-3 py-1.5 outline-none focus:border-zinc-500"
+              />
+            </label>
+          </div>
+          <label className="block">
+            <span className="text-zinc-600 font-medium">Recinto</span>
+            <input
+              name="venue"
+              defaultValue={f.venue || ''}
+              className="mt-1 w-full border border-zinc-200 rounded-md px-3 py-1.5 outline-none focus:border-zinc-500"
+            />
+          </label>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block">
+              <span className="text-zinc-600 font-medium">Início Evento</span>
+              <input
+                type="date"
+                name="eventStart"
+                defaultValue={String(f.eventStart || '').slice(0, 10)}
+                className="mt-1 w-full border border-zinc-200 rounded-md px-3 py-1.5 outline-none focus:border-zinc-500"
+              />
+            </label>
+            <label className="block">
+              <span className="text-zinc-600 font-medium">Fim Evento</span>
+              <input
+                type="date"
+                name="eventEnd"
+                defaultValue={String(f.eventEnd || '').slice(0, 10)}
+                className="mt-1 w-full border border-zinc-200 rounded-md px-3 py-1.5 outline-none focus:border-zinc-500"
+              />
+            </label>
+          </div>
+          <div className="pt-4 flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setDrawer(null)}
+              className="px-3 py-1.5 rounded-md border border-zinc-200 text-zinc-700 hover:bg-zinc-50 cursor-pointer"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="px-3.5 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 cursor-pointer"
+            >
+              {saving ? 'A guardar…' : 'Guardar'}
+            </button>
+          </div>
+        </form>
+      </Drawer>
+    </div>
+  );
+}
