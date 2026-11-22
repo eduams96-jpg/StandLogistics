@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo } from 'react';
-import { FileText, Search, ChevronRight } from 'lucide-react';
+import { FileText, Search, Download, ExternalLink, ChevronRight } from 'lucide-react';
 import { api, fmtDate } from '../lib/api.js';
+import { openAttachment } from '../lib/attachments.js';
 import { Avatar } from '../components/Avatar.jsx';
 
 export function DocumentsPage({ onOpenFair }) {
@@ -29,8 +30,10 @@ export function DocumentsPage({ onOpenFair }) {
     if (!q) return files;
     const ql = q.toLowerCase();
     return files.filter((fl) => {
-      const f = fairMap.get(fl.fairId || fl.entityId);
-      return `${fl.originalName || fl.name || ''} ${fl.category || ''} ${f?.name || ''}`.toLowerCase().includes(ql);
+      const f = fairMap.get(fl.fairId || fl.fair_id || fl.entityId || fl.entity_id);
+      return `${fl.originalName || fl.file_name || fl.name || ''} ${fl.category || ''} ${f?.name || ''}`
+        .toLowerCase()
+        .includes(ql);
     });
   }, [files, fairMap, q]);
 
@@ -67,41 +70,70 @@ export function DocumentsPage({ onOpenFair }) {
                 <th className="py-2 px-3">Feira</th>
                 <th className="py-2 px-3">Data</th>
                 <th className="py-2 px-3 text-right">Tamanho</th>
-                <th className="py-2 pl-3 pr-5 w-8"></th>
+                <th className="py-2 pl-3 pr-5 text-right">Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100">
               {filtered.map((fl) => {
-                const fairId = fl.fairId || (fl.entityType === 'fair' ? fl.entityId : null);
+                const fairId = fl.fairId || fl.fair_id || (fl.entityType === 'fair' ? fl.entityId : null);
                 const fair = fairMap.get(fairId);
                 return (
                   <tr
                     key={fl.id}
-                    onClick={() => fairId && onOpenFair(fairId)}
+                    onClick={() => openAttachment(fl.id, { inline: true })}
                     className="hover:bg-zinc-50/90 cursor-pointer group"
                   >
                     <td className="py-2.5 pl-5 pr-3 font-medium text-zinc-900">
                       <span className="inline-flex items-center gap-2">
                         <FileText className="w-3.5 h-3.5 text-zinc-400" />
-                        {fl.originalName || fl.name}
+                        {fl.originalName || fl.file_name || fl.name}
                       </span>
                     </td>
                     <td className="py-2.5 px-3">
                       {fair ? (
-                        <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onOpenFair(fair.id);
+                          }}
+                          className="inline-flex items-center gap-2 hover:underline cursor-pointer"
+                        >
                           <Avatar name={fair.name} shape="square" />
                           <span>{fair.name}</span>
-                        </div>
+                        </button>
                       ) : (
                         '—'
                       )}
                     </td>
-                    <td className="py-2.5 px-3 text-zinc-500 tabular-nums">{fmtDate(fl.createdAt)}</td>
+                    <td className="py-2.5 px-3 text-zinc-500 tabular-nums">{fmtDate(fl.createdAt || fl.created_at)}</td>
                     <td className="py-2.5 px-3 text-right text-zinc-500 tabular-nums">
                       {fl.size ? `${Math.round(fl.size / 1024)} KB` : '—'}
                     </td>
-                    <td className="py-2.5 pl-3 pr-5 text-right">
-                      {fairId && <ChevronRight className="w-4 h-4 text-zinc-300 group-hover:text-zinc-700 inline" />}
+                    <td className="py-2.5 pl-3 pr-5 text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openAttachment(fl.id, { inline: true });
+                        }}
+                        title="Abrir"
+                        className="p-1 rounded text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 cursor-pointer inline-flex"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openAttachment(fl.id, { inline: false });
+                        }}
+                        title="Descarregar"
+                        className="p-1 ml-1 rounded text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 cursor-pointer inline-flex"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                      </button>
+                      {fairId && <ChevronRight className="w-4 h-4 text-zinc-300 group-hover:text-zinc-700 inline ml-1" />}
                     </td>
                   </tr>
                 );

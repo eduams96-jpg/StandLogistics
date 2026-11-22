@@ -1,0 +1,3 @@
+Proposta de Orçamento ao Cliente em folha A4 imprimível (PT e EN) acessível diretamente em cada Projeto/Stand da Ficha da Feira.
+Comparativo Multi-Feira & Rubricas no ecrã Dinheiro com filtro por ano, barras de execução financeira por feira e exportação Excel (.csv).
+Abrir, pré-visualizar, descarregar e remover anexos reais diretamente na Ficha da Feira e no ecrã Documentação através de download-tickets seguros.

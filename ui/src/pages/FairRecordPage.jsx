@@ -28,6 +28,8 @@ import {
 } from 'lucide-react';
 import { api, fmtDate, euro } from '../lib/api.js';
 import { buildWhatsappBriefing, exportCostsCsv, exportOfflineBriefcaseHtml } from '../lib/fair-exports.js';
+import { openProposalPrint } from '../lib/proposal-print.js';
+import { openAttachment, deleteAttachment } from '../lib/attachments.js';
 import { Badge, StatusDot } from '../components/Badge.jsx';
 import { Avatar } from '../components/Avatar.jsx';
 import { FairRecordDrawers } from './FairRecordDrawers.jsx';
@@ -582,7 +584,29 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
                             {[p.hall, p.stand].filter(Boolean).join(' · ') || '—'}
                           </td>
                           <td className="py-2.5 pr-6 text-right">
-                            <div className="inline-flex items-center gap-2">
+                            <div className="inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  openProposalPrint(f, p, money, 'pt');
+                                }}
+                                title="Imprimir Proposta (PT)"
+                                className="opacity-0 group-hover:opacity-100 px-1.5 py-0.5 rounded border border-zinc-200 bg-white text-[10.5px] font-medium text-zinc-600 hover:text-zinc-950 hover:bg-zinc-50 transition-all cursor-pointer"
+                              >
+                                Proposta PT
+                              </button>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  openProposalPrint(f, p, money, 'en');
+                                }}
+                                title="Print Proposal (EN)"
+                                className="opacity-0 group-hover:opacity-100 px-1.5 py-0.5 rounded border border-zinc-200 bg-white text-[10.5px] font-medium text-zinc-600 hover:text-zinc-950 hover:bg-zinc-50 transition-all cursor-pointer"
+                              >
+                                EN
+                              </button>
                               <Badge tone="info">{p.state || p.status || 'Ativo'}</Badge>
                               <button
                                 type="button"
@@ -1084,11 +1108,43 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
                 ) : (
                   <div className="divide-y divide-zinc-100">
                     {ws.files.map((fl) => (
-                      <div key={fl.id} className="px-6 py-2.5 flex items-center justify-between text-[12.5px]">
-                        <span className="text-zinc-800 font-medium truncate">{fl.originalName || fl.name}</span>
-                        <span className="text-[11px] text-zinc-400 tabular-nums">
-                          {Math.round((fl.size || 0) / 1024)} KB
+                      <div
+                        key={fl.id}
+                        onClick={() => openAttachment(fl.id, { inline: true })}
+                        className="px-6 py-2.5 flex items-center justify-between gap-3 text-[12.5px] hover:bg-zinc-50/90 cursor-pointer group"
+                      >
+                        <span className="text-zinc-800 font-medium truncate hover:underline">
+                          {fl.originalName || fl.file_name || fl.name}
                         </span>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="text-[11px] text-zinc-400 tabular-nums">
+                            {Math.round((fl.size || 0) / 1024)} KB
+                          </span>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openAttachment(fl.id, { inline: false });
+                            }}
+                            title="Descarregar"
+                            className="p-1 rounded text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 cursor-pointer"
+                          >
+                            <Download className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async (e) => {
+                              e.stopPropagation();
+                              if (!window.confirm('Remover este anexo?')) return;
+                              await deleteAttachment(fl.id);
+                              load();
+                            }}
+                            title="Remover anexo"
+                            className="opacity-0 group-hover:opacity-100 p-1 rounded text-zinc-400 hover:text-red-600 hover:bg-red-50 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </div>
                     ))}
                   </div>

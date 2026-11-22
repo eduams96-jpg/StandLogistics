@@ -139,6 +139,12 @@ try {
     await page.waitForTimeout(150);
   }
 
+  // Dinheiro: Comparativo por Feira
+  await page.click('aside button:has-text("Dinheiro")');
+  await page.waitForSelector('main button:has-text("Comparativo por Feira")', { timeout: 5000 });
+  await page.click('main button:has-text("Comparativo por Feira")');
+  await page.waitForSelector('text=Exporiva E2E 2026', { timeout: 5000 });
+
   // Command Palette Ctrl+K
   await page.keyboard.press('Control+k');
   await page.waitForSelector('input[placeholder*="Ir para"]', { timeout: 5000 });
