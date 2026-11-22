@@ -11,7 +11,7 @@ export function DocumentsPage({ onOpenFair }) {
 
   useEffect(() => {
     let alive = true;
-    Promise.all([api('/files').catch(() => ({ items: [] })), api('/records/fair?archived=all')])
+    Promise.all([api('/attachments').catch(() => ({ items: [] })), api('/records/fair?archived=all')])
       .then(([flRes, fRes]) => {
         if (!alive) return;
         setFiles(flRes.items || flRes.files || []);

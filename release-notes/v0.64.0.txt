@@ -1,0 +1,5 @@
+Nova interface Stand Logistics v2 reconstruída de raiz em React + Tailwind CSS v4 (inspirada no Twenty CRM) como interface principal em /.
+Ficha da Feira redesenhada em 2 colunas com stepper visual de fases (Orçamentar, Preparar, Montar, Feira, Fechar), avatares monograma, execução financeira, resumo de 4 colunas e transportes Ida/Volta.
+Todos os 12 ecrãs nativos reconstruídos (Hoje, Feiras, Ficha da Feira, Alertas, Projetos, Dinheiro, Fornecedores, Planeamento com Gantt, Equipa, Viagens, Transportes, Documentação e Definições com backups).
+Drawers CRUD completos de criação, edição, remoção e anexo de ficheiros, mais paleta de comandos rápida Ctrl+K.
+Mantido acesso opcional à vista clássica em /classic.html, preservando 100% do backend Node, SQLite, Electron e modelos de cálculo.

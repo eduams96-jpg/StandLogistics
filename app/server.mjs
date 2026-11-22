@@ -76,7 +76,9 @@ async function staticFile(req, res, url) {
   } catch {
     return send(res, 400, 'Bad request', { 'Content-Type': 'text/plain' });
   }
-  if (rel === '/' || !rel) rel = '/index.html';
+  if (rel === '/' || !rel || rel === '/index.html') {
+    rel = process.env.STAND_CLASSIC_UI === '1' ? '/classic.html' : '/v2/index.html';
+  }
   const full = path.resolve(PUBLIC_DIR, '.' + rel),
     inside = full === PUBLIC_DIR || full.startsWith(PUBLIC_DIR + path.sep);
   if (!inside || !fs.existsSync(full)) return send(res, 404, 'Not found', { 'Content-Type': 'text/plain' });
@@ -91,6 +93,8 @@ async function staticFile(req, res, url) {
   const noStore =
     DESKTOP_MODE ||
     rel === '/index.html' ||
+    rel === '/v2/index.html' ||
+    rel === '/classic.html' ||
     rel === '/field.html' ||
     rel.endsWith('.js') ||
     rel.endsWith('.css');

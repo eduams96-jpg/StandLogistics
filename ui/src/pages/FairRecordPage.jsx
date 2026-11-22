@@ -17,6 +17,8 @@ import {
   AlertTriangle,
   CheckSquare,
   Square,
+  Trash2,
+  Upload,
 } from 'lucide-react';
 import { api, fmtDate, euro } from '../lib/api.js';
 import { Badge, StatusDot } from '../components/Badge.jsx';
@@ -157,6 +159,35 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
     await api(`/records/task/${encodeURIComponent(t.id)}`, {
       method: 'PATCH',
       json: { done: nextDone, status: nextDone ? 'Concluída' : 'Aberta' },
+    });
+    load();
+  }
+
+  async function deleteRecord(type, id, label = 'este registo') {
+    if (!window.confirm(`Remover ${label}?`)) return;
+    await api(`/records/${encodeURIComponent(type)}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    load();
+  }
+
+  async function handleFileUpload(e) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const buf = await file.arrayBuffer();
+    let binary = '';
+    const bytes = new Uint8Array(buf);
+    for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+    const dataBase64 = btoa(binary);
+    await api('/attachments', {
+      method: 'POST',
+      json: {
+        entityType: 'fair',
+        entityId: fairId,
+        fairId,
+        filename: file.name,
+        mimeType: file.type || 'application/octet-stream',
+        dataBase64,
+      },
     });
     load();
   }
@@ -388,8 +419,8 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
             })}
           </div>
           <a
-            href="/"
-            title="Abrir versão clássica com todos os formulários"
+            href="/classic.html"
+            title="Abrir versão clássica"
             className="text-[11.5px] text-zinc-400 hover:text-zinc-800 whitespace-nowrap"
           >
             Vista clássica ↗
@@ -420,14 +451,24 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
                     </thead>
                     <tbody className="divide-y divide-zinc-100">
                       {ws.project.map((p) => (
-                        <tr key={p.id} className="hover:bg-zinc-50/90">
+                        <tr key={p.id} className="hover:bg-zinc-50/90 group">
                           <td className="py-2.5 pl-6 font-medium text-zinc-900">{p.projectName || p.name}</td>
                           <td className="py-2.5 px-3 text-zinc-600">{p.client || '—'}</td>
                           <td className="py-2.5 px-3 text-zinc-500">
                             {[p.hall, p.stand].filter(Boolean).join(' · ') || '—'}
                           </td>
                           <td className="py-2.5 pr-6 text-right">
-                            <Badge tone="info">{p.state || 'Ativo'}</Badge>
+                            <div className="inline-flex items-center gap-2">
+                              <Badge tone="info">{p.state || p.status || 'Ativo'}</Badge>
+                              <button
+                                type="button"
+                                onClick={() => deleteRecord('project', p.id, p.projectName || p.name || 'este projeto')}
+                                title="Remover"
+                                className="opacity-0 group-hover:opacity-100 p-1 rounded text-zinc-400 hover:text-red-600 hover:bg-red-50 transition-all cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       ))}
@@ -629,7 +670,7 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
                 ) : (
                   <div className="divide-y divide-zinc-100">
                     {ws.travel.map((t) => (
-                      <div key={t.id} className="px-6 py-3 flex items-center justify-between gap-4 hover:bg-zinc-50/90">
+                      <div key={t.id} className="px-6 py-3 flex items-center justify-between gap-4 hover:bg-zinc-50/90 group">
                         <div className="flex items-center gap-3">
                           <span className="w-7 h-7 rounded-md bg-zinc-100 text-zinc-600 grid place-items-center">
                             <Plane className="w-3.5 h-3.5" />
@@ -644,9 +685,19 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
                             </div>
                           </div>
                         </div>
-                        <Badge tone={t.status === 'Adjudicado' || t.status === 'Confirmado' ? 'ok' : 'warn'}>
-                          {t.status || 'Em cotação'}
-                        </Badge>
+                        <div className="flex items-center gap-2">
+                          <Badge tone={t.status === 'Adjudicado' || t.status === 'Confirmado' ? 'ok' : 'warn'}>
+                            {t.status || 'Em cotação'}
+                          </Badge>
+                          <button
+                            type="button"
+                            onClick={() => deleteRecord('travel', t.id, 'esta viagem')}
+                            title="Remover"
+                            className="opacity-0 group-hover:opacity-100 p-1 rounded text-zinc-400 hover:text-red-600 hover:bg-red-50 transition-all cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -664,7 +715,7 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
                 ) : (
                   <div className="divide-y divide-zinc-100">
                     {ws.accommodation.map((a) => (
-                      <div key={a.id} className="px-6 py-3 flex items-center justify-between gap-4 hover:bg-zinc-50/90">
+                      <div key={a.id} className="px-6 py-3 flex items-center justify-between gap-4 hover:bg-zinc-50/90 group">
                         <div className="flex items-center gap-3">
                           <span className="w-7 h-7 rounded-md bg-zinc-100 text-zinc-600 grid place-items-center">
                             <BedDouble className="w-3.5 h-3.5" />
@@ -676,9 +727,19 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
                             </div>
                           </div>
                         </div>
-                        <Badge tone={a.status === 'Confirmado' || a.status === 'Pago' ? 'ok' : 'warn'}>
-                          {a.status || 'Por reservar'}
-                        </Badge>
+                        <div className="flex items-center gap-2">
+                          <Badge tone={a.status === 'Confirmado' || a.status === 'Pago' ? 'ok' : 'warn'}>
+                            {a.status || 'Por reservar'}
+                          </Badge>
+                          <button
+                            type="button"
+                            onClick={() => deleteRecord('accommodation', a.id, a.name || 'este alojamento')}
+                            title="Remover"
+                            className="opacity-0 group-hover:opacity-100 p-1 rounded text-zinc-400 hover:text-red-600 hover:bg-red-50 transition-all cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -761,7 +822,18 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
                 )}
               </Section>
 
-              <Section icon={FileText} title="Documentos & Ficheiros" count={(ws.files || []).length}>
+              <Section
+                icon={FileText}
+                title="Documentos & Ficheiros"
+                count={(ws.files || []).length}
+                action={
+                  <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-zinc-200 bg-white text-[11.5px] font-medium text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950 transition-colors cursor-pointer">
+                    <Upload className="w-3.5 h-3.5" />
+                    Anexar Ficheiro
+                    <input type="file" onChange={handleFileUpload} className="hidden" />
+                  </label>
+                }
+              >
                 {!(ws.files || []).length ? (
                   <div className="px-6 py-5 text-[12.5px] text-zinc-400">Sem ficheiros anexados a esta feira.</div>
                 ) : (

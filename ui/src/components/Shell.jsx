@@ -12,6 +12,7 @@ import {
   FileText,
   Search,
   LogOut,
+  Settings,
 } from 'lucide-react';
 
 const NAV_GROUPS = [
@@ -101,16 +102,30 @@ export function Shell({ page, user, breadcrumb, actions, onNavigate, onSearch, o
           ))}
         </nav>
 
-        <div className="pt-2 mt-2 border-t border-zinc-200/80 flex items-center justify-between px-2 text-[11.5px] text-zinc-500">
+        <div className="pt-2 mt-2 border-t border-zinc-200/80 flex items-center justify-between gap-1 px-2 text-[11.5px] text-zinc-500">
           <span className="truncate">{user?.displayName || user?.email || 'Utilizador'}</span>
-          <button
-            type="button"
-            onClick={onLogout}
-            title="Sair"
-            className="p-1 rounded hover:bg-zinc-200/70 hover:text-zinc-900 cursor-pointer"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-          </button>
+          <div className="flex items-center gap-0.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => onNavigate('settings')}
+              title="Definições"
+              className={`p-1 rounded cursor-pointer ${
+                page === 'settings'
+                  ? 'bg-zinc-200/80 text-zinc-950'
+                  : 'hover:bg-zinc-200/70 hover:text-zinc-900'
+              }`}
+            >
+              <Settings className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={onLogout}
+              title="Sair"
+              className="p-1 rounded hover:bg-zinc-200/70 hover:text-zinc-900 cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
       </aside>
 

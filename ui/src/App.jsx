@@ -14,6 +14,7 @@ import { TeamPage } from './pages/TeamPage.jsx';
 import { TravelPage } from './pages/TravelPage.jsx';
 import { FleetPage } from './pages/FleetPage.jsx';
 import { DocumentsPage } from './pages/DocumentsPage.jsx';
+import { SettingsPage } from './pages/SettingsPage.jsx';
 
 const PAGE_TITLES = {
   today: 'Hoje',
@@ -27,6 +28,7 @@ const PAGE_TITLES = {
   travel: 'Viagens',
   fleet: 'Transportes',
   documents: 'Documentação',
+  settings: 'Definições',
 };
 
 export function App() {
@@ -176,6 +178,7 @@ export function App() {
       {page === 'travel' && <TravelPage onOpenFair={openFair} />}
       {page === 'fleet' && <FleetPage onOpenFair={openFair} />}
       {page === 'documents' && <DocumentsPage onOpenFair={openFair} />}
+      {page === 'settings' && <SettingsPage />}
 
       <CommandPalette
         open={paletteOpen}
