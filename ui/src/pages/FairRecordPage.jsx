@@ -698,7 +698,21 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
                 icon={Users}
                 title="Equipa & Credenciação"
                 count={people.pessoas.length}
-                action={addBtn('Pessoa', 'add-team')}
+                action={
+                  <>
+                    {people.pessoas.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => openDrawer('agency-itineraries', null)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-zinc-200 bg-white text-[11.5px] font-medium text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950 transition-colors cursor-pointer"
+                      >
+                        <Plane className="w-3.5 h-3.5 text-zinc-500" />
+                        Agência & Itinerários
+                      </button>
+                    )}
+                    {addBtn('Pessoa', 'add-team')}
+                  </>
+                }
               >
                 {!people.pessoas.length ? (
                   <div className="px-6 py-6 text-[12.5px] text-zinc-400">Sem pessoas atribuídas a esta feira.</div>
@@ -1160,6 +1174,7 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
         editing={editing}
         fair={f}
         workers={ws.workers || []}
+        people={people.pessoas || []}
         accommodations={ws.accommodation || []}
         whatsappText={buildWhatsappBriefing(ws, computed)}
         saving={saving}

@@ -3,6 +3,7 @@ import { Copy, Check, Printer } from 'lucide-react';
 import { Drawer } from '../components/Drawer.jsx';
 import { Field, Input, Select, Textarea, DrawerActions } from '../components/FormFields.jsx';
 import { fmtDate } from '../lib/api.js';
+import { buildAgencyListText, buildWorkerItineraryText } from '../lib/travel-comms.js';
 
 const FAIR_STATES = ['Planeada', 'Em preparação', 'Em curso', 'Concluída', 'Cancelada'];
 const PASS_STATES = ['Por pedir', 'Pedido', 'Aprovado', 'Emitido / Entregue', 'Não aplicável'];
@@ -23,6 +24,7 @@ export function FairRecordDrawers({
   editing,
   fair,
   workers = [],
+  people = [],
   accommodations = [],
   whatsappText = '',
   saving,
@@ -555,6 +557,77 @@ export function FairRecordDrawers({
           </Field>
           <DrawerActions onCancel={onClose} saving={saving} submitLabel={editing ? 'Guardar Alterações' : 'Guardar Alojamento'} />
         </form>
+      </Drawer>
+
+      {/* Agency & Individual Itineraries Drawer */}
+      <Drawer
+        open={drawer === 'agency-itineraries'}
+        title="Agência de Viagens & Itinerários"
+        subtitle={fair.name}
+        onClose={onClose}
+      >
+        <div className="space-y-5">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[12px] font-semibold text-zinc-900">Lista Nominal para Agência</span>
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard?.writeText(buildAgencyListText(fair, people, workers));
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 1800);
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-zinc-900 text-white text-[11.5px] font-medium hover:bg-zinc-800 cursor-pointer"
+              >
+                {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                {copied ? 'Copiado!' : 'Copiar Lista'}
+              </button>
+            </div>
+            <pre className="p-3 rounded-lg bg-zinc-50 border border-zinc-200 text-[11.5px] text-zinc-700 whitespace-pre-wrap font-sans leading-relaxed">
+              {buildAgencyListText(fair, people, workers)}
+            </pre>
+          </div>
+
+          <div className="space-y-2">
+            <div className="text-[12px] font-semibold text-zinc-900">Itinerários Individuais (WhatsApp)</div>
+            {!people.length ? (
+              <div className="text-[12px] text-zinc-400">Sem pessoas atribuídas a esta feira.</div>
+            ) : (
+              <div className="divide-y divide-zinc-100 border border-zinc-200/80 rounded-lg overflow-hidden">
+                {people.map((p) => {
+                  const txt = buildWorkerItineraryText(fair, p);
+                  return (
+                    <div key={p.workerId} className="px-3.5 py-2.5 flex items-center justify-between gap-3 bg-white">
+                      <div className="min-w-0">
+                        <div className="text-[12.5px] font-medium text-zinc-900 truncate">{p.nome}</div>
+                        <div className="text-[11px] text-zinc-500 truncate">
+                          {p.alojamento?.hotel || 'Sem hotel'} · Passe: {p.passe || 'Por pedir'}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => navigator.clipboard?.writeText(txt)}
+                          className="px-2 py-1 rounded border border-zinc-200 text-[11px] text-zinc-700 hover:bg-zinc-50 cursor-pointer"
+                        >
+                          Copiar
+                        </button>
+                        <a
+                          href={`https://wa.me/?text=${encodeURIComponent(txt)}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="px-2 py-1 rounded bg-emerald-600 text-white text-[11px] font-medium hover:bg-emerald-700"
+                        >
+                          WhatsApp
+                        </a>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
       </Drawer>
 
       {/* WhatsApp Briefing Drawer */}

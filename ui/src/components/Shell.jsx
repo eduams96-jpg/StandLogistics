@@ -13,6 +13,8 @@ import {
   Search,
   LogOut,
   Settings,
+  StickyNote,
+  QrCode,
 } from 'lucide-react';
 
 const NAV_GROUPS = [
@@ -44,7 +46,7 @@ const NAV_GROUPS = [
   },
 ];
 
-export function Shell({ page, user, breadcrumb, actions, onNavigate, onSearch, onLogout, children }) {
+export function Shell({ page, user, breadcrumb, actions, onNavigate, onSearch, onOpenNotes, onOpenQr, onLogout, children }) {
   return (
     <div className="h-screen w-screen flex bg-[#f4f4f5] text-[#171717] overflow-hidden">
       {/* Twenty-style light neutral sidebar */}
@@ -105,6 +107,22 @@ export function Shell({ page, user, breadcrumb, actions, onNavigate, onSearch, o
         <div className="pt-2 mt-2 border-t border-zinc-200/80 flex items-center justify-between gap-1 px-2 text-[11.5px] text-zinc-500">
           <span className="truncate">{user?.displayName || user?.email || 'Utilizador'}</span>
           <div className="flex items-center gap-0.5 shrink-0">
+            <button
+              type="button"
+              onClick={onOpenNotes}
+              title="Bloco de Notas"
+              className="p-1 rounded hover:bg-zinc-200/70 hover:text-zinc-900 cursor-pointer"
+            >
+              <StickyNote className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={onOpenQr}
+              title="QR Code Telemóvel"
+              className="p-1 rounded hover:bg-zinc-200/70 hover:text-zinc-900 cursor-pointer"
+            >
+              <QrCode className="w-3.5 h-3.5" />
+            </button>
             <button
               type="button"
               onClick={() => onNavigate('settings')}

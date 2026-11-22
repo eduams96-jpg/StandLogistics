@@ -1,0 +1,3 @@
+Agência de Viagens & Itinerários Individuais na secção Equipa & Credenciação da Ficha da Feira: lista nominal pronta a copiar e itinerário individual por colaborador com envio direto por WhatsApp.
+Bloco de Notas rápido (global e contextual por Feira) acessível a partir da barra lateral com gravação imediata na base de dados.
+QR Code nativo para Telemóvel (/field.html) acessível a partir da barra lateral, com seleção automática de endereço de rede local (Wi-Fi LAN / Tailscale VPN) e cópia rápida de link.

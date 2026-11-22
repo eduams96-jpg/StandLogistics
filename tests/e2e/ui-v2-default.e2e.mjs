@@ -150,6 +150,18 @@ try {
   await page.waitForSelector('input[placeholder*="Ir para"]', { timeout: 5000 });
   await page.keyboard.press('Escape');
 
+  // Bloco de Notas + QR Code Telemóvel
+  await page.click('button[title="Bloco de Notas"]');
+  await page.waitForSelector('text=Bloco de Notas', { timeout: 5000 });
+  await page.fill('textarea[placeholder*="Escreve uma nota"]', 'Confirmar chaves do armazém');
+  await page.click('button:has-text("Guardar Nota")');
+  await page.waitForSelector('text=Confirmar chaves do armazém', { timeout: 10000 });
+  await page.keyboard.press('Escape');
+
+  await page.click('button[title="QR Code Telemóvel"]');
+  await page.waitForSelector('svg.qrs-code', { timeout: 5000 });
+  await page.keyboard.press('Escape');
+
   // Settings & Backup
   await page.click('button[title="Definições"]');
   await page.waitForSelector('text=Cópias de Segurança', { timeout: 10000 });

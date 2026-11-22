@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { api, setToken } from './lib/api.js';
 import { Shell } from './components/Shell.jsx';
 import { CommandPalette } from './components/CommandPalette.jsx';
+import { NotesDrawer } from './components/NotesDrawer.jsx';
+import { QrDrawer } from './components/QrDrawer.jsx';
 import { TodayPage } from './pages/TodayPage.jsx';
 import { FairsListPage } from './pages/FairsListPage.jsx';
 import { FairRecordPage } from './pages/FairRecordPage.jsx';
@@ -38,6 +40,8 @@ export function App() {
   const [fairId, setFairId] = useState(null);
   const [fairTitle, setFairTitle] = useState('');
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
   const [loginErr, setLoginErr] = useState('');
 
   useEffect(() => {
@@ -159,6 +163,8 @@ export function App() {
       breadcrumb={breadcrumb}
       onNavigate={(id) => setPage(id)}
       onSearch={() => setPaletteOpen(true)}
+      onOpenNotes={() => setNotesOpen(true)}
+      onOpenQr={() => setQrOpen(true)}
       onLogout={() => {
         setToken('');
         setUser(null);
@@ -185,6 +191,18 @@ export function App() {
         onClose={(next) => setPaletteOpen(typeof next === 'boolean' ? next : false)}
         onOpenFair={openFair}
         onNavigate={(id) => setPage(id)}
+      />
+      <NotesDrawer
+        open={notesOpen}
+        fairId={page === 'fair-detail' ? fairId : ''}
+        fairName={page === 'fair-detail' ? fairTitle : ''}
+        onClose={() => setNotesOpen(false)}
+      />
+      <QrDrawer
+        open={qrOpen}
+        fairId={page === 'fair-detail' ? fairId : ''}
+        fairName={page === 'fair-detail' ? fairTitle : ''}
+        onClose={() => setQrOpen(false)}
       />
     </Shell>
   );
