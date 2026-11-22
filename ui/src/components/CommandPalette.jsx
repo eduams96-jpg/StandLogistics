@@ -13,6 +13,7 @@ import {
   Truck,
   FileText,
   ArrowRight,
+  BarChart3,
 } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { Avatar } from './Avatar.jsx';
@@ -21,6 +22,7 @@ const SCREENS = [
   { id: 'today', label: 'Hoje', icon: Zap },
   { id: 'fairs', label: 'Feiras', icon: Globe },
   { id: 'alerts', label: 'Alertas', icon: Bell },
+  { id: 'analytics', label: 'Análises', icon: BarChart3 },
   { id: 'projects', label: 'Projetos', icon: FolderKanban },
   { id: 'money', label: 'Dinheiro', icon: CircleEuro },
   { id: 'suppliers', label: 'Fornecedores', icon: Building2 },

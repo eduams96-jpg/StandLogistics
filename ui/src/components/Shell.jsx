@@ -15,6 +15,7 @@ import {
   Settings,
   StickyNote,
   QrCode,
+  BarChart3,
 } from 'lucide-react';
 
 const NAV_GROUPS = [
@@ -24,6 +25,7 @@ const NAV_GROUPS = [
       { id: 'today', label: 'Hoje', icon: Zap },
       { id: 'fairs', label: 'Feiras', icon: Globe },
       { id: 'alerts', label: 'Alertas', icon: Bell },
+      { id: 'analytics', label: 'Análises', icon: BarChart3 },
     ],
   },
   {

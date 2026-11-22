@@ -17,11 +17,13 @@ import { TravelPage } from './pages/TravelPage.jsx';
 import { FleetPage } from './pages/FleetPage.jsx';
 import { DocumentsPage } from './pages/DocumentsPage.jsx';
 import { SettingsPage } from './pages/SettingsPage.jsx';
+import { AnalyticsPage } from './pages/AnalyticsPage.jsx';
 
 const PAGE_TITLES = {
   today: 'Hoje',
   fairs: 'Feiras',
   alerts: 'Alertas',
+  analytics: 'Análises',
   projects: 'Projetos',
   money: 'Dinheiro',
   suppliers: 'Fornecedores',
@@ -176,6 +178,7 @@ export function App() {
         <FairRecordPage fairId={fairId} onFairLoaded={(f) => setFairTitle(f?.name || '')} />
       )}
       {page === 'alerts' && <AlertsPage onOpenFair={openFair} />}
+      {page === 'analytics' && <AnalyticsPage onOpenFair={openFair} />}
       {page === 'projects' && <ProjectsPage onOpenFair={openFair} />}
       {page === 'money' && <MoneyPage onOpenFair={openFair} />}
       {page === 'suppliers' && <SuppliersPage />}

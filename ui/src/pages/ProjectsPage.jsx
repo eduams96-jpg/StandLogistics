@@ -45,6 +45,7 @@ export function ProjectsPage({ onOpenFair }) {
     const fd = new FormData(e.currentTarget);
     const body = Object.fromEntries(fd.entries());
     if (body.areaM2) body.areaM2 = Number(body.areaM2);
+    if (body.saleValue) body.saleValue = Number(body.saleValue);
     setSaving(true);
     try {
       await api('/records/project', { method: 'POST', json: body });
@@ -169,14 +170,19 @@ export function ProjectsPage({ onOpenFair }) {
               <Input type="number" step="0.5" name="areaM2" placeholder="64" />
             </Field>
           </div>
-          <Field label="Estado">
-            <Select name="status" defaultValue="Em produção">
-              <option value="Orçamentação">Orçamentação</option>
-              <option value="Aprovado">Aprovado</option>
-              <option value="Em produção">Em produção</option>
-              <option value="Concluído">Concluído</option>
-            </Select>
-          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Valor de Venda (€)">
+              <Input type="number" step="0.01" name="saleValue" placeholder="28500" />
+            </Field>
+            <Field label="Estado">
+              <Select name="status" defaultValue="Em produção">
+                <option value="Orçamentação">Orçamentação</option>
+                <option value="Aprovado">Aprovado</option>
+                <option value="Em produção">Em produção</option>
+                <option value="Concluído">Concluído</option>
+              </Select>
+            </Field>
+          </div>
           <DrawerActions onCancel={() => setDrawerOpen(false)} saving={saving} submitLabel="Criar Projeto" />
         </form>
       </Drawer>

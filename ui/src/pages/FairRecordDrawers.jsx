@@ -139,6 +139,7 @@ export function FairRecordDrawers({
               ...r,
               fairId: fair.id,
               areaM2: r.areaM2 ? Number(r.areaM2) : undefined,
+              saleValue: r.saleValue ? Number(r.saleValue) : undefined,
             }))
           }
           className="space-y-3"
@@ -160,14 +161,19 @@ export function FairRecordDrawers({
               <Input type="number" step="0.5" name="areaM2" defaultValue={editing?.areaM2 || ''} placeholder="64" />
             </Field>
           </div>
-          <Field label="Estado">
-            <Select name="status" defaultValue={editing?.status || editing?.state || 'Em produção'}>
-              <option value="Orçamentação">Orçamentação</option>
-              <option value="Aprovado">Aprovado</option>
-              <option value="Em produção">Em produção</option>
-              <option value="Concluído">Concluído</option>
-            </Select>
-          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Valor de Venda ao Cliente (€)" hint="Usado para calcular Margem Bruta %">
+              <Input type="number" step="0.01" name="saleValue" defaultValue={editing?.saleValue ?? ''} placeholder="Ex: 28500" />
+            </Field>
+            <Field label="Estado">
+              <Select name="status" defaultValue={editing?.status || editing?.state || 'Em produção'}>
+                <option value="Orçamentação">Orçamentação</option>
+                <option value="Aprovado">Aprovado</option>
+                <option value="Em produção">Em produção</option>
+                <option value="Concluído">Concluído</option>
+              </Select>
+            </Field>
+          </div>
           <DrawerActions onCancel={onClose} saving={saving} submitLabel={editing ? 'Guardar Alterações' : 'Adicionar Projeto'} />
         </form>
       </Drawer>

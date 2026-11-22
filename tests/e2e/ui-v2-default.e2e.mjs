@@ -145,6 +145,14 @@ try {
   await page.click('main button:has-text("Comparativo por Feira")');
   await page.waitForSelector('text=Exporiva E2E 2026', { timeout: 5000 });
 
+  // Análises: 3 separadores (Resumo Executivo, Rentabilidade & Fornecedores, Equipa & Operação)
+  await page.click('aside button:has-text("Análises")');
+  await page.waitForSelector('text=Evolução Mensal', { timeout: 5000 });
+  await page.click('main button:has-text("Rentabilidade & Fornecedores")');
+  await page.waitForSelector('text=Rentabilidade & Custo por m² por Feira', { timeout: 5000 });
+  await page.click('main button:has-text("Equipa, Horas & Operação")');
+  await page.waitForSelector('text=Mapa de Carga Mensal', { timeout: 5000 });
+
   // Command Palette Ctrl+K
   await page.keyboard.press('Control+k');
   await page.waitForSelector('input[placeholder*="Ir para"]', { timeout: 5000 });
