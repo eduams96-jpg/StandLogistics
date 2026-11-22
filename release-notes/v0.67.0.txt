@@ -1,0 +1,3 @@
+Partilha WhatsApp, Exportação Excel (.csv) do Apuramento de Custos, Mala Digital Offline (.html) e atalho Modo Terreno diretamente na Ficha da Feira.
+Radar de Conflitos & Sobreposições integrado no ecrã Planeamento, detetando automaticamente colaboradores ou matrículas de camiões escalados em duas feiras ativas com datas sobrepostas.
+Polimento visual da Vista Móvel / Modo Terreno (/field.html) alinhado com a nova paleta limpa da interface principal, mantendo intacto o modo offline e o registo de ocorrências com foto.

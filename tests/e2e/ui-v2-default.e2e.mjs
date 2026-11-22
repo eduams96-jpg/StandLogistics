@@ -40,9 +40,11 @@ try {
   }
   assert.equal(ready, true, 'server should start');
 
-  // Verify classic fallback is still available
+  // Verify classic fallback and field mobile view are accessible
   const classicRes = await fetch(`${base}/classic.html`);
   assert.equal(classicRes.status, 200, '/classic.html should remain accessible');
+  const fieldRes = await fetch(`${base}/field.html`);
+  assert.equal(fieldRes.status, 200, '/field.html should remain accessible');
 
   const browser = await chromium.launch();
   const page = await (await browser.newContext({ viewport: { width: 1366, height: 800 } })).newPage();
@@ -90,9 +92,12 @@ try {
   await page.click('main section button:has-text("Adjudicar")');
   await page.waitForSelector('text=Adjudicada', { timeout: 10000 });
 
-  // Capa Operacional expand
+  // Capa Operacional expand + WhatsApp Briefing Drawer
   await page.click('text=Capa Operacional');
   await page.waitForSelector('text=Formulários da Feira submetidos', { timeout: 5000 });
+  await page.click('main button:has-text("WhatsApp")');
+  await page.waitForSelector('text=Briefing WhatsApp da Feira', { timeout: 5000 });
+  await page.keyboard.press('Escape');
 
   // Kanban & Clone Fair (+1 ano)
   await page.click('aside button:has-text("Feiras")');

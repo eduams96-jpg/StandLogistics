@@ -21,8 +21,13 @@ import {
   Upload,
   Award,
   FileSpreadsheet,
+  MessageSquare,
+  Download,
+  Briefcase,
+  Smartphone,
 } from 'lucide-react';
 import { api, fmtDate, euro } from '../lib/api.js';
+import { buildWhatsappBriefing, exportCostsCsv, exportOfflineBriefcaseHtml } from '../lib/fair-exports.js';
 import { Badge, StatusDot } from '../components/Badge.jsx';
 import { Avatar } from '../components/Avatar.jsx';
 import { FairRecordDrawers } from './FairRecordDrawers.jsx';
@@ -500,13 +505,45 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
               );
             })}
           </div>
-          <a
-            href="/classic.html"
-            title="Abrir versão clássica"
-            className="text-[11.5px] text-zinc-400 hover:text-zinc-800 whitespace-nowrap"
-          >
-            Vista clássica ↗
-          </a>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => openDrawer('whatsapp', null)}
+              title="Briefing WhatsApp da Feira"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-zinc-200 bg-white text-[11.5px] text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950 cursor-pointer"
+            >
+              <MessageSquare className="w-3.5 h-3.5 text-emerald-600" />
+              WhatsApp
+            </button>
+            <button
+              type="button"
+              onClick={() => exportCostsCsv(f, money)}
+              title="Exportar Apuramento de Custos (Excel / CSV)"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-zinc-200 bg-white text-[11.5px] text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950 cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5 text-zinc-500" />
+              Excel
+            </button>
+            <button
+              type="button"
+              onClick={() => exportOfflineBriefcaseHtml(ws, computed)}
+              title="Descarregar Mala Digital Offline (.html)"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-zinc-200 bg-white text-[11.5px] text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950 cursor-pointer"
+            >
+              <Briefcase className="w-3.5 h-3.5 text-zinc-500" />
+              Mala Offline
+            </button>
+            <a
+              href={`/field.html?fairId=${encodeURIComponent(fairId)}`}
+              target="_blank"
+              rel="noreferrer"
+              title="Abrir Modo Terreno (Telemóvel)"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-zinc-200 bg-white text-[11.5px] text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950"
+            >
+              <Smartphone className="w-3.5 h-3.5 text-zinc-500" />
+              Terreno
+            </a>
+          </div>
         </div>
 
         {/* Scrollable flat sections */}
@@ -1058,6 +1095,7 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
         fair={f}
         workers={ws.workers || []}
         accommodations={ws.accommodation || []}
+        whatsappText={buildWhatsappBriefing(ws, computed)}
         saving={saving}
         onClose={closeDrawer}
         onSaveFair={saveFairEdit}

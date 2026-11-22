@@ -24,6 +24,7 @@ export function FairRecordDrawers({
   fair,
   workers = [],
   accommodations = [],
+  whatsappText = '',
   saving,
   onClose,
   onSaveFair,
@@ -554,6 +555,37 @@ export function FairRecordDrawers({
           </Field>
           <DrawerActions onCancel={onClose} saving={saving} submitLabel={editing ? 'Guardar Alterações' : 'Guardar Alojamento'} />
         </form>
+      </Drawer>
+
+      {/* WhatsApp Briefing Drawer */}
+      <Drawer open={drawer === 'whatsapp'} title="Briefing WhatsApp da Feira" subtitle={fair.name} onClose={onClose}>
+        <div className="space-y-4">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard?.writeText(whatsappText);
+                setCopied(true);
+                setTimeout(() => setCopied(false), 1800);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-zinc-900 text-white text-[12px] font-medium hover:bg-zinc-800 cursor-pointer"
+            >
+              {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              {copied ? 'Copiado!' : 'Copiar Briefing'}
+            </button>
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(whatsappText)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-emerald-600 text-white text-[12px] font-medium hover:bg-emerald-700"
+            >
+              Abrir WhatsApp
+            </a>
+          </div>
+          <pre className="p-3.5 rounded-lg bg-zinc-50 border border-zinc-200 text-[12px] text-zinc-800 whitespace-pre-wrap font-sans leading-relaxed">
+            {whatsappText}
+          </pre>
+        </div>
       </Drawer>
 
       {/* Rooming List Drawer */}

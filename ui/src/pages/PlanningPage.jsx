@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo } from 'react';
-import { Calendar, ChevronRight } from 'lucide-react';
+import { Calendar, ChevronRight, AlertTriangle, Users, Truck } from 'lucide-react';
 import { api, fmtDate } from '../lib/api.js';
+import { detectConflicts } from '../lib/conflicts.js';
 import { Avatar } from '../components/Avatar.jsx';
 import { Badge } from '../components/Badge.jsx';
 
@@ -13,17 +14,30 @@ function toMs(d) {
 
 export function PlanningPage({ onOpenFair }) {
   const [fairs, setFairs] = useState([]);
+  const [team, setTeam] = useState([]);
+  const [trucks, setTrucks] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let alive = true;
-    api('/records/fair')
-      .then((res) => alive && setFairs(res.items || []))
+    Promise.all([
+      api('/records/fair'),
+      api('/records/fair_team').catch(() => ({ items: [] })),
+      api('/records/truck').catch(() => ({ items: [] })),
+    ])
+      .then(([fRes, tmRes, trRes]) => {
+        if (!alive) return;
+        setFairs(fRes.items || []);
+        setTeam(tmRes.items || []);
+        setTrucks(trRes.items || []);
+      })
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
     };
   }, []);
+
+  const conflicts = useMemo(() => detectConflicts({ fairs, team, trucks }), [fairs, team, trucks]);
 
   const rows = useMemo(() => {
     return fairs
@@ -66,8 +80,15 @@ export function PlanningPage({ onOpenFair }) {
     <div className="flex-1 flex flex-col min-h-0">
       {/* Legend toolbar */}
       <div className="px-5 py-2.5 border-b border-zinc-100 flex items-center justify-between gap-4 text-[12px]">
-        <div className="text-zinc-500">
-          <b className="text-zinc-900 tabular-nums">{rows.length}</b> feiras calendarizadas
+        <div className="flex items-center gap-3 text-zinc-500">
+          <span>
+            <b className="text-zinc-900 tabular-nums">{rows.length}</b> feiras calendarizadas
+          </span>
+          {conflicts.length > 0 && (
+            <Badge tone="bad">
+              {conflicts.length} conflito{conflicts.length > 1 ? 's' : ''} de datas
+            </Badge>
+          )}
         </div>
         <div className="flex items-center gap-4 text-[11.5px] text-zinc-600">
           <span className="inline-flex items-center gap-1.5">
@@ -81,6 +102,47 @@ export function PlanningPage({ onOpenFair }) {
           </span>
         </div>
       </div>
+
+      {/* Conflict Radar Banner */}
+      {conflicts.length > 0 && (
+        <div className="px-5 py-3 bg-red-50/70 border-b border-red-200/70 space-y-1.5">
+          <div className="flex items-center gap-2 text-[12px] font-semibold text-red-800">
+            <AlertTriangle className="w-4 h-4 text-red-600" />
+            Radar de Conflitos & Sobreposições ({conflicts.length})
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {conflicts.map((c, idx) => (
+              <div
+                key={idx}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white border border-red-200/80 text-[11.5px] text-zinc-800"
+              >
+                {c.kind === 'worker' ? (
+                  <Users className="w-3.5 h-3.5 text-red-500" />
+                ) : (
+                  <Truck className="w-3.5 h-3.5 text-red-500" />
+                )}
+                <b>{c.label}</b>
+                <span className="text-zinc-400">em</span>
+                <button
+                  type="button"
+                  onClick={() => onOpenFair(c.fairA.id)}
+                  className="underline hover:text-zinc-950 cursor-pointer"
+                >
+                  {c.fairA.name}
+                </button>
+                <span className="text-zinc-400">&</span>
+                <button
+                  type="button"
+                  onClick={() => onOpenFair(c.fairB.id)}
+                  className="underline hover:text-zinc-950 cursor-pointer"
+                >
+                  {c.fairB.name}
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="flex-1 overflow-auto">
         {loading ? (
