@@ -94,6 +94,15 @@ try {
   await page.click('text=Capa Operacional');
   await page.waitForSelector('text=Formulários da Feira submetidos', { timeout: 5000 });
 
+  // Kanban & Clone Fair (+1 ano)
+  await page.click('aside button:has-text("Feiras")');
+  await page.click('main button:has-text("Kanban")');
+  await page.waitForSelector('text=feiras no quadro Kanban', { timeout: 5000 });
+  await page.click('main button[title="Duplicar feira (+1 ano)"]');
+  await page.waitForSelector('text=Duplicar Feira (Nova Edição)', { timeout: 5000 });
+  await page.click('button:has-text("Duplicar e Abrir")');
+  await page.waitForSelector('h1:has-text("Exporiva E2E 2027")', { timeout: 10000 });
+
   // Navigate all top-level native pages
   for (const label of [
     'Alertas',

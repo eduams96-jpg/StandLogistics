@@ -1,0 +1,3 @@
+Vista Kanban no ecrã de Feiras com alternância Lista / Kanban e transição rápida de estado entre colunas (Planeada, Em preparação, Em curso, Concluída).
+Duplicar Feira (Nova Edição) com deslocamento automático de datas (+1 Ano ou +52 Semanas) e cópia opcional de Projetos, Orçamento e Equipa.
+Definições autónomas completas: atualização direta por pacote .slupdate, restauro de backups com cópia de segurança prévia e gestão de utilizadores (listagem e criação).

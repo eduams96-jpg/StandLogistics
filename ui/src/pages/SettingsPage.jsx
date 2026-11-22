@@ -1,24 +1,45 @@
 import { useEffect, useState, useCallback } from 'react';
-import { HardDrive, ShieldCheck, ExternalLink, RefreshCw, CheckCircle2 } from 'lucide-react';
+import {
+  HardDrive,
+  ShieldCheck,
+  ExternalLink,
+  RefreshCw,
+  CheckCircle2,
+  Upload,
+  RotateCcw,
+  Users,
+  Plus,
+} from 'lucide-react';
 import { api, fmtDate } from '../lib/api.js';
 import { Badge } from '../components/Badge.jsx';
+import { Avatar } from '../components/Avatar.jsx';
+import { Drawer } from '../components/Drawer.jsx';
+import { Field, Input, Select, DrawerActions } from '../components/FormFields.jsx';
 
 export function SettingsPage() {
   const [health, setHealth] = useState(null);
   const [backups, setBackups] = useState([]);
+  const [updateStatus, setUpdateStatus] = useState(null);
+  const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [creating, setCreating] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
+  const [userDrawer, setUserDrawer] = useState(false);
+  const [savingUser, setSavingUser] = useState(false);
 
   const load = useCallback(() => {
     setLoading(true);
     Promise.all([
       api('/health').catch(() => null),
       api('/backups').catch(() => ({ items: [] })),
+      api('/update/status').catch(() => null),
+      api('/users').catch(() => ({ items: [] })),
     ])
-      .then(([h, b]) => {
+      .then(([h, b, u, us]) => {
         setHealth(h);
         setBackups(b?.items || []);
+        setUpdateStatus(u);
+        setUsers(us?.items || []);
       })
       .finally(() => setLoading(false));
   }, []);
@@ -28,7 +49,7 @@ export function SettingsPage() {
   }, [load]);
 
   async function handleBackup() {
-    setCreating(true);
+    setBusy(true);
     setMsg('');
     try {
       await api('/backup', { method: 'POST' });
@@ -37,21 +58,153 @@ export function SettingsPage() {
     } catch (e) {
       setMsg(`Erro ao criar backup: ${e.message}`);
     } finally {
-      setCreating(false);
+      setBusy(false);
+    }
+  }
+
+  async function handleRestore(name) {
+    if (
+      !window.confirm(
+        `Restaurar o backup "${name}"?\n\nSerá criado automaticamente um backup de segurança antes do restauro.`,
+      )
+    )
+      return;
+    setBusy(true);
+    setMsg('');
+    try {
+      await api('/backup/restore', { method: 'POST', json: { name } });
+      setMsg(`Backup "${name}" restaurado com sucesso.`);
+      load();
+    } catch (e) {
+      setMsg(`Erro ao restaurar: ${e.message}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleStageUpdate(e) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setBusy(true);
+    setMsg('');
+    try {
+      const buf = await file.arrayBuffer();
+      const bytes = new Uint8Array(buf);
+      let binary = '';
+      for (let i = 0; i < bytes.length; i += 8192) {
+        binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+      }
+      const res = await api('/update/stage', {
+        method: 'POST',
+        json: { filename: file.name, dataBase64: btoa(binary) },
+      });
+      setMsg(`Pacote v${res?.summary?.version || ''} validado e pronto a instalar.`);
+      load();
+    } catch (err) {
+      setMsg(`Erro ao validar pacote: ${err.message}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleInstallUpdate() {
+    if (!window.confirm('Instalar agora a atualização preparada? A aplicação irá reiniciar automaticamente.')) return;
+    setBusy(true);
+    setMsg('');
+    try {
+      await api('/update/install', { method: 'POST' });
+      setMsg('Atualização iniciada. A aplicação vai reiniciar dentro de instantes…');
+    } catch (err) {
+      setMsg(`Erro ao iniciar atualização: ${err.message}`);
+      setBusy(false);
+    }
+  }
+
+  async function handleCreateUser(e) {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    setSavingUser(true);
+    try {
+      await api('/users', {
+        method: 'POST',
+        json: {
+          displayName: fd.get('displayName'),
+          email: fd.get('email'),
+          role: fd.get('role'),
+          password: fd.get('password'),
+        },
+      });
+      setUserDrawer(false);
+      setMsg('Utilizador criado com sucesso.');
+      load();
+    } catch (err) {
+      setMsg(`Erro ao criar utilizador: ${err.message}`);
+    } finally {
+      setSavingUser(false);
     }
   }
 
   return (
     <div className="flex-1 overflow-y-auto divide-y divide-zinc-100">
-      {/* System summary */}
-      <section className="px-6 py-5">
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <h2 className="text-[14px] font-semibold text-zinc-900">Sistema & Rede</h2>
-            <p className="text-[12px] text-zinc-500 mt-0.5">Estado do servidor local, base de dados e versão ativa.</p>
-          </div>
-          {health?.version && <Badge tone="info">{health.version}</Badge>}
+      {msg && (
+        <div className="mx-6 mt-4 px-3.5 py-2.5 rounded-md bg-emerald-50 border border-emerald-200/70 text-[12px] text-emerald-800 flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <span>{msg}</span>
         </div>
+      )}
+
+      {/* System & Updates */}
+      <section className="px-6 py-5">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="text-[14px] font-semibold text-zinc-900">Sistema & Atualizações (.slupdate)</h2>
+            <p className="text-[12px] text-zinc-500 mt-0.5">
+              Estado do servidor local, versão instalada e atualização direta por pacote.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            {health?.version && <Badge tone="info">{health.version}</Badge>}
+            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-zinc-200 bg-white text-[12px] font-medium text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950 cursor-pointer">
+              <Upload className="w-3.5 h-3.5" />
+              Carregar .slupdate
+              <input type="file" accept=".slupdate" onChange={handleStageUpdate} className="hidden" />
+            </label>
+          </div>
+        </div>
+
+        {updateStatus?.staged?.summary && (
+          <div className="mt-3 p-3.5 rounded-lg bg-blue-50/70 border border-blue-200/80 flex items-center justify-between gap-4">
+            <div className="text-[12.5px]">
+              <div className="font-semibold text-blue-950">
+                Atualização v{updateStatus.staged.summary.version} pronta a instalar
+              </div>
+              <div className="text-[11.5px] text-blue-800/80 mt-0.5">
+                {updateStatus.staged.originalName} · {updateStatus.staged.summary.fileCount} ficheiros validados
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={async () => {
+                  await api('/update/clear', { method: 'POST' });
+                  load();
+                }}
+                className="px-2.5 py-1.5 rounded-md border border-blue-200 text-[12px] text-blue-800 hover:bg-blue-100 cursor-pointer"
+              >
+                Limpar
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={handleInstallUpdate}
+                className="px-3 py-1.5 rounded-md bg-zinc-900 text-white text-[12px] font-medium hover:bg-zinc-800 cursor-pointer"
+              >
+                Instalar Atualização
+              </button>
+            </div>
+          </div>
+        )}
 
         <div className="mt-4 grid grid-cols-3 border border-zinc-200/80 rounded-lg divide-x divide-zinc-200/80 bg-zinc-50/40">
           <div className="px-4 py-3">
@@ -84,33 +237,26 @@ export function SettingsPage() {
         )}
       </section>
 
-      {/* Backups */}
+      {/* Backups & Restore */}
       <section className="px-6 py-5">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
             <HardDrive className="w-4 h-4 text-zinc-500" />
             <div>
-              <h2 className="text-[14px] font-semibold text-zinc-900">Cópias de Segurança (Backups)</h2>
+              <h2 className="text-[14px] font-semibold text-zinc-900">Cópias de Segurança & Restauro</h2>
               <p className="text-[12px] text-zinc-500">Backups automáticos diários verificados por integridade.</p>
             </div>
           </div>
           <button
             type="button"
-            disabled={creating}
+            disabled={busy}
             onClick={handleBackup}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-zinc-900 text-white text-[12px] font-medium hover:bg-zinc-800 disabled:opacity-50 cursor-pointer"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${creating ? 'animate-spin' : ''}`} />
-            {creating ? 'A criar…' : 'Criar Backup Agora'}
+            <RefreshCw className={`w-3.5 h-3.5 ${busy ? 'animate-spin' : ''}`} />
+            {busy ? 'A processar…' : 'Criar Backup Agora'}
           </button>
         </div>
-
-        {msg && (
-          <div className="mt-3 px-3 py-2 rounded-md bg-emerald-50 border border-emerald-200/70 text-[12px] text-emerald-800 flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
-            {msg}
-          </div>
-        )}
 
         <div className="mt-4 border border-zinc-200/80 rounded-lg overflow-hidden">
           {loading ? (
@@ -124,7 +270,7 @@ export function SettingsPage() {
                   <th className="py-2 pl-4 font-medium">Backup</th>
                   <th className="py-2 px-3 font-medium">Motivo</th>
                   <th className="py-2 px-3 font-medium">Data</th>
-                  <th className="py-2 pr-4 font-medium text-right">Tamanho</th>
+                  <th className="py-2 pr-4 font-medium text-right">Ação</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100">
@@ -133,8 +279,75 @@ export function SettingsPage() {
                     <td className="py-2 pl-4 font-medium text-zinc-800 tabular-nums">{b.name}</td>
                     <td className="py-2 px-3 text-zinc-500">{b.reason || 'auto'}</td>
                     <td className="py-2 px-3 text-zinc-500 tabular-nums">{fmtDate(b.createdAt)}</td>
-                    <td className="py-2 pr-4 text-right text-zinc-600 tabular-nums">
-                      {b.sizeBytes ? `${Math.round(b.sizeBytes / 1024)} KB` : '—'}
+                    <td className="py-2 pr-4 text-right">
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => handleRestore(b.name)}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-zinc-200 text-[11px] text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 cursor-pointer"
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        Restaurar
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </section>
+
+      {/* Users */}
+      <section className="px-6 py-5">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <Users className="w-4 h-4 text-zinc-500" />
+            <div>
+              <h2 className="text-[14px] font-semibold text-zinc-900">Utilizadores</h2>
+              <p className="text-[12px] text-zinc-500">Contas com acesso ao Stand Logistics na rede local.</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setUserDrawer(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-zinc-200 bg-white text-[12px] font-medium text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950 cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            Novo Utilizador
+          </button>
+        </div>
+
+        <div className="mt-4 border border-zinc-200/80 rounded-lg overflow-hidden">
+          {!users.length ? (
+            <div className="p-4 text-[12px] text-zinc-400">Sem utilizadores registados.</div>
+          ) : (
+            <table className="w-full text-left border-collapse text-[12px]">
+              <thead className="bg-zinc-50 border-b border-zinc-200/70 text-[11px] text-zinc-500">
+                <tr>
+                  <th className="py-2 pl-4 font-medium">Nome</th>
+                  <th className="py-2 px-3 font-medium">Email</th>
+                  <th className="py-2 px-3 font-medium">Perfil</th>
+                  <th className="py-2 pr-4 font-medium text-right">Estado</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-100">
+                {users.map((u) => (
+                  <tr key={u.id} className="hover:bg-zinc-50/70">
+                    <td className="py-2 pl-4 font-medium text-zinc-800">
+                      <div className="flex items-center gap-2">
+                        <Avatar name={u.displayName || u.email} />
+                        <span>{u.displayName || '—'}</span>
+                      </div>
+                    </td>
+                    <td className="py-2 px-3 text-zinc-600">{u.email}</td>
+                    <td className="py-2 px-3">
+                      <Badge tone={u.role === 'admin' ? 'info' : 'muted'}>{u.role || 'user'}</Badge>
+                    </td>
+                    <td className="py-2 pr-4 text-right">
+                      <Badge tone={u.active !== false ? 'ok' : 'muted'}>
+                        {u.active !== false ? 'Ativo' : 'Inativo'}
+                      </Badge>
                     </td>
                   </tr>
                 ))}
@@ -151,7 +364,7 @@ export function SettingsPage() {
           <div>
             <h2 className="text-[13.5px] font-semibold text-zinc-900">Vista Clássica (Legada)</h2>
             <p className="text-[12px] text-zinc-500">
-              Acesso opcional à interface anterior para utilitários avançados (SMTP, utilizadores, restauro manual).
+              Acesso opcional à interface anterior para utilitários específicos (ex.: configuração SMTP).
             </p>
           </div>
         </div>
@@ -163,6 +376,28 @@ export function SettingsPage() {
           <ExternalLink className="w-3.5 h-3.5" />
         </a>
       </section>
+
+      <Drawer open={userDrawer} title="Novo Utilizador" onClose={() => setUserDrawer(false)}>
+        <form onSubmit={handleCreateUser} className="space-y-3">
+          <Field label="Nome" required>
+            <Input name="displayName" required placeholder="Ex: Marta Lopes" />
+          </Field>
+          <Field label="Email" required>
+            <Input type="email" name="email" required placeholder="marta@empresa.pt" />
+          </Field>
+          <Field label="Perfil">
+            <Select name="role" defaultValue="editor">
+              <option value="admin">Administrador</option>
+              <option value="editor">Editor</option>
+              <option value="viewer">Leitura</option>
+            </Select>
+          </Field>
+          <Field label="Palavra-passe (mín. 10 caracteres)" required>
+            <Input type="password" name="password" required minLength={10} placeholder="••••••••••" />
+          </Field>
+          <DrawerActions onCancel={() => setUserDrawer(false)} saving={savingUser} submitLabel="Criar Utilizador" />
+        </form>
+      </Drawer>
     </div>
   );
 }
