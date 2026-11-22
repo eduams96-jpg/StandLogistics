@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, setToken } from './lib/api.js';
 import { Shell } from './components/Shell.jsx';
+import { CommandPalette } from './components/CommandPalette.jsx';
 import { TodayPage } from './pages/TodayPage.jsx';
 import { FairsListPage } from './pages/FairsListPage.jsx';
 import { FairRecordPage } from './pages/FairRecordPage.jsx';
@@ -11,6 +12,7 @@ export function App() {
   const [page, setPage] = useState('today');
   const [fairId, setFairId] = useState(null);
   const [fairTitle, setFairTitle] = useState('');
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [loginErr, setLoginErr] = useState('');
 
   useEffect(() => {
@@ -120,21 +122,23 @@ export function App() {
         }
         setPage(id);
       }}
-      onSearch={() => setPage('fairs')}
+      onSearch={() => setPaletteOpen(true)}
       onLogout={() => {
         setToken('');
         setUser(null);
       }}
     >
-      {page === 'today' && <TodayPage onOpenFair={openFair} />}
+      {page === 'today' && <TodayPage user={user} onOpenFair={openFair} />}
       {page === 'fairs' && <FairsListPage onOpenFair={openFair} />}
       {page === 'fair-detail' && fairId && (
-        <FairRecordPage
-          fairId={fairId}
-          onBack={() => setPage('fairs')}
-          onFairLoaded={(f) => setFairTitle(f?.name || 'Feira')}
-        />
+        <FairRecordPage fairId={fairId} onFairLoaded={(f) => setFairTitle(f?.name || 'Feira')} />
       )}
+      <CommandPalette
+        open={paletteOpen}
+        onClose={(v) => setPaletteOpen(Boolean(v))}
+        onOpenFair={openFair}
+        onNavigate={(id) => setPage(id)}
+      />
     </Shell>
   );
 }

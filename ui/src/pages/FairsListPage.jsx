@@ -2,6 +2,7 @@ import { useEffect, useState, useMemo } from 'react';
 import { Plus, Search, ChevronRight } from 'lucide-react';
 import { api, fmtDate } from '../lib/api.js';
 import { Badge } from '../components/Badge.jsx';
+import { Avatar } from '../components/Avatar.jsx';
 
 export function FairsListPage({ onOpenFair, onCreateFair }) {
   const [fairs, setFairs] = useState([]);
@@ -122,7 +123,12 @@ export function FairsListPage({ onOpenFair, onCreateFair }) {
                     onClick={() => onOpenFair(f.id)}
                     className="hover:bg-zinc-50/90 cursor-pointer transition-colors group"
                   >
-                    <td className="py-2.5 pl-5 pr-3 font-medium text-zinc-900">{f.name || 'Sem nome'}</td>
+                    <td className="py-2.5 pl-5 pr-3">
+                      <div className="flex items-center gap-2.5">
+                        <Avatar name={f.name} shape="rounded" />
+                        <span className="font-medium text-zinc-900">{f.name || 'Sem nome'}</span>
+                      </div>
+                    </td>
                     <td className="py-2.5 px-3 text-zinc-600">
                       {[f.city, f.country].filter(Boolean).join(' · ') || '—'}
                     </td>

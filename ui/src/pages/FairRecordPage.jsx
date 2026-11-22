@@ -4,7 +4,7 @@ import {
   Calendar,
   ArrowRight,
   CheckCircle2,
-  AlertCircle,
+  Check,
   Plane,
   Truck,
   Users,
@@ -12,9 +12,11 @@ import {
   FolderKanban,
   FileText,
   Pencil,
+  BedDouble,
 } from 'lucide-react';
 import { api, fmtDate, euro } from '../lib/api.js';
 import { Badge, StatusDot } from '../components/Badge.jsx';
+import { Avatar } from '../components/Avatar.jsx';
 import { Drawer } from '../components/Drawer.jsx';
 import { fairStatus, AREA_LABELS } from '@models/fair-status/index.js';
 import { fairMoney } from '@models/money/fair-money.js';
@@ -23,14 +25,15 @@ import { fairTransport } from '@models/transport/fair-transport.js';
 import { localDay } from '@models/fair-status/text.js';
 
 const PHASES = [
-  { id: 'orcamentar', label: 'Orçamentar' },
-  { id: 'preparar', label: 'Preparar' },
-  { id: 'montar', label: 'Montar' },
-  { id: 'feira', label: 'Feira' },
-  { id: 'fechar', label: 'Fechar' },
-  { id: 'tudo', label: 'Ver tudo' },
+  { id: 'orcamentar', num: 1, label: 'Orçamentar' },
+  { id: 'preparar', num: 2, label: 'Preparar' },
+  { id: 'montar', num: 3, label: 'Montar' },
+  { id: 'feira', num: 4, label: 'Feira' },
+  { id: 'fechar', num: 5, label: 'Fechar' },
+  { id: 'tudo', num: null, label: 'Ver tudo' },
 ];
 
+const PHASE_ORDER = ['orcamentar', 'preparar', 'montar', 'feira', 'fechar'];
 const PASS_STATES = ['Por pedir', 'Pedido', 'Aprovado', 'Emitido / Entregue', 'Não aplicável'];
 
 const AREA_PHASE = {
@@ -57,11 +60,15 @@ function toneOf(estado) {
 function Section({ icon: Icon, title, count, action, children }) {
   return (
     <section className="border-b border-zinc-100 last:border-b-0">
-      <div className="px-6 py-3 bg-zinc-50/50 border-b border-zinc-100 flex items-center justify-between gap-3">
+      <div className="px-6 py-3 bg-zinc-50/60 border-b border-zinc-100 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-[13px] font-semibold text-zinc-900">
           {Icon && <Icon className="w-4 h-4 text-zinc-500" strokeWidth={1.75} />}
           <span>{title}</span>
-          {count != null && <span className="text-[11.5px] font-normal text-zinc-400">({count})</span>}
+          {count != null && (
+            <span className="text-[11px] font-medium text-zinc-500 bg-zinc-200/60 px-1.5 py-0.2 rounded-full tabular-nums">
+              {count}
+            </span>
+          )}
         </div>
         {action && <div className="flex items-center gap-2">{action}</div>}
       </div>
@@ -70,7 +77,7 @@ function Section({ icon: Icon, title, count, action, children }) {
   );
 }
 
-export function FairRecordPage({ fairId, onBack, onFairLoaded }) {
+export function FairRecordPage({ fairId, onFairLoaded }) {
   const [ws, setWs] = useState(null);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState(null);
@@ -140,6 +147,7 @@ export function FairRecordPage({ fairId, onBack, onFairLoaded }) {
   const f = ws.fair || {};
   const { money, people, transport, status } = computed;
   const pct = status.preparacao.pct;
+  const currentPhaseIdx = PHASE_ORDER.indexOf(status.fase);
   const showPhase = (p) => activeTab === 'tudo' || activeTab === p;
 
   const phaseCounts = {};
@@ -148,36 +156,54 @@ export function FairRecordPage({ fairId, onBack, onFairLoaded }) {
     phaseCounts[ph] = (phaseCounts[ph] || 0) + 1;
   }
 
+  const execPct = money.totais.orcamentado
+    ? Math.min(100, Math.round((money.totais.comprometido / money.totais.orcamentado) * 100))
+    : 0;
+  const overBudget = money.totais.orcamentado > 0 && money.totais.comprometido > money.totais.orcamentado;
+
   return (
     <div className="flex-1 flex min-h-0 overflow-hidden">
       {/* LEFT PROPERTIES RAIL (Twenty CRM Record Sidebar) */}
-      <aside className="w-[290px] shrink-0 bg-[#fafafa] border-r border-zinc-200/80 overflow-y-auto flex flex-col">
+      <aside className="w-[300px] shrink-0 bg-[#fafafa] border-r border-zinc-200/80 overflow-y-auto flex flex-col">
         <div className="p-5 border-b border-zinc-200/70">
-          <div className="flex items-start justify-between gap-2">
-            <h1 className="text-[16px] font-semibold text-zinc-950 leading-snug">{f.name || 'Feira'}</h1>
-            <button
-              type="button"
-              onClick={() => setDrawer('edit-fair')}
-              title="Editar feira"
-              className="p-1.5 rounded-md text-zinc-500 hover:bg-zinc-200/70 hover:text-zinc-900 cursor-pointer"
-            >
-              <Pencil className="w-3.5 h-3.5" />
-            </button>
-          </div>
-          <div className="mt-1.5 flex items-center gap-1.5 text-[12px] text-zinc-500">
-            <MapPin className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">{[f.city, f.country, f.venue].filter(Boolean).join(' · ') || 'Sem local'}</span>
+          <div className="flex items-start gap-3">
+            <Avatar name={f.name} size="md" shape="rounded" />
+            <div className="flex-1 min-w-0">
+              <div className="flex items-start justify-between gap-1">
+                <h1 className="text-[15.5px] font-semibold text-zinc-950 leading-snug truncate">
+                  {f.name || 'Feira'}
+                </h1>
+                <button
+                  type="button"
+                  onClick={() => setDrawer('edit-fair')}
+                  title="Editar feira"
+                  className="p-1 rounded-md text-zinc-400 hover:bg-zinc-200/70 hover:text-zinc-900 cursor-pointer shrink-0"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <div className="mt-0.5 flex items-center gap-1 text-[11.5px] text-zinc-500">
+                <MapPin className="w-3 h-3 shrink-0" />
+                <span className="truncate">{[f.city, f.country].filter(Boolean).join(' · ') || 'Sem local'}</span>
+              </div>
+            </div>
           </div>
 
-          <div className="mt-4 flex items-center gap-3">
+          <div className="mt-4 p-3 rounded-lg bg-white border border-zinc-200/80 flex items-center gap-3">
             <svg width="44" height="44" viewBox="0 0 36 36" className="shrink-0">
-              <circle cx="18" cy="18" r="15" fill="none" stroke="#e4e4e7" strokeWidth="3.5" />
+              <circle cx="18" cy="18" r="15" fill="none" stroke="#f4f4f5" strokeWidth="3.5" />
               <circle
                 cx="18"
                 cy="18"
                 r="15"
                 fill="none"
-                stroke={status.semaforo.estado === 'ok' ? '#16a34a' : status.semaforo.estado === 'bad' ? '#dc2626' : '#d97706'}
+                stroke={
+                  status.semaforo.estado === 'ok'
+                    ? '#16a34a'
+                    : status.semaforo.estado === 'bad'
+                      ? '#dc2626'
+                      : '#d97706'
+                }
                 strokeWidth="3.5"
                 strokeDasharray={`${pct} 100`}
                 strokeLinecap="round"
@@ -187,51 +213,62 @@ export function FairRecordPage({ fairId, onBack, onFairLoaded }) {
                 {pct}%
               </text>
             </svg>
-            <div className="min-w-0">
-              <Badge tone={toneOf(status.semaforo.estado)}>{status.semaforo.label}</Badge>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-2">
+                <Badge tone={toneOf(status.semaforo.estado)}>{status.semaforo.label}</Badge>
+              </div>
               <div className="text-[11.5px] text-zinc-500 mt-1">
-                {status.semaforo.ok}/{status.semaforo.total} áreas em dia
+                {status.semaforo.ok} de {status.semaforo.total} áreas em dia
               </div>
             </div>
           </div>
         </div>
 
-        {/* Properties table */}
+        {/* Properties + Budget bar */}
         <div className="p-5 border-b border-zinc-200/70 space-y-2.5 text-[12px]">
-          <div className="text-[10.5px] font-semibold uppercase tracking-wider text-zinc-400">Propriedades</div>
+          <div className="text-[10.5px] font-semibold uppercase tracking-wider text-zinc-400">Detalhes</div>
           <div className="flex justify-between gap-2">
             <span className="text-zinc-500">Estado</span>
-            <span className="font-medium text-zinc-900">{f.state || '—'}</span>
+            <Badge tone="info">{f.state || '—'}</Badge>
           </div>
           <div className="flex justify-between gap-2">
-            <span className="text-zinc-500">Montagem</span>
+            <span className="text-zinc-500 flex items-center gap-1.5">
+              <Calendar className="w-3.5 h-3.5 text-zinc-400" /> Montagem
+            </span>
             <span className="tabular-nums text-zinc-800">{fmtDate(f.buildStart)}</span>
           </div>
           <div className="flex justify-between gap-2">
-            <span className="text-zinc-500">Evento</span>
-            <span className="tabular-nums text-zinc-800">
+            <span className="text-zinc-500 flex items-center gap-1.5">
+              <Calendar className="w-3.5 h-3.5 text-zinc-400" /> Evento
+            </span>
+            <span className="tabular-nums text-zinc-800 font-medium">
               {fmtDate(f.eventStart)} → {fmtDate(f.eventEnd)}
             </span>
           </div>
           <div className="flex justify-between gap-2">
-            <span className="text-zinc-500">Desmontagem</span>
+            <span className="text-zinc-500 flex items-center gap-1.5">
+              <Calendar className="w-3.5 h-3.5 text-zinc-400" /> Desmontagem
+            </span>
             <span className="tabular-nums text-zinc-800">{fmtDate(f.dismantleEnd)}</span>
           </div>
-          <div className="pt-2 border-t border-zinc-200/60 flex justify-between gap-2">
-            <span className="text-zinc-500">Orçamento</span>
-            <span className="tabular-nums font-medium text-zinc-900">{euro(money.totais.orcamentado)}</span>
-          </div>
-          <div className="flex justify-between gap-2">
-            <span className="text-zinc-500">Comprometido</span>
-            <span
-              className={`tabular-nums font-medium ${
-                money.totais.orcamentado && money.totais.comprometido > money.totais.orcamentado
-                  ? 'text-red-600'
-                  : 'text-zinc-900'
-              }`}
-            >
-              {euro(money.totais.comprometido)}
-            </span>
+
+          <div className="pt-3 mt-1 border-t border-zinc-200/60 space-y-1.5">
+            <div className="flex justify-between text-[11.5px]">
+              <span className="text-zinc-500">Execução financeira</span>
+              <span className={`tabular-nums font-semibold ${overBudget ? 'text-red-600' : 'text-zinc-900'}`}>
+                {execPct}%
+              </span>
+            </div>
+            <div className="h-1.5 rounded-full bg-zinc-200 overflow-hidden">
+              <div
+                className={`h-full rounded-full ${overBudget ? 'bg-red-500' : 'bg-zinc-900'}`}
+                style={{ width: `${execPct}%` }}
+              />
+            </div>
+            <div className="flex justify-between text-[11px] text-zinc-500 tabular-nums">
+              <span>{euro(money.totais.comprometido)}</span>
+              <span>de {euro(money.totais.orcamentado)}</span>
+            </div>
           </div>
         </div>
 
@@ -253,15 +290,17 @@ export function FairRecordPage({ fairId, onBack, onFairLoaded }) {
                   key={i}
                   type="button"
                   onClick={() => setTab(AREA_PHASE[p.area] || 'preparar')}
-                  className="w-full text-left px-2.5 py-2 rounded-md hover:bg-zinc-200/60 transition-colors flex items-start gap-2 cursor-pointer group"
+                  className="w-full text-left px-2.5 py-2 rounded-lg bg-white/70 border border-transparent hover:border-zinc-200 hover:bg-white transition-all flex items-start gap-2.5 cursor-pointer group"
                 >
-                  <StatusDot tone={toneOf(p.gravidade)} />
+                  <span className="mt-1.5">
+                    <StatusDot tone={toneOf(p.gravidade)} />
+                  </span>
                   <div className="flex-1 min-w-0">
                     <div className="text-[10px] font-semibold uppercase tracking-wide text-zinc-400">
                       {AREA_LABELS[p.area] || p.area}
                     </div>
                     <div className="text-[12px] text-zinc-800 leading-snug">{p.texto}</div>
-                    {p.prazo && <div className="text-[11px] text-zinc-500 mt-0.5">{fmtDate(p.prazo)}</div>}
+                    {p.prazo && <div className="text-[11px] text-zinc-500 mt-0.5 tabular-nums">{fmtDate(p.prazo)}</div>}
                   </div>
                   <ArrowRight className="w-3.5 h-3.5 text-zinc-300 group-hover:text-zinc-700 mt-1 shrink-0" />
                 </button>
@@ -271,13 +310,15 @@ export function FairRecordPage({ fairId, onBack, onFairLoaded }) {
         </div>
       </aside>
 
-      {/* RIGHT MAIN WORKSPACE (Full-bleed phase tabs + flat tables) */}
+      {/* RIGHT MAIN WORKSPACE */}
       <div className="flex-1 min-w-0 flex flex-col bg-white overflow-hidden">
-        {/* Clean single-row phase tabs */}
-        <div className="px-6 border-b border-zinc-200/80 flex items-center justify-between gap-4 shrink-0">
-          <div className="flex items-center gap-5 overflow-x-auto" role="tablist">
+        {/* Visual Phase Stepper */}
+        <div className="px-6 py-2.5 border-b border-zinc-200/80 bg-white flex items-center justify-between gap-4 shrink-0">
+          <div className="flex items-center gap-1.5 overflow-x-auto" role="tablist">
             {PHASES.map((ph) => {
               const on = activeTab === ph.id;
+              const idx = PHASE_ORDER.indexOf(ph.id);
+              const done = idx >= 0 && currentPhaseIdx >= 0 && idx < currentPhaseIdx && !(phaseCounts[ph.id] > 0);
               const cnt = ph.id === 'tudo' ? status.pendencias.length : phaseCounts[ph.id] || 0;
               return (
                 <button
@@ -286,17 +327,22 @@ export function FairRecordPage({ fairId, onBack, onFairLoaded }) {
                   role="tab"
                   aria-selected={on}
                   onClick={() => setTab(ph.id)}
-                  className={`py-3 border-b-2 text-[12.5px] whitespace-nowrap flex items-center gap-1.5 transition-colors cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-lg text-[12px] whitespace-nowrap flex items-center gap-1.5 transition-all cursor-pointer ${
                     on
-                      ? 'border-zinc-900 text-zinc-950 font-semibold'
-                      : 'border-transparent text-zinc-500 hover:text-zinc-800'
+                      ? 'bg-zinc-900 text-white font-medium shadow-xs'
+                      : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900'
                   }`}
                 >
+                  {done ? (
+                    <Check className={`w-3.5 h-3.5 ${on ? 'text-emerald-300' : 'text-emerald-600'}`} />
+                  ) : ph.num ? (
+                    <span className={`text-[10.5px] ${on ? 'text-zinc-400' : 'text-zinc-400'}`}>{ph.num}.</span>
+                  ) : null}
                   <span>{ph.label}</span>
                   {cnt > 0 && (
                     <span
-                      className={`text-[10.5px] px-1.5 py-0.2 rounded-full tabular-nums ${
-                        on ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-zinc-600'
+                      className={`text-[10.5px] px-1.5 rounded-full tabular-nums ${
+                        on ? 'bg-white/20 text-white' : 'bg-zinc-100 text-zinc-600'
                       }`}
                     >
                       {cnt}
@@ -307,7 +353,7 @@ export function FairRecordPage({ fairId, onBack, onFairLoaded }) {
             })}
           </div>
           <a
-            href={`/`}
+            href="/"
             title="Abrir versão clássica com todos os formulários"
             className="text-[11.5px] text-zinc-400 hover:text-zinc-800 whitespace-nowrap"
           >
@@ -321,7 +367,7 @@ export function FairRecordPage({ fairId, onBack, onFairLoaded }) {
             <>
               <Section icon={FolderKanban} title="Projetos / Stands" count={(ws.project || []).length}>
                 {!(ws.project || []).length ? (
-                  <div className="px-6 py-5 text-[12.5px] text-zinc-400">Sem projetos registados.</div>
+                  <div className="px-6 py-6 text-[12.5px] text-zinc-400">Sem projetos registados.</div>
                 ) : (
                   <table className="w-full text-left border-collapse text-[12.5px]">
                     <thead className="text-[11px] text-zinc-400 border-b border-zinc-100">
@@ -334,14 +380,14 @@ export function FairRecordPage({ fairId, onBack, onFairLoaded }) {
                     </thead>
                     <tbody className="divide-y divide-zinc-100">
                       {ws.project.map((p) => (
-                        <tr key={p.id} className="hover:bg-zinc-50">
+                        <tr key={p.id} className="hover:bg-zinc-50/90">
                           <td className="py-2.5 pl-6 font-medium text-zinc-900">{p.projectName || p.name}</td>
                           <td className="py-2.5 px-3 text-zinc-600">{p.client || '—'}</td>
                           <td className="py-2.5 px-3 text-zinc-500">
                             {[p.hall, p.stand].filter(Boolean).join(' · ') || '—'}
                           </td>
                           <td className="py-2.5 pr-6 text-right">
-                            <Badge>{p.state || 'Ativo'}</Badge>
+                            <Badge tone="info">{p.state || 'Ativo'}</Badge>
                           </td>
                         </tr>
                       ))}
@@ -351,6 +397,23 @@ export function FairRecordPage({ fairId, onBack, onFairLoaded }) {
               </Section>
 
               <Section icon={Wallet} title="Apuramento de Custos" count={money.rubricas.length}>
+                <div className="grid grid-cols-4 border-b border-zinc-100 divide-x divide-zinc-100 bg-zinc-50/30">
+                  {[
+                    ['Orçamentado', euro(money.totais.orcamentado), 'text-zinc-900'],
+                    ['Comprometido', euro(money.totais.comprometido), overBudget ? 'text-red-600' : 'text-zinc-900'],
+                    ['Faturado', euro(money.totais.faturado), 'text-zinc-900'],
+                    [
+                      'Saldo',
+                      euro(money.totais.saldo),
+                      money.totais.saldo < 0 ? 'text-red-600' : 'text-emerald-700',
+                    ],
+                  ].map(([lbl, val, cls]) => (
+                    <div key={lbl} className="px-6 py-3">
+                      <div className="text-[11px] text-zinc-500">{lbl}</div>
+                      <div className={`text-[15px] font-semibold tabular-nums mt-0.5 ${cls}`}>{val}</div>
+                    </div>
+                  ))}
+                </div>
                 <table className="w-full text-left border-collapse text-[12.5px] tabular-nums">
                   <thead className="text-[11px] text-zinc-400 border-b border-zinc-100">
                     <tr>
@@ -363,7 +426,7 @@ export function FairRecordPage({ fairId, onBack, onFairLoaded }) {
                   </thead>
                   <tbody className="divide-y divide-zinc-100">
                     {money.rubricas.map((r) => (
-                      <tr key={r.rubrica} className="hover:bg-zinc-50">
+                      <tr key={r.rubrica} className="hover:bg-zinc-50/90">
                         <td className="py-2.5 pl-6 font-medium text-zinc-900">{r.rubrica}</td>
                         <td className="py-2.5 px-3 text-right text-zinc-600">
                           {r.orcamentado ? euro(r.orcamentado) : '—'}
@@ -391,7 +454,7 @@ export function FairRecordPage({ fairId, onBack, onFairLoaded }) {
             <>
               <Section icon={Users} title="Equipa & Credenciação" count={people.pessoas.length}>
                 {!people.pessoas.length ? (
-                  <div className="px-6 py-5 text-[12.5px] text-zinc-400">Sem pessoas atribuídas a esta feira.</div>
+                  <div className="px-6 py-6 text-[12.5px] text-zinc-400">Sem pessoas atribuídas a esta feira.</div>
                 ) : (
                   <table className="w-full text-left border-collapse text-[12.5px]">
                     <thead className="text-[11px] text-zinc-400 border-b border-zinc-100">
@@ -400,16 +463,21 @@ export function FairRecordPage({ fairId, onBack, onFairLoaded }) {
                         <th className="py-2 px-3 font-medium">Função</th>
                         <th className="py-2 px-3 font-medium">Passe</th>
                         <th className="py-2 px-3 font-medium">Docs</th>
-                        <th className="py-2 px-3 font-medium">Ida / Volta</th>
+                        <th className="py-2 px-3 font-medium">Voos</th>
                         <th className="py-2 pr-6 font-medium">Hotel · Quarto</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-zinc-100">
                       {people.pessoas.map((p) => (
-                        <tr key={p.workerId} className="hover:bg-zinc-50">
-                          <td className="py-2.5 pl-6 font-medium text-zinc-900">{p.nome}</td>
+                        <tr key={p.workerId} className="hover:bg-zinc-50/90">
+                          <td className="py-2.5 pl-6 whitespace-nowrap">
+                            <div className="flex items-center gap-2.5">
+                              <Avatar name={p.nome} />
+                              <span className="font-medium text-zinc-900">{p.nome}</span>
+                            </div>
+                          </td>
                           <td className="py-2.5 px-3 text-zinc-600">{p.funcao || '—'}</td>
-                          <td className="py-2.5 px-3">
+                          <td className="py-2.5 px-3 whitespace-nowrap">
                             <select
                               value={p.passe || 'Por pedir'}
                               onChange={(e) => p.teamId && updatePass(p.teamId, e.target.value)}
@@ -422,27 +490,33 @@ export function FairRecordPage({ fairId, onBack, onFairLoaded }) {
                               ))}
                             </select>
                           </td>
-                          <td className="py-2.5 px-3">
+                          <td className="py-2.5 px-3 whitespace-nowrap">
                             {p.docsEmFalta?.length ? (
                               <Badge tone="bad">{p.docsEmFalta.length} em falta</Badge>
                             ) : (
                               <Badge tone="ok">Em dia</Badge>
                             )}
                           </td>
-                          <td className="py-2.5 px-3 text-[12px] text-zinc-600">
-                            {p.ida ? `${p.ida.rota || 'Voo'}` : <span className="text-zinc-400">Sem ida</span>}
-                            {' · '}
-                            {p.volta ? `${p.volta.rota || 'Voo'}` : <span className="text-zinc-400">Sem volta</span>}
+                          <td className="py-2.5 px-3 text-[12px] text-zinc-600 whitespace-nowrap">
+                            <span className="inline-flex items-center gap-1.5">
+                              <Plane className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                              {p.ida ? p.ida.rota || 'Ida ok' : <span className="text-zinc-400">Sem ida</span>}
+                              <span className="text-zinc-300">·</span>
+                              {p.volta ? p.volta.rota || 'Volta ok' : <span className="text-zinc-400">Sem volta</span>}
+                            </span>
                           </td>
                           <td className="py-2.5 pr-6 text-[12px] text-zinc-600">
-                            {p.alojamento ? (
-                              <span>
-                                {p.alojamento.hotel}{' '}
-                                <span className="text-zinc-400">· {p.alojamento.quarto || 'sem quarto'}</span>
-                              </span>
-                            ) : (
-                              <span className="text-zinc-400">Sem hotel</span>
-                            )}
+                            <span className="inline-flex items-center gap-1.5">
+                              <BedDouble className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                              {p.alojamento ? (
+                                <span>
+                                  {p.alojamento.hotel}{' '}
+                                  <span className="text-zinc-400">· {p.alojamento.quarto || 'sem quarto'}</span>
+                                </span>
+                              ) : (
+                                <span className="text-zinc-400">Sem hotel</span>
+                              )}
+                            </span>
                           </td>
                         </tr>
                       ))}
@@ -452,16 +526,29 @@ export function FairRecordPage({ fairId, onBack, onFairLoaded }) {
               </Section>
 
               <Section icon={Truck} title="Transportes">
-                <div className="divide-y divide-zinc-100">
+                <div className="grid grid-cols-2 divide-x divide-zinc-100">
                   {['ida', 'volta'].map((leg) => {
                     const p = transport.pernas[leg];
+                    const stateLabel =
+                      {
+                        sem_transporte: 'Sem transporte',
+                        em_cotacao: 'Em cotação',
+                        adjudicado: 'Adjudicado',
+                        em_transito: 'Em trânsito',
+                        entregue: 'Entregue',
+                        confirmado: 'Confirmado',
+                        concluido: 'Concluído',
+                      }[p.estado] || String(p.estado || '').replace(/_/g, ' ');
                     return (
-                      <div key={leg} className="px-6 py-3 flex items-center justify-between gap-4 hover:bg-zinc-50">
+                      <div key={leg} className="px-6 py-4 flex items-center justify-between gap-4 hover:bg-zinc-50/70">
                         <div>
-                          <div className="font-medium text-[13px] text-zinc-900 capitalize">
-                            {leg === 'ida' ? 'Ida (Exportação)' : 'Volta (Importação)'}
+                          <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                            {leg === 'ida' ? 'Exportação' : 'Importação'}
                           </div>
-                          <div className="text-[12px] text-zinc-500">
+                          <div className="font-medium text-[13.5px] text-zinc-900 mt-0.5">
+                            {leg === 'ida' ? 'Transporte de Ida' : 'Transporte de Volta'}
+                          </div>
+                          <div className="text-[12px] text-zinc-500 mt-0.5">
                             {p.adjudicacao
                               ? `${p.adjudicacao.transportadora} · ${euro(p.adjudicacao.valor)}`
                               : p.cotacoes
@@ -469,7 +556,7 @@ export function FairRecordPage({ fairId, onBack, onFairLoaded }) {
                                 : 'Sem cotações nem camiões'}
                           </div>
                         </div>
-                        <Badge tone={toneOf(p.estado)}>{p.estado.replace('_', ' ')}</Badge>
+                        <Badge tone={toneOf(p.estado)}>{stateLabel}</Badge>
                       </div>
                     );
                   })}
@@ -482,12 +569,20 @@ export function FairRecordPage({ fairId, onBack, onFairLoaded }) {
                 ) : (
                   <div className="divide-y divide-zinc-100">
                     {ws.travel.map((t) => (
-                      <div key={t.id} className="px-6 py-2.5 flex items-center justify-between gap-4 hover:bg-zinc-50">
-                        <div>
-                          <div className="font-medium text-zinc-900">
-                            {t.type || 'Viagem'} · {[t.origin, t.destination].filter(Boolean).join(' → ') || t.company}
+                      <div key={t.id} className="px-6 py-3 flex items-center justify-between gap-4 hover:bg-zinc-50/90">
+                        <div className="flex items-center gap-3">
+                          <span className="w-7 h-7 rounded-md bg-zinc-100 text-zinc-600 grid place-items-center">
+                            <Plane className="w-3.5 h-3.5" />
+                          </span>
+                          <div>
+                            <div className="font-medium text-zinc-900">
+                              {t.type || 'Viagem'} ·{' '}
+                              {[t.origin, t.destination].filter(Boolean).join(' → ') || t.company}
+                            </div>
+                            <div className="text-[11.5px] text-zinc-500 tabular-nums">
+                              {fmtDate(t.date || t.departureDate)}
+                            </div>
                           </div>
-                          <div className="text-[12px] text-zinc-500">{fmtDate(t.date || t.departureDate)}</div>
                         </div>
                         <Badge tone={t.status === 'Adjudicado' || t.status === 'Confirmado' ? 'ok' : 'warn'}>
                           {t.status || 'Em cotação'}
@@ -505,9 +600,7 @@ export function FairRecordPage({ fairId, onBack, onFairLoaded }) {
               <div className="px-6 py-5 text-[12.5px] text-zinc-500 space-y-1">
                 <div>
                   Requisitos / Tarefas abertas:{' '}
-                  <b className="text-zinc-900">
-                    {(ws.task || []).length + (ws.requirement || []).length}
-                  </b>
+                  <b className="text-zinc-900">{(ws.task || []).length + (ws.requirement || []).length}</b>
                 </div>
                 <div>
                   Ficheiros anexados: <b className="text-zinc-900">{(ws.files || []).length}</b>
@@ -519,12 +612,7 @@ export function FairRecordPage({ fairId, onBack, onFairLoaded }) {
       </div>
 
       {/* Slide-over Drawer: Edit Fair */}
-      <Drawer
-        open={drawer === 'edit-fair'}
-        title="Editar Feira"
-        subtitle={f.name}
-        onClose={() => setDrawer(null)}
-      >
+      <Drawer open={drawer === 'edit-fair'} title="Editar Feira" subtitle={f.name} onClose={() => setDrawer(null)}>
         <form id="editFairV2Form" onSubmit={saveFairEdit} className="space-y-3 text-[12.5px]">
           <label className="block">
             <span className="text-zinc-600 font-medium">Nome</span>
