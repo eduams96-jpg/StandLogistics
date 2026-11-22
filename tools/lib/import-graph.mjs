@@ -13,7 +13,7 @@ export function listSourceFiles(root) {
     for (const e of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
       const rel = `${dir}/${e.name}`;
       if (e.isDirectory()) {
-        if (e.name !== 'node_modules') walk(rel);
+        if (e.name !== 'node_modules' && rel !== 'public/v2') walk(rel);
       } else if (/\.(m|c)?js$/.test(e.name)) out.push(rel);
     }
   };

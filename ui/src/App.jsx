@@ -182,7 +182,7 @@ export function App() {
 
       <CommandPalette
         open={paletteOpen}
-        onClose={() => setPaletteOpen(false)}
+        onClose={(next) => setPaletteOpen(typeof next === 'boolean' ? next : false)}
         onOpenFair={openFair}
         onNavigate={(id) => setPage(id)}
       />
