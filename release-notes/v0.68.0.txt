@@ -1,0 +1,3 @@
+Presenças & Mapa de Horas integrado nas fases Montar e Feira com acumulação de horas normais/extra e exportação Excel (.csv) para conferência de subcontratados.
+Logística de Pavilhão na fase Montar: Manifesto de Carga A4 imprimível por camião (com blocos de assinatura Armazém/Motorista/Pavilhão) e registo de Slots de Cais (V-Pass), Empilhadores e Vazios.
+Encerramento & Pós-Feira na fase Fechar: balanço final Orçamentado vs. Real, relatório de lições aprendidas/feedback do cliente e botão Encerrar / Reabrir Feira.

@@ -32,6 +32,7 @@ import { Badge, StatusDot } from '../components/Badge.jsx';
 import { Avatar } from '../components/Avatar.jsx';
 import { FairRecordDrawers } from './FairRecordDrawers.jsx';
 import { FairCapaSection } from './FairCapaSection.jsx';
+import { FairOperationsSections } from './FairOperationsSections.jsx';
 import { fairStatus, AREA_LABELS } from '@models/fair-status/index.js';
 import { fairMoney } from '@models/money/fair-money.js';
 import { fairPeople } from '@models/people/fair-people.js';
@@ -981,6 +982,15 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
 
           {(showPhase('montar') || showPhase('feira') || showPhase('fechar')) && (
             <>
+              <FairOperationsSections
+                ws={ws}
+                money={money}
+                showMontar={showPhase('montar')}
+                showFeira={showPhase('feira')}
+                showFechar={showPhase('fechar')}
+                onReload={load}
+              />
+
               <Section
                 icon={CheckSquare}
                 title="Tarefas & Requisitos"

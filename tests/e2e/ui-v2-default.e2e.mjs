@@ -99,6 +99,21 @@ try {
   await page.waitForSelector('text=Briefing WhatsApp da Feira', { timeout: 5000 });
   await page.keyboard.press('Escape');
 
+  // Fase Montar: Presenças & Horas + Slot de Cais
+  await page.click('main button:has-text("Montar")');
+  await page.waitForSelector('text=Presenças & Mapa de Horas', { timeout: 5000 });
+  await page.click('main button:has-text("Registar Horas")');
+  await page.fill('input[name="workerName"]', 'Equipa Sub E2E');
+  await page.click('aside button:has-text("Registar Horas")');
+  await page.waitForSelector('text=Equipa Sub E2E', { timeout: 10000 });
+
+  // Fase Fechar: Relatório de Fecho
+  await page.click('main button:has-text("Fechar")');
+  await page.waitForSelector('text=Encerramento & Pós-Feira', { timeout: 5000 });
+  await page.fill('textarea[name="lessonsLearned"]', 'Montagem concluída 4h antes do prazo.');
+  await page.click('button:has-text("Guardar Relatório de Fecho")');
+  await page.waitForSelector('text=Relatório de fecho guardado.', { timeout: 10000 });
+
   // Kanban & Clone Fair (+1 ano)
   await page.click('aside button:has-text("Feiras")');
   await page.click('main button:has-text("Kanban")');
