@@ -1,5 +1,8 @@
+import { useState } from 'react';
+import { Copy, Check, Printer } from 'lucide-react';
 import { Drawer } from '../components/Drawer.jsx';
 import { Field, Input, Select, Textarea, DrawerActions } from '../components/FormFields.jsx';
+import { fmtDate } from '../lib/api.js';
 
 const FAIR_STATES = ['Planeada', 'Em preparação', 'Em curso', 'Concluída', 'Cancelada'];
 const PASS_STATES = ['Por pedir', 'Pedido', 'Aprovado', 'Emitido / Entregue', 'Não aplicável'];
@@ -15,13 +18,47 @@ const BUDGET_CATEGORIES = [
   'Outras despesas',
 ];
 
-export function FairRecordDrawers({ drawer, fair, workers = [], saving, onClose, onSaveFair, onCreateRecord }) {
+export function FairRecordDrawers({
+  drawer,
+  editing,
+  fair,
+  workers = [],
+  accommodations = [],
+  saving,
+  onClose,
+  onSaveFair,
+  onSaveRecord,
+}) {
+  const [copied, setCopied] = useState(false);
+
   async function handleSubmit(type, e, transform) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     const raw = Object.fromEntries(fd.entries());
-    const payload = transform ? transform(raw) : raw;
-    await onCreateRecord(type, payload);
+    const payload = transform ? transform(raw, fd) : raw;
+    await onSaveRecord(type, payload, editing?.id || null);
+  }
+
+  const workerMap = new Map(workers.map((w) => [w.id, w]));
+  const roomingText = accommodations
+    .map((a) => {
+      const names = (a.workerIds || []).map((id) => workerMap.get(id)?.name || id).filter(Boolean);
+      return [
+        `Hotel: ${a.name || a.hotel || 'Hotel'}`,
+        `Datas: ${fmtDate(a.checkIn)} → ${fmtDate(a.checkOut)}`,
+        `Estado: ${a.status || 'Por reservar'}`,
+        `Hóspedes (${names.length}): ${names.length ? names.join(', ') : 'Por atribuir'}`,
+        a.notes ? `Notas: ${a.notes}` : '',
+      ]
+        .filter(Boolean)
+        .join('\n');
+    })
+    .join('\n\n---\n\n');
+
+  function copyRooming() {
+    navigator.clipboard?.writeText(`ROOMING LIST — ${fair.name}\n\n${roomingText}`);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
   }
 
   return (
@@ -85,9 +122,15 @@ export function FairRecordDrawers({ drawer, fair, workers = [], saving, onClose,
         </form>
       </Drawer>
 
-      {/* Add Project */}
-      <Drawer open={drawer === 'add-project'} title="Novo Projeto / Stand" subtitle={fair.name} onClose={onClose}>
+      {/* Add / Edit Project */}
+      <Drawer
+        open={drawer === 'project'}
+        title={editing ? 'Editar Projeto / Stand' : 'Novo Projeto / Stand'}
+        subtitle={fair.name}
+        onClose={onClose}
+      >
         <form
+          key={editing?.id || 'new-project'}
           onSubmit={(e) =>
             handleSubmit('project', e, (r) => ({
               ...r,
@@ -98,31 +141,31 @@ export function FairRecordDrawers({ drawer, fair, workers = [], saving, onClose,
           className="space-y-3"
         >
           <Field label="Nome do Projeto / Stand" required>
-            <Input name="name" required placeholder="Ex: Stand Calçado Atlântico 64m²" />
+            <Input name="name" required defaultValue={editing?.projectName || editing?.name || ''} placeholder="Ex: Stand Calçado Atlântico 64m²" />
           </Field>
           <Field label="Cliente">
-            <Input name="client" placeholder="Ex: Calçado Atlântico" />
+            <Input name="client" defaultValue={editing?.client || editing?.clientName || ''} placeholder="Ex: Calçado Atlântico" />
           </Field>
           <div className="grid grid-cols-3 gap-3">
             <Field label="Pavilhão">
-              <Input name="hall" placeholder="Pav 2" />
+              <Input name="hall" defaultValue={editing?.hall || ''} placeholder="Pav 2" />
             </Field>
             <Field label="Stand">
-              <Input name="stand" placeholder="B14" />
+              <Input name="stand" defaultValue={editing?.stand || editing?.standNumber || ''} placeholder="B14" />
             </Field>
             <Field label="Área (m²)">
-              <Input type="number" step="0.5" name="areaM2" placeholder="64" />
+              <Input type="number" step="0.5" name="areaM2" defaultValue={editing?.areaM2 || ''} placeholder="64" />
             </Field>
           </div>
           <Field label="Estado">
-            <Select name="status" defaultValue="Em produção">
+            <Select name="status" defaultValue={editing?.status || editing?.state || 'Em produção'}>
               <option value="Orçamentação">Orçamentação</option>
               <option value="Aprovado">Aprovado</option>
               <option value="Em produção">Em produção</option>
               <option value="Concluído">Concluído</option>
             </Select>
           </Field>
-          <DrawerActions onCancel={onClose} saving={saving} submitLabel="Adicionar Projeto" />
+          <DrawerActions onCancel={onClose} saving={saving} submitLabel={editing ? 'Guardar Alterações' : 'Adicionar Projeto'} />
         </form>
       </Drawer>
 
@@ -264,9 +307,73 @@ export function FairRecordDrawers({ drawer, fair, workers = [], saving, onClose,
         </form>
       </Drawer>
 
-      {/* Add Truck / Transport */}
-      <Drawer open={drawer === 'add-truck'} title="Registar Transporte / Camião" subtitle={fair.name} onClose={onClose}>
+      {/* Add Freight Quote */}
+      <Drawer open={drawer === 'freight-quote'} title="Nova Cotação de Frete" subtitle={fair.name} onClose={onClose}>
         <form
+          onSubmit={(e) =>
+            handleSubmit('fair_transport_doc', e, (r) => ({
+              fairId: fair.id,
+              docType: 'freight_quote',
+              carrier: r.carrier,
+              vehicleType: r.vehicleType,
+              exportPrice: Number(r.exportPrice || 0),
+              importPrice: Number(r.importPrice || 0),
+              includesReturn: r.includesReturn === 'on',
+              surchargePct: Number(r.surchargePct || 0),
+              transitDays: r.transitDays ? Number(r.transitDays) : undefined,
+              status: 'Recebida',
+              notes: r.notes || '',
+            }))
+          }
+          className="space-y-3"
+        >
+          <Field label="Transportadora" required>
+            <Input name="carrier" required placeholder="Ex: Transibérica Lda" />
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Tipo de Viatura">
+              <Select name="vehicleType" defaultValue="1 FTL (13.6 LDM)">
+                <option value="1 FTL (13.6 LDM)">1 FTL (13.6 LDM)</option>
+                <option value="Grupagem">Grupagem</option>
+              </Select>
+            </Field>
+            <Field label="Trânsito (dias)">
+              <Input type="number" name="transitDays" placeholder="3" />
+            </Field>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Preço Ida (€)" required>
+              <Input type="number" step="0.01" name="exportPrice" required placeholder="3400" />
+            </Field>
+            <Field label="Preço Volta (€)">
+              <Input type="number" step="0.01" name="importPrice" placeholder="3200" />
+            </Field>
+          </div>
+          <div className="grid grid-cols-2 gap-3 items-center">
+            <Field label="Sobretaxa combustível (%)">
+              <Input type="number" step="0.5" name="surchargePct" defaultValue="0" />
+            </Field>
+            <label className="flex items-center gap-2 text-[12px] text-zinc-700 pt-5 cursor-pointer">
+              <input type="checkbox" name="includesReturn" className="rounded border-zinc-300" />
+              Volta incluída no preço da Ida
+            </label>
+          </div>
+          <Field label="Notas / Condições">
+            <Textarea name="notes" rows={2} placeholder="Portagens incluídas, 2h descarga grátis…" />
+          </Field>
+          <DrawerActions onCancel={onClose} saving={saving} submitLabel="Guardar Cotação" />
+        </form>
+      </Drawer>
+
+      {/* Add / Edit Truck */}
+      <Drawer
+        open={drawer === 'truck'}
+        title={editing ? 'Editar Transporte / Camião' : 'Registar Transporte / Camião'}
+        subtitle={fair.name}
+        onClose={onClose}
+      >
+        <form
+          key={editing?.id || 'new-truck'}
           onSubmit={(e) =>
             handleSubmit('truck', e, (r) => ({
               ...r,
@@ -279,13 +386,13 @@ export function FairRecordDrawers({ drawer, fair, workers = [], saving, onClose,
         >
           <div className="grid grid-cols-2 gap-3">
             <Field label="Sentido" required>
-              <Select name="leg" defaultValue="ida">
+              <Select name="leg" defaultValue={editing?.leg || (editing?.direction === 'Volta' ? 'volta' : 'ida')}>
                 <option value="ida">Exportação (Ida)</option>
                 <option value="volta">Importação (Volta)</option>
               </Select>
             </Field>
             <Field label="Estado">
-              <Select name="status" defaultValue="Confirmado">
+              <Select name="status" defaultValue={editing?.status || 'Confirmado'}>
                 <option value="Em cotação">Em cotação</option>
                 <option value="Adjudicado">Adjudicado</option>
                 <option value="Confirmado">Confirmado</option>
@@ -295,43 +402,49 @@ export function FairRecordDrawers({ drawer, fair, workers = [], saving, onClose,
             </Field>
           </div>
           <Field label="Transportadora" required>
-            <Input name="carrier" required placeholder="Ex: Transibérica Lda" />
+            <Input name="carrier" required defaultValue={editing?.carrier || editing?.supplierName || ''} placeholder="Ex: Transibérica Lda" />
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Matrícula">
-              <Input name="plate" placeholder="Ex: 44-TR-82" />
+              <Input name="plate" defaultValue={editing?.plate || ''} placeholder="Ex: 44-TR-82" />
             </Field>
             <Field label="Valor (€)">
-              <Input type="number" step="0.01" name="price" placeholder="3400" />
+              <Input type="number" step="0.01" name="price" defaultValue={editing?.price || ''} placeholder="3400" />
             </Field>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Data de Carga">
-              <Input type="date" name="loadingDate" />
+              <Input type="date" name="loadingDate" defaultValue={String(editing?.loadingDate || '').slice(0, 10)} />
             </Field>
             <Field label="Data de Descarga">
-              <Input type="date" name="arrivalDate" />
+              <Input type="date" name="arrivalDate" defaultValue={String(editing?.arrivalDate || '').slice(0, 10)} />
             </Field>
           </div>
-          <DrawerActions onCancel={onClose} saving={saving} submitLabel="Guardar Transporte" />
+          <DrawerActions onCancel={onClose} saving={saving} submitLabel={editing ? 'Guardar Alterações' : 'Guardar Transporte'} />
         </form>
       </Drawer>
 
-      {/* Add Travel */}
-      <Drawer open={drawer === 'add-travel'} title="Nova Viagem" subtitle={fair.name} onClose={onClose}>
+      {/* Add / Edit Travel */}
+      <Drawer
+        open={drawer === 'travel'}
+        title={editing ? 'Editar Viagem' : 'Nova Viagem'}
+        subtitle={fair.name}
+        onClose={onClose}
+      >
         <form
+          key={editing?.id || 'new-travel'}
           onSubmit={(e) =>
             handleSubmit('travel', e, (r) => ({
               ...r,
               fairId: fair.id,
-              workerIds: r.workerId ? [r.workerId] : [],
+              workerIds: r.workerId ? [r.workerId] : editing?.workerIds || [],
             }))
           }
           className="space-y-3"
         >
           <div className="grid grid-cols-2 gap-3">
             <Field label="Meio de Transporte">
-              <Select name="type" defaultValue="Avião">
+              <Select name="type" defaultValue={editing?.type || 'Avião'}>
                 <option value="Avião">Avião</option>
                 <option value="Comboio">Comboio</option>
                 <option value="Carrinha / Carro">Carrinha / Carro</option>
@@ -339,7 +452,7 @@ export function FairRecordDrawers({ drawer, fair, workers = [], saving, onClose,
               </Select>
             </Field>
             <Field label="Estado">
-              <Select name="status" defaultValue="Confirmado">
+              <Select name="status" defaultValue={editing?.status || 'Confirmado'}>
                 <option value="Em cotação">Em cotação</option>
                 <option value="Confirmado">Confirmado</option>
                 <option value="Emitido">Emitido</option>
@@ -348,7 +461,7 @@ export function FairRecordDrawers({ drawer, fair, workers = [], saving, onClose,
           </div>
           {workers.length > 0 && (
             <Field label="Colaborador">
-              <Select name="workerId" defaultValue="">
+              <Select name="workerId" defaultValue={editing?.workerId || editing?.workerIds?.[0] || ''}>
                 <option value="">— Toda a equipa / Geral —</option>
                 {workers.map((w) => (
                   <option key={w.id} value={w.id}>
@@ -360,58 +473,118 @@ export function FairRecordDrawers({ drawer, fair, workers = [], saving, onClose,
           )}
           <div className="grid grid-cols-2 gap-3">
             <Field label="Origem" required>
-              <Input name="origin" required placeholder="Ex: OPO" />
+              <Input name="origin" required defaultValue={editing?.origin || ''} placeholder="Ex: OPO" />
             </Field>
             <Field label="Destino" required>
-              <Input name="destination" required placeholder="Ex: MXP" />
+              <Input name="destination" required defaultValue={editing?.destination || ''} placeholder="Ex: MXP" />
             </Field>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Data">
-              <Input type="date" name="departureDate" />
+              <Input type="date" name="departureDate" defaultValue={String(editing?.departureDate || editing?.date || '').slice(0, 10)} />
             </Field>
             <Field label="Ref. Reserva">
-              <Input name="bookingRef" placeholder="Ex: TP824X" />
+              <Input name="bookingRef" defaultValue={editing?.bookingRef || ''} placeholder="Ex: TP824X" />
             </Field>
           </div>
-          <DrawerActions onCancel={onClose} saving={saving} submitLabel="Guardar Viagem" />
+          <DrawerActions onCancel={onClose} saving={saving} submitLabel={editing ? 'Guardar Alterações' : 'Guardar Viagem'} />
         </form>
       </Drawer>
 
-      {/* Add Accommodation */}
-      <Drawer open={drawer === 'add-accommodation'} title="Novo Alojamento" subtitle={fair.name} onClose={onClose}>
+      {/* Add / Edit Accommodation */}
+      <Drawer
+        open={drawer === 'accommodation'}
+        title={editing ? 'Editar Alojamento' : 'Novo Alojamento'}
+        subtitle={fair.name}
+        onClose={onClose}
+      >
         <form
+          key={editing?.id || 'new-acc'}
           onSubmit={(e) =>
-            handleSubmit('accommodation', e, (r) => ({
-              ...r,
+            handleSubmit('accommodation', e, (r, fd) => ({
+              name: r.name,
+              checkIn: r.checkIn,
+              checkOut: r.checkOut,
+              status: r.status,
+              notes: r.notes,
               fairId: fair.id,
+              workerIds: fd.getAll('workerIds'),
             }))
           }
           className="space-y-3"
         >
           <Field label="Hotel / Apartamento" required>
-            <Input name="name" required placeholder="Ex: Hotel Lago Garda" />
+            <Input name="name" required defaultValue={editing?.name || editing?.hotel || ''} placeholder="Ex: Hotel Lago Garda" />
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Check-in">
-              <Input type="date" name="checkIn" />
+              <Input type="date" name="checkIn" defaultValue={String(editing?.checkIn || '').slice(0, 10)} />
             </Field>
             <Field label="Check-out">
-              <Input type="date" name="checkOut" />
+              <Input type="date" name="checkOut" defaultValue={String(editing?.checkOut || '').slice(0, 10)} />
             </Field>
           </div>
           <Field label="Estado">
-            <Select name="status" defaultValue="Confirmado">
+            <Select name="status" defaultValue={editing?.status || 'Confirmado'}>
               <option value="Por reservar">Por reservar</option>
               <option value="Confirmado">Confirmado</option>
               <option value="Pago">Pago</option>
             </Select>
           </Field>
-          <Field label="Notas / Morada">
-            <Textarea name="notes" rows={2} placeholder="Morada, código de reserva ou notas de quartos…" />
+          {workers.length > 0 && (
+            <div>
+              <span className="text-[12px] text-zinc-600 font-medium">Hóspedes atribuídos</span>
+              <div className="mt-1.5 max-h-36 overflow-y-auto border border-zinc-200 rounded-md p-2 space-y-1">
+                {workers.map((w) => (
+                  <label key={w.id} className="flex items-center gap-2 text-[12px] text-zinc-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      name="workerIds"
+                      value={w.id}
+                      defaultChecked={(editing?.workerIds || []).includes(w.id)}
+                    />
+                    <span>{w.name}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          )}
+          <Field label="Notas / Quartos">
+            <Textarea name="notes" rows={2} defaultValue={editing?.notes || ''} placeholder="Ex: Quarto 201 Twin (Ricardo + Tiago)…" />
           </Field>
-          <DrawerActions onCancel={onClose} saving={saving} submitLabel="Guardar Alojamento" />
+          <DrawerActions onCancel={onClose} saving={saving} submitLabel={editing ? 'Guardar Alterações' : 'Guardar Alojamento'} />
         </form>
+      </Drawer>
+
+      {/* Rooming List Drawer */}
+      <Drawer open={drawer === 'rooming-list'} title="Rooming List" subtitle={fair.name} onClose={onClose}>
+        {!accommodations.length ? (
+          <div className="text-[12.5px] text-zinc-400 py-6">Sem alojamentos registados nesta feira.</div>
+        ) : (
+          <div className="space-y-4">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={copyRooming}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-zinc-900 text-white text-[12px] font-medium hover:bg-zinc-800 cursor-pointer"
+              >
+                {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                {copied ? 'Copiado!' : 'Copiar para Email / WhatsApp'}
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-zinc-200 text-zinc-700 text-[12px] hover:bg-zinc-50 cursor-pointer"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                Imprimir
+              </button>
+            </div>
+            <pre className="p-3.5 rounded-lg bg-zinc-50 border border-zinc-200 text-[12px] text-zinc-800 whitespace-pre-wrap font-sans leading-relaxed">
+              {roomingText}
+            </pre>
+          </div>
+        )}
       </Drawer>
 
       {/* Add Task */}
@@ -448,32 +621,46 @@ export function FairRecordDrawers({ drawer, fair, workers = [], saving, onClose,
         </form>
       </Drawer>
 
-      {/* Add Occurrence */}
-      <Drawer open={drawer === 'add-occurrence'} title="Registar Ocorrência" subtitle={fair.name} onClose={onClose}>
+      {/* Add / Edit Occurrence */}
+      <Drawer
+        open={drawer === 'occurrence'}
+        title={editing ? 'Editar Ocorrência' : 'Registar Ocorrência'}
+        subtitle={fair.name}
+        onClose={onClose}
+      >
         <form
+          key={editing?.id || 'new-occ'}
           onSubmit={(e) =>
             handleSubmit('occurrence', e, (r) => ({
               ...r,
               fairId: fair.id,
-              status: 'Aberta',
             }))
           }
           className="space-y-3"
         >
           <Field label="Descrição da Ocorrência" required>
-            <Input name="title" required placeholder="Ex: Atraso na descarga do camião" />
+            <Input name="title" required defaultValue={editing?.title || editing?.description || ''} placeholder="Ex: Atraso na descarga do camião" />
           </Field>
-          <Field label="Gravidade">
-            <Select name="severity" defaultValue="Média">
-              <option value="Baixa">Baixa</option>
-              <option value="Média">Média</option>
-              <option value="Crítica">Crítica</option>
-            </Select>
-          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Gravidade">
+              <Select name="severity" defaultValue={editing?.severity || 'Média'}>
+                <option value="Baixa">Baixa</option>
+                <option value="Média">Média</option>
+                <option value="Crítica">Crítica</option>
+              </Select>
+            </Field>
+            <Field label="Estado">
+              <Select name="status" defaultValue={editing?.status || 'Aberta'}>
+                <option value="Aberta">Aberta</option>
+                <option value="Em curso">Em curso</option>
+                <option value="Resolvida">Resolvida</option>
+              </Select>
+            </Field>
+          </div>
           <Field label="Detalhes / Ação tomada">
-            <Textarea name="notes" rows={3} />
+            <Textarea name="notes" rows={3} defaultValue={editing?.notes || ''} />
           </Field>
-          <DrawerActions onCancel={onClose} saving={saving} submitLabel="Registar Ocorrência" />
+          <DrawerActions onCancel={onClose} saving={saving} submitLabel={editing ? 'Guardar Alterações' : 'Registar Ocorrência'} />
         </form>
       </Drawer>
     </>

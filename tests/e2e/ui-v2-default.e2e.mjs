@@ -72,6 +72,28 @@ try {
   await page.click('button:has-text("Adicionar Projeto")');
   await page.waitForSelector('text=Stand E2E 40m²', { timeout: 10000 });
 
+  // Click-to-edit Project
+  await page.click('text=Stand E2E 40m²');
+  await page.fill('input[name="name"]', 'Stand E2E 60m²');
+  await page.click('button:has-text("Guardar Alterações")');
+  await page.waitForSelector('text=Stand E2E 60m²', { timeout: 10000 });
+
+  // Freight Quote + 1-click Adjudicar + Capa Operacional
+  await page.click('main button:has-text("Preparar")');
+  await page.waitForSelector('main section button:has-text("Cotação")', { timeout: 5000 });
+  await page.click('main section button:has-text("Cotação")');
+  await page.fill('input[name="carrier"]', 'Transibérica E2E');
+  await page.fill('input[name="exportPrice"]', '3200');
+  await page.click('button:has-text("Guardar Cotação")');
+  await page.waitForSelector('text=Transibérica E2E', { timeout: 10000 });
+  page.once('dialog', (d) => d.accept());
+  await page.click('main section button:has-text("Adjudicar")');
+  await page.waitForSelector('text=Adjudicada', { timeout: 10000 });
+
+  // Capa Operacional expand
+  await page.click('text=Capa Operacional');
+  await page.waitForSelector('text=Formulários da Feira submetidos', { timeout: 5000 });
+
   // Navigate all top-level native pages
   for (const label of [
     'Alertas',

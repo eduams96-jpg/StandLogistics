@@ -19,15 +19,19 @@ import {
   Square,
   Trash2,
   Upload,
+  Award,
+  FileSpreadsheet,
 } from 'lucide-react';
 import { api, fmtDate, euro } from '../lib/api.js';
 import { Badge, StatusDot } from '../components/Badge.jsx';
 import { Avatar } from '../components/Avatar.jsx';
 import { FairRecordDrawers } from './FairRecordDrawers.jsx';
+import { FairCapaSection } from './FairCapaSection.jsx';
 import { fairStatus, AREA_LABELS } from '@models/fair-status/index.js';
 import { fairMoney } from '@models/money/fair-money.js';
 import { fairPeople } from '@models/people/fair-people.js';
 import { fairTransport } from '@models/transport/fair-transport.js';
+import { buildFreightQuotesModel } from '@models/transport/quotes.js';
 import { localDay } from '@models/fair-status/text.js';
 
 const PHASES = [
@@ -88,7 +92,17 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState(null);
   const [drawer, setDrawer] = useState(null);
+  const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
+
+  const openDrawer = (name, record = null) => {
+    setEditing(record);
+    setDrawer(name);
+  };
+  const closeDrawer = () => {
+    setDrawer(null);
+    setEditing(null);
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -143,15 +157,82 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
     }
   }
 
-  async function createRecord(type, payload) {
+  async function saveRecord(type, payload, id = null) {
     setSaving(true);
     try {
-      await api(`/records/${encodeURIComponent(type)}`, { method: 'POST', json: payload });
-      setDrawer(null);
+      if (id) {
+        await api(`/records/${encodeURIComponent(type)}/${encodeURIComponent(id)}`, { method: 'PATCH', json: payload });
+      } else {
+        await api(`/records/${encodeURIComponent(type)}`, { method: 'POST', json: payload });
+      }
+      closeDrawer();
       await load();
     } finally {
       setSaving(false);
     }
+  }
+
+  async function updateCapa(item, rec, { state, owner }) {
+    const completed = state === 'Concluída';
+    if (rec?.id) {
+      await api(`/records/requirement/${encodeURIComponent(rec.id)}`, {
+        method: 'PATCH',
+        json: { state, owner, completed },
+      });
+    } else {
+      await api('/records/requirement', {
+        method: 'POST',
+        json: {
+          fairId,
+          qiCapaId: item.id,
+          category: item.group,
+          title: item.label,
+          state,
+          owner,
+          completed,
+        },
+      });
+    }
+    load();
+  }
+
+  async function awardQuote(q) {
+    if (!window.confirm(`Adjudicar transporte a ${q.carrier} por ${euro(q.priceTotal)} e lançar em Custos?`)) return;
+    await api(`/records/fair_transport_doc/${encodeURIComponent(q.id)}`, {
+      method: 'PATCH',
+      json: { status: 'Adjudicada' },
+    });
+    const others = (ws?.fair_transport_doc || []).filter(
+      (d) => !d.archived && d.docType === 'freight_quote' && d.id !== q.id && d.status !== 'Recusada',
+    );
+    await Promise.all(
+      others.map((o) =>
+        api(`/records/fair_transport_doc/${encodeURIComponent(o.id)}`, {
+          method: 'PATCH',
+          json: { status: 'Recusada' },
+        }),
+      ),
+    );
+    if (q.priceTotal > 0) {
+      await api('/records/cost', {
+        method: 'POST',
+        json: {
+          fairId,
+          category: 'Camiões',
+          supplierName: q.carrier,
+          description: `Adjudicação transporte (${q.vehicleType || 'Frete'})`,
+          amount: q.priceTotal,
+          status: 'Aprovado',
+          linkedQuoteId: q.id,
+        },
+      });
+    }
+    const existingCapa = (ws?.requirement || []).find((r) => !r.archived && r.qiCapaId === 'truck_contract');
+    await updateCapa(
+      { id: 'truck_contract', group: 'Camiões & Logística', label: 'Contratação e adjudicação de Camião efetuada' },
+      existingCapa,
+      { state: 'Concluída', owner: existingCapa?.owner || 'Nós' },
+    );
   }
 
   async function toggleTask(t) {
@@ -195,7 +276,7 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
   const addBtn = (label, targetDrawer) => (
     <button
       type="button"
-      onClick={() => setDrawer(targetDrawer)}
+      onClick={() => openDrawer(targetDrawer, null)}
       className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-zinc-200 bg-white text-[11.5px] font-medium text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950 transition-colors cursor-pointer"
     >
       <Plus className="w-3.5 h-3.5" />
@@ -212,6 +293,7 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
 
   const f = ws.fair || {};
   const { money, people, transport, status } = computed;
+  const quotesModel = buildFreightQuotesModel({ transportDocs: ws.fair_transport_doc || [], fair: f });
   const pct = status.preparacao.pct;
   const currentPhaseIdx = PHASE_ORDER.indexOf(status.fase);
   const showPhase = (p) => activeTab === 'tudo' || activeTab === p;
@@ -435,7 +517,7 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
                 icon={FolderKanban}
                 title="Projetos / Stands"
                 count={(ws.project || []).length}
-                action={addBtn('Projeto', 'add-project')}
+                action={addBtn('Projeto', 'project')}
               >
                 {!(ws.project || []).length ? (
                   <div className="px-6 py-6 text-[12.5px] text-zinc-400">Sem projetos registados.</div>
@@ -451,7 +533,11 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
                     </thead>
                     <tbody className="divide-y divide-zinc-100">
                       {ws.project.map((p) => (
-                        <tr key={p.id} className="hover:bg-zinc-50/90 group">
+                        <tr
+                          key={p.id}
+                          onClick={() => openDrawer('project', p)}
+                          className="hover:bg-zinc-50/90 group cursor-pointer"
+                        >
                           <td className="py-2.5 pl-6 font-medium text-zinc-900">{p.projectName || p.name}</td>
                           <td className="py-2.5 px-3 text-zinc-600">{p.client || '—'}</td>
                           <td className="py-2.5 px-3 text-zinc-500">
@@ -462,7 +548,10 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
                               <Badge tone="info">{p.state || p.status || 'Ativo'}</Badge>
                               <button
                                 type="button"
-                                onClick={() => deleteRecord('project', p.id, p.projectName || p.name || 'este projeto')}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  deleteRecord('project', p.id, p.projectName || p.name || 'este projeto');
+                                }}
                                 title="Remover"
                                 className="opacity-0 group-hover:opacity-100 p-1 rounded text-zinc-400 hover:text-red-600 hover:bg-red-50 transition-all cursor-pointer"
                               >
@@ -621,7 +710,16 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
                 )}
               </Section>
 
-              <Section icon={Truck} title="Transportes" action={addBtn('Transporte', 'add-truck')}>
+              <Section
+                icon={Truck}
+                title="Transportes & Cotações"
+                action={
+                  <>
+                    {addBtn('Cotação', 'freight-quote')}
+                    {addBtn('Camião', 'truck')}
+                  </>
+                }
+              >
                 <div className="grid grid-cols-2 divide-x divide-zinc-100">
                   {['ida', 'volta'].map((leg) => {
                     const p = transport.pernas[leg];
@@ -657,20 +755,89 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
                     );
                   })}
                 </div>
+
+                {quotesModel.quotes.length > 0 && (
+                  <div className="border-t border-zinc-100 divide-y divide-zinc-100">
+                    {quotesModel.quotes.map((q) => (
+                      <div
+                        key={q.id}
+                        className="px-6 py-2.5 flex items-center justify-between gap-4 hover:bg-zinc-50/80 text-[12.5px]"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="font-medium text-zinc-900">{q.carrier || 'Transportadora'}</span>
+                            <span className="text-[11px] text-zinc-400">{q.vehicleType || 'Frete'}</span>
+                            {q.isCheapest && q.status === 'Recebida' && <Badge tone="ok">Melhor preço</Badge>}
+                          </div>
+                          <div className="text-[11.5px] text-zinc-500 tabular-nums">
+                            {q.transitDays ? `${q.transitDays} dias trânsito · ` : ''}
+                            {q.pernas.join(' + ').toUpperCase()}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-3 shrink-0">
+                          <span className="font-semibold tabular-nums text-zinc-900">{euro(q.priceTotal)}</span>
+                          {q.status === 'Recebida' ? (
+                            <button
+                              type="button"
+                              onClick={() => awardQuote(q)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-zinc-900 text-white text-[11.5px] font-medium hover:bg-zinc-800 cursor-pointer"
+                            >
+                              <Award className="w-3.5 h-3.5" />
+                              Adjudicar
+                            </button>
+                          ) : (
+                            <Badge tone={q.status === 'Adjudicada' ? 'ok' : 'muted'}>{q.status}</Badge>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {(ws.truck || []).length > 0 && (
+                  <div className="border-t border-zinc-100 divide-y divide-zinc-100">
+                    {ws.truck.map((tr) => (
+                      <div
+                        key={tr.id}
+                        onClick={() => openDrawer('truck', tr)}
+                        className="px-6 py-2.5 flex items-center justify-between gap-4 hover:bg-zinc-50/90 cursor-pointer text-[12.5px] group"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <Truck className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                          <span className="font-medium text-zinc-900">{tr.carrier || tr.supplierName || 'Camião'}</span>
+                          {tr.plate && <span className="text-zinc-500 tabular-nums">{tr.plate}</span>}
+                          <Badge tone="muted">{tr.direction || (tr.leg === 'volta' ? 'Volta' : 'Ida')}</Badge>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="text-[11.5px] text-zinc-500 tabular-nums">
+                            {fmtDate(tr.loadingDate)} → {fmtDate(tr.arrivalDate)}
+                          </span>
+                          <Badge tone={tr.status === 'Confirmado' || tr.status === 'Entregue' ? 'ok' : 'warn'}>
+                            {tr.status || 'Em cotação'}
+                          </Badge>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </Section>
 
               <Section
                 icon={Plane}
                 title="Viagens"
                 count={(ws.travel || []).length}
-                action={addBtn('Viagem', 'add-travel')}
+                action={addBtn('Viagem', 'travel')}
               >
                 {!(ws.travel || []).length ? (
                   <div className="px-6 py-5 text-[12.5px] text-zinc-400">Sem viagens registadas.</div>
                 ) : (
                   <div className="divide-y divide-zinc-100">
                     {ws.travel.map((t) => (
-                      <div key={t.id} className="px-6 py-3 flex items-center justify-between gap-4 hover:bg-zinc-50/90 group">
+                      <div
+                        key={t.id}
+                        onClick={() => openDrawer('travel', t)}
+                        className="px-6 py-3 flex items-center justify-between gap-4 hover:bg-zinc-50/90 group cursor-pointer"
+                      >
                         <div className="flex items-center gap-3">
                           <span className="w-7 h-7 rounded-md bg-zinc-100 text-zinc-600 grid place-items-center">
                             <Plane className="w-3.5 h-3.5" />
@@ -691,7 +858,10 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
                           </Badge>
                           <button
                             type="button"
-                            onClick={() => deleteRecord('travel', t.id, 'esta viagem')}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              deleteRecord('travel', t.id, 'esta viagem');
+                            }}
                             title="Remover"
                             className="opacity-0 group-hover:opacity-100 p-1 rounded text-zinc-400 hover:text-red-600 hover:bg-red-50 transition-all cursor-pointer"
                           >
@@ -708,14 +878,32 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
                 icon={BedDouble}
                 title="Alojamento"
                 count={(ws.accommodation || []).length}
-                action={addBtn('Alojamento', 'add-accommodation')}
+                action={
+                  <>
+                    {(ws.accommodation || []).length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => openDrawer('rooming-list', null)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-zinc-200 bg-white text-[11.5px] font-medium text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950 transition-colors cursor-pointer"
+                      >
+                        <FileSpreadsheet className="w-3.5 h-3.5" />
+                        Rooming List
+                      </button>
+                    )}
+                    {addBtn('Alojamento', 'accommodation')}
+                  </>
+                }
               >
                 {!(ws.accommodation || []).length ? (
                   <div className="px-6 py-5 text-[12.5px] text-zinc-400">Sem alojamento registado.</div>
                 ) : (
                   <div className="divide-y divide-zinc-100">
                     {ws.accommodation.map((a) => (
-                      <div key={a.id} className="px-6 py-3 flex items-center justify-between gap-4 hover:bg-zinc-50/90 group">
+                      <div
+                        key={a.id}
+                        onClick={() => openDrawer('accommodation', a)}
+                        className="px-6 py-3 flex items-center justify-between gap-4 hover:bg-zinc-50/90 group cursor-pointer"
+                      >
                         <div className="flex items-center gap-3">
                           <span className="w-7 h-7 rounded-md bg-zinc-100 text-zinc-600 grid place-items-center">
                             <BedDouble className="w-3.5 h-3.5" />
@@ -724,6 +912,7 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
                             <div className="font-medium text-zinc-900">{a.name || a.hotel || 'Hotel'}</div>
                             <div className="text-[11.5px] text-zinc-500 tabular-nums">
                               {fmtDate(a.checkIn)} → {fmtDate(a.checkOut)}
+                              {(a.workerIds || []).length > 0 && ` · ${a.workerIds.length} hóspede(s)`}
                             </div>
                           </div>
                         </div>
@@ -733,7 +922,10 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
                           </Badge>
                           <button
                             type="button"
-                            onClick={() => deleteRecord('accommodation', a.id, a.name || 'este alojamento')}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              deleteRecord('accommodation', a.id, a.name || 'este alojamento');
+                            }}
                             title="Remover"
                             className="opacity-0 group-hover:opacity-100 p-1 rounded text-zinc-400 hover:text-red-600 hover:bg-red-50 transition-all cursor-pointer"
                           >
@@ -745,6 +937,8 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
                   </div>
                 )}
               </Section>
+
+              <FairCapaSection fairId={fairId} requirements={ws.requirement || []} onUpdateCapa={updateCapa} />
             </>
           )}
 
@@ -801,20 +995,24 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
                 icon={AlertTriangle}
                 title="Ocorrências em Obra / Feira"
                 count={(ws.occurrence || []).length}
-                action={addBtn('Ocorrência', 'add-occurrence')}
+                action={addBtn('Ocorrência', 'occurrence')}
               >
                 {!(ws.occurrence || []).length ? (
                   <div className="px-6 py-5 text-[12.5px] text-zinc-400">Sem ocorrências registadas.</div>
                 ) : (
                   <div className="divide-y divide-zinc-100">
                     {ws.occurrence.map((o) => (
-                      <div key={o.id} className="px-6 py-3 flex items-center justify-between gap-4 hover:bg-zinc-50/90">
+                      <div
+                        key={o.id}
+                        onClick={() => openDrawer('occurrence', o)}
+                        className="px-6 py-3 flex items-center justify-between gap-4 hover:bg-zinc-50/90 cursor-pointer"
+                      >
                         <div className="min-w-0">
                           <div className="font-medium text-zinc-900 text-[13px]">{o.title || o.description}</div>
                           {o.notes && <div className="text-[11.5px] text-zinc-500 truncate mt-0.5">{o.notes}</div>}
                         </div>
-                        <Badge tone={o.severity === 'Crítica' ? 'bad' : o.status === 'Resolvida' ? 'ok' : 'warn'}>
-                          {o.severity || o.status || 'Aberta'}
+                        <Badge tone={o.status === 'Resolvida' ? 'ok' : o.severity === 'Crítica' ? 'bad' : 'warn'}>
+                          {o.status === 'Resolvida' ? 'Resolvida' : o.severity || o.status || 'Aberta'}
                         </Badge>
                       </div>
                     ))}
@@ -856,12 +1054,14 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
 
       <FairRecordDrawers
         drawer={drawer}
+        editing={editing}
         fair={f}
         workers={ws.workers || []}
+        accommodations={ws.accommodation || []}
         saving={saving}
-        onClose={() => setDrawer(null)}
+        onClose={closeDrawer}
         onSaveFair={saveFairEdit}
-        onCreateRecord={createRecord}
+        onSaveRecord={saveRecord}
       />
     </div>
   );

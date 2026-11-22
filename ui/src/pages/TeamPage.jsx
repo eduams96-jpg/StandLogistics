@@ -11,6 +11,7 @@ export function TeamPage() {
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState('');
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(() => {
@@ -32,14 +33,19 @@ export function TeamPage() {
     );
   }, [workers, q]);
 
-  async function handleCreate(e) {
+  async function handleSave(e) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     const body = Object.fromEntries(fd.entries());
     setSaving(true);
     try {
-      await api('/records/worker', { method: 'POST', json: body });
+      if (editing?.id) {
+        await api(`/records/worker/${encodeURIComponent(editing.id)}`, { method: 'PATCH', json: body });
+      } else {
+        await api('/records/worker', { method: 'POST', json: body });
+      }
       setDrawerOpen(false);
+      setEditing(null);
       load();
     } finally {
       setSaving(false);
@@ -64,7 +70,10 @@ export function TeamPage() {
           </div>
           <button
             type="button"
-            onClick={() => setDrawerOpen(true)}
+            onClick={() => {
+              setEditing(null);
+              setDrawerOpen(true);
+            }}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-zinc-900 text-white text-[12px] font-medium hover:bg-zinc-800 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -90,7 +99,14 @@ export function TeamPage() {
             </thead>
             <tbody className="divide-y divide-zinc-100">
               {filtered.map((w) => (
-                <tr key={w.id} className="hover:bg-zinc-50/90">
+                <tr
+                  key={w.id}
+                  onClick={() => {
+                    setEditing(w);
+                    setDrawerOpen(true);
+                  }}
+                  className="hover:bg-zinc-50/90 cursor-pointer"
+                >
                   <td className="py-2.5 pl-5 pr-3 font-medium text-zinc-900">
                     <div className="flex items-center gap-2.5">
                       <Avatar name={w.name} />
@@ -127,23 +143,37 @@ export function TeamPage() {
         )}
       </div>
 
-      <Drawer open={drawerOpen} title="Novo Colaborador" onClose={() => setDrawerOpen(false)}>
-        <form onSubmit={handleCreate} className="space-y-3">
+      <Drawer
+        open={drawerOpen}
+        title={editing ? 'Editar Colaborador' : 'Novo Colaborador'}
+        onClose={() => {
+          setDrawerOpen(false);
+          setEditing(null);
+        }}
+      >
+        <form key={editing?.id || 'new-worker'} onSubmit={handleSave} className="space-y-3">
           <Field label="Nome Completo" required>
-            <Input name="name" required placeholder="Ex: Ricardo Silva" />
+            <Input name="name" required defaultValue={editing?.name || ''} placeholder="Ex: Ricardo Silva" />
           </Field>
           <Field label="Função / Especialidade">
-            <Input name="role" placeholder="Ex: Chefe de Montagem" />
+            <Input name="role" defaultValue={editing?.role || ''} placeholder="Ex: Chefe de Montagem" />
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Telefone">
-              <Input name="phone" placeholder="+351 912 345 678" />
+              <Input name="phone" defaultValue={editing?.phone || ''} placeholder="+351 912 345 678" />
             </Field>
             <Field label="Email">
-              <Input type="email" name="email" placeholder="ricardo@empresa.pt" />
+              <Input type="email" name="email" defaultValue={editing?.email || ''} placeholder="ricardo@empresa.pt" />
             </Field>
           </div>
-          <DrawerActions onCancel={() => setDrawerOpen(false)} saving={saving} submitLabel="Adicionar Colaborador" />
+          <DrawerActions
+            onCancel={() => {
+              setDrawerOpen(false);
+              setEditing(null);
+            }}
+            saving={saving}
+            submitLabel={editing ? 'Guardar Alterações' : 'Adicionar Colaborador'}
+          />
         </form>
       </Drawer>
     </div>

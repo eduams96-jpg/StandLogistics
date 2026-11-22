@@ -26,6 +26,7 @@ export function MoneyPage({ onOpenFair }) {
   const [tab, setTab] = useState('costs');
   const [q, setQ] = useState('');
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [editingCost, setEditingCost] = useState(null);
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(() => {
@@ -74,15 +75,20 @@ export function MoneyPage({ onOpenFair }) {
     });
   }, [budgets, fairMap, q]);
 
-  async function handleCreateCost(e) {
+  async function handleSaveCost(e) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     const body = Object.fromEntries(fd.entries());
     body.amount = Number(body.amount || 0);
     setSaving(true);
     try {
-      await api('/records/cost', { method: 'POST', json: body });
+      if (editingCost?.id) {
+        await api(`/records/cost/${encodeURIComponent(editingCost.id)}`, { method: 'PATCH', json: body });
+      } else {
+        await api('/records/cost', { method: 'POST', json: body });
+      }
       setDrawerOpen(false);
+      setEditingCost(null);
       load();
     } finally {
       setSaving(false);
@@ -139,7 +145,10 @@ export function MoneyPage({ onOpenFair }) {
           </div>
           <button
             type="button"
-            onClick={() => setDrawerOpen(true)}
+            onClick={() => {
+              setEditingCost(null);
+              setDrawerOpen(true);
+            }}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-zinc-900 text-white text-[12px] font-medium hover:bg-zinc-800 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -173,7 +182,10 @@ export function MoneyPage({ onOpenFair }) {
                   return (
                     <tr
                       key={c.id}
-                      onClick={() => c.fairId && onOpenFair(c.fairId)}
+                      onClick={() => {
+                        setEditingCost(c);
+                        setDrawerOpen(true);
+                      }}
                       className="hover:bg-zinc-50/90 cursor-pointer group"
                     >
                       <td className="py-2.5 pl-5 pr-3">
@@ -246,10 +258,17 @@ export function MoneyPage({ onOpenFair }) {
         )}
       </div>
 
-      <Drawer open={drawerOpen} title="Registar Custo / Fatura" onClose={() => setDrawerOpen(false)}>
-        <form onSubmit={handleCreateCost} className="space-y-3">
+      <Drawer
+        open={drawerOpen}
+        title={editingCost ? 'Editar Custo / Fatura' : 'Registar Custo / Fatura'}
+        onClose={() => {
+          setDrawerOpen(false);
+          setEditingCost(null);
+        }}
+      >
+        <form key={editingCost?.id || 'new-cost'} onSubmit={handleSaveCost} className="space-y-3">
           <Field label="Feira" required>
-            <Select name="fairId" required defaultValue={fairs[0]?.id || ''}>
+            <Select name="fairId" required defaultValue={editingCost?.fairId || fairs[0]?.id || ''}>
               {fairs.map((f) => (
                 <option key={f.id} value={f.id}>
                   {f.name}
@@ -258,7 +277,7 @@ export function MoneyPage({ onOpenFair }) {
             </Select>
           </Field>
           <Field label="Rubrica" required>
-            <Select name="category" defaultValue="Camiões">
+            <Select name="category" defaultValue={editingCost?.category || 'Camiões'}>
               {CATEGORIES.map((c) => (
                 <option key={c} value={c}>
                   {c}
@@ -267,27 +286,34 @@ export function MoneyPage({ onOpenFair }) {
             </Select>
           </Field>
           <Field label="Fornecedor">
-            <Input name="supplierName" placeholder="Ex: Transibérica Lda" />
+            <Input name="supplierName" defaultValue={editingCost?.supplierName || ''} placeholder="Ex: Transibérica Lda" />
           </Field>
           <Field label="Descrição">
-            <Input name="description" placeholder="Ex: Fatura transporte ida" />
+            <Input name="description" defaultValue={editingCost?.description || ''} placeholder="Ex: Fatura transporte ida" />
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Valor (€)" required>
-              <Input type="number" step="0.01" name="amount" required placeholder="0.00" />
+              <Input type="number" step="0.01" name="amount" required defaultValue={editingCost?.amount ?? ''} placeholder="0.00" />
             </Field>
             <Field label="Nº Fatura">
-              <Input name="invoiceNumber" placeholder="FT 2026/001" />
+              <Input name="invoiceNumber" defaultValue={editingCost?.invoiceNumber || ''} placeholder="FT 2026/001" />
             </Field>
           </div>
           <Field label="Estado">
-            <Select name="status" defaultValue="Pendente">
+            <Select name="status" defaultValue={editingCost?.status || 'Pendente'}>
               <option value="Pendente">Pendente</option>
               <option value="Aprovado">Aprovado</option>
               <option value="Pago">Pago</option>
             </Select>
           </Field>
-          <DrawerActions onCancel={() => setDrawerOpen(false)} saving={saving} submitLabel="Registar Custo" />
+          <DrawerActions
+            onCancel={() => {
+              setDrawerOpen(false);
+              setEditingCost(null);
+            }}
+            saving={saving}
+            submitLabel={editingCost ? 'Guardar Alterações' : 'Registar Custo'}
+          />
         </form>
       </Drawer>
     </div>

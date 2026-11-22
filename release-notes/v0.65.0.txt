@@ -1,0 +1,4 @@
+Edição direta ao clicar em qualquer linha (Projetos, Custos/Faturas, Camiões, Viagens, Alojamento, Ocorrências, Fornecedores e Colaboradores) no painel lateral.
+Capa Operacional interativa (19 alíneas agrupadas) integrada na fase Preparar da Ficha da Feira, sincronizada com a percentagem de preparação e O que falta.
+Cotações de Frete com destaque de Melhor Preço e Adjudicação em 1 clique dentro de Transportes, lançando automaticamente o custo em Camiões e concluindo a alínea da Capa.
+Rooming List integrada em Alojamento com atribuição de hóspedes por hotel, cópia rápida para Email/WhatsApp e impressão A4.

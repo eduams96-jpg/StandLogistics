@@ -11,6 +11,7 @@ export function SuppliersPage() {
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState('');
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(() => {
@@ -34,14 +35,19 @@ export function SuppliersPage() {
     );
   }, [suppliers, q]);
 
-  async function handleCreate(e) {
+  async function handleSave(e) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     const body = Object.fromEntries(fd.entries());
     setSaving(true);
     try {
-      await api('/records/supplier', { method: 'POST', json: body });
+      if (editing?.id) {
+        await api(`/records/supplier/${encodeURIComponent(editing.id)}`, { method: 'PATCH', json: body });
+      } else {
+        await api('/records/supplier', { method: 'POST', json: body });
+      }
       setDrawerOpen(false);
+      setEditing(null);
       load();
     } finally {
       setSaving(false);
@@ -66,7 +72,10 @@ export function SuppliersPage() {
           </div>
           <button
             type="button"
-            onClick={() => setDrawerOpen(true)}
+            onClick={() => {
+              setEditing(null);
+              setDrawerOpen(true);
+            }}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-zinc-900 text-white text-[12px] font-medium hover:bg-zinc-800 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -93,7 +102,14 @@ export function SuppliersPage() {
             </thead>
             <tbody className="divide-y divide-zinc-100">
               {filtered.map((s) => (
-                <tr key={s.id} className="hover:bg-zinc-50/90">
+                <tr
+                  key={s.id}
+                  onClick={() => {
+                    setEditing(s);
+                    setDrawerOpen(true);
+                  }}
+                  className="hover:bg-zinc-50/90 cursor-pointer"
+                >
                   <td className="py-2.5 pl-5 pr-3 font-medium text-zinc-900">
                     <div className="flex items-center gap-2.5">
                       <Avatar name={s.name} shape="square" />
@@ -131,14 +147,21 @@ export function SuppliersPage() {
         )}
       </div>
 
-      <Drawer open={drawerOpen} title="Novo Fornecedor" onClose={() => setDrawerOpen(false)}>
-        <form onSubmit={handleCreate} className="space-y-3">
+      <Drawer
+        open={drawerOpen}
+        title={editing ? 'Editar Fornecedor' : 'Novo Fornecedor'}
+        onClose={() => {
+          setDrawerOpen(false);
+          setEditing(null);
+        }}
+      >
+        <form key={editing?.id || 'new-supplier'} onSubmit={handleSave} className="space-y-3">
           <Field label="Nome da Empresa" required>
-            <Input name="name" required placeholder="Ex: Transibérica Lda" />
+            <Input name="name" required defaultValue={editing?.name || ''} placeholder="Ex: Transibérica Lda" />
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Categoria">
-              <Select name="category" defaultValue="Transporte">
+              <Select name="category" defaultValue={editing?.category || 'Transporte'}>
                 <option value="Transporte">Transporte</option>
                 <option value="Viagens">Viagens</option>
                 <option value="Hotel / Alojamento">Hotel / Alojamento</option>
@@ -148,24 +171,31 @@ export function SuppliersPage() {
               </Select>
             </Field>
             <Field label="País">
-              <Input name="country" placeholder="Portugal" />
+              <Input name="country" defaultValue={editing?.country || ''} placeholder="Portugal" />
             </Field>
           </div>
           <Field label="Pessoa de Contacto">
-            <Input name="contactName" placeholder="Ex: Ana Martins" />
+            <Input name="contactName" defaultValue={editing?.contactName || ''} placeholder="Ex: Ana Martins" />
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Email">
-              <Input type="email" name="email" placeholder="geral@empresa.pt" />
+              <Input type="email" name="email" defaultValue={editing?.email || ''} placeholder="geral@empresa.pt" />
             </Field>
             <Field label="Telefone">
-              <Input name="phone" placeholder="+351 910 000 000" />
+              <Input name="phone" defaultValue={editing?.phone || ''} placeholder="+351 910 000 000" />
             </Field>
           </div>
           <Field label="Notas">
-            <Textarea name="notes" rows={2} />
+            <Textarea name="notes" rows={2} defaultValue={editing?.notes || ''} />
           </Field>
-          <DrawerActions onCancel={() => setDrawerOpen(false)} saving={saving} submitLabel="Criar Fornecedor" />
+          <DrawerActions
+            onCancel={() => {
+              setDrawerOpen(false);
+              setEditing(null);
+            }}
+            saving={saving}
+            submitLabel={editing ? 'Guardar Alterações' : 'Criar Fornecedor'}
+          />
         </form>
       </Drawer>
     </div>
