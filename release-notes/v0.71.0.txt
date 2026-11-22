@@ -1,0 +1,2 @@
+Configuração de Email (SMTP) e Resumo Semanal por Email integrada diretamente no ecrã Definições, concluindo a autonomia total da nova interface React + Tailwind v4.
+Novo instalador nativo Windows (StandLogistics_v0.71.0_Setup.exe) compilado com toda a nova interface v2 pronta a instalar em máquinas novas sem precisar de atualizações intermédias.

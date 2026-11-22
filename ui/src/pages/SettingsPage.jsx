@@ -9,6 +9,8 @@ import {
   RotateCcw,
   Users,
   Plus,
+  Mail,
+  Send,
 } from 'lucide-react';
 import { api, fmtDate } from '../lib/api.js';
 import { Badge } from '../components/Badge.jsx';
@@ -21,10 +23,12 @@ export function SettingsPage() {
   const [backups, setBackups] = useState([]);
   const [updateStatus, setUpdateStatus] = useState(null);
   const [users, setUsers] = useState([]);
+  const [autoStatus, setAutoStatus] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [userDrawer, setUserDrawer] = useState(false);
+  const [smtpDrawer, setSmtpDrawer] = useState(false);
   const [savingUser, setSavingUser] = useState(false);
 
   const load = useCallback(() => {
@@ -34,12 +38,14 @@ export function SettingsPage() {
       api('/backups').catch(() => ({ items: [] })),
       api('/update/status').catch(() => null),
       api('/users').catch(() => ({ items: [] })),
+      api('/automations/status').catch(() => null),
     ])
-      .then(([h, b, u, us]) => {
+      .then(([h, b, u, us, au]) => {
         setHealth(h);
         setBackups(b?.items || []);
         setUpdateStatus(u);
         setUsers(us?.items || []);
+        setAutoStatus(au);
       })
       .finally(() => setLoading(false));
   }, []);
@@ -142,6 +148,54 @@ export function SettingsPage() {
       setMsg(`Erro ao criar utilizador: ${err.message}`);
     } finally {
       setSavingUser(false);
+    }
+  }
+
+  async function handleSaveSmtp(e) {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    setBusy(true);
+    setMsg('');
+    try {
+      await api('/email/config', {
+        method: 'PUT',
+        json: {
+          host: fd.get('host'),
+          port: Number(fd.get('port') || 587),
+          user: fd.get('user'),
+          pass: fd.get('pass') || undefined,
+          from: fd.get('from'),
+          secure: fd.get('secure') === 'on',
+        },
+      });
+      await api('/automations/rules', {
+        method: 'PUT',
+        json: {
+          weeklySummaryEnabled: fd.get('weeklySummaryEnabled') === 'on',
+          recipients: fd.get('recipients') || '',
+        },
+      });
+      setSmtpDrawer(false);
+      setMsg('Configuração SMTP & Resumo Semanal guardada.');
+      load();
+    } catch (err) {
+      setMsg(`Erro ao guardar SMTP: ${err.message}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleSendWeekly() {
+    setBusy(true);
+    setMsg('');
+    try {
+      await api('/automations/weekly-send', { method: 'POST' });
+      setMsg('Resumo semanal enviado por email.');
+      load();
+    } catch (err) {
+      setMsg(`Erro ao enviar resumo semanal: ${err.message}`);
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -357,6 +411,44 @@ export function SettingsPage() {
         </div>
       </section>
 
+      {/* Email (SMTP) & Weekly Summary */}
+      <section className="px-6 py-5">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <Mail className="w-4 h-4 text-zinc-500" />
+            <div>
+              <h2 className="text-[14px] font-semibold text-zinc-900">Email (SMTP) & Resumo Semanal</h2>
+              <p className="text-[12px] text-zinc-500">
+                Envio automático do resumo operacional semanal e alertas por email.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Badge tone={autoStatus?.smtp?.configured ? 'ok' : 'muted'}>
+              {autoStatus?.smtp?.configured ? `SMTP: ${autoStatus.smtp.host}` : 'SMTP por configurar'}
+            </Badge>
+            {autoStatus?.smtp?.configured && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={handleSendWeekly}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-zinc-200 bg-white text-[12px] font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer"
+              >
+                <Send className="w-3.5 h-3.5" />
+                Enviar Resumo Agora
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setSmtpDrawer(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-zinc-200 bg-white text-[12px] font-medium text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950 cursor-pointer"
+            >
+              Configurar SMTP
+            </button>
+          </div>
+        </div>
+      </section>
+
       {/* Classic fallback */}
       <section className="px-6 py-5 flex items-center justify-between gap-4">
         <div className="flex items-center gap-2.5">
@@ -376,6 +468,52 @@ export function SettingsPage() {
           <ExternalLink className="w-3.5 h-3.5" />
         </a>
       </section>
+
+      <Drawer open={smtpDrawer} title="Configurar Email (SMTP) & Resumo Semanal" onClose={() => setSmtpDrawer(false)}>
+        <form onSubmit={handleSaveSmtp} className="space-y-3">
+          <div className="grid grid-cols-3 gap-3">
+            <div className="col-span-2">
+              <Field label="Servidor SMTP" required>
+                <Input name="host" required defaultValue={autoStatus?.smtp?.host || ''} placeholder="smtp.office365.com" />
+              </Field>
+            </div>
+            <Field label="Porta">
+              <Input type="number" name="port" defaultValue={autoStatus?.smtp?.port || 587} />
+            </Field>
+          </div>
+          <Field label="Utilizador / Email de envio" required>
+            <Input name="user" required defaultValue={autoStatus?.smtp?.user || ''} placeholder="operacoes@empresa.pt" />
+          </Field>
+          <Field label="Palavra-passe SMTP" hint="Deixa em branco para manter a atual">
+            <Input type="password" name="pass" placeholder="••••••••" />
+          </Field>
+          <Field label="Remetente (From)">
+            <Input name="from" defaultValue={autoStatus?.smtp?.from || ''} placeholder="Stand Logistics <operacoes@empresa.pt>" />
+          </Field>
+          <Field label="Destinatários do Resumo Semanal (separados por vírgula)">
+            <Input
+              name="recipients"
+              defaultValue={autoStatus?.rules?.recipients || ''}
+              placeholder="direcao@empresa.pt, logistica@empresa.pt"
+            />
+          </Field>
+          <div className="space-y-2 pt-1 text-[12.5px] text-zinc-700">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" name="secure" defaultChecked={!!autoStatus?.smtp?.secure} />
+              Usar SSL/TLS direto (porta 465)
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                name="weeklySummaryEnabled"
+                defaultChecked={!!autoStatus?.rules?.weeklySummaryEnabled}
+              />
+              Ativar envio automático do resumo semanal
+            </label>
+          </div>
+          <DrawerActions onCancel={() => setSmtpDrawer(false)} saving={busy} submitLabel="Guardar SMTP" />
+        </form>
+      </Drawer>
 
       <Drawer open={userDrawer} title="Novo Utilizador" onClose={() => setUserDrawer(false)}>
         <form onSubmit={handleCreateUser} className="space-y-3">
