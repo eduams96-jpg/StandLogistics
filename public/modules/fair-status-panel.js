@@ -21,9 +21,9 @@ function itemHtml(p, i, { esc, fmtDate, today }) {
     ? `<small class="fs-when${late ? ' late' : ''}">${fmtDate(p.prazo)}${late ? ' · atrasado' : ''}</small>`
     : '';
   return (
-    `<li class="fs-item ${p.gravidade}"><span class="fs-area">${esc(AREA_LABELS[p.area])}</span>` +
-    `<span class="fs-text">${esc(p.texto)}</span>${when}` +
-    `<button type="button" class="btn compact" data-status-go="${i}" title="Abrir">→</button></li>`
+    `<li class="fs-item ${p.gravidade}"><div class="fs-item-body"><span class="fs-area">${esc(AREA_LABELS[p.area])}</span>` +
+    `<span class="fs-text">${esc(p.texto)}</span>${when}</div>` +
+    `<button type="button" class="btn compact fs-go" data-status-go="${i}" title="Abrir">→</button></li>`
   );
 }
 
@@ -74,7 +74,7 @@ export function statusPanelHtml(status, { esc = String, fmtDate = (v) => v, toda
   <div class="card-head" data-status-head><div><h4>O que falta</h4><small>Fase atual: <b>${FASE[status.fase]}</b></small></div>
     <div class="actions"><span class="cm-health ${s.estado}">${ICON[s.estado]} ${s.label} · ${s.ok}/${s.total} áreas em dia</span><span class="fs-prep">Preparação ${prep.pct}%</span>
     <button type="button" class="btn" id="cmQuickBtn" title="Também com a tecla +">＋ Criar <kbd>+</kbd></button>
-    <button type="button" class="btn" id="cmCopySummary" title="Resumo para a direção (e-mail / WhatsApp)">📋 Copiar resumo</button>
+    <button type="button" class="btn" id="cmCopySummary" title="Resumo para a direção (e-mail / WhatsApp)">Copiar resumo</button>
     </div></div>
   ${pendencias.length ? `<ul class="fs-list fs-top">${top}</ul>` : '<p class="fs-empty">Tudo em dia nesta fase.</p>'}
   <details class="fs-all"><summary data-status-all>Ver tudo (${pendencias.length})</summary>

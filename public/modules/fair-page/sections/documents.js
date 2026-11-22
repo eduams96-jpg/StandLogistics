@@ -16,12 +16,11 @@ export function documentsSectionHtml({ d, esc, canEdit }) {
     d.files
       .slice(0, 8)
       .map((x) => fileRow(x, esc))
-      .join('') ||
-    '<div class="empty helpful">Sem ficheiros. Arrasta propostas, plantas, credenciais ou documentos para a caixa acima.</div>';
+      .join('') || '<div class="empty helpful">Sem ficheiros anexados.</div>';
   return (
     `<section class="card ${d.files.length ? '' : 'fair-empty-section'}" id="fairSecDocs" ${phaseAttr('fairSecDocs')}>` +
-    `<div class="card-head"><h4>Central de Documentos</h4>${add}</div>` +
+    `<div class="card-head"><h4>Documentos</h4>${add}</div>` +
     `<div id="fairDropzone" class="dropzone"><b>Arrasta ficheiros para aqui</b>` +
-    `<span>ou clica para escolher · máximo 25 MB por ficheiro</span></div>${rows}</section>`
+    `<span>ou clica para escolher · máx. 25 MB</span></div>${rows}</section>`
   );
 }

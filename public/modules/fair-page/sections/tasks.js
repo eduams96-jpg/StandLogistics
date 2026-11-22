@@ -29,15 +29,12 @@ export function tasksSectionHtml(v) {
   ].slice(0, 12);
   const rows =
     points.map((x) => pointRow(x, v)).join('') ||
-    `<div class="mini-row"><span><b>${capaRows.filter((c) => c.completed).length}/${capaRows.length}</b> ` +
-      `alíneas da Capa concluídas · Clica em <b>📋 Abrir Capa Completa</b> para gerir estados, ` +
-      `quem trata (Nós/Cliente) e prazos.</span></div>`;
+    `<div class="mini-row"><span><b>${capaRows.filter((c) => c.completed).length}/${capaRows.length}</b> alíneas da Capa concluídas.</span></div>`;
   return (
     `<section class="card" id="fairSecTasks" ${phaseAttr('fairSecTasks')}><div class="card-head">` +
-    `<div><h4>📋 Capa da Feira & Requisitos / Tarefas</h4><small>Alíneas operacionais, Quem Trata (Nós/Cliente) ` +
-    `e Datas Limite sincronizadas com Alertas e Hoje</small></div><div class="actions">` +
-    `<button class="btn primary" id="fairOpenCapaSection">📋 Abrir Capa Completa</button>` +
-    (v.canEdit === false ? '' : '<button class="btn" id="fairAddPoint">+ Alínea / Ponto</button>') +
+    `<h4>Capa & Requisitos / Tarefas</h4><div class="actions">` +
+    `<button class="btn" id="fairOpenCapaSection">Abrir Capa</button>` +
+    (v.canEdit === false ? '' : '<button class="btn" id="fairAddPoint">+ Ponto</button>') +
     `<button class="btn" id="fairCompleteBulk">Concluir em massa</button></div></div>${rows}</section>`
   );
 }

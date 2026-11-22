@@ -3238,17 +3238,37 @@ header h2 {
 }
 
 .fair-workspace-rail .fs-item {
-  grid-template-columns: 1fr auto;
-  gap: 4px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
-.fair-workspace-rail .fs-area {
-  grid-column: 1 / -1;
+.fs-item-body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
 }
 
 .fair-workspace-rail .fs-go {
-  grid-column: 2;
-  justify-self: end;
+  flex: none;
+}
+
+.fair-detail-grid .card > .card-head {
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--sl-border-subtle);
+}
+
+.fair-detail-grid .empty,
+.fair-detail-grid .empty.helpful {
+  padding: 14px 16px;
+}
+
+.fair-pair {
+  grid-template-columns: 1fr;
+  gap: 12px;
 }
 
 @media (max-width: 1200px) {

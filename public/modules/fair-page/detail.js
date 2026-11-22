@@ -245,9 +245,9 @@ export function createFairDetail(ctx, h) {
       `<div class="fair-page" data-tab="${tab}"><div class="fair-detail-head"><div><button class="btn"
         id="fairBack">← Feiras</button><span class="tag">${esc(f.state || '—')}</span>${phaseTagHtml(fst.fase)}<h3>${esc(f.name || 'Feira')}</h3>
         <p>${esc([f.city, f.country, f.venue].filter(Boolean).join(' · '))} · ${fmtDate(b.start)} → ${fmtDate(b.end)}</p></div><div class="actions fair-head-actions"><button class="btn"
-        id="fairNotesBtn" title="Bloco de Notas desta Feira">📝 Notas</button><button class="btn primary" id="fairEdit">Editar</button><details class="fair-more"><summary class="btn"
+        id="fairNotesBtn" title="Bloco de Notas desta Feira">Notas</button><button class="btn primary" id="fairEdit">Editar</button><details class="fair-more"><summary class="btn"
         title="Mais ações da Feira">Mais ▾</summary><div class="fair-more-menu"><button class="btn" id="fairCloneQuick"
-        title="Duplicar Feira para Nova Edição em segundos">🔄 Duplicar Edição</button><button class="btn" id="fairSaveTemplate">Guardar modelo</button><button class="btn"
+        title="Duplicar Feira para Nova Edição em segundos">Duplicar Edição</button><button class="btn" id="fairSaveTemplate">Guardar modelo</button><button class="btn"
         id="fairBulk">Operações em massa</button><button class="btn" id="fairDossier">Dossier / PDF</button>
         <hr>${fairActive(f) ? '<button class="btn danger" id="fairClose">Encerrar Feira</button>' : '<button class="btn primary" id="fairReopen">Reabrir Feira</button>'}</div></details></div></div>
     ${fairTabsHtml(fst, tab)}

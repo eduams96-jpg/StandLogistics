@@ -11,7 +11,7 @@ function contextHtml({ fairContext: fc, euro }) {
   const over = fc.budget && fc.committed > fc.budget ? 'bad' : '';
   return (
     `<section class="card fair-span2" id="fairSecContext" ${phaseAttr('fairSecContext')}>` +
-    `<div class="card-head"><div><h4>Contexto da Feira</h4><small>Resumo da Feira.</small></div></div>` +
+    `<div class="card-head"><h4>Contexto da Feira</h4></div>` +
     `<div class="fair-context-strip"><div><span>Projetos</span><b>${fc.projects}</b></div>` +
     `<div><span>Ficheiros</span><b>${fc.files}</b></div>` +
     `<div><span>Orçamento</span><b>${euro(fc.budget)}</b></div>` +

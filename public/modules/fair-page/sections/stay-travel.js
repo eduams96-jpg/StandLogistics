@@ -9,12 +9,11 @@ function stayHtml({ d, esc, fmtDate, euro, stayPeople, roomingGridHtml, accommod
       .map((x) =>
         roomingGridHtml(x, { rooms: accommodationRooms(x), people: stayPeople, esc, fmtDate, euro }),
       )
-      .join('') ||
-    '<div class="empty helpful">Sem alojamento. Cria um em + Alojamento: os quartos ficam logo sugeridos aqui.</div>';
+      .join('') || '<div class="empty helpful">Sem alojamento registado.</div>';
   return (
     `<section class="card ${d.accommodation.length ? '' : 'fair-empty-section'}" id="fairSecStay">` +
     `<div class="card-head"><h4>Alojamento</h4><div class="actions">` +
-    `<button class="btn" id="fairRoomingList" title="Gerar Rooming List para o Hotel (Email / PDF)">🏨 Rooming List</button>` +
+    `<button class="btn" id="fairRoomingList" title="Gerar Rooming List para o Hotel (Email / PDF)">Rooming List</button>` +
     `${canEdit === false ? '' : '<button class="btn" id="fairAddStay">+ Alojamento</button>'}</div></div>` +
     `<div id="fairRoomingGrids">${grids}</div></section>`
   );
@@ -54,19 +53,17 @@ function travelRow(t, { esc, fmtDate, euro, wm }) {
 
 const travelActions = (canEdit) =>
   '<button class="btn" id="fairTravelAgencyBtn" title="Lista para Agência de Viagens & Itinerários Individuais">' +
-  '✈️ Agência & Itinerários</button>' +
+  'Agência & Itinerários</button>' +
   '<button class="btn" id="fairTripAdjMap" title="Voos, hotel e rent-a-car num só quadro de adjudicação">' +
-  '🧾 Mapa de adjudicação</button>' +
-  (canEdit === false
-    ? ''
-    : '<button class="btn primary" id="fairAddTravel">+ Viagem / Hotel / Carro</button>') +
+  'Mapa de adjudicação</button>' +
+  (canEdit === false ? '' : '<button class="btn" id="fairAddTravel">+ Deslocação</button>') +
   '<button class="btn" id="fairTravelBulk">Estados em massa</button>';
 
 function travelHtml(v) {
   const { d } = v;
   const rows =
     d.travel.map((t) => travelRow(t, v)).join('') ||
-    '<div class="empty helpful">Sem viagens. Cria a primeira quando definires deslocações.</div>';
+    '<div class="empty helpful">Sem viagens registadas.</div>';
   return (
     `<section class="card ${d.travel.length ? '' : 'fair-empty-section'}" id="fairSecTravel">` +
     `<div class="card-head"><h4>Viagens</h4><div class="actions">${travelActions(v.canEdit)}</div></div>${rows}</section>`
