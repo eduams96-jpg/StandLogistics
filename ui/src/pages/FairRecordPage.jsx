@@ -13,11 +13,15 @@ import {
   FileText,
   Pencil,
   BedDouble,
+  Plus,
+  AlertTriangle,
+  CheckSquare,
+  Square,
 } from 'lucide-react';
 import { api, fmtDate, euro } from '../lib/api.js';
 import { Badge, StatusDot } from '../components/Badge.jsx';
 import { Avatar } from '../components/Avatar.jsx';
-import { Drawer } from '../components/Drawer.jsx';
+import { FairRecordDrawers } from './FairRecordDrawers.jsx';
 import { fairStatus, AREA_LABELS } from '@models/fair-status/index.js';
 import { fairMoney } from '@models/money/fair-money.js';
 import { fairPeople } from '@models/people/fair-people.js';
@@ -136,6 +140,37 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
       setSaving(false);
     }
   }
+
+  async function createRecord(type, payload) {
+    setSaving(true);
+    try {
+      await api(`/records/${encodeURIComponent(type)}`, { method: 'POST', json: payload });
+      setDrawer(null);
+      await load();
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function toggleTask(t) {
+    const nextDone = !(t.done || t.status === 'Concluída');
+    await api(`/records/task/${encodeURIComponent(t.id)}`, {
+      method: 'PATCH',
+      json: { done: nextDone, status: nextDone ? 'Concluída' : 'Aberta' },
+    });
+    load();
+  }
+
+  const addBtn = (label, targetDrawer) => (
+    <button
+      type="button"
+      onClick={() => setDrawer(targetDrawer)}
+      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-zinc-200 bg-white text-[11.5px] font-medium text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950 transition-colors cursor-pointer"
+    >
+      <Plus className="w-3.5 h-3.5" />
+      {label}
+    </button>
+  );
 
   if (loading && !ws) {
     return <div className="p-8 text-zinc-400 text-[12.5px]">A carregar ficha da feira…</div>;
@@ -365,7 +400,12 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
         <div className="flex-1 overflow-y-auto">
           {showPhase('orcamentar') && (
             <>
-              <Section icon={FolderKanban} title="Projetos / Stands" count={(ws.project || []).length}>
+              <Section
+                icon={FolderKanban}
+                title="Projetos / Stands"
+                count={(ws.project || []).length}
+                action={addBtn('Projeto', 'add-project')}
+              >
                 {!(ws.project || []).length ? (
                   <div className="px-6 py-6 text-[12.5px] text-zinc-400">Sem projetos registados.</div>
                 ) : (
@@ -396,7 +436,17 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
                 )}
               </Section>
 
-              <Section icon={Wallet} title="Apuramento de Custos" count={money.rubricas.length}>
+              <Section
+                icon={Wallet}
+                title="Apuramento de Custos"
+                count={money.rubricas.length}
+                action={
+                  <>
+                    {addBtn('Orçamento', 'add-budget')}
+                    {addBtn('Custo / Fatura', 'add-cost')}
+                  </>
+                }
+              >
                 <div className="grid grid-cols-4 border-b border-zinc-100 divide-x divide-zinc-100 bg-zinc-50/30">
                   {[
                     ['Orçamentado', euro(money.totais.orcamentado), 'text-zinc-900'],
@@ -452,7 +502,12 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
 
           {showPhase('preparar') && (
             <>
-              <Section icon={Users} title="Equipa & Credenciação" count={people.pessoas.length}>
+              <Section
+                icon={Users}
+                title="Equipa & Credenciação"
+                count={people.pessoas.length}
+                action={addBtn('Pessoa', 'add-team')}
+              >
                 {!people.pessoas.length ? (
                   <div className="px-6 py-6 text-[12.5px] text-zinc-400">Sem pessoas atribuídas a esta feira.</div>
                 ) : (
@@ -525,7 +580,7 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
                 )}
               </Section>
 
-              <Section icon={Truck} title="Transportes">
+              <Section icon={Truck} title="Transportes" action={addBtn('Transporte', 'add-truck')}>
                 <div className="grid grid-cols-2 divide-x divide-zinc-100">
                   {['ida', 'volta'].map((leg) => {
                     const p = transport.pernas[leg];
@@ -563,7 +618,12 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
                 </div>
               </Section>
 
-              <Section icon={Plane} title="Viagens" count={(ws.travel || []).length}>
+              <Section
+                icon={Plane}
+                title="Viagens"
+                count={(ws.travel || []).length}
+                action={addBtn('Viagem', 'add-travel')}
+              >
                 {!(ws.travel || []).length ? (
                   <div className="px-6 py-5 text-[12.5px] text-zinc-400">Sem viagens registadas.</div>
                 ) : (
@@ -592,101 +652,145 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
                   </div>
                 )}
               </Section>
+
+              <Section
+                icon={BedDouble}
+                title="Alojamento"
+                count={(ws.accommodation || []).length}
+                action={addBtn('Alojamento', 'add-accommodation')}
+              >
+                {!(ws.accommodation || []).length ? (
+                  <div className="px-6 py-5 text-[12.5px] text-zinc-400">Sem alojamento registado.</div>
+                ) : (
+                  <div className="divide-y divide-zinc-100">
+                    {ws.accommodation.map((a) => (
+                      <div key={a.id} className="px-6 py-3 flex items-center justify-between gap-4 hover:bg-zinc-50/90">
+                        <div className="flex items-center gap-3">
+                          <span className="w-7 h-7 rounded-md bg-zinc-100 text-zinc-600 grid place-items-center">
+                            <BedDouble className="w-3.5 h-3.5" />
+                          </span>
+                          <div>
+                            <div className="font-medium text-zinc-900">{a.name || a.hotel || 'Hotel'}</div>
+                            <div className="text-[11.5px] text-zinc-500 tabular-nums">
+                              {fmtDate(a.checkIn)} → {fmtDate(a.checkOut)}
+                            </div>
+                          </div>
+                        </div>
+                        <Badge tone={a.status === 'Confirmado' || a.status === 'Pago' ? 'ok' : 'warn'}>
+                          {a.status || 'Por reservar'}
+                        </Badge>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </Section>
             </>
           )}
 
           {(showPhase('montar') || showPhase('feira') || showPhase('fechar')) && (
-            <Section icon={FileText} title="Tarefas, Documentos & Encerramento">
-              <div className="px-6 py-5 text-[12.5px] text-zinc-500 space-y-1">
-                <div>
-                  Requisitos / Tarefas abertas:{' '}
-                  <b className="text-zinc-900">{(ws.task || []).length + (ws.requirement || []).length}</b>
-                </div>
-                <div>
-                  Ficheiros anexados: <b className="text-zinc-900">{(ws.files || []).length}</b>
-                </div>
-              </div>
-            </Section>
+            <>
+              <Section
+                icon={CheckSquare}
+                title="Tarefas & Requisitos"
+                count={(ws.task || []).length}
+                action={addBtn('Tarefa', 'add-task')}
+              >
+                {!(ws.task || []).length ? (
+                  <div className="px-6 py-5 text-[12.5px] text-zinc-400">Sem tarefas registadas nesta feira.</div>
+                ) : (
+                  <div className="divide-y divide-zinc-100">
+                    {ws.task.map((t) => {
+                      const done = !!(t.done || t.status === 'Concluída');
+                      return (
+                        <div
+                          key={t.id}
+                          onClick={() => toggleTask(t)}
+                          className="px-6 py-3 flex items-center justify-between gap-4 hover:bg-zinc-50/90 cursor-pointer"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            {done ? (
+                              <CheckSquare className="w-4 h-4 text-emerald-600 shrink-0" />
+                            ) : (
+                              <Square className="w-4 h-4 text-zinc-300 shrink-0" />
+                            )}
+                            <span
+                              className={`text-[13px] truncate ${
+                                done ? 'line-through text-zinc-400' : 'text-zinc-900 font-medium'
+                              }`}
+                            >
+                              {t.title || t.name || 'Tarefa'}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            {t.dueDate && (
+                              <span className="text-[11.5px] text-zinc-500 tabular-nums">{fmtDate(t.dueDate)}</span>
+                            )}
+                            <Badge tone={done ? 'ok' : t.priority === 'Alta' ? 'bad' : 'muted'}>
+                              {done ? 'Concluída' : t.priority || 'Aberta'}
+                            </Badge>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </Section>
+
+              <Section
+                icon={AlertTriangle}
+                title="Ocorrências em Obra / Feira"
+                count={(ws.occurrence || []).length}
+                action={addBtn('Ocorrência', 'add-occurrence')}
+              >
+                {!(ws.occurrence || []).length ? (
+                  <div className="px-6 py-5 text-[12.5px] text-zinc-400">Sem ocorrências registadas.</div>
+                ) : (
+                  <div className="divide-y divide-zinc-100">
+                    {ws.occurrence.map((o) => (
+                      <div key={o.id} className="px-6 py-3 flex items-center justify-between gap-4 hover:bg-zinc-50/90">
+                        <div className="min-w-0">
+                          <div className="font-medium text-zinc-900 text-[13px]">{o.title || o.description}</div>
+                          {o.notes && <div className="text-[11.5px] text-zinc-500 truncate mt-0.5">{o.notes}</div>}
+                        </div>
+                        <Badge tone={o.severity === 'Crítica' ? 'bad' : o.status === 'Resolvida' ? 'ok' : 'warn'}>
+                          {o.severity || o.status || 'Aberta'}
+                        </Badge>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </Section>
+
+              <Section icon={FileText} title="Documentos & Ficheiros" count={(ws.files || []).length}>
+                {!(ws.files || []).length ? (
+                  <div className="px-6 py-5 text-[12.5px] text-zinc-400">Sem ficheiros anexados a esta feira.</div>
+                ) : (
+                  <div className="divide-y divide-zinc-100">
+                    {ws.files.map((fl) => (
+                      <div key={fl.id} className="px-6 py-2.5 flex items-center justify-between text-[12.5px]">
+                        <span className="text-zinc-800 font-medium truncate">{fl.originalName || fl.name}</span>
+                        <span className="text-[11px] text-zinc-400 tabular-nums">
+                          {Math.round((fl.size || 0) / 1024)} KB
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </Section>
+            </>
           )}
         </div>
       </div>
 
-      {/* Slide-over Drawer: Edit Fair */}
-      <Drawer open={drawer === 'edit-fair'} title="Editar Feira" subtitle={f.name} onClose={() => setDrawer(null)}>
-        <form id="editFairV2Form" onSubmit={saveFairEdit} className="space-y-3 text-[12.5px]">
-          <label className="block">
-            <span className="text-zinc-600 font-medium">Nome</span>
-            <input
-              name="name"
-              defaultValue={f.name || ''}
-              required
-              className="mt-1 w-full border border-zinc-200 rounded-md px-3 py-1.5 outline-none focus:border-zinc-500"
-            />
-          </label>
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block">
-              <span className="text-zinc-600 font-medium">Cidade</span>
-              <input
-                name="city"
-                defaultValue={f.city || ''}
-                className="mt-1 w-full border border-zinc-200 rounded-md px-3 py-1.5 outline-none focus:border-zinc-500"
-              />
-            </label>
-            <label className="block">
-              <span className="text-zinc-600 font-medium">País</span>
-              <input
-                name="country"
-                defaultValue={f.country || ''}
-                className="mt-1 w-full border border-zinc-200 rounded-md px-3 py-1.5 outline-none focus:border-zinc-500"
-              />
-            </label>
-          </div>
-          <label className="block">
-            <span className="text-zinc-600 font-medium">Recinto</span>
-            <input
-              name="venue"
-              defaultValue={f.venue || ''}
-              className="mt-1 w-full border border-zinc-200 rounded-md px-3 py-1.5 outline-none focus:border-zinc-500"
-            />
-          </label>
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block">
-              <span className="text-zinc-600 font-medium">Início Evento</span>
-              <input
-                type="date"
-                name="eventStart"
-                defaultValue={String(f.eventStart || '').slice(0, 10)}
-                className="mt-1 w-full border border-zinc-200 rounded-md px-3 py-1.5 outline-none focus:border-zinc-500"
-              />
-            </label>
-            <label className="block">
-              <span className="text-zinc-600 font-medium">Fim Evento</span>
-              <input
-                type="date"
-                name="eventEnd"
-                defaultValue={String(f.eventEnd || '').slice(0, 10)}
-                className="mt-1 w-full border border-zinc-200 rounded-md px-3 py-1.5 outline-none focus:border-zinc-500"
-              />
-            </label>
-          </div>
-          <div className="pt-4 flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setDrawer(null)}
-              className="px-3 py-1.5 rounded-md border border-zinc-200 text-zinc-700 hover:bg-zinc-50 cursor-pointer"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="px-3.5 py-1.5 rounded-md bg-zinc-900 text-white font-medium hover:bg-zinc-800 cursor-pointer"
-            >
-              {saving ? 'A guardar…' : 'Guardar'}
-            </button>
-          </div>
-        </form>
-      </Drawer>
+      <FairRecordDrawers
+        drawer={drawer}
+        fair={f}
+        workers={ws.workers || []}
+        saving={saving}
+        onClose={() => setDrawer(null)}
+        onSaveFair={saveFairEdit}
+        onCreateRecord={createRecord}
+      />
     </div>
   );
 }

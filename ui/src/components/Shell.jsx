@@ -12,7 +12,6 @@ import {
   FileText,
   Search,
   LogOut,
-  ArrowUpRight,
 } from 'lucide-react';
 
 const NAV_GROUPS = [
@@ -21,25 +20,25 @@ const NAV_GROUPS = [
     items: [
       { id: 'today', label: 'Hoje', icon: Zap },
       { id: 'fairs', label: 'Feiras', icon: Globe },
-      { id: 'alerts', label: 'Alertas', icon: Bell, legacy: true },
+      { id: 'alerts', label: 'Alertas', icon: Bell },
     ],
   },
   {
     label: 'Orçamentar',
     items: [
-      { id: 'projects', label: 'Projetos', icon: FolderKanban, legacy: true },
-      { id: 'money', label: 'Dinheiro', icon: CircleEuro, legacy: true },
-      { id: 'suppliers', label: 'Fornecedores', icon: Building2, legacy: true },
+      { id: 'projects', label: 'Projetos', icon: FolderKanban },
+      { id: 'money', label: 'Dinheiro', icon: CircleEuro },
+      { id: 'suppliers', label: 'Fornecedores', icon: Building2 },
     ],
   },
   {
     label: 'Preparar',
     items: [
-      { id: 'planning', label: 'Planeamento', icon: Calendar, legacy: true },
-      { id: 'team', label: 'Equipa', icon: Users, legacy: true },
-      { id: 'travel', label: 'Viagens', icon: Plane, legacy: true },
-      { id: 'fleet', label: 'Transportes', icon: Truck, legacy: true },
-      { id: 'documents', label: 'Documentação', icon: FileText, legacy: true },
+      { id: 'planning', label: 'Planeamento', icon: Calendar },
+      { id: 'team', label: 'Equipa', icon: Users },
+      { id: 'travel', label: 'Viagens', icon: Plane },
+      { id: 'fleet', label: 'Transportes', icon: Truck },
+      { id: 'documents', label: 'Documentação', icon: FileText },
     ],
   },
 ];
@@ -55,7 +54,7 @@ export function Shell({ page, user, breadcrumb, actions, onNavigate, onSearch, o
           </div>
           <div className="min-w-0">
             <div className="text-[13px] font-semibold leading-tight truncate">Stand Logistics</div>
-            <div className="text-[10.5px] text-zinc-500">v2 Preview</div>
+            <div className="text-[10.5px] text-zinc-500">Operações</div>
           </div>
         </div>
 
@@ -95,7 +94,6 @@ export function Shell({ page, user, breadcrumb, actions, onNavigate, onSearch, o
                   >
                     <Icon className="w-4 h-4 shrink-0 opacity-75" strokeWidth={1.75} />
                     <span className="flex-1 text-left truncate">{item.label}</span>
-                    {item.legacy && <ArrowUpRight className="w-3 h-3 opacity-35" />}
                   </button>
                 );
               })}

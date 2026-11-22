@@ -5,6 +5,29 @@ import { CommandPalette } from './components/CommandPalette.jsx';
 import { TodayPage } from './pages/TodayPage.jsx';
 import { FairsListPage } from './pages/FairsListPage.jsx';
 import { FairRecordPage } from './pages/FairRecordPage.jsx';
+import { AlertsPage } from './pages/AlertsPage.jsx';
+import { ProjectsPage } from './pages/ProjectsPage.jsx';
+import { MoneyPage } from './pages/MoneyPage.jsx';
+import { SuppliersPage } from './pages/SuppliersPage.jsx';
+import { PlanningPage } from './pages/PlanningPage.jsx';
+import { TeamPage } from './pages/TeamPage.jsx';
+import { TravelPage } from './pages/TravelPage.jsx';
+import { FleetPage } from './pages/FleetPage.jsx';
+import { DocumentsPage } from './pages/DocumentsPage.jsx';
+
+const PAGE_TITLES = {
+  today: 'Hoje',
+  fairs: 'Feiras',
+  alerts: 'Alertas',
+  projects: 'Projetos',
+  money: 'Dinheiro',
+  suppliers: 'Fornecedores',
+  planning: 'Planeamento',
+  team: 'Equipa',
+  travel: 'Viagens',
+  fleet: 'Transportes',
+  documents: 'Documentação',
+};
 
 export function App() {
   const [user, setUser] = useState(null);
@@ -16,10 +39,27 @@ export function App() {
   const [loginErr, setLoginErr] = useState('');
 
   useEffect(() => {
-    api('/auth/me')
-      .then((res) => setUser(res.user || res))
-      .catch(() => setUser(null))
-      .finally(() => setChecking(false));
+    (async () => {
+      try {
+        const res = await api('/auth/me');
+        setUser(res.user || res);
+      } catch {
+        try {
+          const health = await api('/health');
+          if (health?.desktop) {
+            const dRes = await api('/auth/desktop', { method: 'POST' });
+            if (dRes?.token) {
+              setToken(dRes.token);
+              setUser(dRes.user || { displayName: 'Equipa', email: 'desktop-local@stand.local' });
+              return;
+            }
+          }
+        } catch {}
+        setUser(null);
+      } finally {
+        setChecking(false);
+      }
+    })();
   }, []);
 
   async function onLogin(e) {
@@ -107,7 +147,7 @@ export function App() {
         <span className="font-semibold text-zinc-900 truncate">{fairTitle || 'Feira'}</span>
       </>
     ) : (
-      <span className="font-semibold text-zinc-900">{page === 'today' ? 'Hoje' : 'Feiras'}</span>
+      <span className="font-semibold text-zinc-900">{PAGE_TITLES[page] || 'Stand Logistics'}</span>
     );
 
   return (
@@ -115,13 +155,7 @@ export function App() {
       page={page}
       user={user}
       breadcrumb={breadcrumb}
-      onNavigate={(id, legacy) => {
-        if (legacy) {
-          window.location.href = `/#${id}`;
-          return;
-        }
-        setPage(id);
-      }}
+      onNavigate={(id) => setPage(id)}
       onSearch={() => setPaletteOpen(true)}
       onLogout={() => {
         setToken('');
@@ -131,11 +165,21 @@ export function App() {
       {page === 'today' && <TodayPage user={user} onOpenFair={openFair} />}
       {page === 'fairs' && <FairsListPage onOpenFair={openFair} />}
       {page === 'fair-detail' && fairId && (
-        <FairRecordPage fairId={fairId} onFairLoaded={(f) => setFairTitle(f?.name || 'Feira')} />
+        <FairRecordPage fairId={fairId} onFairLoaded={(f) => setFairTitle(f?.name || '')} />
       )}
+      {page === 'alerts' && <AlertsPage onOpenFair={openFair} />}
+      {page === 'projects' && <ProjectsPage onOpenFair={openFair} />}
+      {page === 'money' && <MoneyPage onOpenFair={openFair} />}
+      {page === 'suppliers' && <SuppliersPage />}
+      {page === 'planning' && <PlanningPage onOpenFair={openFair} />}
+      {page === 'team' && <TeamPage />}
+      {page === 'travel' && <TravelPage onOpenFair={openFair} />}
+      {page === 'fleet' && <FleetPage onOpenFair={openFair} />}
+      {page === 'documents' && <DocumentsPage onOpenFair={openFair} />}
+
       <CommandPalette
         open={paletteOpen}
-        onClose={(v) => setPaletteOpen(Boolean(v))}
+        onClose={() => setPaletteOpen(false)}
         onOpenFair={openFair}
         onNavigate={(id) => setPage(id)}
       />

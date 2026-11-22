@@ -1,7 +1,35 @@
 import { useEffect, useState, useRef } from 'react';
-import { Search, Globe, Zap, ArrowRight } from 'lucide-react';
+import {
+  Search,
+  Globe,
+  Zap,
+  Bell,
+  FolderKanban,
+  CircleEuro,
+  Building2,
+  Calendar,
+  Users,
+  Plane,
+  Truck,
+  FileText,
+  ArrowRight,
+} from 'lucide-react';
 import { api } from '../lib/api.js';
 import { Avatar } from './Avatar.jsx';
+
+const SCREENS = [
+  { id: 'today', label: 'Hoje', icon: Zap },
+  { id: 'fairs', label: 'Feiras', icon: Globe },
+  { id: 'alerts', label: 'Alertas', icon: Bell },
+  { id: 'projects', label: 'Projetos', icon: FolderKanban },
+  { id: 'money', label: 'Dinheiro', icon: CircleEuro },
+  { id: 'suppliers', label: 'Fornecedores', icon: Building2 },
+  { id: 'planning', label: 'Planeamento', icon: Calendar },
+  { id: 'team', label: 'Equipa', icon: Users },
+  { id: 'travel', label: 'Viagens', icon: Plane },
+  { id: 'fleet', label: 'Transportes', icon: Truck },
+  { id: 'documents', label: 'Documentação', icon: FileText },
+];
 
 export function CommandPalette({ open, onClose, onOpenFair, onNavigate }) {
   const [q, setQ] = useState('');
@@ -33,6 +61,7 @@ export function CommandPalette({ open, onClose, onOpenFair, onNavigate }) {
   if (!open) return null;
 
   const ql = q.trim().toLowerCase();
+  const matchedScreens = SCREENS.filter((s) => !ql || s.label.toLowerCase().includes(ql)).slice(0, ql ? 6 : 4);
   const matchedFairs = fairs
     .filter((f) => !ql || `${f.name || ''} ${f.city || ''} ${f.country || ''}`.toLowerCase().includes(ql))
     .slice(0, 6);
@@ -54,35 +83,31 @@ export function CommandPalette({ open, onClose, onOpenFair, onNavigate }) {
         </div>
 
         <div className="max-h-[340px] overflow-y-auto p-2 space-y-2">
-          <div>
-            <div className="px-2.5 py-1 text-[10.5px] font-semibold uppercase tracking-wider text-zinc-400">
-              Navegação rápida
+          {matchedScreens.length > 0 && (
+            <div>
+              <div className="px-2.5 py-1 text-[10.5px] font-semibold uppercase tracking-wider text-zinc-400">
+                Navegação rápida
+              </div>
+              {matchedScreens.map((s) => {
+                const Icon = s.icon;
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => {
+                      onNavigate(s.id);
+                      onClose(false);
+                    }}
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-zinc-100 text-[12.5px] text-zinc-800 cursor-pointer"
+                  >
+                    <Icon className="w-4 h-4 text-zinc-400" />
+                    <span className="flex-1 text-left">{s.label}</span>
+                    <ArrowRight className="w-3.5 h-3.5 text-zinc-300" />
+                  </button>
+                );
+              })}
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                onNavigate('today');
-                onClose(false);
-              }}
-              className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-zinc-100 text-[12.5px] text-zinc-800 cursor-pointer"
-            >
-              <Zap className="w-4 h-4 text-zinc-400" />
-              <span className="flex-1 text-left">Hoje</span>
-              <ArrowRight className="w-3.5 h-3.5 text-zinc-300" />
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                onNavigate('fairs');
-                onClose(false);
-              }}
-              className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-zinc-100 text-[12.5px] text-zinc-800 cursor-pointer"
-            >
-              <Globe className="w-4 h-4 text-zinc-400" />
-              <span className="flex-1 text-left">Todas as Feiras</span>
-              <ArrowRight className="w-3.5 h-3.5 text-zinc-300" />
-            </button>
-          </div>
+          )}
 
           {matchedFairs.length > 0 && (
             <div>
@@ -97,11 +122,11 @@ export function CommandPalette({ open, onClose, onOpenFair, onNavigate }) {
                     onOpenFair(f.id);
                     onClose(false);
                   }}
-                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-zinc-100 text-[12.5px] cursor-pointer"
+                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-zinc-100 text-[12.5px] text-zinc-900 cursor-pointer"
                 >
-                  <Avatar name={f.name} shape="rounded" />
+                  <Avatar name={f.name} shape="square" />
                   <div className="flex-1 text-left min-w-0">
-                    <div className="font-medium text-zinc-900 truncate">{f.name}</div>
+                    <div className="font-medium truncate">{f.name}</div>
                     <div className="text-[11px] text-zinc-500 truncate">
                       {[f.city, f.country].filter(Boolean).join(' · ')}
                     </div>
@@ -110,6 +135,10 @@ export function CommandPalette({ open, onClose, onOpenFair, onNavigate }) {
                 </button>
               ))}
             </div>
+          )}
+
+          {!matchedScreens.length && !matchedFairs.length && (
+            <div className="px-4 py-8 text-center text-[12.5px] text-zinc-400">Sem resultados para «{q}».</div>
           )}
         </div>
       </div>
