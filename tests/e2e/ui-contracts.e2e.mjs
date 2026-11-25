@@ -614,7 +614,22 @@ await e2e('Ligações dos ecrãs (administrador)', async ({ api, open, server })
   await page.locator('#loginEmail').fill(s.viewerLogin.email);
   await page.locator('#loginPassword').fill(s.viewerLogin.password);
   await page.locator('#loginForm').evaluate((f) => f.requestSubmit());
-  await page.locator('#nav').waitFor();
+  await page
+    .locator('#nav')
+    .waitFor()
+    .catch(async (e) => {
+      // Diagnóstico: o que o ecrã de login mostra quando o menu não aparece.
+      const state = await page
+        .evaluate(() => ({
+          loginError: document.querySelector('#loginError')?.textContent || '',
+          token: !!localStorage.getItem('slLiteToken'),
+          title: document.title,
+        }))
+        .catch(() => null);
+      throw Error(
+        `${e.message}\nEstado do login: ${JSON.stringify(state)}\nErros: ${consoleErrors.slice(-5).join(' | ')}`,
+      );
+    });
   await goPage(page, 'fairs');
   await has(page, '#fairTableTools [data-table-sort]', 'Feiras do leitor sem lista');
   await hasNot(page, '#view [data-bulk-select]');
