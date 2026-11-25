@@ -9,6 +9,7 @@ import {
   now,
   ensureDailyBackup,
   ensureWeeklyBackupVerification,
+  cleanupPendingBackups,
   runAppMigrations,
 } from './db.mjs';
 import { syncAutomationEvents } from './automations.mjs';
@@ -27,6 +28,7 @@ import {
   DESKTOP_MODE,
 } from './server-context.mjs';
 import { updateHelperSource } from './update-helper.mjs';
+import { pruneRollbackSnapshots } from './update.mjs';
 import { handleAccessRoutes } from './routes/access-routes.mjs';
 import { handleSystemRoutes } from './routes/system-routes.mjs';
 import { handleBackupRoutes } from './routes/backup-routes.mjs';
@@ -160,26 +162,32 @@ async function gracefulShutdown(reason = 'signal') {
 ctx.gracefulShutdown = gracefulShutdown;
 process.on('SIGINT', () => gracefulShutdown('SIGINT'));
 process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
-await ensureDailyBackup().catch((e) => console.warn('[backup]', e.message));
+// Manutenção dos backups depois de o servidor responder: com muitos anexos, o backup diário demora
+// e o Electron só espera 30 s pelo /api/health no arranque.
+const runBackupVerification = () =>
+  ensureWeeklyBackupVerification().catch((e) => console.warn('[backup verify]', e.message));
+// Restos de um backup interrompido: limpos antes de aceitar pedidos, para nunca apanhar um backup em curso.
 try {
-  ensureWeeklyBackupVerification();
+  const removed = cleanupPendingBackups();
+  if (removed) console.log(`[backup] backups interrompidos removidos: ${removed}`);
 } catch (e) {
-  console.warn('[backup verify]', e.message);
+  console.warn('[backup pending]', e.message);
+}
+function startupBackupMaintenance() {
+  pruneRollbackSnapshots()
+    .then((removed) => {
+      if (removed.length) console.log(`[update] snapshots de rollback antigos removidos: ${removed.length}`);
+    })
+    .catch((e) => console.warn('[rollback retenção]', e.message));
+  ensureDailyBackup()
+    .catch((e) => console.warn('[backup]', e.message))
+    .then(runBackupVerification);
 }
 setInterval(
   () => ensureDailyBackup().catch((e) => console.warn('[backup]', e.message)),
   6 * 60 * 60 * 1000,
 ).unref();
-setInterval(
-  () => {
-    try {
-      ensureWeeklyBackupVerification();
-    } catch (e) {
-      console.warn('[backup verify]', e.message);
-    }
-  },
-  12 * 60 * 60 * 1000,
-).unref();
+setInterval(runBackupVerification, 12 * 60 * 60 * 1000).unref();
 try {
   syncAutomationEvents(null);
 } catch (e) {
@@ -220,4 +228,5 @@ server.listen(PORT, HOST, () => {
     for (const u of localUrls()) console.log(`Rede:  ${u}`);
   console.log(`Dados: ${path.relative(ROOT, path.join(DATA_DIR, 'stand-logistics.db'))}`);
   console.log('Servidor local ativo.\n');
+  setTimeout(startupBackupMaintenance, 1500).unref();
 });

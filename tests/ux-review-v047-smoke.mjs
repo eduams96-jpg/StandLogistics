@@ -7,6 +7,7 @@ import {
 } from '../public/modules/fair-quality-impact.js';
 import { saveDirectRubricAmount } from '../public/modules/money/direct-amount.js';
 import { syncEntityAdjudicationCost } from '../public/modules/money/adjudication.js';
+import { planAdjudicationCost } from '../public/modules/money/adjudication-plan.js';
 
 // 1. Unified Capa Model (19 standard items + custom tasks/requirements + handledBy + due)
 const fair = { id: 'f_v047', name: 'Anuga 2027', removedCapaIds: ['electric_order'] };
@@ -61,13 +62,17 @@ await syncEntityAdjudicationCost({
   api: mockApi,
 });
 // v0.48: a truck adjudication also completes the Capa item, so only the cost calls are checked here
-calls.splice(0, calls.length, ...calls.filter((c) => c.url.startsWith('/records/cost')));
+calls.splice(0, calls.length, ...calls.filter((c) => c.url === '/adjudications/cost'));
 assert.equal(calls.length, 1);
 assert.equal(calls[0].opts.method, 'POST');
-assert.equal(calls[0].opts.json.category, 'Camiões');
-assert.equal(calls[0].opts.json.costStage, 'Adjudicado');
-assert.equal(calls[0].opts.json.linkedEntityType, 'truck');
-assert.equal(calls[0].opts.json.linkedEntityId, 'tr_1');
+// O servidor aplica este plano (app/linked-costs.mjs): um só custo novo, normalizado.
+const plan = planAdjudicationCost(calls[0].opts.json, { costs: [] });
+assert.equal(plan.ops.length, 1);
+assert.equal(plan.created, true);
+assert.equal(plan.ops[0].cost.category, 'Camiões');
+assert.equal(plan.ops[0].cost.costStage, 'Adjudicado');
+assert.equal(plan.ops[0].cost.linkedEntityType, 'truck');
+assert.equal(plan.ops[0].cost.linkedEntityId, 'tr_1');
 
 // 3. Alertas com "Trata:" e sem tarefas "Não aplicável" → automations-alerts-smoke.
 // 4. #fairNotesBtn → e2e fair-tabs; Equipa com + Trabalhador e sem subcontratados → e2e ui-contracts;

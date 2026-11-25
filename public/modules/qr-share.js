@@ -375,7 +375,11 @@ export async function openMobileConnectModal(fid = '', ctx) {
     <div class="qrs-body">
       <div id="qrCodeContainer" class="qrs-code-box">${currentSvg}</div>
       <p class="qrs-hint">
-        O telemóvel deve estar ligado ao mesmo <b>Wi-Fi / Hotspot</b> ou à <b>VPN / Tailscale</b> da sede.
+        ${
+          netInfo.desktop && !netInfo.lanEnabled
+            ? 'O acesso pela rede está <b>desligado</b>: o telemóvel não consegue abrir este endereço. Liga-o em <b>Definições → Acesso local / rede</b> e reinicia a aplicação.'
+            : 'O telemóvel deve estar ligado ao mesmo <b>Wi-Fi / Hotspot</b> ou à <b>VPN / Tailscale</b> da sede.'
+        }
       </p>
 
       <div class="qrs-network-row">

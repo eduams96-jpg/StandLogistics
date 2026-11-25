@@ -3,6 +3,7 @@ import { createAutomationDigest } from './automation-digest.mjs';
 import { createWeeklySummary, weeklySummaryContent } from './weekly-summary.mjs';
 import { fairWorkspace, sharedWorkspaceLists, withFairStatus } from './fair-workspace.mjs';
 import path from 'node:path';
+import fs from 'node:fs';
 import os from 'node:os';
 import { randomBytes } from 'node:crypto';
 import {
@@ -11,6 +12,7 @@ import {
   DATA_DIR,
   BACKUP_DIR,
   FILES_DIR,
+  CONFIG_DIR,
   now,
   listRecords,
   audit,
@@ -242,6 +244,31 @@ export const maybeSendWeeklySummary = createWeeklySummary({
   content: weeklyContent,
   sendMail,
 });
+// Acesso pela rede (desktop): por omissão o servidor só escuta em 127.0.0.1. O Electron lê este ficheiro
+// no arranque (desktop/main.cjs); mudar a opção exige reiniciar a aplicação.
+export const NETWORK_ACCESS_FILE = path.join(CONFIG_DIR, 'desktop-network.json');
+export const LISTENING_ON_LAN = !['127.0.0.1', 'localhost', '::1'].includes(HOST);
+export function readNetworkAccess() {
+  try {
+    return JSON.parse(fs.readFileSync(NETWORK_ACCESS_FILE, 'utf8'))?.lan === true;
+  } catch {
+    return false;
+  }
+}
+export function writeNetworkAccess(lan) {
+  const tmp = NETWORK_ACCESS_FILE + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify({ lan: !!lan, updatedAt: now() }, null, 2));
+  fs.renameSync(tmp, NETWORK_ACCESS_FILE);
+  return readNetworkAccess();
+}
+// Em modo desktop, ações que instalam código ou substituem dados só aceitam pedidos do próprio PC.
+export function requireLocalInDesktop(req, res) {
+  if (DESKTOP_MODE && !loopback(req)) {
+    bad(res, 403, 'local_only');
+    return false;
+  }
+  return true;
+}
 export function localUrls() {
   const out = [];
   for (const list of Object.values(os.networkInterfaces()))
@@ -260,7 +287,17 @@ export function networkInfo() {
           isTs = !!(m && Number(m[1]) >= 64 && Number(m[1]) <= 127);
         (isTs ? tailscale : lan).push(url);
       }
-  return { local: `http://localhost:${PORT}`, lan, tailscale, all: [...lan, ...tailscale] };
+  // Sem acesso pela rede ligado, os endereços LAN/Tailscale não respondem: não os mostrar.
+  if (!LISTENING_ON_LAN) lan.length = tailscale.length = 0;
+  return {
+    local: `http://localhost:${PORT}`,
+    lan,
+    tailscale,
+    all: [...lan, ...tailscale],
+    lanEnabled: LISTENING_ON_LAN,
+    lanConfigured: DESKTOP_MODE ? readNetworkAccess() : LISTENING_ON_LAN,
+    desktop: DESKTOP_MODE,
+  };
 }
 export function systemStatus() {
   const update = currentUpdateStatus(),
@@ -374,6 +411,9 @@ export const ctx = {
   maybeSendWeeklySummary,
   localUrls,
   networkInfo,
+  readNetworkAccess,
+  writeNetworkAccess,
+  requireLocalInDesktop,
   systemStatus,
   dashboard,
   recordRefs,

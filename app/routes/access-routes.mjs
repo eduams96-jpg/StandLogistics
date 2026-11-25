@@ -22,6 +22,9 @@ export async function handleAccessRoutes(ctx, { req, res, url, p, method }) {
   } = ctx;
   if (p === '/api/health' && method === 'GET') {
     const cfg = getRecord('app_config', 'main');
+    // Sem sessão e vindo da rede: só o mínimo para o cliente saber que o servidor responde.
+    if (!loopback(req))
+      return jsonRes(res, 200, { ok: true, version: APP_VERSION_TAG, authMode: 'login', time: now() });
     return jsonRes(res, 200, {
       ok: true,
       pid: process.pid,

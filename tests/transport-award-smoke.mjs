@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { awardQuote } from '../public/modules/transport/award.js';
 import { syncEntityAdjudicationCost } from '../public/modules/money/adjudication.js';
+import { planAdjudicationCost } from '../public/modules/money/adjudication-plan.js';
 
 const fair = { id: 'f1', eventEnd: '2026-03-15' };
 
@@ -12,6 +13,19 @@ function makeEnv({ quotes = [], trucks = [], costs = [] }) {
   const api = async (path, opts = {}) => {
     const method = opts.method || 'GET';
     calls.push({ path, method, json: opts.json });
+    if (path === '/adjudications/cost') {
+      // O mesmo plano que o servidor aplica (app/linked-costs.mjs).
+      const plan = planAdjudicationCost(opts.json, { costs: store.cost, invoices: store.invoice || [] });
+      let item = null;
+      for (const o of plan.ops) {
+        const i = store.cost.findIndex((x) => x.id === (o.id || o.cost.id));
+        if (o.op === 'delete') store.cost.splice(i, 1);
+        else if (i >= 0) store.cost[i] = o.cost;
+        else store.cost.push((item = { id: `n${++seq}`, ...o.cost }));
+        if (o.main && i >= 0) item = o.cost;
+      }
+      return { ok: true, item, kept: plan.kept, deleted: plan.deleted, created: plan.created };
+    }
     const m = path.match(/^\/records\/([a-z_]+)(?:\/([^/?]+))?/);
     if (!m || !store[m[1]]) return { items: [] };
     const list = store[m[1]];
@@ -239,6 +253,45 @@ const fq = (store) => store.cost.filter((c) => c.linkedEntityType === 'freight_q
       .map((c) => c.linkedEntityId)
       .sort(),
     ['V', 'Z'],
+  );
+}
+
+// Custo de cotação já faturado: readjudicar a outra cotação mantém-no como "Gasto", sem ligação (auditoria C1)
+{
+  const env = makeEnv({
+    costs: [{ id: 'cf', fairId: 'f1', linkedEntityType: 'freight_quote', linkedEntityId: 'A', amount: 900 }],
+  });
+  env.store.invoice = [{ id: 'i1', fairId: 'f1', costId: 'cf', amount: 900 }];
+  const r = await syncEntityAdjudicationCost({
+    fairId: 'f1',
+    rubricKey: 'trucks',
+    entityType: 'freight_quote',
+    entityId: 'B',
+    amount: 1000,
+    isAdjudicated: true,
+    costs: env.store.cost.slice(),
+    api: env.api,
+  });
+  const kept = env.store.cost.find((c) => c.id === 'cf');
+  assert.ok(kept, 'o custo faturado não pode ser apagado');
+  assert.equal(kept.costStage, 'Gasto');
+  assert.equal(kept.linkedEntityType, undefined);
+  assert.equal(kept.releasedFrom.id, 'A');
+  assert.equal(r.item.linkedEntityId, 'B');
+  // e desadjudicar a B (sem fatura) apaga o seu custo
+  await syncEntityAdjudicationCost({
+    fairId: 'f1',
+    rubricKey: 'trucks',
+    entityType: 'freight_quote',
+    entityId: 'B',
+    amount: 0,
+    isAdjudicated: false,
+    costs: env.store.cost.slice(),
+    api: env.api,
+  });
+  assert.deepEqual(
+    env.store.cost.map((c) => c.id),
+    ['cf'],
   );
 }
 

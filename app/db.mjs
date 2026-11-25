@@ -1,4 +1,4 @@
-import { verifyBackupDirectory } from './backup-verification.mjs';
+import { verifyBackupDirectory, verifyBackupDirectoryAsync } from './backup-verification.mjs';
 import {
   writeRestoreJournal,
   recoverRestore,
@@ -7,9 +7,12 @@ import {
 } from './restore-recovery.mjs';
 import { DatabaseSync, backup as sqliteBackup } from 'node:sqlite';
 import fs from 'node:fs';
+import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hashPassword, newId } from './security.mjs';
+import { orphanLinkedCosts } from '../public/modules/money/adjudication-plan.js';
+import { pruneBackupFolder, removePendingBackups } from './backup-retention.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(__dirname, '..');
@@ -389,8 +392,14 @@ async function createBackup(reason, { retainName = '', allowIncomplete = false }
     await sqliteBackup(db, path.toNamespacedPath(path.join(dir, 'stand-logistics.db')));
     const destFiles = path.join(dir, 'files');
     fs.mkdirSync(destFiles, { recursive: true });
-    if (fs.existsSync(FILES_DIR)) fs.cpSync(FILES_DIR, destFiles, { recursive: true, force: true });
-    const verification = verifyBackupDir(dir, { hashFiles: true }),
+    // Cópia e verificação assíncronas: o backup automático corre com a aplicação aberta e não a pode congelar.
+    if (fs.existsSync(FILES_DIR))
+      await fsp.cp(FILES_DIR, destFiles, {
+        recursive: true,
+        force: true,
+        filter: (src) => path.basename(src) !== '.upload-tmp',
+      });
+    const verification = await verifyBackupDirectoryAsync(dir, { hashFiles: true }),
       sizeBytes = folderSize(dir);
     const recoverableIncomplete =
       allowIncomplete &&
@@ -413,29 +422,25 @@ async function createBackup(reason, { retainName = '', allowIncomplete = false }
       if (externalRoot) {
         try {
           fs.mkdirSync(externalRoot, { recursive: true });
-          fs.cpSync(published, path.join(externalRoot, path.basename(published)), {
+          await fsp.cp(published, path.join(externalRoot, path.basename(published)), {
             recursive: true,
             force: true,
           });
+          pruneBackupFolder(externalRoot, retainName);
         } catch (e) {
           console.warn('[backup externo]', e.message);
         }
       }
     }
-    const folders = fs
-      .readdirSync(BACKUP_DIR, { withFileTypes: true })
-      .filter((x) => x.isDirectory() && !x.name.startsWith('.'))
-      .map((x) => x.name)
-      .sort()
-      .reverse();
-    for (const old of folders.slice(14).filter((n) => n !== retainName))
-      fs.rmSync(path.join(BACKUP_DIR, old), { recursive: true, force: true });
+    pruneBackupFolder(BACKUP_DIR, retainName);
     return { ok: true, folder: published, createdAt: now() };
   } catch (e) {
     if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true });
     throw e;
   }
 }
+// Pastas .pending-* de um backup interrompido. Só no arranque, antes de qualquer backup.
+export const cleanupPendingBackups = () => removePendingBackups(BACKUP_DIR);
 export async function ensureDailyBackup() {
   const today = new Date().toISOString().slice(0, 10);
   const exists = fs
@@ -483,7 +488,7 @@ export function verifyLatestBackup({ hashFiles = true } = {}) {
     return { ok: false, issues: [{ kind: 'no_backup', message: 'Ainda não existem backups.' }] };
   return verifyBackup(list[0].name, { hashFiles });
 }
-export function ensureWeeklyBackupVerification() {
+export async function ensureWeeklyBackupVerification() {
   let last = {};
   try {
     last = parse(
@@ -493,7 +498,10 @@ export function ensureWeeklyBackupVerification() {
   } catch {}
   const age = last.checkedAt ? Date.now() - new Date(last.checkedAt).getTime() : Infinity;
   if (age < 7 * 864e5) return last;
-  const result = verifyLatestBackup({ hashFiles: true });
+  const latest = listBackups()[0];
+  const result = latest
+    ? { name: latest.name, ...(await verifyBackupDirectoryAsync(path.join(BACKUP_DIR, latest.name))) }
+    : { ok: false, issues: [{ kind: 'no_backup', message: 'Ainda não existem backups.' }] };
   db.prepare(
     `INSERT INTO settings(key,value,updated_at) VALUES('last_backup_verification',?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at`,
   ).run(j(result), now());
@@ -617,6 +625,13 @@ export function diagnostics(snapshot = null, { quick = false } = {}) {
       'orphan_invoice_cost',
       'Fatura aponta para custo inexistente',
       { id: x.id, costId: x.costId },
+    );
+  for (const c of orphanLinkedCosts(byType))
+    need(
+      true,
+      'orphan_linked_cost',
+      `Custo adjudicado sem a ${c.linkedEntityType} de origem: ${c.description || c.id}`,
+      { id: c.id, linkedEntityType: c.linkedEntityType, linkedEntityId: c.linkedEntityId },
     );
   const archiveFair = new Set((byType.fair_archive || []).map((x) => String(x.fairId)));
   for (const f of byType.fair || [])

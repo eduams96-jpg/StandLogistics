@@ -125,12 +125,25 @@ export function createSettingsPage(ctx) {
           )
           .join('')}</div><p
         class="settings-note">${
-          (n.tailscale || []).length
-            ? 'Foi detetado um endereço Tailscale: podes usá-lo noutro dispositivo ligado à mesma rede Tailscale.'
-            : 'No ' +
-              'telemóvel ou noutro PC da mesma rede, usa um dos endereços LAN. Para acesso fora de casa/escritório, ' +
-              'a opção recomendada continua a ser Tailscale.'
-        }</p></section>
+          n.desktop && !n.lanEnabled
+            ? 'Acesso pela rede <b>desligado</b>: só este PC abre a aplicação. Liga-o para usar o telemóvel ou ' +
+              'outro PC (Modo Terreno). Em redes públicas, como o Wi-Fi de uma feira, mantém-no desligado.'
+            : (n.tailscale || []).length
+              ? 'Foi detetado um endereço Tailscale: podes usá-lo noutro dispositivo ligado à mesma rede Tailscale.'
+              : 'No ' +
+                'telemóvel ou noutro PC da mesma rede, usa um dos endereços LAN. Para acesso fora de casa/escritório, ' +
+                'a opção recomendada continua a ser Tailscale.'
+        }</p>${
+          n.desktop && user?.role === 'admin'
+            ? `<div class="actions"><button class="btn" id="netLanToggle" data-lan="${n.lanConfigured ? '0' : '1'}">${
+                n.lanConfigured ? 'Desligar acesso pela rede' : 'Ligar acesso pela rede'
+              }</button>${
+                n.lanConfigured !== n.lanEnabled
+                  ? '<span class="tag warn">Reinicia a aplicação para aplicar</span>'
+                  : ''
+              }</div>`
+            : ''
+        }</section>
       <section class="card health-card ${diag.ok ? 'healthy' : 'unhealthy'}"><div class="card-head">
         <h4>Saúde do sistema</h4><span class="health-badge">${diag.ok ? 'OK' : 'ATENÇÃO'}</span></div><div
         class="health-metrics"><div><span>Base de Dados</span><b>${diag.integrity?.join(', ') || '—'}</b>
@@ -160,7 +173,9 @@ export function createSettingsPage(ctx) {
             'primary" id="backupNow">Criar agora</button></div>'
           : ''
       }</div><p
-        class="settings-note">Backup diário automático. São mantidos os 14 mais recentes. Uma verificação completa por SHA-256 é executada periodicamente.</p>${
+        class="settings-note">Backup diário automático. Ficam os últimos 14 dias, mais 1 por
+        semana (8 semanas) e 1 por mês (6 meses), além dos 10 manuais e dos 5 de segurança mais recentes
+        (antes de atualizar ou repor). Uma verificação completa por SHA-256 é executada periodicamente.</p>${
           diag.lastHealthyBackup
             ? `<div
         class="backup-health good">
@@ -354,6 +369,25 @@ export function createSettingsPage(ctx) {
       onChanged: () => renderSettings(activeScope),
     });
     $('#diagRefresh').onclick = () => renderSettings();
+    if ($('#netLanToggle'))
+      $('#netLanToggle').onclick = async () => {
+        const lan = $('#netLanToggle').dataset.lan === '1';
+        if (
+          lan &&
+          !confirm(
+            'Ligar o acesso pela rede? Outros dispositivos na mesma rede passam a ver o ecrã de login. ' +
+              'Usa-o só em redes de confiança (escritório, hotspot próprio, Tailscale). Fica ativo depois de reiniciar a aplicação.',
+          )
+        )
+          return;
+        try {
+          const r = await api('/system/network-access', { method: 'POST', json: { lan } });
+          toast(r.restartRequired ? 'Guardado. Reinicia a aplicação para aplicar.' : 'Guardado.');
+          renderSettings();
+        } catch (e) {
+          toast('Não foi possível alterar o acesso pela rede: ' + e.message);
+        }
+      };
     if ($('#backupNow'))
       $('#backupNow').onclick = async () => {
         await api('/backup', { method: 'POST' });

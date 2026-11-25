@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { generateStandProposalHtml } from '../public/modules/fair-quality-impact.js';
 import { syncEntityAdjudicationCost } from '../public/modules/money/adjudication.js';
+import { planAdjudicationCost } from '../public/modules/money/adjudication-plan.js';
 import { RUBRICS } from '../public/modules/money/rubrics.js';
 import { searchResultPresentation } from '../public/modules/search-ui.js';
 
@@ -25,7 +26,7 @@ assert.ok(en.includes('BUDGET PROPOSAL') && en.includes('Dear Sirs') && en.inclu
 {
   const calls = [];
   const api = async (url, opts = {}) => {
-    calls.push({ url, method: opts.method || 'GET' });
+    calls.push({ url, method: opts.method || 'GET', json: opts.json });
     return url.startsWith('/records/task?') ? { items: [] } : { item: { id: 'n' } };
   };
   const costs = [
@@ -42,8 +43,8 @@ assert.ok(en.includes('BUDGET PROPOSAL') && en.includes('Dear Sirs') && en.inclu
     costs,
     api,
   });
-  const deleted = calls.filter((c) => c.method === 'DELETE').map((c) => c.url);
-  assert.deepEqual(deleted, ['/records/cost/c_same']);
+  const sent = calls.find((c) => c.url === '/adjudications/cost');
+  assert.deepEqual(planAdjudicationCost(sent.json, { costs }).deleted, ['c_same']);
 }
 
 // Global search: notes, cargo-damage claims and freight quotes are found and named

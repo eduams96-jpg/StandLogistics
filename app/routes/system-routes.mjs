@@ -31,7 +31,37 @@ export async function handleSystemRoutes(ctx, { req, res, url, p, method }) {
     systemStatus,
     dashboard,
     gracefulShutdown,
+    readNetworkAccess,
+    writeNetworkAccess,
+    requireLocalInDesktop,
+    DESKTOP_MODE,
   } = ctx;
+  if (p === '/api/system/network-access' && method === 'GET') {
+    const u = auth(req, res);
+    if (!u) return;
+    const n = networkInfo();
+    return jsonRes(res, 200, {
+      ok: true,
+      desktop: DESKTOP_MODE,
+      lanEnabled: n.lanEnabled,
+      lanConfigured: n.lanConfigured,
+    });
+  }
+  if (p === '/api/system/network-access' && method === 'POST') {
+    const u = auth(req, res);
+    if (!u) return;
+    if (!requireAdmin(u, res)) return;
+    if (!DESKTOP_MODE) return bad(res, 404, 'not_found');
+    if (!loopback(req)) return bad(res, 403, 'local_only');
+    const b = await readJson(req),
+      lan = writeNetworkAccess(b.lan === true);
+    audit(u.id, 'system', 'network-access', 'set_network_access', null, { lan });
+    return jsonRes(res, 200, {
+      ok: true,
+      lanConfigured: readNetworkAccess(),
+      restartRequired: lan !== networkInfo().lanEnabled,
+    });
+  }
   if (p === '/api/dashboard' && method === 'GET') {
     const u = auth(req, res);
     if (!u) return;
@@ -51,6 +81,7 @@ export async function handleSystemRoutes(ctx, { req, res, url, p, method }) {
     const u = auth(req, res);
     if (!u) return;
     if (!requireAdmin(u, res)) return;
+    if (!requireLocalInDesktop(req, res)) return;
     if (process.platform === 'win32') {
       try {
         const c = spawn('explorer.exe', [DATA_DIR], { detached: true, stdio: 'ignore' });
@@ -66,6 +97,7 @@ export async function handleSystemRoutes(ctx, { req, res, url, p, method }) {
     const u = auth(req, res);
     if (!u) return;
     if (!requireAdmin(u, res)) return;
+    if (!requireLocalInDesktop(req, res)) return;
     if (process.platform === 'win32') {
       try {
         const c = spawn('explorer.exe', [PROGRAM_ROOT], { detached: true, stdio: 'ignore' });
@@ -86,6 +118,7 @@ export async function handleSystemRoutes(ctx, { req, res, url, p, method }) {
     const u = auth(req, res);
     if (!u) return;
     if (!requireAdmin(u, res)) return;
+    if (!requireLocalInDesktop(req, res)) return;
     try {
       const limit = 4 * Math.ceil(MAX_PACKAGE_BYTES / 3) + 4096;
       const r = stageUpdatePackage(await readJson(req, limit));
@@ -106,12 +139,14 @@ export async function handleSystemRoutes(ctx, { req, res, url, p, method }) {
     const u = auth(req, res);
     if (!u) return;
     if (!requireAdmin(u, res)) return;
+    if (!requireLocalInDesktop(req, res)) return;
     return jsonRes(res, 200, clearStagedUpdate());
   }
   if (p === '/api/update/recover' && method === 'POST') {
     const u = auth(req, res);
     if (!u) return;
     if (!requireAdmin(u, res)) return;
+    if (!requireLocalInDesktop(req, res)) return;
     if (!currentUpdateStatus().recoveryNeeded) return bad(res, 409, 'update_recovery_not_needed');
     try {
       writeDesktopUpdateMarker('recover', APP_VERSION);
@@ -128,6 +163,7 @@ export async function handleSystemRoutes(ctx, { req, res, url, p, method }) {
     const u = auth(req, res);
     if (!u) return;
     if (!requireAdmin(u, res)) return;
+    if (!requireLocalInDesktop(req, res)) return;
     if (currentUpdateStatus().busy) return bad(res, 409, 'update_in_progress');
     try {
       const staged = stagedPackagePath();
@@ -152,6 +188,7 @@ export async function handleSystemRoutes(ctx, { req, res, url, p, method }) {
     const u = auth(req, res);
     if (!u) return;
     if (!requireAdmin(u, res)) return;
+    if (!requireLocalInDesktop(req, res)) return;
     if (currentUpdateStatus().busy) return bad(res, 409, 'update_in_progress');
     try {
       const b = await readJson(req),

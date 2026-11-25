@@ -596,7 +596,12 @@ export function createCommandUi(ctx) {
     );
     $$('[data-tr-del]').forEach((b) => {
       b.onclick = async () => {
-        if (!confirm('Eliminar este registo de camião?')) return;
+        if (
+          !confirm(
+            'Eliminar este registo de camião? O custo adjudicado ligado também sai de Custos (se já tiver fatura, fica como Gasto).',
+          )
+        )
+          return;
         await api('/records/truck/' + encodeURIComponent(b.dataset.trDel), { method: 'DELETE' });
         toast('Camião eliminado');
         renderFleet();

@@ -186,7 +186,12 @@ export function createTravelPage(ctx) {
             if (!selected.size) return;
             const action = b.dataset.bulkAction;
             if (action === 'delete') {
-              if (!confirm(`Eliminar ${__pl(selected.size, 'viagem', 'viagens')}?`)) return;
+              if (
+                !confirm(
+                  `Eliminar ${__pl(selected.size, 'viagem', 'viagens')}? O custo adjudicado ligado também sai de Custos (se já tiver fatura, fica como Gasto).`,
+                )
+              )
+                return;
               for (const id of [...selected])
                 await api('/records/travel/' + encodeURIComponent(id), { method: 'DELETE' });
               toast(`${__pl(selected.size, 'viagem eliminada', 'viagens eliminadas')}`);
@@ -286,7 +291,12 @@ export function createTravelPage(ctx) {
         const edit = e.target.closest('[data-travel-edit]'),
           del = e.target.closest('[data-travel-del]');
         if (edit) return editTravel(edit.dataset.travelEdit, fs, ws, ps);
-        if (del && confirm('Eliminar esta viagem?')) {
+        if (
+          del &&
+          confirm(
+            'Eliminar esta viagem? O custo adjudicado ligado também sai de Custos (se já tiver fatura, fica como Gasto).',
+          )
+        ) {
           await api('/records/travel/' + encodeURIComponent(del.dataset.travelDel), { method: 'DELETE' });
           return renderTravel();
         }

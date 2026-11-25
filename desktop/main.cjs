@@ -64,7 +64,17 @@ function isProcessAlive(pid) {
     return false;
   }
 }
-function findFreePort(start = 3030, end = 3060) {
+// Acesso pela rede local: desligado por omissão (o servidor só escuta em 127.0.0.1).
+// Liga-se em Definições → "Acesso local / rede"; o ficheiro é escrito pelo servidor (app/server-context.mjs).
+function backendHost() {
+  try {
+    const cfg = JSON.parse(fs.readFileSync(path.join(userRoot(), 'desktop-network.json'), 'utf8'));
+    return cfg?.lan === true ? '0.0.0.0' : '127.0.0.1';
+  } catch {
+    return '127.0.0.1';
+  }
+}
+function findFreePort(start = 3030, end = 3060, host = backendHost()) {
   return new Promise((resolve, reject) => {
     let p = start;
     const test = () => {
@@ -75,7 +85,7 @@ function findFreePort(start = 3030, end = 3060) {
         test();
       });
       s.once('listening', () => s.close(() => resolve(p)));
-      s.listen(p, '0.0.0.0');
+      s.listen(p, host);
     };
     test();
   });
@@ -127,7 +137,7 @@ function backendEnv(port) {
     STAND_DESKTOP: '1',
     STAND_ELECTRON_PID: String(process.pid),
     STAND_PORT: String(port),
-    STAND_HOST: '0.0.0.0',
+    STAND_HOST: backendHost(),
     STAND_DATA_DIR: p.data,
     STAND_BACKUP_DIR: p.backups,
     STAND_LOGIN_FILE: p.login,

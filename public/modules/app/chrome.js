@@ -45,6 +45,20 @@ export function toast(s) {
   e.classList.add('show');
   toastTimer = setTimeout(() => e.classList.remove('show'), 2600);
 }
+if (typeof window !== 'undefined')
+  window.addEventListener('sl-invoiced-costs-kept', (e) => {
+    const n = e.detail?.ids?.length || 0;
+    // Depois do aviso da própria ação, que costuma chegar logo a seguir.
+    setTimeout(
+      () =>
+        toast(
+          n === 1
+            ? 'Um custo já faturado foi mantido em Custos como "Gasto".'
+            : `${n} custos já faturados foram mantidos em Custos como "Gasto".`,
+        ),
+      1200,
+    );
+  });
 export function applyNavState() {
   const collapsed = localStorage.getItem('slLiteNavCollapsed') === '1';
   document.body.classList.toggle('nav-collapsed', collapsed);

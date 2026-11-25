@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import fsp from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 const tmp = path.resolve(import.meta.dirname, '.tmp-backup-publication');
@@ -12,14 +13,15 @@ try {
   fs.mkdirSync(pending);
   fs.writeFileSync(path.join(pending, 'stand-logistics.db'), 'incomplete');
   assert.equal(listBackups().length, 0);
-  const cp = fs.cpSync;
-  fs.cpSync = () => {
+  // A cópia dos anexos é assíncrona (fsp.cp) desde a v0.90: é aí que se injeta a falha de disco.
+  const cp = fsp.cp;
+  fsp.cp = async () => {
     throw Error('injected disk write failure');
   };
   try {
     await assert.rejects(backupNow('fail'), /injected disk write failure/);
   } finally {
-    fs.cpSync = cp;
+    fsp.cp = cp;
   }
   assert.equal(listBackups().length, 0);
   assert.deepEqual(fs.readdirSync(process.env.STAND_BACKUP_DIR), ['.pending-interrupted']);

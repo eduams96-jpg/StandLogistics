@@ -306,16 +306,13 @@ export async function openTransportPanel(fid, ctx, { passo = 'cotacoes', quoteId
     if (ds.extraCosts) return openExtraCostsEditor({ ...editorEnv(), quote: q, raw: raw(q.id) });
     const awardedQuote = q.status === 'Adjudicada';
     const ask = awardedQuote
-      ? 'Eliminar esta cotação adjudicada? O custo dela em Custos também é eliminado e os camiões ligados deixam de estar adjudicados.'
+      ? 'Eliminar esta cotação adjudicada? O custo dela em Custos também é eliminado (se já tiver fatura, fica como Gasto) e os camiões ligados deixam de estar adjudicados.'
       : 'Eliminar esta cotação?';
     if (!confirm(ask)) return;
     try {
       if (awardedQuote) {
+        // O custo ligado é tratado pelo servidor ao eliminar o documento (apaga, ou mantém se faturado).
         const rec = (kind, id) => '/records/' + kind + '/' + encodeURIComponent(id);
-        const costs = (d.cost || []).filter(
-          (c) => c.linkedEntityType === 'freight_quote' && same(c.linkedEntityId, q.id),
-        );
-        for (const c of costs) await api(rec('cost', c.id), { method: 'DELETE' });
         const trucks = (d.truck || []).filter((t) => t.quoteId != null && same(t.quoteId, q.id));
         for (const t of trucks)
           await api(rec('truck', t.id), {

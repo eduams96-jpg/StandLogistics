@@ -4,6 +4,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { APP_VERSION, APP_SCHEMA_VERSION, UPDATE_FORMAT } from './version.mjs';
+import { rollbackSnapshotsToPrune } from './backup-retention.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const UPDATE_DIR = process.env.STAND_UPDATE_DIR
@@ -240,4 +241,29 @@ export function rollbackEntry(id = '') {
     upd = path.resolve(UPDATE_DIR) + path.sep;
   if (!rp.startsWith(upd) || !fs.existsSync(rp)) throw new Error('rollback_snapshot_missing');
   return { ...entry, rollbackPath: rp };
+}
+
+// O atualizador cria um snapshot completo da aplicação por atualização (updates/rollback) e nunca os apagava.
+// Ficam os `keep` mais recentes e, sempre, o snapshot de que o "Reverter" atual depende.
+export async function pruneRollbackSnapshots({ keep = 3 } = {}) {
+  if (updateBusy()) return [];
+  const dir = path.join(UPDATE_DIR, 'rollback');
+  if (!fs.existsSync(dir)) return [];
+  const names = fs
+    .readdirSync(dir, { withFileTypes: true })
+    .filter((x) => x.isDirectory() && /^\d{8}-\d{6}/.test(x.name))
+    .map((x) => x.name);
+  const latest = readUpdateHistory()[0];
+  const protect = latest?.rollback ? path.basename(String(latest.rollback)) : '';
+  const removed = [];
+  for (const name of rollbackSnapshotsToPrune(names, { keep, protect }))
+    try {
+      // Assíncrono: na primeira vez podem ser centenas de MB e a aplicação já está aberta.
+      if (updateBusy()) break;
+      await fs.promises.rm(path.join(dir, name), { recursive: true, force: true });
+      removed.push(name);
+    } catch (e) {
+      console.warn('[rollback retenção]', e.message);
+    }
+  return removed;
 }

@@ -72,16 +72,7 @@ export function createEntityForms(ctx, h) {
     }
     await api('/records/' + encodeURIComponent(type) + '/' + encodeURIComponent(id), { method: 'DELETE' });
     if (type === 'truck' || type === 'fair_transport_doc') {
-      if (type === 'truck' && fid) {
-        const costs = await api('/records/cost?fairId=' + encodeURIComponent(fid)).catch(() => ({
-          items: [],
-        }));
-        for (const c of (costs?.items || []).filter(
-          (x) => !x.archived && x.linkedEntityType === 'truck' && String(x.linkedEntityId) === String(id),
-        )) {
-          await api('/records/cost/' + encodeURIComponent(c.id), { method: 'DELETE' }).catch(() => {});
-        }
-      }
+      // O custo ligado ao camião é tratado pelo servidor no DELETE (apaga, ou mantém se faturado).
       if (fid) await syncTransportRemoval({ fairId: fid, api }).catch(() => {});
     }
     toast(`${label} eliminado`);

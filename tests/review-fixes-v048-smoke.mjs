@@ -47,7 +47,9 @@ function mockApi(tasks = []) {
     api,
   });
   const post = calls.find((c) => c.url === '/records/task' && c.method === 'POST');
-  assert.ok(calls.some((c) => c.url === '/records/cost' && c.method === 'POST' && c.json.amount === 2650));
+  assert.ok(
+    calls.some((c) => c.url === '/adjudications/cost' && c.method === 'POST' && c.json.amount === 2650),
+  );
   assert.equal(post?.json.qiCapaId, 'truck_contract');
   assert.equal(post?.json.state, 'Concluído');
   assert.equal(post?.json.fairId, 'f1');

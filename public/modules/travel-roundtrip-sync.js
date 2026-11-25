@@ -2,17 +2,7 @@
 import { syncEntityAdjudicationCost } from './money/adjudication.js';
 import { suggestRooms } from './rooming-grid.js';
 
-async function deleteLinkedCost(fairId, entityType, entityId, costs, api) {
-  for (const c of (costs || []).filter(
-    (x) =>
-      !x.archived &&
-      String(x.fairId) === String(fairId) &&
-      x.linkedEntityType === entityType &&
-      String(x.linkedEntityId) === String(entityId),
-  )) {
-    await api('/records/cost/' + encodeURIComponent(c.id), { method: 'DELETE' }).catch(() => {});
-  }
-}
+// Ao eliminar viagem/alojamento/rent-a-car, o servidor trata o custo ligado (apaga, ou mantém se faturado).
 
 function matchRecord(list, usedIds, matcher) {
   const hit = list.find((x) => !usedIds.has(String(x.id)) && matcher(x));
@@ -254,7 +244,6 @@ export async function persistRoundTripBoard({
   }
   for (const oldTr of activeTravels.filter((x) => !usedTravelIds.has(String(x.id)))) {
     await api('/records/travel/' + encodeURIComponent(oldTr.id), { method: 'DELETE' });
-    await deleteLinkedCost(fid, 'travel', oldTr.id, costs, api);
   }
   if (staged.length) done.push(staged.length === 1 ? '1 voo' : `${staged.length} voos`);
 
@@ -333,7 +322,6 @@ export async function persistRoundTripBoard({
   }
   for (const oldSt of activeStays.filter((x) => !usedStayIds.has(String(x.id)))) {
     await api('/records/accommodation/' + encodeURIComponent(oldSt.id), { method: 'DELETE' });
-    await deleteLinkedCost(fid, 'accommodation', oldSt.id, costs, api);
   }
   if (desiredHotels.length) done.push(desiredHotels.length > 1 ? `${desiredHotels.length} hotéis` : 'hotel');
 
@@ -394,7 +382,6 @@ export async function persistRoundTripBoard({
   }
   for (const oldCar of activeCars.filter((x) => !usedCarIds.has(String(x.id)))) {
     await api('/records/fair_transport_doc/' + encodeURIComponent(oldCar.id), { method: 'DELETE' });
-    await deleteLinkedCost(fid, 'support_van', oldCar.id, costs, api);
   }
   if (validCars.length) done.push(validCars.length > 1 ? `${validCars.length} carros` : 'rent-a-car');
 

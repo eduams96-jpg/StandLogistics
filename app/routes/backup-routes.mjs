@@ -14,7 +14,7 @@ import { dataHealthReport, analyticsReport } from '../intelligence.mjs';
 import { attachmentRow } from '../attachment-helpers.mjs';
 
 export async function handleBackupRoutes(ctx, { req, res, url, p, method }) {
-  const { jsonRes, bad, readJson, auth, requireAdmin } = ctx;
+  const { jsonRes, bad, readJson, auth, requireAdmin, requireLocalInDesktop } = ctx;
   if (p === '/api/backup' && method === 'POST') {
     const u = auth(req, res);
     if (!u) return;
@@ -51,6 +51,7 @@ export async function handleBackupRoutes(ctx, { req, res, url, p, method }) {
     const u = auth(req, res);
     if (!u) return;
     if (!requireAdmin(u, res)) return;
+    if (!requireLocalInDesktop(req, res)) return;
     const b = await readJson(req);
     try {
       await backupNow('pre-restore', {
