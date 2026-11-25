@@ -1,5 +1,6 @@
 import { QI_DEFAULT_ADDRESS } from '../transport/adjudication-email.js';
 import { openPrintableHtmlWindow } from '../money/export.js';
+import { formatMoney, currencySymbol } from '../money/currency.js';
 
 // Folha de Entrega de Processo em A4 para Assinatura dos Montadores
 export function generateProcessDeliverySheetHtml({ fair = {}, team = [], workers = [] } = {}) {
@@ -210,9 +211,7 @@ export function generateStandProposalHtml({ fair = {}, project = {}, lang = 'pt'
   const clientName = project.client || T.client;
   const standSize = project.standSize || project.area || '—';
   const fairName = fair.name || T.fair;
-  const price = project.budget
-    ? `${Number(project.budget).toLocaleString('pt-PT', { minimumFractionDigits: 2 })} €`
-    : '— €';
+  const price = project.budget ? formatMoney(project.budget) : `— ${currencySymbol()}`;
   const list = (items) => items.map((x, i) => `<li>${i + 1}. ${e(x)}</li>`).join('\n    ');
 
   return (

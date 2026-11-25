@@ -1,4 +1,5 @@
 // Texto e datas partilhados pelo modelo "O que falta". Sem DOM: usado no browser e no servidor.
+import { formatMoney } from '../money/currency.js';
 
 export const pl = (n, singular, plural) => `${n} ${Number(n) === 1 ? singular : plural}`;
 
@@ -10,8 +11,8 @@ export function addDays(iso, n) {
   return d.toISOString().slice(0, 10);
 }
 
-export const euro = (n) =>
-  `${(Math.round(Number(n || 0) * 100) / 100).toLocaleString('pt-PT', { minimumFractionDigits: 2 })} €`;
+// Espaço normal antes do símbolo (os textos do "O que falta" vão para e-mails e alertas).
+export const euro = (n) => formatMoney(Math.round(Number(n || 0) * 100) / 100).replace(/\s/g, ' ');
 
 export const active = (list) => (Array.isArray(list) ? list.filter((x) => x && !x.archived) : []);
 

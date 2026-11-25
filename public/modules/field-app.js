@@ -1,5 +1,6 @@
 import { esc, isoDay } from './core-ui.js';
 import { __pl } from './fair-page/pl.js';
+import { isActiveFair } from './fair-status/active.js';
 // Stand Logistics - Modo Terreno (Chefe de Equipa) + Modo Offline Resiliente
 const isBrowser = typeof window !== 'undefined' && typeof document !== 'undefined';
 const queryFairId =
@@ -579,7 +580,7 @@ export async function startFieldApp() {
   // Carregar Feiras
   try {
     const fairsRes = await api('/records/fair?archived=0');
-    const fairs = (fairsRes.items || []).filter((f) => !f.archived && !f.isClosed && f.state !== 'Cancelada');
+    const fairs = (fairsRes.items || []).filter(isActiveFair);
     if (typeof localStorage !== 'undefined') {
       try {
         localStorage.setItem('sl_field_fairs_list_v1', JSON.stringify(fairs));

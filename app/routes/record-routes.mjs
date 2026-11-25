@@ -1,9 +1,24 @@
 import { listRecords, getRecord, upsertRecord, deleteRecord } from '../db.mjs';
-import { LINK_TYPES_BY_RECORD, deleteWithLinkedCosts, syncAdjudicationCost } from '../linked-costs.mjs';
+import { mergeStalePatch, clientRevision, conflictMessage } from '../record-merge.mjs';
+import { recordAtRevision, revisionAuthorsAfter } from '../record-revisions.mjs';
+import {
+  LINK_TYPES_BY_RECORD,
+  deleteWithLinkedCosts,
+  syncAdjudicationCost,
+  deleteImpact,
+} from '../linked-costs.mjs';
 
 export async function handleRecordRoutes(ctx, { req, res, url, p, method }) {
   const { jsonRes, bad, readJson, auth, requireWrite, requireAdmin } = ctx;
-  let m = p.match(/^\/api\/records\/([^/]+)(?:\/([^/]+))?$/);
+  // O que uma eliminação vai mexer (custos ligados, anexos), para a confirmação no ecrã.
+  let m = p.match(/^\/api\/records\/([^/]+)\/([^/]+)\/impact$/);
+  if (m && method === 'GET') {
+    const u = auth(req, res);
+    if (!u) return;
+    const impact = deleteImpact(decodeURIComponent(m[1]), decodeURIComponent(m[2]));
+    return impact ? jsonRes(res, 200, { ok: true, ...impact }) : bad(res, 404, 'not_found');
+  }
+  m = p.match(/^\/api\/records\/([^/]+)(?:\/([^/]+))?$/);
   if (m) {
     const u = auth(req, res);
     if (!u) return;
@@ -37,7 +52,25 @@ export async function handleRecordRoutes(ctx, { req, res, url, p, method }) {
       const b = await readJson(req);
       const before = getRecord(type, id);
       if (!before) return bad(res, 404, 'not_found');
-      const item = upsertRecord(type, { ...before, ...b, id }, u.id, 'update');
+      const rev = clientRevision(req, b);
+      let next = { ...before, ...b, id };
+      if (rev && before._rev && rev !== Number(before._rev)) {
+        // Versões intermédias só do mesmo utilizador (ex.: gravação automática com o objeto antigo):
+        // junta os campos e, nos que colidem, vale a última gravação, como antes.
+        const lastWriteWins = revisionAuthorsAfter(type, id, rev).every((x) => x === String(u.id));
+        const base = recordAtRevision(type, id, rev);
+        const r = mergeStalePatch({ current: before, base, body: b, lastWriteWins });
+        if (r.conflict.length)
+          return jsonRes(res, 409, {
+            ok: false,
+            error: 'record_conflict',
+            message: conflictMessage(r.conflict),
+            fields: r.conflict,
+            item: before,
+          });
+        next = { ...r.merged, id };
+      }
+      const item = upsertRecord(type, next, u.id, 'update');
       return jsonRes(res, 200, { ok: true, item });
     }
     if (method === 'DELETE' && id) {

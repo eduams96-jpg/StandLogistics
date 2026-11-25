@@ -1,6 +1,7 @@
 // Tabela interativa de Hotel no formato Excel com adjudicação individual por quarto
 // Colunas: NAME | HOTEL (€) | ROOM | CHECK-IN | CHECK-OUT | NOME DO HOTEL | ADJ. | ×
 import { ROOM_TYPES, roomSlots, suggestRooms } from './rooming-grid.js';
+import { formatMoney } from './money/currency.js';
 
 export function buildHotelDraftController({
   host,
@@ -24,11 +25,7 @@ export function buildHotelDraftController({
     };
   };
 
-  const formatEur = (n) =>
-    euro
-      ? euro(n)
-      : (Number(n) || 0).toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) +
-        ' €';
+  const formatEur = (n) => (euro ? euro(n) : formatMoney(n));
 
   const adjudicatedRoomSum = () =>
     Math.round(rooms.filter((r) => r.adjudicated).reduce((s, r) => s + (Number(r.price) || 0), 0) * 100) /

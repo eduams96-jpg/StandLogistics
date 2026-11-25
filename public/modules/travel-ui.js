@@ -3,6 +3,7 @@ import { measureUi } from './ui-performance.js';
 import { normalizeSearch, withSearch } from './search-index.js';
 import { syncEntityAdjudicationCost } from './money/adjudication.js';
 import { BAGGAGE_OPTIONS } from './travel-leg-groups.js';
+import { confirmDelete } from './delete-confirm.js';
 import { renderTravelOverview, travelHead } from './area-overview/travel-block.js';
 import { __pl } from './fair-page/pl.js';
 export function createTravelPage(ctx) {
@@ -187,9 +188,12 @@ export function createTravelPage(ctx) {
             const action = b.dataset.bulkAction;
             if (action === 'delete') {
               if (
-                !confirm(
-                  `Eliminar ${__pl(selected.size, 'viagem', 'viagens')}? O custo adjudicado ligado também sai de Custos (se já tiver fatura, fica como Gasto).`,
-                )
+                !(await confirmDelete(
+                  api,
+                  'travel',
+                  [...selected],
+                  `Eliminar ${__pl(selected.size, 'viagem', 'viagens')}?`,
+                ))
               )
                 return;
               for (const id of [...selected])
@@ -291,12 +295,7 @@ export function createTravelPage(ctx) {
         const edit = e.target.closest('[data-travel-edit]'),
           del = e.target.closest('[data-travel-del]');
         if (edit) return editTravel(edit.dataset.travelEdit, fs, ws, ps);
-        if (
-          del &&
-          confirm(
-            'Eliminar esta viagem? O custo adjudicado ligado também sai de Custos (se já tiver fatura, fica como Gasto).',
-          )
-        ) {
+        if (del && (await confirmDelete(api, 'travel', del.dataset.travelDel, 'Eliminar esta viagem?'))) {
           await api('/records/travel/' + encodeURIComponent(del.dataset.travelDel), { method: 'DELETE' });
           return renderTravel();
         }

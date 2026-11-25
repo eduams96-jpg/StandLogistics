@@ -1,4 +1,5 @@
 import { __pl } from './fair-page/pl.js';
+import { isActiveFair } from './fair-status/active.js';
 export function createCommunicationsPage(ctx) {
   const {
     $,
@@ -85,7 +86,7 @@ export function createCommunicationsPage(ctx) {
       } = workspace,
       templates = [...BUILTIN_MESSAGE_TEMPLATES, ...custom];
     const active = fairs
-      .filter((f) => !f.isClosed && f.state !== 'Concluída')
+      .filter(isActiveFair)
       .sort((a, b) => String(a.eventStart || '').localeCompare(String(b.eventStart || '')));
     const waCount = logs.filter((x) => x.channel === 'whatsapp').length;
     const mailCount = logs.filter((x) => x.channel === 'mailto' || x.channel === 'smtp').length;

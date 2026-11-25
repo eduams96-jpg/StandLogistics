@@ -1,10 +1,11 @@
 import { __pl } from './fair-page/pl.js';
+import { isActiveFair } from './fair-status/active.js';
 const norm = (s) => String(s ?? '');
 const fairStart = (f) => f?.anticipationStart || f?.buildStart || f?.eventStart || '';
 
 export function fairReviewModel(fairs = [], currentId = '') {
   const rows = (fairs || [])
-    .filter((f) => !f?.archived && !f?.isClosed && f?.state !== 'Concluída')
+    .filter(isActiveFair)
     .slice()
     .sort(
       (a, b) =>

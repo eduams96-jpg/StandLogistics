@@ -11,7 +11,9 @@ import {
   ensureWeeklyBackupVerification,
   cleanupPendingBackups,
   runAppMigrations,
+  getRecord,
 } from './db.mjs';
+import { setCurrency } from '../public/modules/money/currency.js';
 import { syncAutomationEvents } from './automations.mjs';
 import { APP_VERSION_TAG, APP_DISPLAY_VERSION } from './version.mjs';
 import {
@@ -166,6 +168,11 @@ process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
 // e o Electron só espera 30 s pelo /api/health no arranque.
 const runBackupVerification = () =>
   ensureWeeklyBackupVerification().catch((e) => console.warn('[backup verify]', e.message));
+try {
+  setCurrency(getRecord('app_config', 'main')?.currency);
+} catch (e) {
+  console.warn('[currency]', e.message);
+}
 // Restos de um backup interrompido: limpos antes de aceitar pedidos, para nunca apanhar um backup em curso.
 try {
   const removed = cleanupPendingBackups();

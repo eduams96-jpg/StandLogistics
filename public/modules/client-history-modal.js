@@ -1,4 +1,5 @@
 import { __pl } from './fair-page/pl.js';
+import { formatMoney } from './money/currency.js';
 
 const safe = (v) =>
   String(v ?? '').replace(
@@ -158,7 +159,7 @@ export function projectClientsViewHtml(
     profiles = [],
     canEdit = true,
     esc = safe,
-    euro = (v) => `${Number(v || 0).toFixed(2)} €`,
+    euro = (v) => formatMoney(v),
     fmtDate = (v) => v || '',
   } = {},
 ) {
@@ -315,9 +316,7 @@ export async function openClientHistoryModal(clientName, ctx) {
     editProject,
     onChanged,
   } = ctx;
-  const euro =
-    ctx.euro ||
-    ((v) => new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format(Number(v) || 0));
+  const euro = ctx.euro || ((v) => formatMoney(v));
   const targetKey = normClientKey(clientName);
   if (!targetKey) return;
 

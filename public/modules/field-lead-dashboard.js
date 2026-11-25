@@ -1,3 +1,4 @@
+import { isActiveFair } from './fair-status/active.js';
 import { __pl } from './fair-page/pl.js';
 // Stand Logistics — Painel do Encarregado de Terreno / Modo "Dia de Montagem"
 
@@ -346,7 +347,7 @@ export async function openFieldLeadFromHeader(ctx) {
     openFairDetail,
   } = ctx;
   const cur = (ctx.getCurrent ? ctx.getCurrent() : ctx.current) || '';
-  const fairs = (await records('fair', { archived: 'all' })).filter((f) => !f.archived && !f.isClosed);
+  const fairs = (await records('fair', { archived: 'all' })).filter(isActiveFair);
   if (!fairs.length) return toast('Cria primeiro uma Feira ativa para abrir o Painel de Terreno.');
   if (cur === 'fairs' && $('#fairFieldDashboardBtn')) return $('#fairFieldDashboardBtn').click();
   if (fairs.length === 1)

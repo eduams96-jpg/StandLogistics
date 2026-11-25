@@ -12,6 +12,7 @@ import {
   setAutomationBadgeData,
 } from './caches.js';
 import { closeModal } from './modal.js';
+import { setCurrency } from '../money/currency.js';
 import {
   $,
   desktopLocalMode,
@@ -50,7 +51,9 @@ export async function api(path, opt = {}) {
       if (r.status === 401) {
         logout(false);
       }
-      throw new Error(b?.error || b?.message || `HTTP ${r.status}`);
+      // Conflito de edição (record-merge.mjs): o servidor manda a mensagem já escrita.
+      if (r.status === 409) invalidateRecordCache();
+      throw new Error((r.status === 409 && b?.message) || b?.error || b?.message || `HTTP ${r.status}`);
     }
     return b;
   };
@@ -155,6 +158,7 @@ export async function getAppConfig({ force = false } = {}) {
   appConfigCache.promise = records('app_config', { archived: 'all' })
     .then((all) => {
       appConfigCache.value = all.find((x) => String(x.id) === 'main') || null;
+      setCurrency(appConfigCache.value?.currency);
       appConfigCache.loaded = true;
       appConfigCache.at = Date.now();
       return appConfigCache.value;

@@ -8,6 +8,7 @@ const ORIGEM = {
   alojamento: 'Alojamento',
   viagem: 'Viagens',
   cotacao_frete: 'Cotação de frete',
+  rent_a_car: 'Rent-a-car',
   direto: 'Apuramento Direto',
   manual: 'Custo manual',
 };

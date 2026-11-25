@@ -1,6 +1,8 @@
 import { normalizeSearch, withSearch } from './search-index.js';
 import { askText } from './ask-dialog.js';
 import { __pl } from './fair-page/pl.js';
+import { formatMoney } from './money/currency.js';
+import { confirmDelete } from './delete-confirm.js';
 
 export function createProjectsView(ctx) {
   const {
@@ -197,9 +199,7 @@ export function createProjectsView(ctx) {
     const selected = new Set(),
       canEdit = getUser()?.role !== 'viewer';
     let groupBy = uiFilter('projectGroupBy', 'fair');
-    const euro =
-      ctx.euro ||
-      ((v) => new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format(Number(v) || 0));
+    const euro = ctx.euro || ((v) => formatMoney(v));
     $('#view').innerHTML = `<div class="page-head"><div><h3>Projetos / Stands</h3>
         <p>Agrupados por Feira ou por Cliente, com histórico de edições, plantas e arquivo.</p></div><div class="actions">
         <div class="proc-tabs project-view-tabs" role="tablist" aria-label="Agrupar projetos">
@@ -381,7 +381,7 @@ export function createProjectsView(ctx) {
         }
         if (del) {
           const id = del.dataset.projectDel;
-          if (!confirm('Eliminar Projeto? Esta ação fica registada no histórico.')) return;
+          if (!(await confirmDelete(api, 'project', id, 'Eliminar este Projeto?'))) return;
           const r = await api('/projects/bulk-delete-safe', { method: 'POST', json: { ids: [id] } }),
             blocked = r.blocked?.[0];
           if (blocked)

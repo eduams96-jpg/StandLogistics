@@ -123,6 +123,44 @@ try {
     !list.some((x) => x.data.toString() === 'PASSE')
   )
     throw new Error('zip file data mismatch');
+  // F2.4: duas plantas com o mesmo nome em stands diferentes ficam as duas no ZIP, na pasta de cada stand.
+  for (const [pid, stand, body] of [
+    ['p1', 'A12', 'PLANTA-A'],
+    ['p2', 'B07', 'PLANTA-B'],
+  ]) {
+    await call('/records/project', { method: 'POST', json: { id: pid, fairId: 'f1', standNumber: stand } });
+    for (const copy of [1, 2].slice(0, pid === 'p1' ? 2 : 1))
+      await call('/attachments', {
+        method: 'POST',
+        json: {
+          entityType: 'project',
+          entityId: pid,
+          fairId: 'f1',
+          category: 'Planta',
+          fileName: 'planta.pdf',
+          mimeType: 'application/pdf',
+          dataBase64: Buffer.from(body + copy).toString('base64'),
+        },
+      });
+  }
+  const plans = entries(await call('/attachments/bundle', { method: 'POST', json: { fairId: 'f1' } }))
+    .map((x) => x.name)
+    .filter((x) => x.endsWith('.pdf'))
+    .sort();
+  if (
+    JSON.stringify(plans) !==
+    JSON.stringify([
+      'Planta/project-A12/planta (2).pdf',
+      'Planta/project-A12/planta.pdf',
+      'Planta/project-B07/planta.pdf',
+    ])
+  )
+    throw new Error('plantas no ZIP: ' + JSON.stringify(plans));
+  // Eliminar o stand arquiva os seus anexos: deixam de ir na Mala da Feira.
+  await call('/records/project/p2', { method: 'DELETE' });
+  const afterDelete = entries(await call('/attachments/bundle', { method: 'POST', json: { fairId: 'f1' } }));
+  if (afterDelete.some((x) => x.name.includes('B07')))
+    throw new Error('anexo de stand eliminado continua no ZIP');
   const selected = await call('/attachments/bundle', { method: 'POST', json: { ids: [a2.item.id] } }),
     sel = entries(selected);
   if (sel.length !== 1 || sel[0].data.toString() !== 'PASSE') throw new Error('selected bundle mismatch');

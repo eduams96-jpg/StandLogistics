@@ -207,6 +207,18 @@ function flightsBlock(v, travels) {
   );
 }
 
+// Soma dos custos Adjudicados por origem (camiao, cotacao_frete, viagem, alojamento, rent_a_car, outros).
+export function adjudicatedByOrigin(money) {
+  const out = { camiao: 0, cotacao_frete: 0, viagem: 0, alojamento: 0, rent_a_car: 0, outros: 0 };
+  for (const r of money?.rubricas || [])
+    for (const l of r.linhas || []) {
+      if (l.estado !== 'Adjudicado') continue;
+      const k = Object.hasOwn(out, l.origem) ? l.origem : 'outros';
+      out[k] += Number(l.valor) || 0;
+    }
+  return out;
+}
+
 function stayAdjValue(s, accommodationRooms) {
   const rms = accommodationRooms ? accommodationRooms(s) : Array.isArray(s.rooms) ? s.rooms : [];
   const hasFlags = rms.some((r) => r.adjudicated !== undefined);
@@ -378,49 +390,39 @@ export function adjudicationsSectionHtml(v) {
   const linkedTypes = new Set(['freight_quote', 'truck', 'travel', 'accommodation', 'support_van']);
   const otherCosts = (d.cost || []).filter((c) => !linkedTypes.has(c.linkedEntityType || ''));
 
-  const adjTransport =
-    sumBy(awardedQuotes, (q) => q.priceTotal) +
-    sumBy(
-      standaloneTrucks.filter((t) => t.status === 'Adjudicado'),
-      (t) => t.costAmount,
-    );
+  // Valores adjudicados: dos custos reais (fairMoney), como no Dinheiro e no Apuramento.
+  // O "por adjudicar" continua a vir das entidades (cotações e valores ainda sem custo).
+  const adjBy = adjudicatedByOrigin(money);
+  const adjTransport = adjBy.camiao + adjBy.cotacao_frete;
   const pendTransport =
     (!awardedQuotes.length ? quotesModel.minPrice || 0 : 0) +
     sumBy(
       standaloneTrucks.filter((t) => t.status !== 'Adjudicado'),
       (t) => t.costAmount,
     );
-  const adjFlights = sumBy(
-    travels.filter((t) => t.status === 'Adjudicado'),
-    (t) => t.costAmount,
-  );
+  const adjFlights = adjBy.viagem;
   const pendFlights = sumBy(
     travels.filter((t) => t.status !== 'Adjudicado'),
     (t) => t.costAmount,
   );
-  const adjHotel = sumBy(stays, (s) => stayAdjValue(s, v.accommodationRooms));
-  const pendHotel = Math.max(0, sumBy(stays, (s) => s.costAmount) - adjHotel);
-  const adjCar = sumBy(
-    cars.filter((c) => c.status === 'Adjudicado'),
-    (c) => c.rentalCost,
+  const adjHotel = adjBy.alojamento;
+  const pendHotel = Math.max(
+    0,
+    sumBy(stays, (s) => s.costAmount) - sumBy(stays, (s) => stayAdjValue(s, v.accommodationRooms)),
   );
+  const adjCar = adjBy.rent_a_car;
   const pendCar = sumBy(
     cars.filter((c) => c.status !== 'Adjudicado'),
     (c) => c.rentalCost,
   );
-  const adjOther = sumBy(
-    otherCosts.filter((c) => c.costStage !== 'Cotação'),
-    (c) => c.amount,
-  );
-  const pendOther = sumBy(
-    otherCosts.filter((c) => c.costStage === 'Cotação'),
-    (c) => c.amount,
-  );
+  const adjOther = adjBy.outros;
+  const pendOther = 0;
 
   const totalBudget = money?.totais?.orcamentado || 0;
-  const totalAdj = adjTransport + adjFlights + adjHotel + adjCar + adjOther;
+  const totalAdj = money?.totais?.adjudicado || 0;
+  const totalSpent = money?.totais?.gasto || 0;
   const totalPend = pendTransport + pendFlights + pendHotel + pendCar + pendOther;
-  const diff = totalBudget - totalAdj;
+  const diff = totalBudget - totalAdj - totalSpent;
   const diffCls = !totalBudget ? '' : diff < 0 ? 'is-bad' : 'is-ok';
 
   const headActions =
@@ -449,7 +451,9 @@ export function adjudicationsSectionHtml(v) {
     `<span class="adj-chip">✈️ Voos<b>${euro(adjFlights)}</b></span>` +
     `<span class="adj-chip">🏨 Hotel<b>${euro(adjHotel)}</b></span>` +
     `<span class="adj-chip">🚗 Rent-a-car<b>${euro(adjCar)}</b></span>` +
-    `<span class="adj-chip">🏗️ Outros<b>${euro(adjOther)}</b></span></div>` +
+    `<span class="adj-chip">🏗️ Outros<b>${euro(adjOther)}</b></span>` +
+    (totalSpent ? `<span class="adj-chip">💶 Gasto direto<b>${euro(totalSpent)}</b></span>` : '') +
+    `</div>` +
     transportBlock(v, quotesModel, awardedQuotes, standaloneTrucks) +
     flightsBlock(v, travels) +
     hotelsBlock(v, stays) +

@@ -4,9 +4,6 @@ import { once } from 'node:events';
 import fs from 'node:fs';
 import path from 'node:path';
 import { Readable, Writable } from 'node:stream';
-import { fmtDate } from '../ui/src/lib/api.js';
-import { openProposalPrint } from '../ui/src/lib/proposal-print.js';
-import { openTruckManifestPrint } from '../ui/src/lib/truck-manifest.js';
 import { localDay } from '../public/modules/fair-status/text.js';
 import { APP_SCHEMA_VERSION, UPDATE_FORMAT } from '../app/version.mjs';
 
@@ -61,9 +58,6 @@ try {
   const records = (method, url, options) => call(handleRecordRoutes, method, url, options);
   const attachments = (method, url, options) => call(handleAttachmentRoutes, method, url, options);
   const updates = (method, url, options) => call(handleSystemRoutes, method, url, options);
-
-  assert.equal(fmtDate('2024-02-29'), '29/02/2024');
-  assert.equal(fmtDate('2025-02-29'), '-');
 
   const authRoute = '/api/auth/desktop';
   assert.equal((await call(handleAccessRoutes, 'POST', authRoute)).status, 200);
@@ -243,40 +237,6 @@ try {
   assert.equal(restored.json().requiresLogin, true);
   assert.equal(getRecord('fair', 'fair-fixture').name, 'Feira A');
 
-  let html = '';
-  let printHandler;
-  let printed = 0;
-  globalThis.window = {
-    open: () => ({
-      document: {
-        write: (value) => {
-          html = value;
-        },
-        close() {},
-        querySelector: () => ({
-          addEventListener: (type, handler) => {
-            assert.equal(type, 'click');
-            printHandler = handler;
-          },
-        }),
-      },
-      print: () => printed++,
-    }),
-  };
-  try {
-    const fair = { name: 'Feira A & B' };
-    openProposalPrint(fair, { projectName: 'Projeto < Norte' }, {}, 'pt');
-    assert.match(html, /Projeto &lt; Norte/);
-    assert.doesNotMatch(html, /onclick=/);
-    printHandler();
-    openTruckManifestPrint(fair, { carrier: 'A & B' });
-    assert.match(html, /A &amp; B/);
-    assert.doesNotMatch(html, /onclick=/);
-    printHandler();
-    assert.equal(printed, 2);
-  } finally {
-    delete globalThis.window;
-  }
   console.log('PASS v2-api-contracts-smoke');
 } finally {
   db.close();

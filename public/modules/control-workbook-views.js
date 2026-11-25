@@ -258,6 +258,8 @@ export function openControlWallPrint({
   });
   const w = window.open('about:blank', '_blank');
   if (!w) return toast('Permite a abertura de janelas para imprimir o mapa.');
+  // Texto para content: do CSS (rodapé de página): sem aspas, barras nem '<' que fechem o <style>.
+  const cssText = (v) => String(v ?? '').replace(/[\\"<>\n\r]/g, ' ');
   const fairSub = state.fair ? ` · Feira: ${esc(state.fair)}` : ' · Todas as Feiras';
   w.document.open();
   w.document.write(`<!doctype html><html lang="pt"><head><meta charset="utf-8">
@@ -271,11 +273,13 @@ export function openControlWallPrint({
       .wall-head p{margin:0;color:#475569;font-size:12px;font-weight:600}
       .wall-meta{text-align:right;font-size:11.5px}
       .ctrl-agenda-guide{display:none}
-      .ctrl-board-group,.ctrl-table-card{border:1.5px solid #94a3b8;border-radius:10px;overflow:hidden;margin-bottom:16px;break-inside:avoid}
+      .ctrl-board-group,.ctrl-table-card{border:1.5px solid #94a3b8;border-radius:10px;overflow:hidden;margin-bottom:16px}
       .ctrl-board-banner{display:flex;justify-content:space-between;align-items:center;padding:9px 14px;background:#0f172a;color:#fff}
       .ctrl-board-banner h4{margin:0;font-size:15px;color:#fff}.ctrl-board-banner small{color:#cbd5e1;font-size:11px}
       .ctrl-board-counts{display:flex;gap:6px}
+      .ctrl-board-banner,.wall-head{break-after:avoid}
       table{width:100%;border-collapse:collapse;font-size:11.5px}
+      thead{display:table-header-group}tfoot{display:table-footer-group}tr{break-inside:avoid}
       th,td{border-bottom:1px solid #cbd5e1;padding:7px 10px;text-align:left;vertical-align:middle}
       th{background:#f1f5f9;font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:#334155;font-weight:800}
       .num,.ctrl-amount-col{text-align:right;font-variant-numeric:tabular-nums}
@@ -305,8 +309,11 @@ export function openControlWallPrint({
         display:flex;justify-content:space-between;font-size:10.5px;font-weight:700;color:#334155;background:#fff
       }
       @media print{
-        .no-print{display:none!important}body{padding:0 0 32px}.wall-footer{left:0;right:0;bottom:0}
-        @page{size:A4 landscape;margin:10mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+        .no-print,.wall-footer{display:none!important}body{padding:0}
+        .ctrl-board-group,.ctrl-table-card{border-radius:0;overflow:visible}
+        @page{size:A4 landscape;margin:10mm 10mm 14mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+        @page{@bottom-left{content:"Stand Logistics · Mapa Operacional (${cssText(tabLabel)}) · Impresso em ${cssText(printedAt)}";font:700 9px 'Segoe UI',Arial,sans-serif;color:#334155}
+          @bottom-right{content:"Página " counter(page) " de " counter(pages);font:700 9px 'Segoe UI',Arial,sans-serif;color:#334155}}
       }
     </style></head><body>
     <div class="no-print"><b>🗺️ Mapa de Afixação · ${esc(tabLabel)}</b><button type="button" id="pBtn">🖨️ Imprimir / Guardar PDF</button></div>

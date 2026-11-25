@@ -30,6 +30,8 @@ import { smtpStatus, sendMail } from './smtp.mjs';
 import { operationalCommandCenter } from './operations.mjs';
 import { APP_VERSION, APP_VERSION_TAG } from './version.mjs';
 import { currentUpdateStatus } from './update.mjs';
+import { moneyOverview } from './money-overview.mjs';
+import { isActiveFair } from '../public/modules/fair-status/active.js';
 
 const PORT = Number(process.env.STAND_PORT || 3030),
   HOST = process.env.STAND_HOST || '0.0.0.0';
@@ -332,7 +334,7 @@ export function recordRefs(type, p = {}) {
 }
 export function dashboard() {
   const all = (t) => listRecords(t, { archived: 'all' }),
-    activeFairs = all('fair').filter((f) => !f.isClosed && f.state !== 'Concluída'),
+    activeFairs = all('fair').filter(isActiveFair),
     workers = all('worker').filter((w) => !w.archived),
     travels = all('travel');
   let pendingTravel = 0;
@@ -341,12 +343,8 @@ export function dashboard() {
       const st = String((t.passengerStatus || {})[String(wid)] || 'Por tratar');
       if (!['Confirmada', 'Emitida', 'Confirmada / Emitida'].includes(st)) pendingTravel++;
     }
-  const costs = all('cost'),
-    budget = all('budget').reduce((n, x) => n + Number(x.amount || 0), 0),
-    adjudicated = costs
-      .filter((x) => x.costStage === 'Adjudicado')
-      .reduce((n, x) => n + Number(x.amount || 0), 0),
-    spent = costs.filter((x) => x.costStage !== 'Adjudicado').reduce((n, x) => n + Number(x.amount || 0), 0);
+  // Dinheiro: os mesmos totais do ecrã Dinheiro (sem registos arquivados).
+  const money = moneyOverview().totals;
   const upcoming = activeFairs
     .filter((f) => f.eventStart)
     .sort((a, b) => String(a.eventStart).localeCompare(String(b.eventStart)))
@@ -355,10 +353,10 @@ export function dashboard() {
     activeFairs: activeFairs.length,
     workers: workers.length,
     pendingTravel,
-    budget,
-    adjudicated,
-    spent,
-    remaining: budget - adjudicated - spent,
+    budget: money.orcamentado,
+    adjudicated: money.adjudicado,
+    spent: money.gasto,
+    remaining: money.saldo,
     upcoming,
   };
 }

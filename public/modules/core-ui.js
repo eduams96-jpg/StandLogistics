@@ -1,8 +1,8 @@
-const EURO_FORMATTER = new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' });
+import { formatMoney } from './money/currency.js';
 const DATE_FORMATTER = new Intl.DateTimeFormat('pt-PT');
 
 export function euro(value) {
-  return EURO_FORMATTER.format(Number(value) || 0);
+  return formatMoney(value);
 }
 export function bytes(value) {
   let n = Number(value) || 0;

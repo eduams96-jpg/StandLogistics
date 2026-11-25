@@ -58,6 +58,16 @@ function walk(dir, prefix = '') {
   }
 }
 walk(app);
+// Ficheiros que versões anteriores instalaram e esta já não traz (auditoria F2.7): o atualizador apaga-os.
+// tools/release-shipped-paths.json guarda todos os caminhos alguma vez publicados (só cresce; o
+// release.mjs faz commit dele). Nunca se remove um caminho que esta versão traz.
+const shippedFile = path.join(root, 'tools', 'release-shipped-paths.json');
+const shipped = fs.existsSync(shippedFile) ? JSON.parse(fs.readFileSync(shippedFile, 'utf8')) : [];
+const current = new Set(files.map((x) => x.path));
+const remove = shipped.filter((p) => !current.has(p)).sort();
+const allShipped = [...new Set([...shipped, ...current])].sort();
+if (allShipped.length !== shipped.length)
+  fs.writeFileSync(shippedFile, JSON.stringify(allShipped, null, 1) + '\n');
 const pkg = {
   format: 'stand-logistics-update-v1',
   product: 'Stand Logistics',
@@ -69,7 +79,7 @@ const pkg = {
   publishedAt: new Date().toISOString(),
   releaseNotes,
   files,
-  remove: [],
+  remove,
 };
 fs.writeFileSync(path.join(out, `StandLogistics_v${version}.slupdate`), JSON.stringify(pkg));
 fs.mkdirSync(path.join(out, 'installer'), { recursive: true });

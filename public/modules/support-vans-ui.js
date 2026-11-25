@@ -1,4 +1,5 @@
 // Stand Logistics — Gestão de Carrinhas de Apoio, Furgões de Aluguer & Rotas de Equipa
+import { confirmDelete } from './delete-confirm.js';
 
 export const VAN_TYPES = [
   'Furgão 3.5t Carga L3H2 (3 Lugares)',
@@ -264,7 +265,15 @@ export async function openSupportVansModal(fid, fairDataFn, ctx) {
 
     $$('[data-del-van]').forEach((btn) => {
       btn.onclick = async () => {
-        if (!confirm('Eliminar esta carrinha de apoio?')) return;
+        if (
+          !(await confirmDelete(
+            api,
+            'fair_transport_doc',
+            btn.dataset.delVan,
+            'Eliminar esta carrinha de apoio?',
+          ))
+        )
+          return;
         await api('/records/fair_transport_doc/' + encodeURIComponent(btn.dataset.delVan), {
           method: 'DELETE',
         });

@@ -1,6 +1,6 @@
 // Aplica, numa só transação, as regras de public/modules/money/adjudication-plan.js aos custos ligados
 // a viagens, alojamentos, camiões, cotações de frete e rent-a-car.
-import { atomicMutation, listRecords, getRecord, upsertRecord, deleteRecord } from './db.mjs';
+import { db, atomicMutation, listRecords, getRecord, upsertRecord, deleteRecord } from './db.mjs';
 import {
   LINK_TYPES_BY_RECORD,
   planAdjudicationCost,
@@ -52,4 +52,27 @@ export function deleteWithLinkedCosts(type, id, userId = null) {
     deleteRecord(type, id, userId);
     return { kept: plan.kept, deleted: plan.deleted };
   }, `delete_linked_${type}`);
+}
+
+// O que acontece se a entidade for eliminada (para a confirmação no ecrã): custos ligados que saem do
+// Dinheiro, custos faturados que ficam como "Gasto" e anexos que deixam de aparecer.
+export function deleteImpact(type, id) {
+  const record = getRecord(type, id);
+  if (!record) return null;
+  const costs = listRecords('cost');
+  const plan = planLinkedCostsRemoval(type, id, { costs, invoices: listRecords('invoice') });
+  const amountOf = (cid) => Number(costs.find((c) => String(c.id) === cid)?.amount) || 0;
+  const owners = [...new Set([type, record.docType].filter(Boolean).map(String))];
+  const attachments = Number(
+    db
+      .prepare(
+        `SELECT count(*) n FROM attachments WHERE archived=0 AND entity_id=? AND entity_type IN (${owners.map(() => '?').join(',')})`,
+      )
+      .get(String(id), ...owners).n || 0,
+  );
+  return {
+    costsDeleted: plan.deleted.map(amountOf),
+    costsKept: plan.kept.map(amountOf),
+    attachments,
+  };
 }

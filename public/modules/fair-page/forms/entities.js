@@ -2,6 +2,7 @@ import { openRoomPlannerImpl } from '../room-planner.js';
 import { syncEntityAdjudicationCost } from '../../money/adjudication.js';
 import { syncTransportRemoval } from '../../capa-tasks.js';
 import { __pl } from '../pl.js';
+import { confirmDelete } from '../../delete-confirm.js';
 export function createEntityForms(ctx, h) {
   const {
     $,
@@ -59,7 +60,7 @@ export function createEntityForms(ctx, h) {
     }).editPreparationCriteria(fid);
   }
   async function deleteFairEntity(type, id, fid, label = 'Registo') {
-    if (!confirm(`Eliminar ${label}? Esta ação fica registada no histórico.`)) return;
+    if (!(await confirmDelete(api, type, id, `Eliminar ${label}?`))) return;
     if (type === 'project') {
       const r = await api('/projects/bulk-delete-safe', { method: 'POST', json: { ids: [id] } }),
         blocked = r.blocked?.[0];

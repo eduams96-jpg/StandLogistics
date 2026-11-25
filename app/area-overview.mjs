@@ -7,8 +7,9 @@ import { fairTransport } from '../public/modules/transport/fair-transport.js';
 import { legSummaryText } from '../public/modules/transport/leg-text.js';
 import { currentPhase } from '../public/modules/fair-status/phase.js';
 import { localDay, addDays, day, active } from '../public/modules/fair-status/text.js';
+import { formatMoney } from '../public/modules/money/currency.js';
 
-const euro = (n) => Number(n || 0).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' });
+const euro = (n) => formatMoney(n);
 const startOf = (f) => day(f.buildStart) || day(f.eventStart);
 const endOf = (f) => day(f.dismantleEnd) || day(f.eventEnd) || day(f.eventStart);
 

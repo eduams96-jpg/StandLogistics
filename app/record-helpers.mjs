@@ -13,5 +13,4 @@ export const date = (v) => {
   const d = new Date(String(v).slice(0, 10) + 'T12:00:00');
   return Number.isNaN(d.getTime()) ? null : d;
 };
-export const activeFair = (f) =>
-  !f.archived && !f.isClosed && !['Concluída', 'Concluído', 'Fechada', 'Cancelada'].includes(f.state);
+export { isActiveFair as activeFair } from '../public/modules/fair-status/active.js';

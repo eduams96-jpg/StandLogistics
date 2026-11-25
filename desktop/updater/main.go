@@ -18,6 +18,7 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 )
 
@@ -547,7 +548,7 @@ func recoverInterrupted(root string) (bool, error) {
 	}
 	if t.Phase != "preparing" && t.Phase != "prepared" && t.Phase != "complete" {
 		if _, e = os.Stat(root); os.IsNotExist(e) {
-			if e = os.Rename(t.Previous, root); e != nil {
+			if e = renameRetry(t.Previous, root); e != nil {
 				if e = copyDir(t.Snapshot, root); e != nil {
 					return false, e
 				}
@@ -681,12 +682,12 @@ func main() {
 		if e = saveTransaction(*root, &t, "swapping"); e != nil {
 			fatal(e)
 		}
-		if e = os.Rename(*root, t.Previous); e != nil {
+		if e = renameRetry(*root, t.Previous); e != nil {
 			_ = finishTransaction(*root, t)
 			fatal(e)
 		}
-		if e = os.Rename(t.Stage, *root); e != nil {
-			restoreErr := os.Rename(t.Previous, *root)
+		if e = renameRetry(t.Stage, *root); e != nil {
+			restoreErr := renameRetry(t.Previous, *root)
 			if restoreErr != nil {
 				fatal(fmt.Errorf("%v; reposição falhou: %w", e, restoreErr))
 			}
@@ -764,12 +765,12 @@ func main() {
 		if e = saveTransaction(*root, &t, "swapping"); e != nil {
 			fatal(e)
 		}
-		if e = os.Rename(*root, t.Previous); e != nil {
+		if e = renameRetry(*root, t.Previous); e != nil {
 			_ = finishTransaction(*root, t)
 			fatal(e)
 		}
-		if e = os.Rename(t.Stage, *root); e != nil {
-			_ = os.Rename(t.Previous, *root)
+		if e = renameRetry(t.Stage, *root); e != nil {
+			_ = renameRetry(t.Previous, *root)
 			fatal(e)
 		}
 		if e = saveTransaction(*root, &t, "applied"); e != nil {
@@ -799,5 +800,22 @@ func main() {
 
 	default:
 		fatal(errors.New("--mode inválido"))
+	}
+}
+
+// Antivírus, indexador ou o Explorador podem segurar a pasta por instantes (Win32 5 ou 32).
+// Como o instalador, tenta de novo durante 15 s antes de desistir; outros erros falham logo.
+func renameRetry(source, target string) error {
+	deadline := time.Now().Add(15 * time.Second)
+	for {
+		err := os.Rename(source, target)
+		if err == nil {
+			return nil
+		}
+		var code syscall.Errno
+		if runtime.GOOS != "windows" || !errors.As(err, &code) || (code != 5 && code != 32) || time.Now().After(deadline) {
+			return err
+		}
+		time.Sleep(500 * time.Millisecond)
 	}
 }

@@ -2,10 +2,10 @@
 // Adjudicar aqui lança/atualiza o custo na rubrica certa (Viagens, Hotel, Despesas de Mobilidade).
 import { syncEntityAdjudicationCost } from './money/adjudication.js';
 import { wrapOutlookHtmlDocument, ADJ_FONT } from './transport/adjudication-email.js';
+import { formatMoney } from './money/currency.js';
 
 const fmtD = (d) => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '—');
-const eur = (n) =>
-  (Number(n) || 0).toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+const eur = (n) => formatMoney(n);
 const fmtDT = (d, t) => [d ? fmtD(d) : '', t || ''].filter(Boolean).join(' - ') || '—';
 
 export function buildTripAdjudicationRows({ travels = [], stays = [], vans = [], workers = [] } = {}) {

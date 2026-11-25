@@ -1,5 +1,6 @@
 // Formulários de cotação de frete: editor da cotação, desvios reais e texto de WhatsApp.
 import { voltaIncluida } from './quotes.js';
+import { formatMoney } from '../money/currency.js';
 
 export function formatFreightQuoteWhatsAppText({ fair = {}, quote = {} } = {}) {
   const lines = [];
@@ -14,14 +15,10 @@ export function formatFreightQuoteWhatsAppText({ fair = {}, quote = {} } = {}) {
   );
   lines.push(`🛣️ *Itinerário / Rota:* ${quote.route || 'Ida e Volta'}`);
   if (quote.exportPrice || quote.importPrice) {
-    lines.push(
-      `📤 *Valor Exportação:* ${(Number(quote.exportPrice) || 0).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}`,
-    );
-    lines.push(
-      `📥 *Valor Importação:* ${(Number(quote.importPrice) || 0).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}`,
-    );
+    lines.push(`📤 *Valor Exportação:* ${formatMoney(quote.exportPrice)}`);
+    lines.push(`📥 *Valor Importação:* ${formatMoney(quote.importPrice)}`);
   }
-  const eur = (v) => (Number(v) || 0).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' });
+  const eur = (v) => formatMoney(v);
   if (Number(quote.surchargePct) > 0) {
     lines.push(`💶 *Valor Cotado:* ${eur(quote.priceBase)}`);
     lines.push(`⛽ *Sobretaxa:* ${quote.surchargePct}% (${eur(quote.surchargeValue)})`);

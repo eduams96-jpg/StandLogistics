@@ -1,4 +1,5 @@
 import { __pl } from './fair-page/pl.js';
+import { isActiveFair } from './fair-status/active.js';
 // Stand Logistics — Detetor e Mapa Visual de Sobreposições (Equipa & Camiões em Simultâneo)
 
 const normDate = (v) => {
@@ -42,7 +43,7 @@ export function analyzeResourceOverlaps({
   focusFairId = '',
 } = {}) {
   const activeFairs = fairs
-    .filter((f) => !f.archived && !f.isClosed && f.state !== 'Concluída' && f.state !== 'Cancelada')
+    .filter(isActiveFair)
     .map((f) => ({ ...f, _win: fairOperationalWindow(f) }))
     .filter((f) => f._win.start)
     .sort((a, b) => a._win.start.localeCompare(b._win.start));

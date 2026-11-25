@@ -1,5 +1,6 @@
 // Adjudicação de transporte: quadro, texto e HTML do e-mail (funções puras).
 import { DEFAULT_EMAIL_SIGNATURE, readEmailSignature, signatureHtml } from '../email-signature.js';
+import { formatMoney, currencySymbol } from '../money/currency.js';
 
 export const QI_DEFAULT_ADDRESS = {
   company: 'Quality Impact LDA',
@@ -36,7 +37,7 @@ Vimos por este meio confirmar a adjudicação do serviço de transporte para a F
 • Matrícula / Viatura: ${truck.plate || 'A indicar'}
 • Data de Carga: ${truck.date || 'A definir'}
 • Data Prevista de Descarga: ${truck.arrivalDate || fair.buildStart?.slice(0, 10) || 'A definir'}
-• Valor Acordado: ${priceVal ? `${priceVal} €` : 'Conforme cotação adjudicada'}
+• Valor Acordado: ${priceVal ? `${priceVal} ${currencySymbol()}` : 'Conforme cotação adjudicada'}
 
 2. Moradas:
 • Morada de Carga (Fábrica):
@@ -100,7 +101,8 @@ export function adjudicationTotal(rows = []) {
 const fmtDayPt = (d) => (d ? d.split('-').reverse().join('/') : '');
 const cellWhen = (date, time) => (date ? `${fmtDayPt(date)}${time ? ` - ${time}` : ''}` : TBD_LOAD);
 export const eur = (n) =>
-  (Number(n) || 0).toLocaleString('pt-PT', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' €';
+  (Number(n) || 0).toLocaleString('pt-PT', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) +
+  ` ${currencySymbol()}`;
 
 export const ADJ_FONT = "Calibri,'Segoe UI',Arial,sans-serif";
 export const ADJ_TEMPLATE_KEY = 'slAdjudicationTemplate';

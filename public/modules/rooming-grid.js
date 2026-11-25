@@ -1,5 +1,6 @@
 // Quadro de quartos na ficha da Feira (formato da folha Excel: NAME · VALOR · ROOM · CHECK-IN · CHECK-OUT).
 // Edita-se diretamente e grava sozinho — substitui o caminho +Alojamento → Mapa de quartos → Rooming List.
+import { formatMoney } from './money/currency.js';
 
 export const ROOM_TYPES = ['SINGLE', 'TWIN', 'TRIPLE'];
 export const roomSlots = (type) => ({ SINGLE: 1, TWIN: 2, TRIPLE: 3 })[String(type || '').toUpperCase()] || 1;
@@ -50,7 +51,7 @@ export function roomingGridHtml(
     people = [],
     esc = (v) => String(v ?? ''),
     fmtDate = (v) => v || '',
-    euro = (v) => `${v} €`,
+    euro = (v) => formatMoney(v),
   } = {},
 ) {
   const nameOf = new Map(people.map((p) => [String(p.id), p.name || 'Trabalhador']));
@@ -137,7 +138,7 @@ export function roomingGridHtml(
         } + Twin / + Single.</td>
         </tr>`
       }</tbody>
-      <tfoot><tr class="rg-tfoot"><th scope="row">Hotel</th><td class="rg-tfoot-total">${grandVal > 0 ? euro(grandVal) : '0,00 €'}</td><td colspan="5"></td></tr></tfoot>
+      <tfoot><tr class="rg-tfoot"><th scope="row">Hotel</th><td class="rg-tfoot-total">${grandVal > 0 ? euro(grandVal) : formatMoney(0)}</td><td colspan="5"></td></tr></tfoot>
     </table>
     <div class="rg-foot">
       <button type="button" class="btn compact" data-rg-add="TWIN">+ Twin</button>

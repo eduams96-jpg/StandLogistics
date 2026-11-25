@@ -4,6 +4,8 @@ import { listRecords, getRecord, upsertRecord, atomicMutation, now } from './db.
 import { sharedWorkspaceLists, fairWorkspace } from './fair-workspace.mjs';
 import { fairModelAlerts } from './automations-fair-rules.mjs';
 import { localDay } from '../public/modules/fair-status/text.js';
+import { isActiveFair } from '../public/modules/fair-status/active.js';
+import { formatMoney } from '../public/modules/money/currency.js';
 const __pl = (n, s, p) => `${n} ${Number(n) === 1 ? s : p}`;
 
 const DEFAULT_RULES = {
@@ -54,7 +56,7 @@ const daysTo = (v) => {
 // Difere de propósito de app/record-helpers.mjs (normaliza datas; fairStart/fairEnd/uniq locais).
 const fairStart = (f) => normDate(f.anticipationStart || f.buildStart || f.eventStart);
 const fairEnd = (f) => normDate(f.dismantleEnd || f.eventEnd || f.buildEnd || fairStart(f));
-const activeFair = (f) => !f.archived && !f.isClosed && f.state !== 'Concluída' && f.state !== 'Cancelada';
+const activeFair = isActiveFair;
 const eventId = (kind, ...parts) =>
   'auto_' +
   createHash('sha1')
@@ -469,7 +471,7 @@ export function deriveAutomationEvents(rules = automationRules()) {
           fairId: inv.fairId || '',
           supplierId: inv.supplierId || '',
           title: `Fatura ${d < 0 ? 'vencida' : 'a vencer'} · ${inv.number || 'Sem número'}`,
-          meta: `${fairLabel(fm.get(String(inv.fairId)))} · ${Number(inv.amount || 0).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}`,
+          meta: `${fairLabel(fm.get(String(inv.fairId)))} · ${formatMoney(inv.amount)}`,
           dueDate: normDate(inv.dueDate),
           entityType: 'invoice',
           entityId: inv.id,

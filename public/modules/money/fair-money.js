@@ -9,6 +9,8 @@ const ORIGIN_BY_TYPE = {
   accommodation: 'alojamento',
   travel: 'viagem',
   freight_quote: 'cotacao_frete',
+  // O rent-a-car vive em fair_transport_doc (docType 'support_van'), mas o custo liga-se com o tipo 'support_van'.
+  support_van: 'rent_a_car',
 };
 
 const num = (v) => Number(v) || 0;
@@ -29,6 +31,7 @@ const entityName = {
   accommodation: (x) => str(x.hotel || x.name),
   travel: (x) => [x.origin, x.destination].map(str).filter(Boolean).join(' → ') || str(x.company),
   freight_quote: (x) => str(x.carrier || x.supplierName),
+  support_van: (x) => str(x.rentalCompany || x.company || x.supplierName),
 };
 
 function toFatura(inv, today) {
@@ -84,6 +87,7 @@ export function fairMoney(data = {}, { today = '' } = {}) {
     accommodation: byId(d.accommodation),
     travel: byId(d.travel),
     freight_quote: byId(active(d.fair_transport_doc).filter((x) => x.docType === 'freight_quote')),
+    support_van: byId(active(d.fair_transport_doc).filter((x) => x.docType === 'support_van')),
   };
   const projectName = (id) => {
     const p = id != null && id !== '' ? projects.get(String(id)) : null;

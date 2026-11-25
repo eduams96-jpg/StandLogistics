@@ -1,4 +1,5 @@
 // Stand Logistics — Bloco de Notas Operacional (Persistente em SQLite)
+import { isActiveFair } from './fair-status/active.js';
 
 export async function openNotesPadModal(ctx, initialFairId = '', initialNoteId = '', onChanged = null) {
   const { $, $$, esc, fmtDate, api, records, modal, toast } = ctx;
@@ -13,7 +14,7 @@ export async function openNotesPadModal(ctx, initialFairId = '', initialNoteId =
         String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')),
     );
   let notes = sortNotes((notesRaw || []).filter((n) => !n.archived));
-  const fairs = (fairsRaw || []).filter((f) => !f.archived && !f.isClosed);
+  const fairs = (fairsRaw || []).filter(isActiveFair);
   const fairMap = new Map((fairsRaw || []).map((f) => [String(f.id), f]));
 
   if (!notes.length) {

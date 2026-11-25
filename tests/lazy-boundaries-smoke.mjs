@@ -28,6 +28,9 @@ const STARTUP_MODULES = [
   'public/modules/lazy-ui.js',
   'public/modules/money-page/routes.js',
   'public/modules/modal-host.js',
+  // Auditoria F2.1/F2.2: feira ativa e moeda da empresa (pequenos, sem dependências).
+  'public/modules/fair-status/active.js',
+  'public/modules/money/currency.js',
   'public/modules/app/caches.js',
   'public/modules/app/chrome.js',
   'public/modules/app/data-access.js',

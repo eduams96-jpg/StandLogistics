@@ -14,6 +14,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 	"syscall"
@@ -23,6 +24,10 @@ import (
 const appVersion = "0.42.0"
 const electronVersion = "37.2.6"
 const electronZip = "electron-v37.2.6-win32-x64.zip"
+
+// SHA-256 oficial de electronZip (SHASUMS256.txt do GitHub electron/electron v37.2.6).
+// Fixo no código: um mirror comprometido não consegue servir zip e SHASUMS falsos ao mesmo tempo.
+const electronSHA256 = "f7732d90dc70b9c7415a06f97f47f1ad45af8d6d89f557f6b00cee613f9a508e"
 const product = "Stand Logistics"
 
 //go:embed payload.zip
@@ -104,6 +109,50 @@ func applyElevatedUserArgs() {
 		}
 	}
 }
+
+// SID de quem corre o Setup (antes da elevação UAC passa como --user-sid). Vazio se não for possível saber.
+func installingUserSID() string {
+	for _, a := range os.Args[1:] {
+		if strings.HasPrefix(a, "--user-sid=") {
+			return validSID(strings.TrimPrefix(a, "--user-sid="))
+		}
+	}
+	if runtime.GOOS != "windows" {
+		return ""
+	}
+	out, e := exec.Command(filepath.Join(os.Getenv("SystemRoot"), "System32", "whoami.exe"), "/user", "/fo", "csv", "/nh").Output()
+	if e != nil {
+		return ""
+	}
+	fields := strings.Split(strings.TrimSpace(string(out)), ",")
+	return validSID(strings.Trim(fields[len(fields)-1], "\" \r\n"))
+}
+func validSID(v string) string {
+	if regexp.MustCompile(`^S-1-5-21(-\d+){3,5}$`).MatchString(v) {
+		return v
+	}
+	return ""
+}
+
+// Permissões (auditoria C4): só quem instala pode alterar o programa (o atualizador corre como esse utilizador);
+// antes era o grupo Users inteiro. A pasta de dados fica só com as permissões herdadas do perfil.
+// Instalações antigas: retira as concessões ao grupo Users (S-1-5-32-545) que versões anteriores davam.
+func applyProgramACL(dir, data string) {
+	users := "*S-1-5-32-545"
+	if sid := installingUserSID(); sid != "" {
+		if out, e := exec.Command("icacls.exe", dir, "/grant", "*"+sid+":(OI)(CI)M", "/T", "/C", "/Q").CombinedOutput(); e != nil {
+			logf("Permissões do programa falharam: %v %s", e, out)
+		} else {
+			_ = exec.Command("icacls.exe", dir, "/remove:g", users, "/T", "/C", "/Q").Run()
+		}
+	} else {
+		// Sem SID não há como dar acesso só a este utilizador: mantém o comportamento antigo para o
+		// atualizador continuar a funcionar, e fica registado.
+		logf("SID do utilizador desconhecido; acesso de escrita ao programa mantido para o grupo Users")
+		_ = exec.Command("icacls.exe", dir, "/grant", users+":(OI)(CI)M", "/T", "/C", "/Q").Run()
+	}
+	_ = exec.Command("icacls.exe", data, "/remove:g", users, "/T", "/C", "/Q").Run()
+}
 func ensureElevatedFor(targetDir string) (bool, error) {
 	if runtime.GOOS != "windows" || os.Getenv("STAND_INSTALLER_TEST") == "1" || os.Getenv("STAND_INSTALLER_SILENT") == "1" {
 		return false, nil
@@ -130,6 +179,7 @@ func ensureElevatedFor(targetDir string) (bool, error) {
 		quote("--user-localappdata="+localAppData()),
 		quote("--user-profile="+os.Getenv("USERPROFILE")),
 		quote("--user-appdata="+os.Getenv("APPDATA")),
+		quote("--user-sid="+installingUserSID()),
 	)
 	argList := "@(" + strings.Join(quotedArgs, ",") + ")"
 	script := fmt.Sprintf("$p = Start-Process -FilePath %s -ArgumentList %s -Verb RunAs -Wait -PassThru -ErrorAction Stop; if ($p.ExitCode -ne 0) { throw ('Código de saída ' + $p.ExitCode) }", quote(exe), argList)
@@ -205,6 +255,10 @@ func downloadElectron(dest string) error {
 		expected, e := checksumFrom(string(sums), electronZip)
 		if e != nil {
 			errs = append(errs, base+": "+e.Error())
+			continue
+		}
+		if os.Getenv("STAND_INSTALLER_TEST") != "1" && !strings.EqualFold(expected, electronSHA256) {
+			errs = append(errs, base+": SHASUMS256.txt não coincide com o SHA-256 oficial fixo")
 			continue
 		}
 		data, e := fetch(base + "/" + electronZip)
@@ -761,8 +815,7 @@ func install() error {
 		return e
 	}
 	if runtime.GOOS == "windows" && os.Getenv("STAND_INSTALLER_TEST") != "1" {
-		_ = exec.Command("icacls.exe", dir, "/grant", "*S-1-5-32-545:(OI)(CI)M", "/T", "/C", "/Q").Run()
-		_ = exec.Command("icacls.exe", data, "/grant", "*S-1-5-32-545:(OI)(CI)F", "/T", "/C", "/Q").Run()
+		applyProgramACL(dir, data)
 	}
 	if os.Getenv("STAND_INSTALLER_TEST") != "1" {
 		if e = createShortcuts(dir); e != nil {

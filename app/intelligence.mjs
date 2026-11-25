@@ -7,6 +7,11 @@ import { checkFairsAndProjects } from './intelligence-health-fairs.mjs';
 import { checkWorkersAndDocuments, checkTeam } from './intelligence-health-people.mjs';
 import { checkLogistics } from './intelligence-health-logistics.mjs';
 import { checkMoney } from './intelligence-health-money.mjs';
+import { sharedWorkspaceLists, fairWorkspace } from './fair-workspace.mjs';
+import { fairMoney } from '../public/modules/money/fair-money.js';
+import { rubricOf } from '../public/modules/money/rubrics.js';
+import { localDay } from '../public/modules/fair-status/text.js';
+import { formatMoney } from '../public/modules/money/currency.js';
 
 const days = (a, b) => {
   const x = date(a),
@@ -119,14 +124,15 @@ export function analyticsReport({ year = '' } = {}) {
     workers = listRecords('worker', { archived: 'all' }),
     team = listRecords('fair_team', { archived: 'all' }),
     suppliers = listRecords('supplier', { archived: 'all' }),
-    budgets = listRecords('budget', { archived: 'all' }),
-    costs = listRecords('cost', { archived: 'all' }),
+    // Dinheiro: registos arquivados não contam, como no ecrã Dinheiro (money-overview.mjs).
+    budgets = listRecords('budget', { archived: 'all' }).filter((x) => !x.archived),
+    costs = listRecords('cost', { archived: 'all' }).filter((x) => !x.archived),
     travels = listRecords('travel', { archived: 'all' }),
     trucks = listRecords('truck', { archived: 'all' }),
     tasks = listRecords('task', { archived: 'all' }),
     requirements = listRecords('requirement', { archived: 'all' }),
     rfqs = listRecords('rfq', { archived: 'all' }),
-    invoices = listRecords('invoice', { archived: 'all' }),
+    invoices = listRecords('invoice', { archived: 'all' }).filter((x) => !x.archived),
     events = automationEvents({ status: 'all' });
   const years = uniq(fairs.map(yearOf).filter((x) => /^\d{4}$/.test(x)))
       .sort()
@@ -139,13 +145,15 @@ export function analyticsReport({ year = '' } = {}) {
     prevFs = fairs.filter((f) => yearOf(f) === previous),
     fids = new Set(fs.map((x) => String(x.id))),
     prevIds = new Set(prevFs.map((x) => String(x.id)));
+  const shared = fs.length ? sharedWorkspaceLists() : null,
+    today = localDay();
   const fairStats = fs.map((f) => {
+    // Mesmo modelo que a ficha e o ecrã Dinheiro: os totais por feira têm de bater certo.
+    const money = fairMoney(fairWorkspace(f.id, { shared }), { today }).totais;
     const ps = projects.filter((x) => String(x.fairId) === String(f.id)),
-      bs = budgets.filter((x) => String(x.fairId) === String(f.id)),
-      cs = costs.filter((x) => String(x.fairId) === String(f.id)),
-      budget = bs.reduce((z, x) => z + n(x.amount), 0),
-      spent = cs.filter((x) => x.costStage !== 'Adjudicado').reduce((z, x) => z + n(x.amount), 0),
-      adjudicated = cs.filter((x) => x.costStage === 'Adjudicado').reduce((z, x) => z + n(x.amount), 0),
+      budget = money.orcamentado,
+      spent = money.gasto,
+      adjudicated = money.adjudicado,
       members = uniq(team.filter((x) => String(x.fairId) === String(f.id)).map((x) => x.workerId)),
       tr = travels.filter((x) => String(x.fairId) === String(f.id));
     return {
@@ -187,7 +195,7 @@ export function analyticsReport({ year = '' } = {}) {
   };
   const byCategory = new Map();
   for (const c of costs.filter((x) => fids.has(String(x.fairId)))) {
-    const k = c.category || 'Sem categoria',
+    const k = rubricOf(c),
       x = byCategory.get(k) || { name: k, spent: 0, adjudicated: 0, count: 0 };
     x[c.costStage === 'Adjudicado' ? 'adjudicated' : 'spent'] += n(c.amount);
     x.count++;
@@ -352,7 +360,7 @@ export function analyticsReport({ year = '' } = {}) {
     add(
       'low',
       `Maior categoria de custo · ${categoryGrowth.name}`,
-      `${categoryGrowth.total.toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })} comprometidos no período.`,
+      `${formatMoney(categoryGrowth.total)} comprometidos no período.`,
     );
   const workerLoad = new Map();
   for (const a of team.filter((x) => fids.has(String(x.fairId))))

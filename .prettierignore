@@ -6,6 +6,5 @@
 docs/
 node_modules/
 build/
-public/v2/
 # O atualizador instalado (Go) lê a versão com a regex APP_VERSION='x' (sem espaços): não formatar.
 app/version.mjs

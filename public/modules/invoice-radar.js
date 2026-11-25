@@ -1,4 +1,5 @@
 import { askText } from './ask-dialog.js';
+import { formatMoney } from './money/currency.js';
 // Stand Logistics — Painel Rápido de Vencimentos & Faturas por Receber (Reconciliação de Custos e Faturas)
 
 const isPaidStatus = (st) => ['Paga', 'Pago'].includes(String(st || '').trim());
@@ -100,7 +101,7 @@ export function analyzePayablesAndMissingInvoices({
 
 export function formatPayablesSummaryText(
   report,
-  { euro = (v) => `${Number(v || 0).toFixed(2)} €`, fmtDate = (v) => v || '—' } = {},
+  { euro = (v) => formatMoney(v), fmtDate = (v) => v || '—' } = {},
 ) {
   const lines = [];
   lines.push(`💶 MAPA DE VENCIMENTOS & FATURAS EM FALTA (${fmtDate(report.today)})`);

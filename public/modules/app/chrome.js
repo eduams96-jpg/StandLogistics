@@ -1,5 +1,6 @@
 // Cromado da aplicação: títulos das páginas, aviso (toast), menu, densidade, favoritos e atalhos.
 import { frameCoalesce } from '../runtime-polish.js';
+import { isActiveFair } from '../fair-status/active.js';
 import { favoritePages, recentPages, writeJsonLocal } from './local-store.js';
 import { modal } from './modal.js';
 import { $, current } from './state.js';
@@ -36,7 +37,7 @@ export const titles = {
   setup: 'Configuração inicial',
   settings: 'Definições',
 };
-const fairActive = (f) => Boolean(f && !f.archived && !f.isClosed);
+const fairActive = isActiveFair;
 export function toast(s) {
   const e = $('#toast');
   if (!e) return;

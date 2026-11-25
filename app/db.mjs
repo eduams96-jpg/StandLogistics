@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { hashPassword, newId } from './security.mjs';
 import { orphanLinkedCosts } from '../public/modules/money/adjudication-plan.js';
 import { pruneBackupFolder, removePendingBackups } from './backup-retention.mjs';
+import { setCurrency } from '../public/modules/money/currency.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(__dirname, '..');
@@ -273,6 +274,8 @@ export function upsertRecord(type, payload, userId = null, action = 'upsert') {
       r = refs(after),
       existing = prep('SELECT payload FROM records WHERE type=? AND id=?').get(type, id),
       before = existing ? parse(existing.payload, {}) : null;
+    // Versão do registo (concorrência otimista, ver record-merge.mjs): só o servidor a define.
+    after._rev = (Number(before?._rev) || 0) + 1;
     prep(`INSERT INTO records(type,id,fair_id,project_id,worker_id,supplier_id,cost_id,payload,archived,created_at,updated_at)
       VALUES(?,?,?,?,?,?,?,?,?,?,?)
       ON CONFLICT(type,id) DO UPDATE SET fair_id=excluded.fair_id,project_id=excluded.project_id,worker_id=excluded.worker_id,
@@ -290,6 +293,7 @@ export function upsertRecord(type, payload, userId = null, action = 'upsert') {
       t,
     );
     audit(userId, type, id, before ? action : 'create', before, after);
+    if (type === 'app_config' && id === 'main') setCurrency(after.currency);
     return after;
   }, `record_${type}`);
 }
@@ -373,6 +377,16 @@ export function deleteRecord(type, id, userId = null) {
   return atomicMutation(() => {
     prep('DELETE FROM records WHERE type=? AND id=?').run(type, sid);
     audit(userId, type, sid, 'delete', before, null);
+    // Anexos da entidade eliminada saem das listas e da Mala da Feira (ficam no disco e nos backups).
+    // Cotações de frete e rent-a-car são fair_transport_doc, mas os anexos usam o docType.
+    const owners = [...new Set([type, before.docType].filter(Boolean).map(String))];
+    const orphans = prep(
+      `SELECT id FROM attachments WHERE archived=0 AND entity_id=? AND entity_type IN (${owners.map(() => '?').join(',')})`,
+    ).all(sid, ...owners);
+    for (const a of orphans) {
+      prep('UPDATE attachments SET archived=1 WHERE id=?').run(a.id);
+      audit(userId, 'attachment', a.id, 'archive', null, { reason: 'entity_deleted', type, id: sid });
+    }
     return true;
   }, `delete_${type}`);
 }

@@ -5,9 +5,10 @@ import { fairPeople } from '../public/modules/people/fair-people.js';
 import { fairTransport } from '../public/modules/transport/fair-transport.js';
 import { fairMoney } from '../public/modules/money/fair-money.js';
 import { TRAVEL_DONE, passengerStatus } from '../public/modules/people/legs.js';
+import { formatMoney } from '../public/modules/money/currency.js';
 
 const pl = (n, s, p) => `${n} ${Number(n) === 1 ? s : p}`;
-const eur = (n) => n.toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' });
+const eur = (n) => formatMoney(n);
 const day = (v) => {
   const s = String(v || '').slice(0, 10);
   return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : '';

@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
-import { db, FILES_DIR, now, audit, atomicMutation } from './db.mjs';
+import { db, FILES_DIR, now, audit, atomicMutation, getRecord } from './db.mjs';
+import { bundleEntryNames, uniqueEntryName } from './bundle-names.mjs';
 import { newId } from './security.mjs';
 import { crc32, crc32File, streamZipFiles } from './zip-stream.mjs';
 import { downloadTickets, SAFE_HEADERS, jsonRes, bad } from './server-context.mjs';
@@ -155,6 +156,7 @@ export async function sendAttachmentBundle(res, b = {}, userId = null) {
   if (!rows.length && !extraFiles.length) return bad(res, 404, 'no_files');
   if (rows.length > 500) return bad(res, 400, 'too_many_files');
   const files = [];
+  const used = new Set();
   let total = 0;
   for (const item of extraFiles) {
     if (!item || typeof item.content !== 'string') continue;
@@ -163,22 +165,21 @@ export async function sendAttachmentBundle(res, b = {}, userId = null) {
     total += buf.length;
     if (total > 300 * 1024 * 1024) return bad(res, 413, 'bundle_too_large');
     files.push({
-      name: safeName(item.name || 'documento.html'),
+      name: uniqueEntryName(safeName(item.name || 'documento.html'), used),
       buffer: buf,
       size: buf.length,
       crc: crc32(buf),
     });
   }
-  for (const a of rows) {
+  const present = rows.filter((a) => fs.existsSync(path.join(FILES_DIR, a.relative_path)));
+  const lookup = (type, id) => getRecord(type, id) || getRecord('fair_transport_doc', id);
+  const names = bundleEntryNames(present, lookup, safeName, used);
+  for (const [i, a] of present.entries()) {
     const full = path.join(FILES_DIR, a.relative_path);
-    if (!fs.existsSync(full)) continue;
     const size = fs.statSync(full).size;
     total += size;
     if (total > 300 * 1024 * 1024) return bad(res, 413, 'bundle_too_large');
-    const folder = [safeName(a.category || a.entity_type || 'Outros'), safeName(a.entity_type || 'entity')]
-      .filter(Boolean)
-      .join('/');
-    files.push({ name: `${folder}/${safeName(a.file_name)}`, full, size, crc: await crc32File(full) });
+    files.push({ name: names[i], full, size, crc: await crc32File(full) });
   }
   if (!files.length) return bad(res, 404, 'file_missing');
   const name =

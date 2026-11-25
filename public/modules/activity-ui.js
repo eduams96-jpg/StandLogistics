@@ -29,7 +29,7 @@ export function createActivityPage(ctx) {
     const before = a.before_state && typeof a.before_state === 'object' ? a.before_state : {},
       after = a.after_state && typeof a.after_state === 'object' ? a.after_state : {},
       keys = unique([...Object.keys(before), ...Object.keys(after)]).filter(
-        (k) => !['updatedAt', 'updated_at', 'createdAt', 'created_at'].includes(k),
+        (k) => !['_rev', 'updatedAt', 'updated_at', 'createdAt', 'created_at'].includes(k),
       );
     return keys
       .filter((k) => JSON.stringify(before[k]) !== JSON.stringify(after[k]))

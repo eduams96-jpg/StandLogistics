@@ -3,6 +3,7 @@
 import { fairMoney } from './fair-money.js';
 import { activeRubrics, OTHER, rubricOf } from './rubrics.js';
 import { localDay } from '../fair-status/text.js';
+import { formatMoney } from './currency.js';
 
 const num = (v) => Number(v) || 0;
 const fix = (n) => num(n).toFixed(2);
@@ -13,7 +14,7 @@ const escHtml = (s) =>
     /[&<>"']/g,
     (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m],
   );
-const fmtEur = (n) => num(n).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' });
+const fmtEur = (n) => formatMoney(num(n));
 const today = () => localDay(); // data local no nome do ficheiro (não UTC)
 const sameFair = (fid) => (x) => !x.archived && String(x.fairId ?? '') === String(fid);
 

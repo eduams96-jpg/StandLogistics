@@ -318,7 +318,8 @@ export function auditMigration(input) {
       }
       matched++;
       const expected = { ...src, id },
-        actual = { ...dst, id };
+        { _rev, ...rest } = dst, // _rev é a versão interna (record-merge.mjs), não vem da origem
+        actual = { ...rest, id };
       if (objectHash(expected) !== objectHash(actual))
         mismatched.push({
           type,

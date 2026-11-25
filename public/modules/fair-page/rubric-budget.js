@@ -1,4 +1,5 @@
 import { rubricStandLines } from '../money/direct-amount.js';
+import { formatMoney } from '../money/currency.js';
 
 export function openRubricStandBudgetModal({
   fairId,
@@ -17,7 +18,7 @@ export function openRubricStandBudgetModal({
       String(b.category || b.rubric || '').trim() === rubric &&
       b.isDirectRubricEntry,
   );
-  const fmt = (n) => (euro ? euro(n) : `${Number(n || 0).toFixed(2)} €`);
+  const fmt = (n) => (euro ? euro(n) : formatMoney(n));
   const projName = (p) => (p ? p.projectName || p.name || 'Stand' : '');
   const labelOf = (b) =>
     String(b.description || '')
