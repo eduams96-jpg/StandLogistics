@@ -1,7 +1,7 @@
 // Modelo único do dinheiro de uma feira: um só cálculo que a ficha, o Financeiro, o "O que falta"
 // e as exportações leem. Puro (sem DOM, sem fetch): browser e servidor (Node ESM).
 // Forma: spec 2026-11-17-redesign-2a-dinheiro-design.md §3, com as decisões do §10.
-import { RUBRICS, OTHER, rubricOf } from './rubrics.js';
+import { activeRubrics, OTHER, rubricOf } from './rubrics.js';
 import { active, day } from '../fair-status/text.js';
 
 const ORIGIN_BY_TYPE = {
@@ -32,14 +32,15 @@ const entityName = {
 };
 
 function toFatura(inv, today) {
-  const pago = isPaid(inv.status);
+  const status = inv.status || inv.state;
+  const pago = isPaid(status);
   const vencimento = day(inv.dueDate);
   return {
     id: inv.id,
     costId: inv.costId ?? '',
     numero: str(inv.number),
     valor: num(inv.amount),
-    estado: str(inv.status),
+    estado: str(status),
     pago,
     vencimento,
     vencida: !pago && !!vencimento && !!today && vencimento < today,
@@ -107,7 +108,7 @@ export function fairMoney(data = {}, { today = '' } = {}) {
     } else faturasSemCusto.push(f);
   }
 
-  const rubricas = new Map(RUBRICS.map((r) => [r.label, emptyRubrica(r.label)]));
+  const rubricas = new Map(activeRubrics().map((r) => [r.label, emptyRubrica(r.label)]));
   const rubricaOf = (label) => {
     if (!rubricas.has(label)) rubricas.set(label, emptyRubrica(label));
     return rubricas.get(label);
@@ -145,8 +146,9 @@ export function fairMoney(data = {}, { today = '' } = {}) {
       rubrica: r.rubrica,
       descricao: str(c.description),
       origem,
-      origemNome: (entity && entityName[type](entity)) || str(c.vendor) || str(c.description),
-      fornecedor: str(sup?.name) || str(c.vendor),
+      origemNome:
+        (entity && entityName[type](entity)) || str(c.supplierName || c.vendor) || str(c.description),
+      fornecedor: str(sup?.name) || str(c.supplierName || c.vendor),
       fornecedorId: str(c.supplierId),
       estado,
       valor,

@@ -1,6 +1,5 @@
 // Ficha da Feira: Quadro da equipa (conteúdo da secção #fairSecTeam). Puro: `v` = { people, esc, canEdit }.
 // Só desenha; o comportamento vem dos data-attributes (ver people-board-bind e fair-project-ui).
-import { BADGE_STATUSES } from '../../people/badges.js';
 
 const shortDate = (iso) => {
   const m = String(iso || '').match(/^\d{4}-(\d{2})-(\d{2})/);
@@ -10,20 +9,9 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 function summaryText(t, pessoas) {
   const parts = [];
-  if (t.passesPorEmitir) parts.push(plural(t.passesPorEmitir, 'passe por emitir', 'passes por emitir'));
   if (t.semVolta && pessoas.some((p) => p.ida)) parts.push(`${t.semVolta} sem volta`);
   if (t.semAlojamento) parts.push(`${t.semAlojamento} sem alojamento`);
   return parts.length ? ` · ${parts.join(' · ')}` : '';
-}
-
-function badgeCell(p, { esc, canEdit }) {
-  const estado = p.passe.estado;
-  if (!canEdit) return `<span class="people-badge">${esc(estado)}</span>`;
-  const list = BADGE_STATUSES.includes(estado) ? BADGE_STATUSES : [...BADGE_STATUSES, estado];
-  const options = list
-    .map((s) => `<option value="${esc(s)}"${s === estado ? ' selected' : ''}>${esc(s)}</option>`)
-    .join('');
-  return `<select class="people-badge" data-people-badge="${esc(p.teamId)}" aria-label="Passe de ${esc(p.nome)}">${options}</select>`;
 }
 
 function docsCell(p, { esc }) {
@@ -83,7 +71,7 @@ function personRow(p, applicable, v) {
     `<tr data-people-row="${esc(p.workerId)}"><td class="people-col-name">` +
     `<button class="link-btn" data-fair-worker="${esc(p.workerId)}"><b>${esc(p.nome)}</b></button>${conflito}</td>` +
     `<td class="people-col-role">${esc(p.funcao)} ${edit}</td>` +
-    `<td>${badgeCell(p, v)}</td><td>${docsCell(p, v)}</td>` +
+    `<td>${docsCell(p, v)}</td>` +
     `<td>${legCell(p, 'ida', v)}</td><td>${legCell(p, 'volta', v)}</td>` +
     `<td>${stayCell(p, applicable, v)}</td></tr>`
   );
@@ -108,7 +96,7 @@ export function peopleBoardHtml(v) {
   const n = people.pessoas.length;
   if (!n) return '<div class="empty">Sem equipa atribuída.</div>' + outsideHtml(people.foraDaEquipa, v);
   const head =
-    '<thead><tr><th>Nome</th><th class="people-col-role">Função</th><th>Passe</th><th>Docs</th>' +
+    '<thead><tr><th>Nome</th><th class="people-col-role">Função</th><th>Docs</th>' +
     '<th>Ida</th><th>Volta</th><th>Hotel · quarto</th></tr></thead>';
   const rows = people.pessoas.map((p) => personRow(p, people.alojamentoAplicavel, v)).join('');
   return (

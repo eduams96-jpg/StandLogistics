@@ -20,7 +20,7 @@ function toLeg(t, workerId) {
   const estado = passengerStatus(t, workerId);
   return {
     travelId: t.id,
-    data: day(t.date),
+    data: day(t.departureDate ?? t.date),
     voo: flightNumber(t),
     rota: [t.origin || t.from, t.destination || t.to].filter(Boolean).join(' → '),
     estado,
@@ -48,10 +48,10 @@ function stayOf(stays, workerId) {
   const room = roomIn(stay);
   return {
     stayId: stay.id,
-    hotel: stay.hotel || stay.name || '',
+    hotel: stay.name || stay.hotel || '',
     quarto: room ? room.label : '',
-    checkin: day(stay.checkin),
-    checkout: day(stay.checkout),
+    checkin: day(stay.checkIn ?? stay.checkin),
+    checkout: day(stay.checkOut ?? stay.checkout),
     estado: stay.status || '',
   };
 }
@@ -127,7 +127,10 @@ export function fairPeople(data = {}, { today = '', plano: given = null } = {}) 
       ida: pickLeg(legs.ida, false),
       volta: pickLeg(legs.volta, true),
       alojamento: stayOf(stays, wid),
-      presencas: { dias: mine.length, horas: mine.reduce((s, a) => s + (Number(a.hours) || 0), 0) },
+      presencas: {
+        dias: mine.length,
+        horas: mine.reduce((s, a) => s + (Number(a.normalHours ?? a.hours) || 0), 0),
+      },
       impacto: (plano.impacted && plano.impacted.get(wid)) || '',
     });
   }
@@ -137,7 +140,7 @@ export function fairPeople(data = {}, { today = '', plano: given = null } = {}) 
   const seen = new Set(teamIds);
   // O primeiro voo (com número) de cada pessoa, pela data (os sem data ficam no fim): é o que "Fora da equipa" mostra.
   const vooDe = new Map();
-  const when = (t) => day(t.date) || '9999-12-31';
+  const when = (t) => day(t.departureDate ?? t.date) || '9999-12-31';
   for (const t of [...travel].sort((a, b) => when(a).localeCompare(when(b)))) {
     const num = flightNumber(t);
     if (num) for (const id of passengers(t)) if (!vooDe.has(id)) vooDe.set(id, num);

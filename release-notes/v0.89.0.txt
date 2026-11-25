@@ -1,0 +1,23 @@
+Stand Logistics v0.89.0 Desktop — Notas da Versão
+
+1. Projetos — Histórico de Clientes & Gestão de Nomes:
+   • Alternador de vista no topo de Projetos: "Por Feira" | "Por Cliente".
+   • Nome do cliente clicável em qualquer linha de stand para abrir a Ficha & Histórico do Cliente (total de stands, feiras/países, primeiro e último ano, orçamentado/gasto, plantas de anos anteriores com 1 clique, notas fixas/contacto comercial e opção "Renomear / Unificar Cliente").
+   • Sugestão automática (combobox) dos clientes existentes ao criar ou editar um Projeto.
+
+2. Planeamento:
+   • Remoção dos hotéis/alojamentos do calendário operacional.
+   • Identificação direta da Feira nos cartões de voos (Ida/Volta/Rent-a-Car) e camiões.
+   • Expansão automática em altura dos quadros do calendário mensal quando coincidem várias feiras, com botão "+N mais" para expandir eventos adicionais no mesmo dia.
+
+3. Transportes, Plano de Carga & Cotações Globais:
+   • Paleta cromática executiva de maior contraste em Transportes (cabeçalhos de feira destacados e diferenciação nítida entre Ida e Volta).
+   • Plano de Carga redesenhado (sem "LDM & Cubagem" no título), com silhueta da cabine, régua métrica, perfil lateral de altura e formulário rápido de volumes.
+   • Botão "Cotações de Fretes" apresenta agora o comparativo transversal de todas as feiras quando nenhuma feira específica está filtrada.
+
+4. Controlo Nativo & Mapas de Afixação:
+   • Remoção do botão "Selecionar Controlo.xlsx" — alimentação 100% automática a partir das Viagens (com horários de partida e chegada, escala, mala e hotel), Camiões (datas/horas e locais de carga e descarga, matrícula e motorista), Carrinhas, Faturas/Adjudicações e Cotações de Frete.
+   • Barra unificada numa só linha para os menus "Agenda Logística", "Pagamentos Pendentes" e "Transportes" e novo design de consulta e impressão A4.
+
+5. Análises & Inteligência Operacional:
+   • Novo painel executivo anual com seletor rápido de ano, 6 KPIs, gráfico vetorial mensal (Orçamento vs Comprometido), rankings de rubricas, fornecedores, clientes e mercados/países, sinais operacionais e tabela comparativa de feiras.

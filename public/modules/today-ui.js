@@ -34,7 +34,9 @@ export function createTodayPage(ctx) {
       return openFairDetail(x.fairId);
     }
     if (x?.type === 'document') {
-      await go('documents');
+      setUiFilter('teamTab', 'people');
+      await go('team');
+      if (x.workerId) return workerProfile(x.workerId);
       return;
     }
     if (x?.type === 'travel' || x?.type === 'accommodation') {
@@ -59,8 +61,18 @@ export function createTodayPage(ctx) {
       });
     }
     const opt = activeScope?.signal ? { signal: activeScope.signal } : {},
-      workspace = await api('/operations/today?limit=50&days=7', opt);
+      [workspace, notesRes] = await Promise.all([
+        api('/operations/today?limit=50&days=7', opt),
+        api('/records/note', opt).catch(() => ({ items: [] })),
+      ]);
     if (!pageActive()) return;
+    const todayNotes = (notesRes?.items || [])
+      .filter((n) => !n.archived)
+      .sort(
+        (a, b) =>
+          Number(!!b.pinned) - Number(!!a.pinned) ||
+          String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')),
+      );
     const command = workspace.command || { summary: {}, fairs: [], queue: [] },
       automationEvents = workspace.automation?.events || [],
       summary = workspace.automation?.summary || {},
@@ -98,35 +110,41 @@ export function createTodayPage(ctx) {
       visibleFairIds = new Set(todayFairCards.selected.map((x) => String(x.fairId))),
       unmappedActiveToday = activeToday.filter((x) => !visibleFairIds.has(String(x.fairId)));
     const viewer = getUser()?.role === 'viewer';
-    $('#view').innerHTML = `<div class="page-head"><div><h3>Hoje</h3>
-        <p>${today.toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · ${esc(headline.title)}</p>
-        </div><div
-        class="actions">${!viewer ? '<button class="btn" id="todayEvaluate">Verificar alertas</button>' : ''}<button
-        class="btn" id="todayExport">Exportar</button><button class="btn"
-        id="todayBulk">Operações em massa</button><button class="btn primary"
-        id="todayQuick">＋ Registo rápido</button><div class="today-switch"><button
-        class="${todayHorizon === 1 ? 'active' : ''}" data-horizon="1">Hoje</button><button
-        class="${todayHorizon === 3 ? 'active' : ''}" data-horizon="3">3 dias</button><button
-        class="${todayHorizon === 7 ? 'active' : ''}" data-horizon="7">7 dias</button></div></div></div>
+    $('#view').innerHTML =
+      `<div class="page-head"><div><div class="today-title-row"><h3>Hoje</h3>` +
+      `<span class="today-headline-pill ${esc(headline.tone || 'neutral')}">${esc(headline.title)}</span></div>` +
+      `<p>${today.toLocaleDateString('pt-PT', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      })}</p></div><div class="actions">${
+        !viewer ? '<button class="btn" id="todayEvaluate">↻ Verificar alertas</button>' : ''
+      }<button class="btn" id="todayExport">Exportar</button><button class="btn" id="todayBulk">` +
+      `Operações em massa</button><button class="btn primary" id="todayQuick">＋ Registo rápido</button>` +
+      `<div class="today-switch"><button class="${todayHorizon === 1 ? 'active' : ''}" data-horizon="1">` +
+      `Hoje</button><button class="${todayHorizon === 3 ? 'active' : ''}" data-horizon="3">3 dias</button>` +
+      `<button class="${todayHorizon === 7 ? 'active' : ''}" data-horizon="7">7 dias</button></div></div></div>
     <div class="today-summary-bar">
       <button type="button" class="today-stat-link today-kpi-action" data-today-route="fairs">
-        <b>${activeToday.length}</b> ${__pl(activeToday.length, 'feira hoje', 'feiras hoje').replace(/^\d+\s+/, '')}</button>
-      <span class="today-stat-sep">·</span>
-      <button type="button" class="today-stat-link today-kpi-action" data-today-route="planning"><b>${range.length}</b> na agenda (${__pl(todayHorizon, 'dia', 'dias')})</button>
-      <span class="today-stat-sep">·</span>
-      <button type="button" class="today-stat-link today-kpi-action ${summary.critical ? 'bad' : ''}" data-today-route="alerts">
-        <b>${summary.critical || 0}</b> ${__pl(summary.critical || 0, 'crítico', 'críticos')}
-        (${__pl(summary.open || 0, 'alerta', 'alertas')})</button>
-      <span class="today-stat-sep">·</span>
+        <span class="today-stat-label">Feiras hoje</span>
+        <b>${activeToday.length}</b></button>
+      <button type="button" class="today-stat-link today-kpi-action" data-today-route="planning">
+        <span class="today-stat-label">Agenda (${__pl(todayHorizon, 'dia', 'dias')})</span>
+        <b>${range.length}</b></button>
+      <button type="button" class="today-stat-link today-kpi-action ${
+        summary.critical ? 'bad' : ''
+      }" data-today-route="alerts">
+        <span class="today-stat-label">Críticos · ${__pl(summary.open || 0, 'alerta', 'alertas')}</span>
+        <b>${summary.critical || 0}</b></button>
       <button type="button" class="today-stat-link today-kpi-action" data-today-route="travel">
-        Bilhetes por confirmar: <b>${pendingTravel}</b></button>
-      <span class="today-stat-sep">·</span>
+        <span class="today-stat-label">Bilhetes por confirmar</span>
+        <b>${pendingTravel}</b></button>
       <button type="button" class="today-stat-link today-kpi-action" data-today-route="planning-points">
-        <b>${openTasks}</b> ${__pl(openTasks, 'ponto aberto', 'pontos abertos').replace(/^\d+\s+/, '')}</button>${
-          focusFair?.capaTotal
-            ? `<span class="today-stat-sep">·</span><span class="today-stat-link">Capa ${focusFair.capaDone}/${focusFair.capaTotal}</span>`
-            : ''
-        }
+        <span class="today-stat-label">Pontos abertos${
+          focusFair?.capaTotal ? ` · Capa ${focusFair.capaDone}/${focusFair.capaTotal}` : ''
+        }</span>
+        <b>${openTasks}</b></button>
     </div>
     <div class="today-bento">
       <div class="today-bento-main">
@@ -209,6 +227,39 @@ export function createTodayPage(ctx) {
                   .join('')
               : '<div class="empty">Sem movimentos neste período.</div>'
           }</div></section>
+        <section class="today-table-card" id="todayNotesCard">
+          <div class="today-table-head">
+            <div>
+              <h4>📝 Notas & Apontamentos</h4>
+              <small>${__pl(todayNotes.length, 'nota ativa', 'notas ativas')}</small>
+            </div>
+            <div class="actions compact">
+              ${!viewer ? '<button type="button" class="btn compact" id="todayNewNoteBtn">+ Nova</button>' : ''}
+              <button type="button" class="btn compact" id="todayOpenNotesBtn">Abrir</button>
+            </div>
+          </div>
+          <div class="today-notes-list">${
+            todayNotes.length
+              ? todayNotes
+                  .map((n) => {
+                    const fName = fm.get(String(n.fairId || ''))?.name || '';
+                    const preview = String(n.content || '')
+                      .trim()
+                      .replace(/\s+/g, ' ')
+                      .slice(0, 72);
+                    return `<button type="button" class="today-note-item" data-today-note="${esc(n.id)}" data-today-note-fair="${esc(n.fairId || '')}">
+                      <div class="today-note-top">
+                        <span class="today-note-title">${n.pinned ? '📌 ' : ''}${esc(n.title || 'Sem título')}</span>
+                        <small>${fmtDate((n.updatedAt || '').slice(0, 10)) || ''}</small>
+                      </div>
+                      ${fName ? `<span class="today-note-fair">🌍 ${esc(fName)}</span>` : ''}
+                      <span class="today-note-preview">${esc(preview || 'Nota vazia...')}</span>
+                    </button>`;
+                  })
+                  .join('')
+              : '<div class="empty">Sem notas guardadas ainda.</div>'
+          }</div>
+        </section>
       </div>
     </div>
     ${
@@ -244,6 +295,38 @@ export function createTodayPage(ctx) {
         }),
     );
     $('#todayPlanning').onclick = () => go('planning');
+    const openNotesPad = async (fairId = '', noteId = '') => {
+      const [{ openNotesPadModal }, { modal, closeModal }, { records }] = await Promise.all([
+        import('./notes-pad.js'),
+        import('./app/modal.js'),
+        import('./app/data-access.js'),
+      ]);
+      await openNotesPadModal(
+        { $, $$, esc, fmtDate, api, records, modal, closeModal, toast },
+        fairId,
+        noteId,
+        () => renderToday(activeScope),
+      );
+    };
+    if ($('#todayOpenNotesBtn')) $('#todayOpenNotesBtn').onclick = () => openNotesPad();
+    if ($('#todayNewNoteBtn')) {
+      $('#todayNewNoteBtn').onclick = async () => {
+        const res = await api('/records/note', {
+          method: 'POST',
+          json: {
+            title: 'Nova Nota',
+            content: '',
+            fairId: '',
+            pinned: false,
+            updatedAt: new Date().toISOString(),
+          },
+        }).catch(() => null);
+        await openNotesPad('', res?.item?.id || '');
+      };
+    }
+    $$('[data-today-note]').forEach(
+      (b) => (b.onclick = () => openNotesPad(b.dataset.todayNoteFair || '', b.dataset.todayNote || '')),
+    );
     if ($('#todayAlerts')) $('#todayAlerts').onclick = () => go('alerts');
     $('#todayQuick').onclick = () => openQuickCreate();
     $('#todayExport').onclick = () => exportOperationalData();

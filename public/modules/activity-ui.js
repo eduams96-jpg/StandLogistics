@@ -108,10 +108,10 @@ export function createActivityPage(ctx) {
       users = unique(items.map((x) => x.user_name || x.user_email).filter(Boolean)).sort();
     $('#view').innerHTML = `<div class="page-head"><div><h3>Atividade</h3>
         <p>Histórico de alterações, utilizadores e ações realizadas no Stand Logistics.</p></div><button
-        class="btn" id="activityExport">Exportar CSV</button></div><div class="kpis kpis4"><div class="kpi">
-        <span>Alterações carregadas</span><b>${items.length}</b></div><div class="kpi">
-        <span>Utilizadores</span><b>${users.length}</b></div><div class="kpi">
-        <span>Entidades</span><b>${types.length}</b></div><div class="kpi"><span>Última atividade</span><b
+        class="btn" id="activityExport">Exportar CSV</button></div><div class="kpis kpis4 fairs-kpis"><div class="kpi fairs-kpi-btn kpi-active">
+        <span>Alterações carregadas</span><b>${items.length}</b></div><div class="kpi fairs-kpi-btn kpi-course">
+        <span>Utilizadores</span><b>${users.length}</b></div><div class="kpi fairs-kpi-btn kpi-prep">
+        <span>Entidades</span><b>${types.length}</b></div><div class="kpi fairs-kpi-btn kpi-closed"><span>Última atividade</span><b
         class="small-kpi">${items[0] ? fmtDate(items[0].created_at) : '—'}</b><small>${items[0] ? String(items[0].created_at).slice(11, 16) : ''}</small>
         </div></div><div class="toolbar"><input id="activityQ"
         placeholder="Pesquisar ação, entidade, ID ou utilizador..."><select id="activityUser"><option
@@ -120,6 +120,7 @@ export function createActivityPage(ctx) {
         value="">Todas as entidades</option>${types.map((x) => `<option>${esc(x)}</option>`).join('')}</select>
         <select id="activityAction"><option
         value="">Todas as ações</option>${actions.map((x) => `<option>${esc(x)}</option>`).join('')}</select>
+        <button type="button" class="btn" id="activityClear">Limpar</button>
         </div><div id="activityList" class="activity-timeline"></div>`;
     $('#activityQ').value = uiFilter('activityQ', '');
     $('#activityUser').value = uiFilter('activityUser', '');
@@ -172,6 +173,14 @@ export function createActivityPage(ctx) {
     $('#activityUser').onchange = paint;
     $('#activityType').onchange = paint;
     $('#activityAction').onchange = paint;
+    if ($('#activityClear'))
+      $('#activityClear').onclick = () => {
+        $('#activityQ').value = '';
+        $('#activityUser').value = '';
+        $('#activityType').value = '';
+        $('#activityAction').value = '';
+        paint();
+      };
     $('#activityExport').onclick = () => {
       const rows = [
           ['Data', 'Utilizador', 'Ação', 'Entidade', 'ID', 'Campos alterados'],

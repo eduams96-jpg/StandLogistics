@@ -92,6 +92,14 @@ export function documentTable(items, { esc, fmtDate, state, canEdit = true, sele
   return head + (body || '<div class="empty">Sem resultados.</div>');
 }
 
+function travelTypeMeta(raw = '') {
+  const s = String(raw || '');
+  if (/volta|regresso|retorno/i.test(s)) return { tone: 'volta', icon: '🛬' };
+  if (/carro|rent|carrinha|viatura|aluguer/i.test(s)) return { tone: 'car', icon: '🚗' };
+  if (/ida|partida|voo/i.test(s)) return { tone: 'ida', icon: '✈️' };
+  return { tone: 'other', icon: '🧭' };
+}
+
 export function travelTable(
   items,
   {
@@ -115,23 +123,40 @@ export function travelTable(
     .map((t) => {
       const ids = (t.workerIds || [t.workerId]).filter(Boolean),
         people = ids.map((id) => workerMap.get(String(id))?.name || 'Trabalhador'),
-        statuses = ids.map((id) => statusNormalized((t.passengerStatus || {})[String(id)] || 'Por tratar'));
-      return `<div class="row travel-row configurable ${canEdit ? 'has-select' : ''}"
+        statuses = ids.map((id) => statusNormalized((t.passengerStatus || {})[String(id)] || 'Por tratar')),
+        tm = travelTypeMeta(t.type),
+        from = t.origin || t.from || '',
+        to = t.destination || t.to || '',
+        route = [from, to].filter(Boolean).join(' → '),
+        isAdj = t.status === 'Adjudicado';
+      return `<div class="row travel-row travel-tone-${tm.tone} configurable ${canEdit ? 'has-select' : ''}"
         style="grid-template-columns:${grid}">${canEdit ? selectionCell(t.id, { checked: selected.has(String(t.id)), label: `Selecionar viagem ${fmtDate(t.date)}` }) : ''}${cells(
           TRAVEL_COLUMNS,
           state,
           (id) =>
             ({
-              date: `<b>${fmtDate(t.date)}${t.time ? ` · ${esc(t.time)}` : ''}</b><small>${esc(t.type || 'Viagem')}${t.endDate ? ` → ${fmtDate(t.endDate)}` : ''}</small>`,
-              fair: `<b>${esc(fairMap.get(String(t.fairId))?.name || '—')}</b><small>${esc(projectMap.get(String(t.projectId))?.projectName || '')}</small>`,
-              people: people.map((x) => `<small>${esc(x)}</small>`).join('') || '—',
-              status: statuses
-                .map(
-                  (x) => `<span
-        class="travel-status ${statusClass(x)}">${esc(x)}</span>`,
-                )
-                .join(''),
-              info: `<b>${esc(t.company || '')}</b><small>${esc([t.from, t.to, t.ref].filter(Boolean).join(' · '))}</small>`,
+              date: `<span class="travel-type-pill tone-${tm.tone}">${tm.icon} ${esc(
+                t.type || 'Viagem',
+              )}</span><b>${fmtDate(t.date)}${t.time ? ` · ${esc(t.time)}` : ''}</b>${
+                t.endDate ? `<small>até ${fmtDate(t.endDate)}</small>` : ''
+              }`,
+              fair: `<b>${esc(fairMap.get(String(t.fairId))?.name || '—')}</b>${
+                projectMap.get(String(t.projectId))?.projectName
+                  ? `<small>🏗️ ${esc(projectMap.get(String(t.projectId))?.projectName)}</small>`
+                  : ''
+              }`,
+              people:
+                `<div class="travel-people-chips">${people
+                  .map((x) => `<span class="travel-person-tag">👤 ${esc(x)}</span>`)
+                  .join('')}</div>` || '—',
+              status: `<div class="travel-status-stack">${statuses
+                .map((x) => `<span class="travel-status ${statusClass(x)}">${esc(x)}</span>`)
+                .join('')}<span class="travel-comm-pill ${isAdj ? 'adj' : 'quote'}">${
+                isAdj ? '✓ Adjudicado' : 'Cotação'
+              }</span></div>`,
+              info: `<b>${esc(t.company || '—')}</b>${
+                route ? `<span class="travel-route-pill">${esc(route)}</span>` : ''
+              }<small>${esc([t.flightNumber, t.ref].filter(Boolean).join(' · '))}</small>`,
               actions: canEdit
                 ? `<button
         class="btn" data-travel-edit="${esc(t.id)}">Editar</button><button class="btn danger"

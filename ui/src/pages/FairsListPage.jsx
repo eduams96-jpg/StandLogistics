@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { Plus, Search, ChevronRight, LayoutGrid, List, Copy, ArrowLeft, ArrowRight } from 'lucide-react';
-import { api, fmtDate } from '../lib/api.js';
+import { api, dateOnly, fmtDate } from '../lib/api.js';
 import { Badge } from '../components/Badge.jsx';
 import { Avatar } from '../components/Avatar.jsx';
 import { Drawer } from '../components/Drawer.jsx';
@@ -10,11 +10,11 @@ const FAIR_STATES = ['Planeada', 'Em preparação', 'Em curso', 'Concluída', 'C
 const KANBAN_COLS = ['Planeada', 'Em preparação', 'Em curso', 'Concluída'];
 
 function shiftDate(iso, days) {
-  const s = String(iso || '').slice(0, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return '';
+  const s = dateOnly(iso);
+  if (!s) return '';
   const d = new Date(`${s}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
+  return Number.isFinite(d.getTime()) ? dateOnly(d.toISOString()) : '';
 }
 
 function suggestCloneName(name) {
@@ -33,11 +33,13 @@ export function FairsListPage({ onOpenFair }) {
   const [cloneSource, setCloneSource] = useState(null);
   const [cloneDays, setCloneDays] = useState(365);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
 
   const load = useCallback(() => {
     setLoading(true);
     api('/records/fair?archived=all')
       .then((res) => setFairs(res.items || []))
+      .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }, []);
 
@@ -49,20 +51,27 @@ export function FairsListPage({ onOpenFair }) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     const body = Object.fromEntries(fd.entries());
+    setError('');
     setSaving(true);
     try {
       const res = await api('/records/fair', { method: 'POST', json: body });
       setDrawerOpen(false);
       load();
       if (res?.item?.id) onOpenFair(res.item.id);
+    } catch (err) {
+      setError(err.message);
     } finally {
       setSaving(false);
     }
   }
 
   async function handleMoveState(fair, nextState) {
-    await api(`/records/fair/${encodeURIComponent(fair.id)}`, { method: 'PATCH', json: { state: nextState } });
-    load();
+    try {
+      await api(`/records/fair/${encodeURIComponent(fair.id)}`, { method: 'PATCH', json: { state: nextState, isClosed: nextState === 'Concluída' } });
+      load();
+    } catch (err) {
+      setError(err.message);
+    }
   }
 
   async function handleCloneFair(e) {
@@ -74,12 +83,15 @@ export function FairsListPage({ onOpenFair }) {
     const copyBudget = fd.get('copyBudget') === 'on';
     const copyTeam = fd.get('copyTeam') === 'on';
 
+    setError('');
     setSaving(true);
     try {
       const created = await api('/records/fair', {
         method: 'POST',
         json: {
           name: fd.get('name'),
+          copiedFromFairId: cloneSource.id,
+          editionRootFairId: cloneSource.editionRootFairId || cloneSource.id,
           city: cloneSource.city || '',
           country: cloneSource.country || '',
           venue: cloneSource.venue || '',
@@ -98,7 +110,7 @@ export function FairsListPage({ onOpenFair }) {
         const ws = await api(`/fairs/${encodeURIComponent(cloneSource.id)}/workspace`);
         const ops = [];
         if (copyProjects) {
-          for (const p of ws.project || []) {
+          for (const p of (ws.project || []).filter((row) => !row.archived)) {
             ops.push(
               api('/records/project', {
                 method: 'POST',
@@ -108,7 +120,7 @@ export function FairsListPage({ onOpenFair }) {
                   client: p.client || p.clientName || '',
                   hall: p.hall || '',
                   stand: p.stand || '',
-                  areaM2: p.areaM2 || undefined,
+                  areaM2: p.areaM2 ?? undefined,
                   status: 'Orçamentação',
                 },
               }),
@@ -116,7 +128,7 @@ export function FairsListPage({ onOpenFair }) {
           }
         }
         if (copyBudget) {
-          for (const b of ws.budget || []) {
+          for (const b of (ws.budget || []).filter((row) => !row.archived)) {
             ops.push(
               api('/records/budget', {
                 method: 'POST',
@@ -124,15 +136,15 @@ export function FairsListPage({ onOpenFair }) {
                   fairId: newId,
                   category: b.category,
                   description: b.description || '',
-                  amount: Number(b.amount || b.planned || 0),
-                  planned: Number(b.amount || b.planned || 0),
+                  amount: Number(b.amount ?? b.planned ?? 0),
+                  planned: Number(b.amount ?? b.planned ?? 0),
                 },
               }),
             );
           }
         }
         if (copyTeam) {
-          for (const tm of ws.fair_team || []) {
+          for (const tm of (ws.fair_team || []).filter((row) => !row.archived)) {
             ops.push(
               api('/records/fair_team', {
                 method: 'POST',
@@ -154,6 +166,8 @@ export function FairsListPage({ onOpenFair }) {
       setCloneSource(null);
       load();
       if (newId) onOpenFair(newId);
+    } catch (err) {
+      setError(err.message);
     } finally {
       setSaving(false);
     }
@@ -190,6 +204,7 @@ export function FairsListPage({ onOpenFair }) {
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
+      {error && <div role="alert" className="px-5 py-2 text-sm text-red-700">{error}</div>}
       {/* Sub-toolbar */}
       <div className="px-5 py-2.5 border-b border-zinc-100 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-4 text-[12.5px]">

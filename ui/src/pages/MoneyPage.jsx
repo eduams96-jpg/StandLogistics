@@ -34,15 +34,18 @@ export function MoneyPage({ onOpenFair }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingCost, setEditingCost] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
 
   const load = useCallback(() => {
     setLoading(true);
+    setError('');
     Promise.all([api('/records/budget'), api('/records/cost'), api('/records/fair?archived=all')])
       .then(([bRes, cRes, fRes]) => {
         setBudgets(bRes.items || []);
         setCosts(cRes.items || []);
         setFairs(fRes.items || []);
       })
+      .catch((error) => setError(error.message))
       .finally(() => setLoading(false));
   }, []);
 
@@ -74,7 +77,7 @@ export function MoneyPage({ onOpenFair }) {
   const yearCosts = useMemo(() => costs.filter((c) => matchesYear(c.fairId)), [costs, matchesYear]);
 
   const totals = useMemo(() => {
-    const orc = yearBudgets.reduce((s, b) => s + Number(b.amount || b.planned || b.plannedAmount || 0), 0);
+    const orc = yearBudgets.reduce((s, b) => s + Number(b.amount ?? b.planned ?? b.plannedAmount ?? 0), 0);
     const gasto = yearCosts.reduce((s, c) => s + Number(c.amount || 0), 0);
     const pago = yearCosts
       .filter((c) => String(c.status || '').toLowerCase() === 'pago')
@@ -87,7 +90,7 @@ export function MoneyPage({ onOpenFair }) {
     const ql = q.toLowerCase();
     return yearCosts.filter((c) => {
       const f = fairMap.get(c.fairId);
-      return `${c.category || ''} ${c.supplierName || ''} ${c.description || ''} ${c.invoiceNumber || ''} ${f?.name || ''}`
+      return `${c.category || ''} ${c.supplierName || c.vendor || ''} ${c.description || ''} ${c.invoiceNumber || ''} ${f?.name || ''}`
         .toLowerCase()
         .includes(ql);
     });
@@ -112,7 +115,7 @@ export function MoneyPage({ onOpenFair }) {
     }
     for (const b of yearBudgets) {
       const row = byFair.get(b.fairId);
-      if (row) row.orc += Number(b.amount || b.planned || b.plannedAmount || 0);
+      if (row) row.orc += Number(b.amount ?? b.planned ?? b.plannedAmount ?? 0);
     }
     for (const c of yearCosts) {
       const row = byFair.get(c.fairId);
@@ -162,6 +165,7 @@ export function MoneyPage({ onOpenFair }) {
     const body = Object.fromEntries(fd.entries());
     body.amount = Number(body.amount || 0);
     setSaving(true);
+    setError('');
     try {
       if (editingCost?.id) {
         await api(`/records/cost/${encodeURIComponent(editingCost.id)}`, { method: 'PATCH', json: body });
@@ -171,6 +175,8 @@ export function MoneyPage({ onOpenFair }) {
       setDrawerOpen(false);
       setEditingCost(null);
       load();
+    } catch (error) {
+      setError(error.message);
     } finally {
       setSaving(false);
     }
@@ -178,6 +184,7 @@ export function MoneyPage({ onOpenFair }) {
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
+      {error && <p role="alert" className="p-3 text-sm text-red-700">{error}</p>}
       {/* 4-column financial summary strip */}
       <div className="grid grid-cols-4 border-b border-zinc-100 divide-x divide-zinc-100 bg-zinc-50/40">
         {[
@@ -294,8 +301,8 @@ export function MoneyPage({ onOpenFair }) {
                       className="hover:bg-zinc-50/90 cursor-pointer group"
                     >
                       <td className="py-2.5 pl-5 pr-3">
-                        <div className="font-medium text-zinc-900">{c.supplierName || c.description || '—'}</div>
-                        {c.supplierName && c.description && (
+                        <div className="font-medium text-zinc-900">{c.supplierName || c.vendor || c.description || '—'}</div>
+                        {(c.supplierName || c.vendor) && c.description && (
                           <div className="text-[11.5px] text-zinc-500">{c.description}</div>
                         )}
                       </td>
@@ -354,7 +361,7 @@ export function MoneyPage({ onOpenFair }) {
                       <td className="py-2.5 px-3 text-zinc-600">{b.description || '—'}</td>
                       <td className="py-2.5 px-3 text-zinc-700">{fair?.name || '—'}</td>
                       <td className="py-2.5 pr-5 text-right font-medium tabular-nums text-zinc-900">
-                        {euro(b.amount || b.planned || b.plannedAmount)}
+                        {euro(b.amount ?? b.planned ?? b.plannedAmount)}
                       </td>
                     </tr>
                   );
@@ -447,7 +454,7 @@ export function MoneyPage({ onOpenFair }) {
             </Select>
           </Field>
           <Field label="Fornecedor">
-            <Input name="supplierName" defaultValue={editingCost?.supplierName || ''} placeholder="Ex: Transibérica Lda" />
+            <Input name="supplierName" defaultValue={editingCost?.supplierName || editingCost?.vendor || ''} placeholder="Ex: Transibérica Lda" />
           </Field>
           <Field label="Descrição">
             <Input name="description" defaultValue={editingCost?.description || ''} placeholder="Ex: Fatura transporte ida" />

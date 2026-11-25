@@ -9,6 +9,9 @@ const LEGS = ['ida', 'volta'];
 const num = (v) => Number(v) || 0;
 const str = (v) => String(v ?? '').trim();
 const isLiveQuote = (q) => q.status !== 'Recusada' && q.status !== 'Expirada';
+const loadDate = (truck) => day(truck.loadingDate ?? truck.date);
+const carrier = (truck) => str(truck.carrier || truck.supplierName || truck.company);
+const value = (truck) => num(truck.price ?? truck.costAmount);
 const SERVICE = { ida: /^export/i, volta: /^import/i };
 
 const inFair = (fid) => (x) => !fid || x.fairId == null || x.fairId === '' || String(x.fairId) === fid;
@@ -25,8 +28,8 @@ function docOf(td) {
 }
 
 function legDate(leg, trucks, fair) {
-  const first = trucks.find((t) => day(t.date));
-  if (first) return day(first.date);
+  const first = trucks.find(loadDate);
+  if (first) return loadDate(first);
   const rows = Array.isArray(fair.adjudicationTable) ? fair.adjudicationTable : [];
   const row = rows.find((r) => SERVICE[leg].test(str(r && r.service)));
   return row ? day(row.loadDate) : '';
@@ -94,8 +97,8 @@ export function fairTransport(data, opts = {}) {
         via: 'camiao',
         quoteId: '',
         truckId: byTruck.id,
-        transportadora: str(byTruck.company),
-        valor: num(byTruck.costAmount),
+        transportadora: carrier(byTruck),
+        valor: value(byTruck),
         incluida: false,
       };
     }
@@ -104,15 +107,15 @@ export function fairTransport(data, opts = {}) {
       const viaCotacao = legVia && (!linked(t) || linkedAwarded(t, leg));
       return {
         id: t.id,
-        transportadora: str(t.company),
+        transportadora: carrier(t),
         matricula: str(t.plate),
         motorista: str(t.driver),
-        data: day(t.date),
+        data: loadDate(t),
         hora: str(t.time),
         adjudicado: linked(t) ? linkedAwarded(t, leg) : t.status === 'Adjudicado' || viaCotacao,
         viaCotacao,
         documentos: docsByTruck.get(String(t.id)) || [],
-        valor: num(t.costAmount),
+        valor: value(t),
       };
     });
     const aplicavel =

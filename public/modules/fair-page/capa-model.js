@@ -30,7 +30,9 @@ export function buildUnifiedCapaModel(fair = {}, tasks = [], requirements = []) 
       state: t?.state || 'Por fazer',
       handledBy: t?.handledBy || 'Nós',
       due: t?.due || '',
+      dueManuallyEdited: !!t?.dueManuallyEdited,
       notes: t?.notes || '',
+      noteColor: t?.noteColor || '',
       completed: t?.state === 'Concluído',
     });
   }
@@ -46,7 +48,9 @@ export function buildUnifiedCapaModel(fair = {}, tasks = [], requirements = []) 
       state: t.state || 'Por fazer',
       handledBy: t.handledBy || 'Nós',
       due: t.due || '',
+      dueManuallyEdited: !!t.dueManuallyEdited,
       notes: t.notes || '',
+      noteColor: t.noteColor || '',
       completed: t.state === 'Concluído',
     });
   }
@@ -63,6 +67,7 @@ export function buildUnifiedCapaModel(fair = {}, tasks = [], requirements = []) 
       handledBy: r.handledBy || 'Nós',
       due: r.due || '',
       notes: r.notes || '',
+      noteColor: r.noteColor || '',
       completed: r.state === 'Concluído',
     });
   }

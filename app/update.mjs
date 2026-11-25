@@ -15,7 +15,7 @@ const DATA_DIR = process.env.STAND_DATA_DIR
 const STAGED_META = path.join(UPDATE_DIR, 'staged-update.json');
 const RESULT_FILE = path.join(DATA_DIR, 'update-result.json');
 const HISTORY_FILE = path.join(DATA_DIR, 'update-history.json');
-const MAX_PACKAGE_BYTES = 64 * 1024 * 1024;
+export const MAX_PACKAGE_BYTES = 64 * 1024 * 1024;
 const updateState = () =>
   recovery.markerState(process.env.STAND_DESKTOP_UPDATE_MARKER, UPDATE_DIR, { recover: true });
 const updateBusy = () => updateState().busy;
@@ -161,7 +161,7 @@ export function stageUpdatePackage({ fileName, dataBase64 }) {
       .endsWith('.slupdate')
   )
     throw new Error('update_extension_required');
-  const { raw, obj, summary } = inspectUpdateBase64(dataBase64);
+  const { raw, summary } = inspectUpdateBase64(dataBase64);
   const name = `staged-${cleanName(fileName)}`,
     packagePath = path.join(UPDATE_DIR, name);
   fs.writeFileSync(packagePath, raw);

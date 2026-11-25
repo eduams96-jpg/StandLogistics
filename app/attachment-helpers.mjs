@@ -4,7 +4,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { db, FILES_DIR, now, audit, atomicMutation } from './db.mjs';
 import { newId } from './security.mjs';
-import { crc32File, streamZipFiles } from './zip-stream.mjs';
+import { crc32, crc32File, streamZipFiles } from './zip-stream.mjs';
 import { downloadTickets, SAFE_HEADERS, jsonRes, bad } from './server-context.mjs';
 
 export function safeName(n = 'file') {
@@ -14,6 +14,14 @@ export function safeName(n = 'file') {
       .slice(0, 150) || 'file'
   );
 }
+export function attachmentRelativePath(entityType, entityId, fileName, id) {
+  const directory = (value) => {
+    const name = safeName(value).replace(/\.+$/, '') || '_';
+    return /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(name) ? '_' + name : name;
+  };
+  return path.join(directory(entityType), directory(entityId), id + '-' + safeName(fileName));
+}
+
 export function sha256(buf) {
   return createHash('sha256').update(buf).digest('hex');
 }
@@ -43,15 +51,14 @@ export async function receiveRawAttachment(req, res, url, u) {
         throw Object.assign(new Error('file_too_large'), { code: 'FILE_TOO_LARGE' });
       }
       hash.update(chunk);
-      await fh.write(chunk);
+      await fh.writeFile(chunk);
     }
     await fh.close();
     fh = null;
     if (!size) throw new Error('file_required');
-    const dir = path.join(FILES_DIR, safeName(entityType), safeName(entityId));
-    fs.mkdirSync(dir, { recursive: true });
-    const rel = path.join(safeName(entityType), safeName(entityId), `${id}-${safeName(fileName)}`),
+    const rel = attachmentRelativePath(entityType, entityId, fileName, id),
       dest = path.join(FILES_DIR, rel);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
     await fsp.rename(tmp, dest);
     const row = {
       id,
@@ -111,10 +118,16 @@ export function sendSingleAttachment(res, a, { inline = false } = {}) {
   const full = path.resolve(FILES_DIR, a.relative_path);
   if (!(full === FILES_DIR || full.startsWith(FILES_DIR + path.sep)) || !fs.existsSync(full))
     return bad(res, 404, 'file_missing');
+  const mime = String(a.mime_type || '').toLowerCase();
+  const safeMime = /^(?:application\/pdf|image\/(?:png|jpeg|gif|webp|bmp|avif)|text\/plain)$/.test(mime);
+  const preview = inline && safeMime;
+  const fileName = safeName(a.file_name);
+  const fallback = fileName.replace(/[^\x20-\x7e]/gu, '_');
+  const encoded = encodeURIComponent(fileName.toWellFormed());
   res.writeHead(200, {
     ...SAFE_HEADERS,
-    'Content-Type': a.mime_type || 'application/octet-stream',
-    'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename="${safeName(a.file_name)}"`,
+    'Content-Type': safeMime ? mime : 'application/octet-stream',
+    'Content-Disposition': `${preview ? 'inline' : 'attachment'}; filename="${fallback}"; filename*=UTF-8''${encoded}`,
     'Cache-Control': 'no-store',
     'Content-Length': fs.statSync(full).size,
   });
@@ -137,11 +150,25 @@ function attachmentBundleRows(b = {}) {
   return db.prepare('SELECT * FROM attachments WHERE archived=0 ORDER BY created_at').all();
 }
 export async function sendAttachmentBundle(res, b = {}, userId = null) {
-  const rows = attachmentBundleRows(b);
-  if (!rows.length) return bad(res, 404, 'no_files');
+  const extraFiles = Array.isArray(b.extraFiles) ? b.extraFiles.slice(0, 5) : [];
+  const rows = !b.extraOnly ? attachmentBundleRows(b) : [];
+  if (!rows.length && !extraFiles.length) return bad(res, 404, 'no_files');
   if (rows.length > 500) return bad(res, 400, 'too_many_files');
   const files = [];
   let total = 0;
+  for (const item of extraFiles) {
+    if (!item || typeof item.content !== 'string') continue;
+    const buf = Buffer.from(item.content, 'utf8');
+    if (buf.length > 5 * 1024 * 1024) return bad(res, 413, 'bundle_too_large');
+    total += buf.length;
+    if (total > 300 * 1024 * 1024) return bad(res, 413, 'bundle_too_large');
+    files.push({
+      name: safeName(item.name || 'documento.html'),
+      buffer: buf,
+      size: buf.length,
+      crc: crc32(buf),
+    });
+  }
   for (const a of rows) {
     const full = path.join(FILES_DIR, a.relative_path);
     if (!fs.existsSync(full)) continue;

@@ -1,7 +1,7 @@
 // Exportação do dinheiro de uma feira (CSV e impressão da ficha) e Comparativo Multi-Feira.
 // Tudo lê fairMoney → os mesmos totais da ficha (inclui "Outras despesas" e Faturado). Spec 2a §3 e §10.7.
 import { fairMoney } from './fair-money.js';
-import { RUBRICS, OTHER, rubricOf } from './rubrics.js';
+import { activeRubrics, OTHER, rubricOf } from './rubrics.js';
 import { localDay } from '../fair-status/text.js';
 
 const num = (v) => Number(v) || 0;
@@ -268,7 +268,8 @@ export function comparisonRows(fairs = [], { budgets = [], costs = [], invoices 
         cost: costs.filter(own),
         invoice: invoices.filter(own), // só as do fairId da feira, como a ficha (§10.3)
       });
-      const porRubrica = Object.fromEntries(RUBRICS.map((r) => [r.label, 0]));
+      const rubrics = activeRubrics();
+      const porRubrica = Object.fromEntries(rubrics.map((r) => [r.label, 0]));
       let outras = 0;
       for (const r of fm.rubricas) {
         if (r.rubrica === OTHER) outras = r.comprometido;
@@ -297,56 +298,191 @@ export function openFairsCostComparisonModal({
   modal,
   toast,
 }) {
+  const rubrics = activeRubrics();
   const rows = comparisonRows(fairs, { budgets, costs, invoices });
-  const th = (t, left) => `<th style="padding:8px;text-align:${left ? 'left' : 'right'}">${t}</th>`;
+  const totBudget = rows.reduce((s, r) => s + r.orcamentado, 0);
+  const totSpent = rows.reduce((s, r) => s + r.total, 0);
+  const totSaldo = totBudget - totSpent;
+  const totPct = totBudget > 0 ? Math.round((totSpent / totBudget) * 100) : 0;
+  const overCount = rows.filter((r) => r.orcamentado > 0 && r.saldo < 0).length;
+  const th = (t, { left = false, sep = false, summary = false } = {}) =>
+    `<th style="padding:10px;text-align:${left ? 'left' : 'right'};white-space:nowrap;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:${
+      summary ? '#0f172a' : '#475569'
+    };background:${summary ? '#e2e8f0' : '#f1f5f9'};${
+      left ? 'position:sticky;left:0;z-index:2;border-right:2px solid #cbd5e1;' : ''
+    }${sep ? 'border-left:2px solid #94a3b8;' : ''}">${t}</th>`;
   const cell = (n) =>
-    `<td style="padding:8px;text-align:right;font-variant-numeric:tabular-nums">${n > 0 ? euro(n) : '<span class="muted">—</span>'}</td>`;
-  const body = rows
-    .map(
-      (row) => `<tr style="border-bottom:1px solid #e2e8f0">
-          <td style="padding:8px"><b>${esc(row.fair.name || 'Feira')}</b><br><small class="muted">${esc(row.fair.city || '')}</small></td>
-          ${RUBRICS.map((r) => cell(row.porRubrica[r.label])).join('')}${cell(row.outras)}
-          <td style="padding:8px;text-align:right;font-weight:700">${euro(row.orcamentado)}</td>
-          <td style="padding:8px;text-align:right;font-weight:700">${euro(row.total)}</td>
-          <td style="padding:8px;text-align:right;font-weight:800" class="${row.saldo < 0 ? 'bad' : 'good'}">${euro(row.saldo)}</td>
-        </tr>`,
-    )
-    .join('');
-  modal(`<div class="modal-head" style="background:#0f172a;color:#fff;border-bottom:none">
+    `<td style="padding:9px 10px;text-align:right;font-variant-numeric:tabular-nums;color:${
+      n > 0 ? '#1e293b' : '#94a3b8'
+    }">${n > 0 ? euro(n) : '—'}</td>`;
+  const saldoPill = (n) => {
+    const neg = n < 0;
+    return `<span style="display:inline-block;padding:3px 8px;border-radius:999px;font-weight:800;font-size:11.5px;background:${
+      neg ? '#fef2f2' : '#ecfdf5'
+    };color:${neg ? '#b91c1c' : '#15803d'};border:1px solid ${neg ? '#fecaca' : '#bbf7d0'}">${euro(n)}</span>`;
+  };
+  const pctCell = (pct, hasBudget) => {
+    if (!hasBudget) return '<td style="padding:9px 10px;text-align:right;color:#94a3b8">—</td>';
+    const col = pct > 100 ? '#dc2626' : pct > 85 ? '#d97706' : '#2563eb';
+    const txtCol = pct > 100 ? '#b91c1c' : pct > 85 ? '#b45309' : '#334155';
+    return `<td style="padding:8px 10px;text-align:right;min-width:86px">
+      <div style="font-weight:800;color:${txtCol};font-variant-numeric:tabular-nums">${pct}%</div>
+      <div style="width:62px;height:5px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin:3px 0 0 auto">
+        <i style="display:block;height:100%;width:${Math.min(100, Math.max(0, pct))}%;background:${col}"></i>
+      </div>
+    </td>`;
+  };
+  const renderRows = (list) => {
+    const body = list
+      .map((row, idx) => {
+        const pct = row.orcamentado > 0 ? Math.round((row.total / row.orcamentado) * 100) : 0;
+        const rowBg = row.saldo < 0 ? '#fffafa' : idx % 2 === 1 ? '#f8fafc' : '#ffffff';
+        const sumBg = row.saldo < 0 ? '#fef2f2' : idx % 2 === 1 ? '#f1f5f9' : '#f8fafc';
+        return `<tr style="border-bottom:1px solid #e2e8f0;background:${rowBg}">
+          <td style="padding:9px 10px;position:sticky;left:0;background:${rowBg};border-right:2px solid #e2e8f0;min-width:185px">
+            <b style="color:#0f172a;font-size:12.5px">${esc(row.fair.name || 'Feira')}</b><br><small class="muted">${esc(
+              [row.fair.city, row.fair.country].filter(Boolean).join(' · '),
+            )}</small>
+          </td>
+          ${rubrics.map((r) => cell(row.porRubrica[r.label])).join('')}${cell(row.outras)}
+          <td style="padding:9px 10px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums;border-left:2px solid #cbd5e1;background:${sumBg}">${euro(row.orcamentado)}</td>
+          <td style="padding:9px 10px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums;background:${sumBg}">${euro(row.total)}</td>
+          ${pctCell(pct, row.orcamentado > 0)}
+          <td style="padding:9px 10px;text-align:right;font-variant-numeric:tabular-nums;background:${sumBg}" class="${row.saldo < 0 ? 'bad' : 'good'}">${saldoPill(row.saldo)}</td>
+        </tr>`;
+      })
+      .join('');
+    const sumRub = rubrics.map((r) => cell(list.reduce((s, x) => s + Number(x.porRubrica[r.label] || 0), 0)));
+    const sumOut = list.reduce((s, x) => s + Number(x.outras || 0), 0);
+    const sumBud = list.reduce((s, x) => s + Number(x.orcamentado || 0), 0);
+    const sumTot = list.reduce((s, x) => s + Number(x.total || 0), 0);
+    const sumSal = sumBud - sumTot;
+    const sumPct = sumBud > 0 ? Math.round((sumTot / sumBud) * 100) : 0;
+    const foot = list.length
+      ? `<tr style="background:#f1f5f9;border-top:2px solid #64748b;font-weight:800">
+          <td style="padding:10px;position:sticky;left:0;background:#f1f5f9;border-right:2px solid #cbd5e1;color:#0f172a">TOTAL (${list.length} feiras)</td>
+          ${sumRub.join('')}${cell(sumOut)}
+          <td style="padding:10px;text-align:right;border-left:2px solid #94a3b8;background:#e2e8f0">${euro(sumBud)}</td>
+          <td style="padding:10px;text-align:right;background:#e2e8f0">${euro(sumTot)}</td>
+          <td style="padding:10px;text-align:right;background:#e2e8f0">${sumBud > 0 ? sumPct + '%' : '—'}</td>
+          <td style="padding:10px;text-align:right;background:#e2e8f0" class="${sumSal < 0 ? 'bad' : 'good'}">${saldoPill(sumSal)}</td>
+        </tr>`
+      : '';
+    return { body, foot };
+  };
+  const initial = renderRows(rows);
+  modal(`<div class="modal-head" style="background:linear-gradient(135deg,#0f172a,#1e293b);color:#fff;border-bottom:none;padding:16px 20px">
     <div>
-      <h3 style="color:#fff">📊 Comparativo Multi-Feira & Rubricas (Quality Impact)</h3>
-      <small style="color:#cbd5e1">Visão consolidada de Orçamentado vs. Gasto/Adjudicado por Feira e por rubrica</small>
+      <h3 style="color:#fff;margin:0">📊 Comparativo Multi-Feira & Rubricas</h3>
+      <small style="color:#cbd5e1">Matriz comparativa de Orçamento, Gasto/Adjudicado e Saldo por Feira e Rubrica Oficial</small>
     </div>
-    <div style="display:flex;gap:8px">
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button type="button" class="btn" id="cmpPrintBtn">🖨️ Imprimir</button>
       <button type="button" class="btn primary" id="cmpExportCsvBtn">📊 Exportar Excel (.csv)</button>
       <button class="btn" data-close>Fechar</button>
     </div>
   </div>
-  <div style="padding:16px 20px;max-height:74vh;overflow:auto">
-    <table class="table" style="width:100%;font-size:12px;border-collapse:collapse">
-      <thead>
-        <tr style="background:#f1f5f9;position:sticky;top:0">
-          ${th('Feira', true)}${RUBRICS.map((r) => th(esc(r.short || r.label))).join('')}${th(OTHER)}
-          ${th('Orçamento')}${th('Comprometido')}${th('Saldo')}
-        </tr>
-      </thead>
-      <tbody>${body || '<tr><td colspan="13" class="empty">Sem feiras ativas para comparar.</td></tr>'}</tbody>
-    </table>
+  <div style="padding:16px 20px;max-height:80vh;overflow:auto;background:#f8fafc">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px;margin-bottom:14px">
+      <div class="kpi" style="background:#fff;border-top:3px solid #2563eb"><span>Feiras comparadas</span><b>${rows.length}</b></div>
+      <div class="kpi" style="background:#fff;border-top:3px solid #0284c7"><span>Orçamento Global</span><b>${euro(totBudget)}</b></div>
+      <div class="kpi" style="background:#fff;border-top:3px solid #7c3aed"><span>Comprometido Global</span><b>${euro(totSpent)}</b></div>
+      <div class="kpi" style="background:#fff;border-top:3px solid #d97706"><span>Execução Média</span><b>${totBudget > 0 ? totPct + '%' : '—'}</b></div>
+      <div class="kpi" style="background:#fff;border-top:3px solid ${totSaldo < 0 ? '#dc2626' : '#16a34a'}">
+        <span>Saldo Global (${overCount} em derrapagem)</span>
+        <b class="${totSaldo < 0 ? 'bad' : 'good'}">${euro(totSaldo)}</b>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px;background:#fff;padding:10px 12px;border:1px solid #e2e8f0;border-radius:10px">
+      <input id="cmpQ" placeholder="Pesquisar Feira ou cidade..." style="flex:1 1 240px;min-width:180px">
+      <div style="display:flex;gap:6px;flex-wrap:wrap" id="cmpStateGroup">
+        <button type="button" class="btn compact primary" data-cmp-state="all">Todas (${rows.length})</button>
+        <button type="button" class="btn compact" data-cmp-state="over">⚠️ Em derrapagem (${overCount})</button>
+        <button type="button" class="btn compact" data-cmp-state="ok">✓ Dentro do orçamento (${rows.length - overCount})</button>
+      </div>
+    </div>
+    <div style="background:#fff;border:1px solid #cbd5e1;border-radius:10px;overflow:auto;box-shadow:0 2px 8px rgba(15,23,42,.04)">
+      <table class="table" style="width:100%;font-size:12px;border-collapse:collapse;margin:0">
+        <thead>
+          <tr style="position:sticky;top:0;z-index:3;border-bottom:2px solid #cbd5e1">
+            ${th('Feira', { left: true })}${rubrics.map((r) => th(esc(r.short || r.label))).join('')}${th(OTHER)}
+            ${th('Orçamento', { sep: true, summary: true })}${th('Comprometido', { summary: true })}${th('% Uso', { summary: true })}${th('Saldo', { summary: true })}
+          </tr>
+        </thead>
+        <tbody id="cmpTbody">${initial.body || '<tr><td colspan="14" class="empty">Sem feiras ativas para comparar.</td></tr>'}</tbody>
+        <tfoot id="cmpTfoot">${initial.foot}</tfoot>
+      </table>
+    </div>
   </div>`);
 
   const modalBox = document.querySelector('#modal .modal-box');
-  if (modalBox) modalBox.style.width = 'min(1180px, 96vw)';
+  if (modalBox) modalBox.style.width = 'min(1260px, 96vw)';
+  let cmpState = 'all';
+  let visibleRows = rows;
+  const paintCmp = () => {
+    const q = (document.getElementById('cmpQ')?.value || '').trim().toLowerCase();
+    visibleRows = rows.filter((r) => {
+      const over = r.orcamentado > 0 && r.saldo < 0;
+      if (cmpState === 'over' && !over) return false;
+      if (cmpState === 'ok' && over) return false;
+      if (!q) return true;
+      return `${r.fair.name || ''} ${r.fair.city || ''}`.toLowerCase().includes(q);
+    });
+    const out = renderRows(visibleRows);
+    const tb = document.getElementById('cmpTbody');
+    const tf = document.getElementById('cmpTfoot');
+    if (tb)
+      tb.innerHTML = out.body || '<tr><td colspan="14" class="empty">Sem feiras com este filtro.</td></tr>';
+    if (tf) tf.innerHTML = out.foot;
+  };
+  const qEl = document.getElementById('cmpQ');
+  if (qEl) qEl.oninput = paintCmp;
+  document.querySelectorAll('[data-cmp-state]').forEach((b) => {
+    b.onclick = () => {
+      cmpState = b.dataset.cmpState || 'all';
+      document.querySelectorAll('[data-cmp-state]').forEach((x) => {
+        x.classList.toggle('primary', x === b);
+      });
+      paintCmp();
+    };
+  });
+  const printBtn = document.getElementById('cmpPrintBtn');
+  if (printBtn) {
+    printBtn.onclick = () => {
+      const out = renderRows(visibleRows);
+      const printDate = new Date().toLocaleDateString('pt-PT');
+      const html = `<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>Comparativo Multi-Feira</title><style>
+        body{font-family:system-ui,Segoe UI,Arial,sans-serif;padding:20px;color:#0f172a;font-size:11.5px}
+        .head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #0f172a;padding-bottom:10px;margin-bottom:14px}
+        h2{margin:0 0 3px;font-size:18px}p{margin:0;color:#475569}
+        table{width:100%;border-collapse:collapse;font-size:10.5px}th,td{border:1px solid #cbd5e1;padding:6px 8px}
+        th{background:#f1f5f9;text-align:right}th:first-child{text-align:left}.bad{color:#b91c1c}.good{color:#15803d}
+        .foot-note{margin-top:14px;padding-top:8px;border-top:1px solid #cbd5e1;display:flex;justify-content:space-between;color:#64748b;font-size:10.5px}
+        @media print{@page{size:A4 landscape;margin:10mm}tr,td,th,span{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+      </style></head><body><div class="head"><div><h2>📊 Comparativo Multi-Feira & Rubricas</h2>
+      <p>${visibleRows.length} feiras comparadas · Orçamento Global: ${euro(totBudget)} · Comprometido: ${euro(totSpent)}</p></div>
+      <div><b>Stand Logistics</b> · Impresso em ${printDate}</div></div>
+      <table><thead><tr>
+        ${th('Feira', { left: true })}${rubrics.map((r) => th(esc(r.short || r.label))).join('')}${th(OTHER)}
+        ${th('Orçamento', { sep: true, summary: true })}${th('Comprometido', { summary: true })}
+        ${th('% Uso', { summary: true })}${th('Saldo', { summary: true })}
+      </tr></thead>
+      <tbody>${out.body}</tbody><tfoot>${out.foot}</tfoot></table>
+      <div class="foot-note"><span>Stand Logistics · Relatório Financeiro Multi-Feira</span><span>Impresso em ${printDate}</span></div></body></html>`;
+      openPrintableHtmlWindow(html, toast);
+    };
+  }
   const expBtn = document.getElementById('cmpExportCsvBtn');
   if (!expBtn) return;
   expBtn.onclick = () => {
-    const headers = ['Feira', 'Cidade', ...RUBRICS.map((r) => r.label), OTHER];
+    const headers = ['Feira', 'Cidade', ...rubrics.map((r) => r.label), OTHER];
     const lines = [
       csvLine([...headers, 'Orçamento Total (€)', 'Gasto/Adjudicado Total (€)', 'Saldo (€)']),
-      ...rows.map((row) =>
+      ...visibleRows.map((row) =>
         csvLine([
           row.fair.name || '',
           row.fair.city || '',
-          ...RUBRICS.map((r) => fix(row.porRubrica[r.label])),
+          ...rubrics.map((r) => fix(row.porRubrica[r.label])),
           fix(row.outras),
           fix(row.orcamentado),
           fix(row.total),

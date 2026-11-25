@@ -1,0 +1,3 @@
+Estados das feiras com cores distintas: distinção visual clara entre Adjudicado (verde), Em Orçamentação (âmbar), Em Preparação (azul), Montagem / Em curso (violeta), Concluída (cinzento) e Cancelada (vermelho), tanto na listagem de Feiras como nos Dados da Feira.
+E-mail de adjudicação otimizado para Outlook: tabelas alargadas e alinhadas a 760 px para evitar quebras apertadas nas colunas de transporte e datas, e espaçamento explícito entre parágrafos, tabelas, lista de notas, logótipo e assinatura.
+Painel "O que falta" reorganizado: barra visual de progresso da preparação, agrupamento por gravidade (Crítico, Atenção e Por configurar) com contadores e cartões mais legíveis.

@@ -150,7 +150,9 @@ const safe = (s) =>
 function readStoredLists() {
   try {
     const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
-    return raw ? JSON.parse(raw) : {};
+    const parsed = raw ? JSON.parse(raw) : {};
+    if (parsed && typeof parsed === 'object' && '' in parsed) delete parsed[''];
+    return parsed || {};
   } catch {
     return {};
   }
@@ -163,9 +165,9 @@ function writeStoredLists(data) {
 }
 
 export function getDynamicList(category, extraValues = []) {
-  const stored = readStoredLists();
-  const base = DEFAULTS[category] || [];
-  const custom = Array.isArray(stored[category]) ? stored[category] : [];
+  const stored = category ? readStoredLists() : {};
+  const base = (category && DEFAULTS[category]) || [];
+  const custom = category && Array.isArray(stored[category]) ? stored[category] : [];
   const merged = new Map();
   for (const item of [...base, ...custom, ...(extraValues || [])]) {
     const clean = String(item || '').trim();
@@ -181,7 +183,7 @@ export function getDynamicList(category, extraValues = []) {
 
 export function rememberDynamicValue(category, value) {
   const clean = String(value || '').trim();
-  if (!clean) return;
+  if (!category || !clean) return;
   const stored = readStoredLists();
   const list = Array.isArray(stored[category]) ? stored[category] : [];
   const key = clean
@@ -226,7 +228,7 @@ export function comboInputHtml({
   </div>`;
 }
 
-export function bindComboFields(root, { onSelect } = {}) {
+export function bindComboFields(root, { onSelect, getItems } = {}) {
   if (!root) return;
   const fields = root.querySelectorAll('[data-combo-field]');
   fields.forEach((wrap) => {
@@ -236,10 +238,12 @@ export function bindComboFields(root, { onSelect } = {}) {
     const input = wrap.querySelector('input');
     const toggle = wrap.querySelector('[data-combo-toggle]');
     const menu = wrap.querySelector('[data-combo-menu]');
+    const dl = wrap.querySelector('datalist');
     if (!input || !toggle || !menu) return;
 
     const refreshMenu = (filterText = '') => {
-      const items = getDynamicList(category, [input.value]);
+      const items = getItems ? getItems(category, input) : getDynamicList(category, [input.value]);
+      if (dl) dl.innerHTML = items.map((x) => `<option value="${safe(x)}"></option>`).join('');
       const q = String(filterText || '')
         .trim()
         .normalize('NFD')

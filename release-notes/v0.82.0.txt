@@ -1,0 +1,3 @@
+Stand Logistics v0.82.0
+- Central de Adjudicações ↔ Central de Documentos: botão "📎 Anexar" em cada linha de Transporte, Voos, Hotel, Rent-a-car e Outros Custos, com chips clicáveis de abertura direta, remoção e sincronização bidirecional com a Central de Documentos (etiquetas de origem por serviço).
+- Organização visual de "Orçamentar" e "Preparar": grelha equilibrada de 2 colunas para emparelhar cartões compactos (Timeline + Dados da Feira em Orçamentar; Empilhadores + Central de Documentos em Preparar em ecrãs largos), sequência lógica Equipa → Deslocações → Transportes → Empilhadores / Documentos → Credenciação → Capa & Tarefas, barra de atalhos rápidos em Preparar e faixas de cor distintas por secção.

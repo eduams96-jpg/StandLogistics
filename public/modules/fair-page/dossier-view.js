@@ -1,140 +1,162 @@
+import {
+  dossierTable,
+  dossierSection,
+  dossierFinanceBreakdownHtml,
+  dossierLogisticsSectionsHtml,
+} from './dossier-sections.js';
+
+const CSS = `
+  *{box-sizing:border-box}
+  body{font:13px "Segoe UI",Arial,sans-serif;color:#0f172a;background:#f1f5f9;margin:0}
+  .page{max-width:1020px;margin:20px auto;background:#fff;padding:34px;border-radius:12px;
+    box-shadow:0 6px 24px rgba(15,23,42,.08)}
+  .cover{background:linear-gradient(135deg,#0f172a,#1e293b);color:#fff;padding:28px;border-radius:10px;
+    margin-bottom:20px}
+  .brand{font-size:11px;font-weight:800;letter-spacing:.14em;color:#93c5fd;text-transform:uppercase}
+  .cover h1{font-size:34px;margin:8px 0 4px}
+  .cover-sub{color:#cbd5e1;margin:0 0 16px;font-size:14px}
+  .meta{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .meta div{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:10px 12px}
+  .meta small{display:block;color:#94a3b8;text-transform:uppercase;font-size:10px;letter-spacing:.06em}
+  .meta b{display:block;margin-top:4px;font-size:13px;color:#fff}
+  .gen-at{margin:12px 0 0;font-size:11px;color:#94a3b8}
+  .no-print{display:flex;gap:8px;flex-wrap:wrap;padding:0 0 18px;border-bottom:1px solid #e2e8f0;margin-bottom:18px}
+  .dos-btn{border:1px solid #cbd5e1;background:#fff;color:#0f172a;padding:8px 14px;border-radius:8px;
+    font:600 13px/1.2 inherit;cursor:pointer}
+  .dos-btn.primary{background:#2563eb;border-color:#2563eb;color:#fff}
+  .dos-sec{break-inside:avoid;margin:22px 0}
+  .dos-sec-head{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #e2e8f0;
+    padding-bottom:6px;margin-bottom:10px}
+  h2{font-size:15px;margin:0;text-transform:uppercase;letter-spacing:.04em;color:#1e293b}
+  .sub-h{font-size:12.5px;margin:14px 0 6px;color:#334155;text-transform:uppercase;letter-spacing:.03em}
+  .sec-count{font-size:11px;font-weight:700;background:#e2e8f0;color:#334155;padding:2px 8px;border-radius:99px}
+  table{width:100%;border-collapse:collapse;font-size:11.5px}
+  th,td{border:1px solid #e2e8f0;padding:7px 9px;text-align:left;vertical-align:top}
+  th{background:#f8fafc;color:#475569;font-size:10.5px;text-transform:uppercase}
+  .empty-cell{color:#94a3b8;font-style:italic}
+  .summary{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+  .summary div{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px}
+  .summary b{display:block;font-size:17px;color:#0f172a}
+  .summary span{font-size:11px;color:#64748b}
+  .instr-card{background:#eff6ff;border:1px solid #bfdbfe;border-left:4px solid #2563eb;border-radius:8px;
+    padding:12px 14px;white-space:pre-line;line-height:1.5}
+  .fin-bar,.note-muted{font-size:12px;color:#475569;margin:10px 0 0}
+  .alert{padding:8px 10px;background:#fff7ed;border-left:4px solid #f97316;margin:5px 0;border-radius:4px}
+  .ok{padding:8px 10px;background:#ecfdf5;border-left:4px solid #22c55e;border-radius:4px}
+  @media (max-width:800px){.summary{grid-template-columns:repeat(2,1fr)}.meta{grid-template-columns:1fr}}
+  @media print{
+    body{background:#fff}.no-print{display:none!important}.page{box-shadow:none;padding:0;margin:0;max-width:none}
+    .cover{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    @page{size:A4;margin:12mm}
+  }
+`;
+
 export function openFairDossierImpl(d, r, ctx, targetWindow = null) {
-  const { esc, fmtDate, euro, fairBounds, toast } = ctx;
-  const f = d.fair,
-    wm = new Map(d.workers.map((x) => [String(x.id), x])),
-    sm = new Map(d.suppliers.map((x) => [String(x.id), x])),
-    team = d.fair_team.map((x) => ({ ...x, worker: wm.get(String(x.workerId)) })).filter((x) => x.worker),
-    budget = d.budget.reduce((n, x) => n + Number(x.amount || 0), 0),
-    spent = d.cost.filter((x) => x.costStage !== 'Adjudicado').reduce((n, x) => n + Number(x.amount || 0), 0),
-    adjudicated = d.cost
-      .filter((x) => x.costStage === 'Adjudicado')
-      .reduce((n, x) => n + Number(x.amount || 0), 0),
-    b = fairBounds(f);
+  const { esc, fmtDate, euro, fairBounds, toast, api, downloadText } = ctx;
+  const f = d.fair || {};
+  const wm = new Map((d.workers || []).map((x) => [String(x.id), x]));
+  const sm = new Map((d.suppliers || []).map((x) => [String(x.id), x]));
+  const team = (d.fair_team || [])
+    .map((x) => ({ ...x, worker: wm.get(String(x.workerId)) }))
+    .filter((x) => x.worker);
+  const budget = (d.budget || []).reduce((n, x) => n + Number(x.amount || 0), 0);
+  const spent = (d.cost || [])
+    .filter((x) => x.costStage !== 'Adjudicado')
+    .reduce((n, x) => n + Number(x.amount || 0), 0);
+  const adjudicated = (d.cost || [])
+    .filter((x) => x.costStage === 'Adjudicado')
+    .reduce((n, x) => n + Number(x.amount || 0), 0);
+  const b = fairBounds(f);
   const fmtPhase = (value) => {
-      if (!value) return '—';
-      const text = fmtDate(value),
-        m = String(value).match(/[T ](\d{2}:\d{2})/);
-      return m ? `${text} · ${m[1]}` : text;
-    },
-    timeline = [
-      ['Antecipação', f.anticipationStart, f.anticipationEnd],
-      ['Montagem', f.buildStart, f.buildEnd],
-      ['Feira', f.eventStart, f.eventEnd],
-      ['Desmontagem', f.dismantleStart, f.dismantleEnd],
-    ].filter(([, a, z]) => a || z);
-  const section = (title, body) => `<section><h2>${title}</h2>${body}</section>`,
-    table = (headers, rows) =>
-      `<table><thead><tr>${headers.map((x) => `<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${
-        rows.length
-          ? rows.map((r) => `<tr>${r.map((v) => `<td>${esc(v ?? '—')}</td>`).join('')}</tr>`).join('')
-          : `<tr><td colspan="${headers.length}">Sem registos.</td></tr>`
-      }</tbody></table>`;
+    if (!value) return '—';
+    const text = fmtDate(value);
+    const m = String(value).match(/[T ](\d{2}:\d{2})/);
+    return m ? `${text} · ${m[1]}` : text;
+  };
+  const timeline = [
+    ['Antecipação', f.anticipationStart, f.anticipationEnd],
+    ['Montagem', f.buildStart, f.buildEnd],
+    ['Feira', f.eventStart, f.eventEnd],
+    ['Desmontagem', f.dismantleStart, f.dismantleEnd],
+  ].filter(([, a, z]) => a || z);
+
+  const tbl = (h, rows) => dossierTable(esc, h, rows);
+  const sec = dossierSection;
+  const blocks = dossierLogisticsSectionsHtml(d, { wm, sm, esc, fmtDate, euro });
+  const finTable = dossierFinanceBreakdownHtml(d, { esc, euro });
+  const place = [f.venue, f.city, f.country, f.address].filter(Boolean).join(' · ');
+
+  const summaryHtml =
+    `<div class="summary">` +
+    `<div><b>${(d.project || []).length}</b><span>Stands</span></div>` +
+    `<div><b>${team.length}</b><span>Equipa</span></div>` +
+    `<div><b>${(d.truck || []).length}</b><span>Camiões</span></div>` +
+    `<div><b>${euro(budget)}</b><span>Orçamento</span></div>` +
+    `<div><b>${euro(adjudicated)}</b><span>Adjudicado</span></div>` +
+    `<div><b>${euro(adjudicated + spent)}</b><span>Comprometido</span></div></div>`;
+
+  const finHtml =
+    finTable +
+    `<h3 class="sub-h">Movimentos de Custos</h3>` +
+    tbl(
+      ['Fase', 'Categoria', 'Descrição', 'Fornecedor', 'Valor'],
+      (d.cost || []).map((x) => [
+        x.costStage,
+        x.category,
+        x.description,
+        sm.get(String(x.supplierId))?.name || x.vendor,
+        euro(x.amount),
+      ]),
+    ) +
+    blocks.invoicesHtml +
+    `<p class="fin-bar"><b>Orçamento:</b> ${euro(budget)} · <b>Adjudicado:</b> ${euro(adjudicated)} · ` +
+    `<b>Gasto:</b> ${euro(spent)} · <b>Disponível:</b> ${euro(budget - adjudicated - spent)}</p>`;
+
   const html =
-    `<!doctype html><html><head><meta charset="utf-8">` +
-    `<title>Dossier - ${esc(f.name || 'Feira')}</title>` +
-    `<style>body{font:13px Arial;color:#17202a;margin:0}.page{max-width:1000px;margin:auto;padding:36px}.cover{min-height:900px;display:flex;` +
-    `flex-direction:column;justify-content:space-between;border-bottom:3px solid ` +
-    `#111827}.brand{font-size:14px;font-weight:800;letter-spacing:.12em}.cover h1{font-size:42px;margin:30px 0 ` +
-    `8px}.muted{color:#64748b}.meta{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.meta div{border:1px solid ` +
-    `#e5e7eb;border-radius:8px;padding:12px}.meta small{display:block;color:#64748b;text-transform:uppercase;font-size:10px}.meta ` +
-    `b{display:block;margin-top:4px}section{break-inside:avoid;margin:28px 0}h2{font-size:17px;border-bottom:1px solid ` +
-    `#cbd5e1;padding-bottom:7px}table{width:100%;border-collapse:collapse;font-size:11px}th,td{border-bottom:1px solid ` +
-    `#e5e7eb;padding:8px;text-align:left}th{background:#f8fafc}.summary{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.summary ` +
-    `div{background:#f8fafc;border-radius:8px;padding:10px}.summary b{display:block;font-size:18px}.alert{padding:8px ` +
-    `10px;background:#fff7ed;border-left:4px solid #f97316;margin:5px 0}.ok{padding:8px 10px;background:#ecfdf5;border-left:4px solid #22c55e}@media ` +
-    `print{.no-print{display:none}.page{padding:0;max-width:none}.cover{min-height:260mm}@page{size:A4;margin:12mm}}</style></head><body>` +
-    `<div class="page"><div class="cover"><div><div class="brand">DOSSIER OPERACIONAL</div><h1>${esc(f.name || 'Feira')}</h1><p class="muted">${esc(
-      [f.city, f.country, f.venue].filter(Boolean).join(' · '),
-    )}</p></div><div class="meta"><div><small>Operação</small>` +
-    `<b>${fmtDate(b.start)} ` +
-    `→ ${fmtDate(b.end)}</b></div><div><small>Estado</small>` +
-    `<b>${esc(f.state || '—')}</b></div><div><small>Preparação</small>` +
-    `<b>${r.score}%</b></div></div>` +
-    `<p class="muted">Gerado em ${new Date().toLocaleString('pt-PT')}</p></div><div class="no-print" style="padding:16px 0">` +
-    `<button id="dossierPrint">Imprimir / Guardar PDF</button></div>${section(
-      'Resumo',
-      `<div class="summary"><div><b>${d.project.length}</b><span>Projetos</span></div><div>` +
-        `<b>${team.length}</b><span>Equipa</span></div><div>` +
-        `<b>${d.travel.length}</b><span>Viagens</span></div><div>` +
-        `<b>${euro(budget)}</b><span>Orçamento</span></div><div>` +
-        `<b>${euro(adjudicated + spent)}</b><span>Comprometido</span></div></div>`,
-    )}${
-      timeline.length
-        ? section(
-            'Timeline',
-            table(
-              ['Fase', 'Início', 'Fim'],
-              timeline.map(([name, start, end]) => [name, fmtPhase(start), fmtPhase(end)]),
-            ),
-          )
-        : ''
-    }${section(
-      'Projetos / Stands',
-      table(
-        ['Projeto', 'Cliente', 'Pavilhão', 'Stand'],
-        d.project.map((x) => [x.projectName || x.name, x.client, x.hall, x.stand]),
-      ),
-    )}${section(
-      'Equipa',
-      table(
-        ['Nome', 'Função', 'Empresa'],
-        team.map((x) => [x.worker.name, x.role || x.worker.role, x.worker.company]),
-      ),
-    )}${section(
-      'Viagens',
-      table(
-        ['Tipo', 'Data', 'Hora', 'Companhia', 'N.º Voo', 'Origem → Destino', 'Pessoas'],
-        d.travel.map((x) => [
-          x.type,
-          fmtDate(x.date),
-          x.time,
-          x.company,
-          String(x.flightNumber || x.flight || '').replace(/^voo\s*/i, '') || '—',
-          x.origin || x.destination ? `${x.origin || '?'} → ${x.destination || '?'}` : '—',
-          (x.workerIds || [x.workerId])
-            .filter(Boolean)
-            .map((id) => wm.get(String(id))?.name || id)
-            .join(', '),
-        ]),
-      ),
-    )}${section(
-      'Alojamento',
-      table(
-        ['Hotel', 'Check-in', 'Check-out', 'Pessoas'],
-        d.accommodation.map((x) => [
-          x.hotel,
-          fmtDate(x.checkin),
-          fmtDate(x.checkout),
-          (x.workerIds || []).map((id) => wm.get(String(id))?.name || id).join(', '),
-        ]),
-      ),
-    )}${section(
-      'Orçamento & Custos',
-      table(
-        ['Fase', 'Categoria', 'Descrição', 'Fornecedor', 'Valor'],
-        d.cost.map((x) => [
-          x.costStage,
-          x.category,
-          x.description,
-          sm.get(String(x.supplierId))?.name || x.vendor,
-          euro(x.amount),
-        ]),
-      ) +
-        `<p><b>Orçamento:</b> ${euro(budget)} · <b>Adjudicado:</b> ${euro(adjudicated)} · <b>Gasto:</b> ${euro(spent)} · <b>Disponível:</b> ${euro(budget - adjudicated - spent)}</p>`,
-    )}${section(
+    `<!doctype html><html lang="pt"><head><meta charset="utf-8">` +
+    `<title>Dossier - ${esc(f.name || 'Feira')}</title><style>${CSS}</style></head><body>` +
+    `<div class="page"><div class="cover"><div class="brand">DOSSIER OPERACIONAL</div>` +
+    `<h1>${esc(f.name || 'Feira')}</h1><p class="cover-sub">${esc(place || '—')}</p>` +
+    `<div class="meta"><div><small>Operação</small><b>${fmtDate(b.start)} → ${fmtDate(b.end)}</b></div>` +
+    `<div><small>Estado</small><b>${esc(f.state || '—')}</b></div>` +
+    `<div><small>Preparação</small><b>${r.score}%</b></div></div>` +
+    `<p class="gen-at">Gerado em ${new Date().toLocaleString('pt-PT')}</p></div>` +
+    `<div class="no-print">` +
+    `<button class="dos-btn primary" id="dossierPrint">🖨️ Imprimir / Guardar PDF</button>` +
+    `<button class="dos-btn" id="dossierDownloadHtml">📄 Guardar HTML</button>` +
+    `<button class="dos-btn" id="dossierExportZip">📦 Dossier + Anexos (ZIP)</button>` +
+    `</div>` +
+    sec('Resumo Executivo', summaryHtml) +
+    blocks.instrHtml +
+    (timeline.length
+      ? sec(
+          'Timeline Operacional',
+          tbl(
+            ['Fase', 'Início', 'Fim'],
+            timeline.map(([n, s, e]) => [n, fmtPhase(s), fmtPhase(e)]),
+          ),
+        )
+      : '') +
+    blocks.standsHtml +
+    blocks.teamHtml +
+    blocks.travelHtml +
+    blocks.transportHtml +
+    sec('Orçamento, Custos & Faturas', finHtml) +
+    sec(
       'Tarefas & Requisitos',
-      table(
+      tbl(
         ['Tipo', 'Ponto', 'Prazo', 'Estado'],
         [
-          ...d.task.map((x) => ['Tarefa', x.title, fmtDate(x.due), x.state]),
-          ...d.requirement.map((x) => ['Requisito', x.title, fmtDate(x.due), x.state]),
+          ...(d.task || []).map((x) => ['Tarefa', x.title, fmtDate(x.due), x.state]),
+          ...(d.requirement || []).map((x) => ['Requisito', x.title, fmtDate(x.due), x.state]),
         ],
       ),
-    )}${section(
-      'Preparação',
-      table(
+    ) +
+    sec(
+      'Critérios de Preparação',
+      tbl(
         ['Critério', 'Estado'],
-        r.preparation.criteria.map((c) => [
+        (r.preparation?.criteria || []).map((c) => [
           c.label,
           !c.applicable
             ? 'Não aplicável'
@@ -142,23 +164,63 @@ export function openFairDossierImpl(d, r, ctx, targetWindow = null) {
               ? 'Concluído'
               : c.completion === 0
                 ? 'Por preparar'
-                : Math.round(c.completion * 100) + '%',
+                : `${Math.round(c.completion * 100)}%`,
         ]),
-      ) +
-        `<p>Preparação: ${r.score}% · Os critérios não aplicáveis são excluídos do cálculo. Os bloqueios são apresentados separadamente.</p>`,
-    )}${section(
-      'Situação',
-      r.issues.length
+      ) + `<p class="fin-bar">Preparação: <b>${r.score}%</b></p>`,
+    ) +
+    blocks.docsHtml +
+    sec(
+      'Situação & Bloqueios',
+      (r.issues || []).length
         ? r.issues.map((x) => `<div class="alert">⚠ ${esc(x)}</div>`).join('')
         : '<div class="ok">✓ Sem bloqueios operacionais detetados.</div>',
-    )}</div></body></html>`;
+    ) +
+    `</div></body></html>`;
+
   const w = targetWindow || window.open('about:blank', '_blank');
-  if (!w) return toast('Não foi possível abrir o dossier.');
+  if (!w) return toast?.('Não foi possível abrir o dossier.');
   w.document.open();
   w.document.write(html);
   w.document.close();
-  const printButton = w.document.getElementById('dossierPrint');
-  if (printButton) printButton.onclick = () => w.print();
+  const slug =
+    String(f.name || 'feira')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'feira';
+  const pb = w.document.getElementById('dossierPrint');
+  if (pb) pb.onclick = () => w.print();
+  const hb = w.document.getElementById('dossierDownloadHtml');
+  if (hb) hb.onclick = () => downloadText?.(`dossier-${slug}.html`, html, 'text/html;charset=utf-8');
+  const zb = w.document.getElementById('dossierExportZip');
+  if (zb) {
+    zb.onclick = async () => {
+      if (!api) return toast?.('Exportação ZIP indisponível.');
+      zb.disabled = true;
+      try {
+        const res = await api('/attachments/bundle-ticket', {
+          method: 'POST',
+          json: {
+            fairId: f.id,
+            name: `dossier-${slug}`,
+            extraFiles: [{ name: `00_Dossier_${slug}.html`, content: html }],
+          },
+        });
+        if (res?.ticket) {
+          const a = document.createElement('a');
+          a.href = `/api/attachments/bundle-download?ticket=${encodeURIComponent(res.ticket)}`;
+          a.download = '';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          toast?.('Dossier + Anexos exportados em ZIP');
+        }
+      } finally {
+        zb.disabled = false;
+      }
+    };
+  }
   try {
     w.focus();
   } catch {}

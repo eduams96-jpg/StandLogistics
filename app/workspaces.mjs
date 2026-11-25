@@ -26,7 +26,18 @@ const workerListRef = (x) =>
   ]);
 const workerNameRef = (x) => pick(x, ['id', 'name', 'archived']);
 const supplierListRef = (x) =>
-  pick(x, ['id', 'name', 'categories', 'contact', 'phone', 'email', 'rating', 'preferred', 'archived']);
+  pick(x, [
+    'id',
+    'name',
+    'categories',
+    'contact',
+    'contacts',
+    'phone',
+    'email',
+    'rating',
+    'preferred',
+    'archived',
+  ]);
 const supplierNameRef = (x) => pick(x, ['id', 'name', 'archived']);
 const fairListRef = (x) => pick(x, ['id', 'name', 'eventStart', 'eventEnd', 'state', 'isClosed', 'archived']);
 const fairOpsRef = (x) =>
@@ -265,7 +276,7 @@ export function communicationsWorkspace() {
       'state',
     ]);
   const workerComm = (x) => pick(x, ['id', 'name', 'phone', 'email', 'archived']);
-  const supplierComm = (x) => pick(x, ['id', 'name', 'phone', 'email', 'archived']);
+  const supplierComm = (x) => pick(x, ['id', 'name', 'contacts', 'phone', 'email', 'archived']);
   return {
     fairs: all('fair').map(fairComm),
     workers: all('worker').map(workerComm),

@@ -2,6 +2,7 @@ import { createRenderWindow } from './render-window.js';
 import { measureUi } from './ui-performance.js';
 import { normalizeSearch, withSearch } from './search-index.js';
 import { syncEntityAdjudicationCost } from './money/adjudication.js';
+import { BAGGAGE_OPTIONS } from './travel-leg-groups.js';
 import { renderTravelOverview, travelHead } from './area-overview/travel-block.js';
 import { __pl } from './fair-page/pl.js';
 export function createTravelPage(ctx) {
@@ -59,28 +60,76 @@ export function createTravelPage(ctx) {
     const tableState = loadTableState('travel', TRAVEL_COLUMNS, { sortKey: 'date', sortDir: 'asc' }),
       renderWindow = createRenderWindow({ size: 80, step: 80, perfLabel: 'travel:table' });
     let lastRows = [];
-    $('#view').innerHTML = `${travelHead(canEdit)}<div class="toolbar"><input id="travelQ"
-        placeholder="Pesquisar Feira, pessoa, companhia..."><select id="travelFair"><option
+    const pendingCount = ts.filter((t) => t._statuses.some((s) => s === 'Por tratar')).length;
+    const doneCount = ts.filter(
+      (t) => t._statuses.length && t._statuses.every((s) => s !== 'Por tratar'),
+    ).length;
+    const idaCount = ts.filter((t) => /ida|partida/i.test(String(t.type || ''))).length;
+    const voltaCount = ts.filter((t) => /volta|regresso|retorno/i.test(String(t.type || ''))).length;
+    const carCount = ts.filter((t) =>
+      /carro|rent|carrinha|viatura|aluguer/i.test(String(t.type || '')),
+    ).length;
+    const fairsCount = new Set(ts.map((t) => String(t.fairId || '')).filter(Boolean)).size;
+    $('#view').innerHTML = `${travelHead(canEdit)}
+      <div class="kpis kpis4 fairs-kpis travel-kpis" id="travelKpis">
+        <button type="button" class="kpi fairs-kpi-btn travel-kpi-all" data-travel-kpi="">
+          <span>Total de viagens</span><b>${ts.length}</b>
+          <small>✈️ ${idaCount} ida · 🛬 ${voltaCount} volta · 🚗 ${carCount} viatura</small>
+        </button>
+        <button type="button" class="kpi fairs-kpi-btn travel-kpi-pending" data-travel-kpi="Por tratar">
+          <span>Por tratar</span><b class="${pendingCount ? 'bad' : ''}">${pendingCount}</b>
+          <small>Reservas / emissões em aberto</small>
+        </button>
+        <button type="button" class="kpi fairs-kpi-btn travel-kpi-done" data-travel-kpi="__done__">
+          <span>Confirmadas / Emitidas</span><b class="good">${doneCount}</b>
+          <small>Prontas para operação</small>
+        </button>
+        <div class="kpi fairs-kpi-btn travel-kpi-fairs">
+          <span>Feiras abrangidas</span><b>${fairsCount}</b><small>Operações com deslocações</small>
+        </div>
+      </div>
+      <div class="travel-type-legend">
+        <button type="button" class="travel-chip-filter tone-all" data-travel-type-chip="">Todas</button>
+        <button type="button" class="travel-chip-filter tone-ida" data-travel-type-chip="ida">✈️ Voo Ida (${idaCount})</button>
+        <button type="button" class="travel-chip-filter tone-volta" data-travel-type-chip="volta">🛬 Voo Volta (${voltaCount})</button>
+        <button type="button" class="travel-chip-filter tone-car" data-travel-type-chip="car">🚗 Aluguer de Carro (${carCount})</button>
+      </div>
+      <div class="toolbar travel-toolbar"><input id="travelQ"
+        placeholder="Pesquisar Feira, pessoa, companhia, rota..."><select id="travelFair"><option
         value="">Todas as Feiras</option>${fs
           .map(
             (f) => `<option
         value="${esc(f.id)}">${esc(f.name)}</option>`,
           )
-          .join('')}</select><select id="travelStatus"><option
-        value="">Todos os estados</option>${TRAVEL_STATUSES.map((x) => `<option>${x}</option>`).join('')}</select>
+          .join('')}</select><select id="travelType"><option value="">Todos os tipos</option><option
+        value="ida">✈️ Voo Ida</option><option value="volta">🛬 Voo Volta</option><option
+        value="car">🚗 Aluguer de Carro</option></select><select id="travelStatus"><option
+        value="">Todos os estados</option><option value="__done__">Confirmadas / Emitidas</option>${TRAVEL_STATUSES.map((x) => `<option>${x}</option>`).join('')}</select>
+        <button type="button" class="btn" id="travelClear">Limpar</button>
         </div><div id="travelTableTools"></div>${canEdit ? '<div id="travelBulkHost"></div>' : ''}<div
-        class="table" id="travelTable"></div><div id="travelWindow"></div>`;
+        class="table travel-color-table" id="travelTable"></div><div id="travelWindow"></div>`;
     $('#travelQ').value = uiFilter('travelQ', '');
     $('#travelFair').value = uiFilter('travelFair', '');
+    $('#travelType').value = uiFilter('travelType', '');
     $('#travelStatus').value = uiFilter('travelStatus', '');
+    const matchTypeKey = (t, tk) => {
+      if (!tk) return true;
+      const s = String(t.type || '');
+      if (tk === 'ida') return /ida|partida/i.test(s);
+      if (tk === 'volta') return /volta|regresso|retorno/i.test(s);
+      if (tk === 'car') return /carro|rent|carrinha|viatura|aluguer/i.test(s);
+      return true;
+    };
     const filters = () => ({
         q: $('#travelQ').value,
         fair: $('#travelFair').value,
+        type: $('#travelType').value,
         status: $('#travelStatus').value,
       }),
       setFilters = (f) => {
         $('#travelQ').value = f.q || '';
         $('#travelFair').value = f.fair || '';
+        $('#travelType').value = f.type || '';
         $('#travelStatus').value = f.status || '';
       };
     let paint = () => {};
@@ -164,14 +213,26 @@ export function createTravelPage(ctx) {
     paint = () => {
       const q = normalizeSearch($('#travelQ').value),
         fid = $('#travelFair').value,
+        tp = $('#travelType').value,
         st = $('#travelStatus').value;
       setUiFilter('travelQ', $('#travelQ').value);
       setUiFilter('travelFair', fid);
+      setUiFilter('travelType', tp);
       setUiFilter('travelStatus', st);
+      $$('#travelKpis [data-travel-kpi]').forEach((b) =>
+        b.classList.toggle('active', (b.dataset.travelKpi || '') === st),
+      );
+      $$('[data-travel-type-chip]').forEach((b) =>
+        b.classList.toggle('active', (b.dataset.travelTypeChip || '') === tp),
+      );
       let xs = ts.filter(
         (t) =>
           (!fid || String(t.fairId) === fid) &&
-          (!st || t._statuses.includes(st)) &&
+          matchTypeKey(t, tp) &&
+          (!st ||
+            (st === '__done__'
+              ? t._statuses.length && t._statuses.every((s) => s !== 'Por tratar')
+              : t._statuses.includes(st))) &&
           (!q || t._search.includes(q)),
       );
       syncVisibleSelection(
@@ -189,6 +250,7 @@ export function createTravelPage(ctx) {
       const windowKey = JSON.stringify([
           q,
           fid,
+          tp,
           st,
           tableState.sortKey,
           tableState.sortDir,
@@ -232,7 +294,27 @@ export function createTravelPage(ctx) {
     };
     paintOnInput($('#travelQ'), paint);
     $('#travelFair').onchange = paint;
+    $('#travelType').onchange = paint;
     $('#travelStatus').onchange = paint;
+    $$('[data-travel-type-chip]').forEach((b) => {
+      b.onclick = () => {
+        const k = b.dataset.travelTypeChip || '';
+        $('#travelType').value = $('#travelType').value === k && k ? '' : k;
+        paint();
+      };
+    });
+    if ($('#travelClear'))
+      $('#travelClear').onclick = () => {
+        setFilters({ q: '', fair: '', type: '', status: '' });
+        paint();
+      };
+    $$('#travelKpis [data-travel-kpi]').forEach((b) => {
+      b.onclick = () => {
+        const k = b.dataset.travelKpi || '';
+        $('#travelStatus').value = $('#travelStatus').value === k ? '' : k;
+        paint();
+      };
+    });
     if ($('#newTravel')) $('#newTravel').onclick = () => editTravel('', fs, ws, ps);
     refreshTools();
     paint();
@@ -263,13 +345,16 @@ export function createTravelPage(ctx) {
         ${x === old.type ? 'selected' : ''}>${x}</option>`,
           )
           .join('')}</select></label><label>Data<input
-        id="tDate" type="date" value="${esc(old.date || '')}"></label><label>Hora<input id="tTime"
-        type="time" value="${esc(old.time || '')}"></label><label>Data fim<input id="tEnd" type="date"
-        value="${esc(old.endDate || '')}"></label><label>Companhia / Fornecedor<input id="tCompany"
+        id="tDate" type="date" value="${esc(old.date || '')}"></label><label>Hora Partida<input id="tTime"
+        type="time" value="${esc(old.time || '')}"></label><label>Hora Chegada<input id="tArrivalTime"
+        type="time" value="${esc(old.arrivalTime || '')}"></label><label>Voo<input id="tFlight"
+        value="${esc(old.flightNumber || '')}" placeholder="TP432"></label><label>Companhia / Fornecedor<input id="tCompany"
         value="${esc(old.company || '')}"></label><label>Referência<input id="tRef"
         value="${esc(old.ref || '')}"></label><label>Origem<input id="tFrom"
-        value="${esc(old.from || '')}"></label><label>Destino<input id="tTo"
-        value="${esc(old.to || '')}"></label><label>Valor Total Viagem (€)<input id="tCost" type="number"
+        value="${esc(old.origin || old.from || '')}"></label><label>Escala<input id="tStop"
+        value="${esc(old.stopover || '')}" placeholder="Opcional"></label><label>Destino<input id="tTo"
+        value="${esc(old.destination || old.to || '')}"></label><label>Data fim<input id="tEnd" type="date"
+        value="${esc(old.endDate || '')}"></label><label>Valor Total Viagem (€)<input id="tCost" type="number"
         step="0.01" min="0" value="${old.costAmount || ''}"
         placeholder="0.00"></label><label>Estado Comercial<select id="tStatus"><option value="Em Cotação"
         ${initSt !== 'Adjudicado' ? 'selected' : ''}>Em Cotação / Reserva</option><option value="Adjudicado"
@@ -280,8 +365,12 @@ export function createTravelPage(ctx) {
         .filter((w) => !w.archived)
         .map((w) => {
           const st = travelStatusNormalized((old.passengerStatus || {})[String(w.id)] || 'Por tratar');
+          const bag = (old.passengerBaggage || {})[String(w.id)] || '';
           return `<div class="person-pick"><label><input type="checkbox" value="${esc(w.id)}"
             ${chosen.has(String(w.id)) ? 'checked' : ''}> ${esc(w.name)}</label><select
+            data-bag-for="${esc(w.id)}"><option value="">Mala...</option>${BAGGAGE_OPTIONS.map(
+              (b) => `<option value="${esc(b)}" ${bag === b ? 'selected' : ''}>${esc(b)}</option>`,
+            ).join('')}</select><select
             data-status-for="${esc(w.id)}">${TRAVEL_STATUSES.map(
               (x) => `<option
             ${st === x ? 'selected' : ''}>${x}</option>`,
@@ -301,10 +390,16 @@ export function createTravelPage(ctx) {
     $('#travelForm').onsubmit = async (e) => {
       e.preventDefault();
       const ids = $$('#travelPeople input[type=checkbox]:checked').map((x) => x.value),
-        status = {};
+        status = {},
+        baggage = { ...(old.passengerBaggage || {}) };
       if (!validateDateRange($('#tDate').value, $('#tEnd').value, 'Viagem')) return;
       if (!ids.length && !confirm('Guardar a viagem sem passageiros?')) return;
-      ids.forEach((wid) => (status[wid] = $(`[data-status-for="${CSS.escape(wid)}"]`).value));
+      ids.forEach((wid) => {
+        status[wid] = $(`[data-status-for="${CSS.escape(wid)}"]`).value;
+        const bVal = $(`[data-bag-for="${CSS.escape(wid)}"]`)?.value || '';
+        if (bVal) baggage[wid] = bVal;
+        else delete baggage[wid];
+      });
       const costAmount = Number($('#tCost').value || 0),
         commStatus = $('#tStatus').value,
         company = $('#tCompany').value.trim(),
@@ -314,6 +409,8 @@ export function createTravelPage(ctx) {
         return toast('Indica o valor (€) para adjudicar e lançar em Custos.');
       if (commStatus === 'Adjudicado')
         for (const k in status) if (status[k] === 'Por tratar') status[k] = 'Emitida';
+      const orig = $('#tFrom').value.trim();
+      const dest = $('#tTo').value.trim();
       const data = {
         ...old,
         fairId,
@@ -321,16 +418,22 @@ export function createTravelPage(ctx) {
         type,
         date: $('#tDate').value,
         time: $('#tTime').value,
+        arrivalTime: $('#tArrivalTime')?.value || '',
+        flightNumber: $('#tFlight').value.trim(),
         endDate: $('#tEnd').value,
         company,
         ref: $('#tRef').value.trim(),
-        from: $('#tFrom').value.trim(),
-        to: $('#tTo').value.trim(),
+        from: orig,
+        to: dest,
+        origin: orig,
+        destination: dest,
+        stopover: $('#tStop').value.trim(),
         costAmount,
         status: commStatus,
         notes: $('#tNotes').value.trim(),
         workerIds: ids,
         passengerStatus: status,
+        passengerBaggage: baggage,
       };
       let savedId = id;
       if (id) await api('/records/travel/' + encodeURIComponent(id), { method: 'PATCH', json: data });

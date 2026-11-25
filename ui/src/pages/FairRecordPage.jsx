@@ -29,9 +29,10 @@ import {
 import { api, fmtDate, euro } from '../lib/api.js';
 import { buildWhatsappBriefing, exportCostsCsv, exportOfflineBriefcaseHtml } from '../lib/fair-exports.js';
 import { openProposalPrint } from '../lib/proposal-print.js';
-import { openAttachment, deleteAttachment } from '../lib/attachments.js';
+import { uploadFairAttachment, openAttachment, deleteAttachment } from '../lib/attachments.js';
 import { Badge, StatusDot } from '../components/Badge.jsx';
 import { Avatar } from '../components/Avatar.jsx';
+import { EditionsDrawer } from './EditionsDrawer.jsx';
 import { FairRecordDrawers } from './FairRecordDrawers.jsx';
 import { FairCapaSection } from './FairCapaSection.jsx';
 import { FairOperationsSections } from './FairOperationsSections.jsx';
@@ -95,13 +96,16 @@ function Section({ icon: Icon, title, count, action, children }) {
   );
 }
 
-export function FairRecordPage({ fairId, onFairLoaded }) {
+export function FairRecordPage({ fairId, onFairLoaded, canEdit }) {
   const [ws, setWs] = useState(null);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState(null);
   const [drawer, setDrawer] = useState(null);
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [workspaceError, setWorkspaceError] = useState('');
+  const [attachmentBusy, setAttachmentBusy] = useState(false);
+  const [attachmentError, setAttachmentError] = useState('');
 
   const openDrawer = (name, record = null) => {
     setEditing(record);
@@ -114,10 +118,13 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setWorkspaceError('');
     try {
       const data = await api(`/fairs/${encodeURIComponent(fairId)}/workspace`);
       setWs(data);
       onFairLoaded?.(data.fair);
+    } catch (error) {
+      setWorkspaceError(error.message);
     } finally {
       setLoading(false);
     }
@@ -155,17 +162,22 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     const patch = Object.fromEntries(fd.entries());
+    if (patch.state !== ws.fair.state) patch.isClosed = patch.state === 'Concluída';
+    setWorkspaceError('');
     setSaving(true);
     try {
       await api(`/records/fair/${encodeURIComponent(fairId)}`, { method: 'PATCH', json: patch });
       setDrawer(null);
       await load();
+    } catch (error) {
+      setWorkspaceError(error.message);
     } finally {
       setSaving(false);
     }
   }
 
   async function saveRecord(type, payload, id = null) {
+    setWorkspaceError('');
     setSaving(true);
     try {
       if (id) {
@@ -175,6 +187,8 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
       }
       closeDrawer();
       await load();
+    } catch (error) {
+      setWorkspaceError(error.message);
     } finally {
       setSaving(false);
     }
@@ -206,79 +220,55 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
 
   async function awardQuote(q) {
     if (!window.confirm(`Adjudicar transporte a ${q.carrier} por ${euro(q.priceTotal)} e lançar em Custos?`)) return;
-    await api(`/records/fair_transport_doc/${encodeURIComponent(q.id)}`, {
-      method: 'PATCH',
-      json: { status: 'Adjudicada' },
-    });
-    const others = (ws?.fair_transport_doc || []).filter(
-      (d) => !d.archived && d.docType === 'freight_quote' && d.id !== q.id && d.status !== 'Recusada',
-    );
-    await Promise.all(
-      others.map((o) =>
-        api(`/records/fair_transport_doc/${encodeURIComponent(o.id)}`, {
-          method: 'PATCH',
-          json: { status: 'Recusada' },
-        }),
-      ),
-    );
-    if (q.priceTotal > 0) {
-      await api('/records/cost', {
-        method: 'POST',
-        json: {
-          fairId,
-          category: 'Camiões',
-          supplierName: q.carrier,
-          description: `Adjudicação transporte (${q.vehicleType || 'Frete'})`,
-          amount: q.priceTotal,
-          status: 'Aprovado',
-          linkedQuoteId: q.id,
-        },
-      });
+    try {
+      await api(`/fairs/${encodeURIComponent(fairId)}/freight-quotes/${encodeURIComponent(q.id)}/award`, { method: 'POST' });
+      await load();
+    } catch (error) {
+      setWorkspaceError(error.message);
     }
-    const existingCapa = (ws?.requirement || []).find((r) => !r.archived && r.qiCapaId === 'truck_contract');
-    await updateCapa(
-      { id: 'truck_contract', group: 'Camiões & Logística', label: 'Contratação e adjudicação de Camião efetuada' },
-      existingCapa,
-      { state: 'Concluída', owner: existingCapa?.owner || 'Nós' },
-    );
   }
 
   async function toggleTask(t) {
-    const nextDone = !(t.done || t.status === 'Concluída');
+    const nextDone = !(t.state === 'Concluído' || (!t.state && (t.done || t.status === 'Concluída')));
     await api(`/records/task/${encodeURIComponent(t.id)}`, {
       method: 'PATCH',
-      json: { done: nextDone, status: nextDone ? 'Concluída' : 'Aberta' },
+      json: { state: nextDone ? 'Concluído' : 'Por fazer', done: nextDone, status: nextDone ? 'Concluída' : 'Aberta' },
     });
     load();
   }
 
   async function deleteRecord(type, id, label = 'este registo') {
     if (!window.confirm(`Remover ${label}?`)) return;
-    await api(`/records/${encodeURIComponent(type)}/${encodeURIComponent(id)}`, { method: 'DELETE' });
-    load();
+    try {
+      await api(`/records/${encodeURIComponent(type)}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      await load();
+    } catch (error) {
+      setWorkspaceError(error.message);
+    }
   }
 
   async function handleFileUpload(e) {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    const buf = await file.arrayBuffer();
-    let binary = '';
-    const bytes = new Uint8Array(buf);
-    for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
-    const dataBase64 = btoa(binary);
-    await api('/attachments', {
-      method: 'POST',
-      json: {
-        entityType: 'fair',
-        entityId: fairId,
-        fairId,
-        filename: file.name,
-        mimeType: file.type || 'application/octet-stream',
-        dataBase64,
-      },
-    });
-    load();
+    setAttachmentBusy(true);
+    try {
+      await handleAttachmentAction(async () => {
+        await uploadFairAttachment(fairId, file);
+        await load();
+      });
+    } finally {
+      setAttachmentBusy(false);
+    }
+  }
+
+  async function handleAttachmentAction(action) {
+    setAttachmentError('');
+    try {
+      await action();
+    } catch (error) {
+      setAttachmentError(error.message);
+    }
   }
 
   const addBtn = (label, targetDrawer) => (
@@ -296,7 +286,7 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
     return <div className="p-8 text-zinc-400 text-[12.5px]">A carregar ficha da feira…</div>;
   }
   if (!ws || !computed) {
-    return <div className="p-8 text-red-600 text-[13px]">Não foi possível carregar esta feira.</div>;
+    return <div role="alert" className="p-8 text-red-600 text-[13px]">Não foi possível carregar esta feira. {workspaceError}</div>;
   }
 
   const f = ws.fair || {};
@@ -468,6 +458,7 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
 
       {/* RIGHT MAIN WORKSPACE */}
       <div className="flex-1 min-w-0 flex flex-col bg-white overflow-hidden">
+        {workspaceError && <div role="alert" className="px-6 py-2 text-sm text-red-700">{workspaceError}</div>}
         {/* Visual Phase Stepper */}
         <div className="px-6 py-2.5 border-b border-zinc-200/80 bg-white flex items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-1.5 overflow-x-auto" role="tablist">
@@ -518,6 +509,7 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
               <MessageSquare className="w-3.5 h-3.5 text-emerald-600" />
               WhatsApp
             </button>
+            <button type="button" onClick={() => openDrawer('editions')} className="rounded-md border border-zinc-200 bg-white px-2 py-1 text-[11.5px] text-zinc-700 hover:bg-zinc-50">Comparar edições</button>
             <button
               type="button"
               onClick={() => exportCostsCsv(f, money)}
@@ -1039,8 +1031,9 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
                   <div className="px-6 py-5 text-[12.5px] text-zinc-400">Sem tarefas registadas nesta feira.</div>
                 ) : (
                   <div className="divide-y divide-zinc-100">
-                    {ws.task.map((t) => {
-                      const done = !!(t.done || t.status === 'Concluída');
+                    {ws.task.filter((t) => !t.archived).map((t) => {
+                      const done = t.state === 'Concluído' || (!t.state && (t.done || t.status === 'Concluída'));
+                      const due = t.due ?? t.dueDate;
                       return (
                         <div
                           key={t.id}
@@ -1062,8 +1055,8 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
                             </span>
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
-                            {t.dueDate && (
-                              <span className="text-[11.5px] text-zinc-500 tabular-nums">{fmtDate(t.dueDate)}</span>
+                            {due && (
+                              <span className="text-[11.5px] text-zinc-500 tabular-nums">{fmtDate(due)}</span>
                             )}
                             <Badge tone={done ? 'ok' : t.priority === 'Alta' ? 'bad' : 'muted'}>
                               {done ? 'Concluída' : t.priority || 'Aberta'}
@@ -1113,10 +1106,11 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
                   <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-zinc-200 bg-white text-[11.5px] font-medium text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950 transition-colors cursor-pointer">
                     <Upload className="w-3.5 h-3.5" />
                     Anexar Ficheiro
-                    <input type="file" onChange={handleFileUpload} className="hidden" />
+                    <input type="file" onChange={handleFileUpload} disabled={attachmentBusy} className="hidden" />
                   </label>
                 }
               >
+                {attachmentError && <div role="alert" className="px-6 py-2 text-sm text-red-700">{attachmentError}</div>}
                 {!(ws.files || []).length ? (
                   <div className="px-6 py-5 text-[12.5px] text-zinc-400">Sem ficheiros anexados a esta feira.</div>
                 ) : (
@@ -1124,7 +1118,7 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
                     {ws.files.map((fl) => (
                       <div
                         key={fl.id}
-                        onClick={() => openAttachment(fl.id, { inline: true })}
+                        onClick={() => handleAttachmentAction(() => openAttachment(fl.id, { inline: true }))}
                         className="px-6 py-2.5 flex items-center justify-between gap-3 text-[12.5px] hover:bg-zinc-50/90 cursor-pointer group"
                       >
                         <span className="text-zinc-800 font-medium truncate hover:underline">
@@ -1138,7 +1132,7 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
-                              openAttachment(fl.id, { inline: false });
+                              handleAttachmentAction(() => openAttachment(fl.id, { inline: false }));
                             }}
                             title="Descarregar"
                             className="p-1 rounded text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 cursor-pointer"
@@ -1150,8 +1144,10 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
                             onClick={async (e) => {
                               e.stopPropagation();
                               if (!window.confirm('Remover este anexo?')) return;
-                              await deleteAttachment(fl.id);
-                              load();
+                              await handleAttachmentAction(async () => {
+                                await deleteAttachment(fl.id);
+                                await load();
+                              });
                             }}
                             title="Remover anexo"
                             className="opacity-0 group-hover:opacity-100 p-1 rounded text-zinc-400 hover:text-red-600 hover:bg-red-50 cursor-pointer"
@@ -1169,6 +1165,7 @@ export function FairRecordPage({ fairId, onFairLoaded }) {
         </div>
       </div>
 
+      {drawer === 'editions' && <EditionsDrawer fair={f} fairs={ws.allFairs} canEdit={canEdit} onClose={closeDrawer} />}
       <FairRecordDrawers
         drawer={drawer}
         editing={editing}

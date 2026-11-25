@@ -38,21 +38,29 @@ await e2e('Nova Deslocação adjudicada', async ({ api, open }) => {
     assert(v === 'TP432', `"Aplicar a todos" não copiou o voo (linha ${i + 1}: "${v}")`);
   }
 
-  // Adjudicar sem valor é recusado antes de gravar (antigo review-fixes-v048).
-  await form.locator('#rtStatus').selectOption('Adjudicado');
-  await form.getByRole('button', { name: 'Guardar deslocação' }).click();
-  await page
-    .locator('#toast', { hasText: 'Indica o valor dos voos (€) para adjudicar e lançar em Custos.' })
-    .waitFor();
-  assert(await form.isVisible(), 'A deslocação foi gravada sem valor');
+  // No quadro fixo persistente (sem Estado inline), grava voos, hotel e rent-a-car e adjudica no separador ✓ Adjudicações.
   await form.locator('#rtCost').fill('400');
-  await form.locator('#rtStatus').selectOption('Adjudicado');
   await form.locator('#rtHotel').fill('Hôtel Ibis Roissy');
   await form.locator('#rtHotelCost').fill('600');
   await form.locator('#rtCarCo').fill('Europcar');
   await form.locator('#rtCarCost').fill('150');
   await form.getByRole('button', { name: 'Guardar deslocação' }).click();
   await form.waitFor({ state: 'detached' });
+
+  // Reabrir mostra os valores pré-preenchidos (sem reset).
+  await page.locator('#fairAddTravel').click();
+  await form.waitFor();
+  assert(
+    (await form.locator('#rtHotel').inputValue()) === 'Hôtel Ibis Roissy',
+    'Hotel não persistiu no quadro',
+  );
+  assert((await form.locator('#rtCarCo').inputValue()) === 'Europcar', 'Rent-a-car não persistiu no quadro');
+  await page.locator('#modal [data-close]').first().click();
+  await form.waitFor({ state: 'detached' });
+
+  // Adjudicar todas as deslocações pendentes diretamente na Central de Adjudicações.
+  await showFairTab(page, 'adjudicacoes');
+  await page.locator('#adjAwardAllTripsBtn').click();
 
   const byCategory = {};
   for (let i = 0; i < 50; i++) {

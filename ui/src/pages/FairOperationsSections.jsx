@@ -147,11 +147,12 @@ export function FairOperationsSections({ ws, money, showMontar, showFeira, showF
       )
     )
       return;
-    await api(`/records/fair/${encodeURIComponent(fair.id)}`, {
-      method: 'PATCH',
-      json: { isClosed: nextClosed, state: nextClosed ? 'Concluída' : 'Em preparação' },
-    });
-    onReload();
+    try {
+      await api('/editions/close', { method: 'POST', json: { fairId: fair.id, closed: nextClosed } });
+      await onReload();
+    } catch (error) {
+      window.alert(error.message);
+    }
   }
 
   async function handleDelete(type, id) {

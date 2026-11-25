@@ -1,5 +1,5 @@
 import { revealFairElement } from './fair-page/shell.js';
-import { renderTransportOverview } from './area-overview/transport-block.js';
+import { renderTransportOverview, fleetPageHtml, bindFleetFilters } from './area-overview/transport-block.js';
 import { __pl } from './fair-page/pl.js';
 export function createCommandUi(ctx) {
   const {
@@ -32,6 +32,7 @@ export function createCommandUi(ctx) {
     supplierProfile,
     getUser,
     getCurrent,
+    setUiFilter,
   } = ctx;
   const fairPickButton = (f, attr, icon) =>
     `<button type="button" ${attr}="${esc(f.id)}"><span>${icon}</span><b>${esc(f.name)}</b><small>${esc([f.city, f.country].filter(Boolean).join(' · '))}</small></button>`;
@@ -70,17 +71,41 @@ export function createCommandUi(ctx) {
   }
 
   async function quickProject() {
-    const fairs = (await records('fair', { archived: 'all' })).filter(fairActive);
+    const [
+      fairsAll,
+      allProjects,
+      profiles,
+      { collectKnownClients, renderClientComboboxHtml, bindClientCombobox },
+    ] = await Promise.all([
+      records('fair', { archived: 'all' }),
+      records('project', { archived: 'all' }),
+      records('client_profile', { archived: 'all' }).catch(() => []),
+      import('./client-history-modal.js'),
+    ]);
+    const fairs = fairsAll.filter(fairActive);
     if (!fairs.length) {
       toast('Cria primeiro uma Feira.');
       return editFair();
     }
+    const clientCombo = renderClientComboboxHtml({
+      inputId: 'qpClient',
+      value: '',
+      clients: collectKnownClients(allProjects, profiles),
+      esc,
+    });
     modal(
-      `<div class="modal-head"><h3>Novo Projeto / Stand</h3><button class="btn" data-close>Fechar</button></div><form id="qpForm" class="form"><label class="full">Feira<select
-        id="qpFair">${selectOptions(fairs, '', (x) => x.name, 'Selecionar Feira')}</select></label><label>Projeto / Stand<input id="qpName" required></label><label>Cliente<input
-        id="qpClient"></label><label>Hall<input id="qpHall"></label><label>N.º Stand<input id="qpStand"></label><div class="modal-actions full"><button type="button" class="btn"
-        data-close>Cancelar</button><button class="btn primary">Criar</button></div></form>`,
+      `<div class="modal-head"><h3>Novo Projeto / Stand</h3><button class="btn" data-close>Fechar</button></div>` +
+        `<form id="qpForm" class="form"><label class="full">Feira<select id="qpFair">${selectOptions(
+          fairs,
+          '',
+          (x) => x.name,
+          'Selecionar Feira',
+        )}</select></label><label>Projeto / Stand<input id="qpName" required></label>` +
+        `<label>Cliente${clientCombo}</label><label>Hall<input id="qpHall"></label>` +
+        `<label>N.º Stand<input id="qpStand"></label><div class="modal-actions full">` +
+        `<button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Criar</button></div></form>`,
     );
+    bindClientCombobox($('#qpForm'));
     $('#qpForm').onsubmit = async (e) => {
       e.preventDefault();
       const fairId = $('#qpFair').value;
@@ -468,6 +493,12 @@ export function createCommandUi(ctx) {
         return;
       }
     }
+    if (type === 'document') {
+      setUiFilter?.('teamTab', 'people');
+      await go('team');
+      if (x.workerId && ctx.workerProfile) return ctx.workerProfile(x.workerId);
+      return;
+    }
     const page =
       {
         project: 'projects',
@@ -475,7 +506,6 @@ export function createCommandUi(ctx) {
         cost: 'cost',
         invoice: 'invoice',
         rfq: 'rfq',
-        document: 'documents',
       }[type] || 'dashboard';
     await go(page);
     const fairId = x.fairId || '';
@@ -493,159 +523,85 @@ export function createCommandUi(ctx) {
     const quotes = docs.filter((d) => !d.archived && d.docType === 'freight_quote');
     const claims = docs.filter((d) => !d.archived && d.docType === 'cargo_claim');
 
-    $('#view').innerHTML = `
-    <div class="page-head">
-      <div>
-        <h3>🚚 Central de Transportes</h3>
-        <p>Gestão integrada de Camiões, Simulador 2D de LDM / Cubagem, Cotações de Frete (Exportação/Importação) e Danos de Carga (CMR).</p>
-      </div>
-      <div class="actions fleet-actions">
-        <select id="transportFairSelect">
-          <option value="">Selecionar Feira (${__pl(activeFairs.length, 'ativa', 'ativas')})…</option>
-          ${activeFairs.map((f) => `<option value="${esc(f.id)}">${esc(f.name)} (${esc(f.city || '')})</option>`).join('')}
-        </select>
-        <button class="btn primary" id="openFleetBtn">📅 Cronograma de Frotas</button>
-        <button class="btn" id="openGlobalLdmBtn">📐 Calculador 2D LDM</button>
-        <button class="btn" id="openGlobalQuotesBtn">💶 Cotações de Frete (${quotes.length})</button>
-        <button class="btn" id="openGlobalClaimsBtn">⚠️ Danos CMR (${claims.length})</button>
-      </div>
-    </div>
-    <div id="areaOverviewHost"></div>
-    <div class="grid four fleet-kpis">
-      <div class="card kpi" id="openFleetCenterBtn">
-        <span>📅 Cronograma de Frotas</span>
-        <strong>${__pl(activeTrucks.length, 'Camião', 'Camiões')}</strong>
-        <small>Ver linhas temporais e trânsitos entre feiras →</small>
-      </div>
-      <div class="card kpi" id="cardOpenLdm">
-        <span>📐 Simulador 2D de LDM & Carga</span>
-        <strong>Planta 2D (C×L×A)</strong>
-        <small>Calcular metros de chão e estiva de paletes →</small>
-      </div>
-      <div class="card kpi" id="cardOpenQuotes">
-        <span>💶 Cotações de Frete</span>
-        <strong>${__pl(quotes.length, 'Proposta', 'Propostas')}</strong>
-        <small>1 FTL / Grupagem · Exportação & Importação →</small>
-      </div>
-      <div class="card kpi" id="cardOpenClaims">
-        <span>⚠️ Danos de Carga & CMR</span>
-        <strong>${__pl(claims.length, 'Registo', 'Registos')}</strong>
-        <small>Reservas CMR e autos de não-conformidade →</small>
-      </div>
-    </div>
-
-    <div class="card fleet-trucks">
-      <div class="section-head">
-        <h4>🚛 Camiões & Transportes Registados nas Feiras (${activeTrucks.length})</h4>
-      </div>
-      ${
-        activeTrucks.length
-          ? `<div class="table">
-        <div class="row head">
-          <span>Feira</span><span>Transportadora / Viatura</span><span>Matrícula / Motorista</span><span>Partida → Retorno</span><span>Estado / Valor</span><span>Ações</span>
-        </div>
-        ${activeTrucks
-          .map((t) => {
-            const f = fMap.get(String(t.fairId)) || {};
-            const isAdj = t.status === 'Adjudicado';
-            return `<div class="row">
-            <div><b>${esc(f.name || 'Sem feira')}</b><br><small class="muted">${esc([f.city, f.country].filter(Boolean).join(' · '))}</small></div>
-            <div><b>${esc(t.company || t.name || 'Camião')}</b><br><small class="muted">${esc(t.cargoType || t.vehicleType || 'TIR 13.6m')}</small></div>
-            <div><code class="tag">${esc(t.plate || 'S/ matr.')}</code><br><small class="muted">${esc(t.driver || '—')}</small></div>
-            <div><small>📤 ${fmtDate(t.departureDate || t.date)}<br>📥 ${fmtDate(t.returnDate || t.unloadDate)}</small></div>
-            <div>
-              <span class="tag ${isAdj ? 'ok' : 'warn'}">${esc(t.status || 'Planeado')}</span>
-              ${Number(t.costAmount) > 0 ? `<br><b>${euro(t.costAmount)}</b>` : ''}
-            </div>
-            <div class="fleet-row-actions">
-              ${
-                t.fairId
-                  ? `<button class="btn compact" data-tr-ldm="${esc(t.fairId)}" data-tr-id="${esc(t.id)}">📐 LDM</button>` +
-                    `<button class="btn compact" data-tr-quotes="${esc(t.fairId)}">💶 Frete</button><button class="btn compact" data-tr-fair="${esc(t.fairId)}">Feira →</button>`
-                  : ''
-              }
-            </div>
-          </div>`;
-          })
-          .join('')}
-      </div>`
-          : `<div class="empty">Ainda não existem camiões registados nas feiras. Abre uma Feira ou usa o Calculador 2D de LDM acima para simular a carga.</div>`
-      }
-    </div>
-  `;
+    const canEdit = getUser?.()?.role !== 'viewer';
+    $('#view').innerHTML = fleetPageHtml({
+      activeFairs,
+      activeTrucks,
+      quotes,
+      claims,
+      fMap,
+      esc,
+      fmtDate,
+      euro,
+      canEdit,
+    });
 
     const getSelectedFairId = () => $('#transportFairSelect')?.value || activeFairs[0]?.id || '';
+    const openTruckModal = async (fid = '', truckId = '') => {
+      const targetFid = fid || $('#transportFairSelect')?.value || '';
+      if (!targetFid) {
+        if (!activeFairs.length) return toast('Cria primeiro uma Feira ativa para registar camiões.');
+        if (activeFairs.length === 1) return openTruckModal(activeFairs[0].id, truckId);
+        modal(fairPickerHtml('🚛 Novo Camião / Transporte', activeFairs, 'data-pick-truck-fair', '🚛'));
+        $$('[data-pick-truck-fair]').forEach((b) => {
+          b.onclick = () => {
+            closeModal();
+            openTruckModal(b.dataset.pickTruckFair, truckId);
+          };
+        });
+        return;
+      }
+      const { openTruckForm } = await import('./transport/truck-form.js');
+      return openTruckForm(targetFid, { ...ctx, openFairDetail: () => renderFleet() }, { id: truckId });
+    };
+    const fleetCtx = { ...ctx, redrawPage: renderFleet };
     const openTimeline = async () => {
       const m = await import('./fleet-timeline-ui.js');
-      m.openFleetTimelineModal(getSelectedFairId(), {
-        $,
-        $$,
-        esc,
-        fmtDate,
-        api,
-        modal,
-        closeModal,
-        toast,
-        goScoped,
-      });
+      m.openFleetTimelineModal(getSelectedFairId(), fleetCtx);
     };
     const openLdm = async (fid = '', tid = '') => {
       const m = await import('./fair-cargo-planner.js');
-      m.openCargoPlannerModal(fid || getSelectedFairId(), tid, fairData, {
-        $,
-        $$,
-        esc,
-        api,
-        modal,
-        closeModal,
-        toast,
-        openFairDetail,
-      });
+      m.openCargoPlannerModal(fid || getSelectedFairId(), tid, fairData, fleetCtx);
     };
     const openQuotes = async (fid = '') => {
-      const targetFid = fid || getSelectedFairId();
+      const explicitFid = fid || $('#transportFairSelect')?.value || '';
+      if (!explicitFid) {
+        const gm = await import('./global-freight-quotes-modal.js');
+        return gm.openGlobalFreightQuotesModal({
+          activeFairs,
+          fairData,
+          ctx: fleetCtx,
+          openSingleFairQuotes: (pickedFid) => openQuotes(pickedFid),
+        });
+      }
       const m = await import('./freight-quotes-ui.js');
-      m.openFreightQuotesModal(targetFid, fairData, {
-        $,
-        $$,
-        esc,
-        euro,
-        fmtDate,
-        api,
-        modal,
-        closeModal,
-        toast,
-        openFairDetail,
-        redrawPage: renderFleet,
-      });
+      m.openFreightQuotesModal(explicitFid, fairData, fleetCtx);
     };
     const openClaims = async (fid = '') => {
       const targetFid = fid || getSelectedFairId();
       if (!targetFid) return toast('Cria primeiro uma Feira ativa para registar danos de carga.');
       const m = await import('./cargo-damage-claims.js');
-      m.openCargoDamageClaimsModal(targetFid, '', fairData, {
-        $,
-        $$,
-        esc,
-        euro,
-        fmtDate,
-        api,
-        modal,
-        closeModal,
-        toast,
-        openFairDetail,
-      });
+      m.openCargoDamageClaimsModal(targetFid, '', fairData, fleetCtx);
     };
 
+    if ($('#newFleetTruckBtn')) $('#newFleetTruckBtn').onclick = () => openTruckModal();
     $('#openFleetBtn').onclick = openTimeline;
-    $('#openFleetCenterBtn').onclick = openTimeline;
     $('#openGlobalLdmBtn').onclick = () => openLdm();
-    $('#cardOpenLdm').onclick = () => openLdm();
     $('#openGlobalQuotesBtn').onclick = () => openQuotes();
-    $('#cardOpenQuotes').onclick = () => openQuotes();
     $('#openGlobalClaimsBtn').onclick = () => openClaims();
-    $('#cardOpenClaims').onclick = () => openClaims();
 
+    $$('[data-tr-add-fair]').forEach((b) => (b.onclick = () => openTruckModal(b.dataset.trAddFair, '')));
+    $$('[data-tr-edit]').forEach(
+      (b) => (b.onclick = () => openTruckModal(b.dataset.trFairId, b.dataset.trEdit)),
+    );
+    $$('[data-tr-del]').forEach((b) => {
+      b.onclick = async () => {
+        if (!confirm('Eliminar este registo de camião?')) return;
+        await api('/records/truck/' + encodeURIComponent(b.dataset.trDel), { method: 'DELETE' });
+        toast('Camião eliminado');
+        renderFleet();
+      };
+    });
     $$('[data-tr-ldm]').forEach((b) => (b.onclick = () => openLdm(b.dataset.trLdm, b.dataset.trId)));
     $$('[data-tr-quotes]').forEach((b) => (b.onclick = () => openQuotes(b.dataset.trQuotes)));
     $$('[data-tr-fair]').forEach(
@@ -656,6 +612,7 @@ export function createCommandUi(ctx) {
           openFairDetail(fid);
         }),
     );
+    bindFleetFilters({ $, $$, plFn: __pl });
     renderTransportOverview($('#areaOverviewHost'), ctx);
   }
   async function renderCargoClaims() {

@@ -78,6 +78,33 @@ assert.equal(model.awardedQuote.carrier, 'TransIbérica Logistics');
 assert.equal(model.awardedCost, 2450 + 90); // 2540
 assert.equal(model.transportBudget, 2800);
 
+// 2b. Desempate por maior LDM a preço igual (8 LDM vence 7 LDM)
+const tieModel = buildFreightQuotesModel({
+  transportDocs: [
+    {
+      id: 'q7',
+      docType: 'freight_quote',
+      carrier: 'Trans 7',
+      vehicleType: 'Grupagem',
+      ldm: 7,
+      priceBase: 1500,
+      status: 'Recebida',
+    },
+    {
+      id: 'q8',
+      docType: 'freight_quote',
+      carrier: 'Trans 8',
+      vehicleType: 'Grupagem',
+      ldm: 8,
+      priceBase: 1500,
+      status: 'Recebida',
+    },
+  ],
+  fair: mockFair,
+});
+assert.equal(tieModel.bestQuoteId, 'q8');
+assert.equal(tieModel.quotes.find((q) => q.id === 'q8').pricePerLdm, 187.5);
+
 // 3. Formatação WhatsApp
 const waText = formatFreightQuoteWhatsAppText({ fair: mockFair, quote: model.awardedQuote });
 assert.ok(waText.includes('CONFIRMAÇÃO DE ADJUDICAÇÃO DE TRANSPORTE'));

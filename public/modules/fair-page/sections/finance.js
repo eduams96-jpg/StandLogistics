@@ -128,6 +128,9 @@ export function financeSectionHtml(v) {
     `<div class="card-head"><div><h4>Apuramento de Custos</h4><small>Edita diretamente Orçamentado e ` +
     `Adjudicado / Gasto, ou adjudica em Transportes, Alojamento e Viagens; abre uma rubrica para ver as linhas</small>` +
     `</div><div class="actions">` +
+    (v.canEdit === false
+      ? ''
+      : `<button type="button" class="btn" id="fairManageRubricsBtn" title="Adicionar, editar ou remover rubricas em todas as feiras">⚙ Rubricas</button>`) +
     `<button class="btn" id="fairPrintCostsBtn" title="Imprimir Capa e Apuramento de Custos">🖨️ Imprimir</button>` +
     `<button class="btn" id="fairExportCostsBtn" title="Exportar Capa e Custos para Excel (.csv)">📊 Exportar Excel</button>` +
     `<button class="btn" id="fairFinanceDetail" title="Abre ou fecha as linhas de todas as rubricas">` +

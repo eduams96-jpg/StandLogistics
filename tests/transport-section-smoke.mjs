@@ -25,14 +25,12 @@ function render(data, canEdit = true) {
 }
 const count = (html, re) => (html.match(re) || []).length;
 
-const OLD_IDS = [
+const EXTRA_IDS = [
   'fairCargoPlannerBtn',
-  'fairVenueHandlingBtn',
   'fairCargoClaimsBtn',
   'fairFleetTimelineBtn',
   'fairFreightQuotesBtn',
   'fairSecAdjudicationBtn',
-  'fairSupportVansBtn',
 ];
 
 // Fixture Exporiva: cotação adjudicada (volta incluída), camião vazio, documento geral
@@ -51,13 +49,11 @@ const OLD_IDS = [
   assert.match(html, /✓ Adjudicado \(cotação\)/);
   assert.doesNotMatch(html, /data-truck-adjudicate/);
   assert.match(html, /id="fairTransportPanelBtn"/);
-  for (const id of OLD_IDS) assert.equal(count(html, new RegExp(`id="${id}"`, 'g')), 1, id);
+  for (const id of EXTRA_IDS) assert.equal(count(html, new RegExp(`id="${id}"`, 'g')), 1, id);
+  assert.doesNotMatch(html, /id="fairSupportVansBtn"|id="fairVenueHandlingBtn"/);
   assert.match(html, /id="fairAddTruck"/);
   assert.match(html, /id="fairAddTransportDoc"/);
-  assert.match(
-    html,
-    /<details class="fair-more"><summary class="btn">Mais ▾<\/summary><div class="fair-more-menu">/,
-  );
+  assert.doesNotMatch(html, /<details class="fair-more">/);
   assert.match(html, /data-transport-add-truck="ida"/);
   assert.match(html, /data-fair-truck="t1"/);
   assert.match(html, /data-truck-add-doc="t1"/);

@@ -4,7 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { db, FILES_DIR, now, audit, atomicMutation } from '../db.mjs';
 import { newId } from '../security.mjs';
 import {
-  safeName,
+  attachmentRelativePath,
   sha256,
   attachmentRow,
   receiveRawAttachment,
@@ -50,15 +50,18 @@ export async function handleAttachmentRoutes(ctx, { req, res, url, p, method }) 
     const u = auth(req, res);
     if (!u) return;
     if (!requireWrite(u, res)) return;
-    const b = await readJson(req),
-      data = Buffer.from(String(b.dataBase64 || ''), 'base64');
+    const b = await readJson(req);
+    if (
+      ![b?.entityType, b?.entityId, b?.fileName].every((value) => typeof value === 'string' && value.trim())
+    )
+      return bad(res, 400, 'attachment_metadata_required');
+    const data = Buffer.from(String(b.dataBase64 || ''), 'base64');
     if (!data.length) return bad(res, 400, 'file_required');
     if (data.length > 25 * 1024 * 1024) return bad(res, 413, 'file_too_large');
     const id = newId('att'),
-      dir = path.join(FILES_DIR, safeName(b.entityType), safeName(b.entityId));
-    fs.mkdirSync(dir, { recursive: true });
-    const rel = path.join(safeName(b.entityType), safeName(b.entityId), `${id}-${safeName(b.fileName)}`),
+      rel = attachmentRelativePath(b.entityType, b.entityId, b.fileName, id),
       dest = path.join(FILES_DIR, rel);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
     fs.writeFileSync(dest, data);
     const row = {
       id,

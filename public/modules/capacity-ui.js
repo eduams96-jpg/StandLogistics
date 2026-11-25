@@ -25,6 +25,7 @@ export function createCapacityPage(ctx) {
           buildCapacityModel,
           filterCapacityRows,
           capacityOverviewHtml,
+          capacityMonthStripHtml,
           capacityInsightsHtml,
           capacityTableRowsHtml,
           capacityMonthDetail,
@@ -51,7 +52,18 @@ export function createCapacityPage(ctx) {
         title="Ano anterior">‹</button><b id="capacityYearLabel">${year}</b><button class="btn"
         id="capacityNextYear" title="Ano seguinte">›</button></div></div>
     <section class="capacity-panel" data-capacity-panel="load">${capacityOverviewHtml(model, { esc })}
-      <div class="capacity-toolbar"><input id="capacityQ"
+      <div class="card cap-matrix-card">
+        <div class="cap-matrix-head">
+          <div><h4>📅 Matriz Anual de Ocupação (${year})</h4><small>Clica num mês para resumo mensal ou numa célula para o detalhe da pessoa.</small></div>
+          <div class="cap-legend">
+            <span><i class="free"></i> Livre</span>
+            <span><i class="active"></i> Com carga</span>
+            <span><i class="attention"></i> Atenção (≥75%)</span>
+            <span><i class="overload"></i> Sobrecarga (&gt;100%)</span>
+          </div>
+        </div>
+        ${capacityMonthStripHtml(model)}
+        <div class="capacity-toolbar"><input id="capacityQ"
         placeholder="Pesquisar trabalhador, função, empresa..." value="${esc(q)}"><select id="capacityType">
         <option value="">Todos os vínculos</option><option
         ${type === 'Interno' ? 'selected' : ''}>Interno</option><option
@@ -65,7 +77,7 @@ export function createCapacityPage(ctx) {
         id="capacityFilterCount"></span></div>
       <div class="capacity-wrap"><table class="capacity-table"><thead><tr>
         <th>Trabalhador</th>${Array.from({ length: 12 }, (_, m) => `<th>${new Date(year, m, 1).toLocaleDateString('pt-PT', { month: 'short' })}</th>`).join('')}<th>Total</th>
-        </tr></thead><tbody id="capacityBody"></tbody></table></div>
+        </tr></thead><tbody id="capacityBody"></tbody></table></div></div>
       ${capacityInsightsHtml(model, { esc })}
     </section>`;
     const openWorkerMonth = (wid, mx) => {

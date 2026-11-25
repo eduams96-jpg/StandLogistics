@@ -1,5 +1,6 @@
 import { openRoomPlannerImpl } from '../room-planner.js';
 import { syncEntityAdjudicationCost } from '../../money/adjudication.js';
+import { syncTransportRemoval } from '../../capa-tasks.js';
 import { __pl } from '../pl.js';
 export function createEntityForms(ctx, h) {
   const {
@@ -70,6 +71,19 @@ export function createEntityForms(ctx, h) {
       return openFairDetail(fid, h.activeScope());
     }
     await api('/records/' + encodeURIComponent(type) + '/' + encodeURIComponent(id), { method: 'DELETE' });
+    if (type === 'truck' || type === 'fair_transport_doc') {
+      if (type === 'truck' && fid) {
+        const costs = await api('/records/cost?fairId=' + encodeURIComponent(fid)).catch(() => ({
+          items: [],
+        }));
+        for (const c of (costs?.items || []).filter(
+          (x) => !x.archived && x.linkedEntityType === 'truck' && String(x.linkedEntityId) === String(id),
+        )) {
+          await api('/records/cost/' + encodeURIComponent(c.id), { method: 'DELETE' }).catch(() => {});
+        }
+      }
+      if (fid) await syncTransportRemoval({ fairId: fid, api }).catch(() => {});
+    }
     toast(`${label} eliminado`);
     openFairDetail(fid, h.activeScope());
   }
@@ -95,11 +109,13 @@ export function createEntityForms(ctx, h) {
     );
     $('#editPointForm').onsubmit = async (e) => {
       e.preventDefault();
+      const due = $('#eptDue').value;
       const data = {
         ...old,
         title: $('#eptTitle').value.trim(),
         handledBy: $('#eptHandledBy').value,
-        due: $('#eptDue').value,
+        due,
+        dueManuallyEdited: due !== (old.due || '') ? true : !!old.dueManuallyEdited,
         state: $('#eptState').value,
         notes: $('#eptNotes').value.trim(),
       };

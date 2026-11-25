@@ -33,6 +33,7 @@ export async function awardQuote({
   if (!fairId) return { linkedTruckIds: [] };
   await syncEntityAdjudicationCost({
     fairId,
+    fair,
     rubricKey: 'trucks',
     entityType: 'freight_quote',
     entityId: doc.id,

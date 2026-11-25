@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api, setToken } from './lib/api.js';
 import { Shell } from './components/Shell.jsx';
 import { CommandPalette } from './components/CommandPalette.jsx';
@@ -19,6 +19,8 @@ import { DocumentsPage } from './pages/DocumentsPage.jsx';
 import { SettingsPage } from './pages/SettingsPage.jsx';
 import { AnalyticsPage } from './pages/AnalyticsPage.jsx';
 
+import { ControlWorkbookPage } from './pages/ControlWorkbookPage.jsx';
+
 const PAGE_TITLES = {
   today: 'Hoje',
   fairs: 'Feiras',
@@ -28,6 +30,7 @@ const PAGE_TITLES = {
   money: 'Dinheiro',
   suppliers: 'Fornecedores',
   planning: 'Planeamento',
+  control: 'Controlo',
   team: 'Equipa',
   travel: 'Viagens',
   fleet: 'Transportes',
@@ -45,6 +48,15 @@ export function App() {
   const [notesOpen, setNotesOpen] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
   const [loginErr, setLoginErr] = useState('');
+  const onFairLoaded = useCallback((fair) => setFairTitle(fair?.name || ''), []);
+  const params = new URLSearchParams(window.location.search);
+  const fieldReturn = params.get('fieldReturn') === '1';
+
+  useEffect(() => {
+    if (!user || !fieldReturn) return;
+    const fairId = new URLSearchParams(window.location.search).get('fairId') || '';
+    window.location.replace('/field.html?fairId=' + encodeURIComponent(fairId));
+  }, [user, fieldReturn]);
 
   useEffect(() => {
     (async () => {
@@ -86,7 +98,7 @@ export function App() {
     }
   }
 
-  if (checking) {
+  if (checking || (user && fieldReturn)) {
     return <div className="h-screen grid place-items-center text-zinc-400 text-[13px]">Stand Logistics…</div>;
   }
 
@@ -175,7 +187,7 @@ export function App() {
       {page === 'today' && <TodayPage user={user} onOpenFair={openFair} />}
       {page === 'fairs' && <FairsListPage onOpenFair={openFair} />}
       {page === 'fair-detail' && fairId && (
-        <FairRecordPage fairId={fairId} onFairLoaded={(f) => setFairTitle(f?.name || '')} />
+        <FairRecordPage key={fairId} fairId={fairId} onFairLoaded={onFairLoaded} canEdit={user.role !== 'viewer'} />
       )}
       {page === 'alerts' && <AlertsPage onOpenFair={openFair} />}
       {page === 'analytics' && <AnalyticsPage onOpenFair={openFair} />}
@@ -187,7 +199,8 @@ export function App() {
       {page === 'travel' && <TravelPage onOpenFair={openFair} />}
       {page === 'fleet' && <FleetPage onOpenFair={openFair} />}
       {page === 'documents' && <DocumentsPage onOpenFair={openFair} />}
-      {page === 'settings' && <SettingsPage />}
+      {page === 'control' && <ControlWorkbookPage canEdit={user.role !== 'viewer'} />}
+      {page === 'settings' && <SettingsPage isAdmin={user.role === 'admin'} />}
 
       <CommandPalette
         open={paletteOpen}

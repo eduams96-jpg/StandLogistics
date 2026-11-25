@@ -4,11 +4,44 @@ import {
   adjudicationTotal,
   adjudicationEmailSubject,
   adjudicationEmailHtml,
+  adjudicationOutlookHtml,
+  wrapOutlookHtmlDocument,
+  readAdjudicationTemplate,
+  saveAdjudicationTemplate,
+  resetAdjudicationTemplate,
   eur,
   ADJ_FONT,
 } from './adjudication-email.js';
+import { buildAdjudicationEml, emlFilename } from './adjudication-eml.js';
 import { readEmailSignature } from '../email-signature.js';
 import { openPrintableHtmlWindow } from '../money/export.js';
+
+let cachedLogoDataUri = '';
+let logoFetchPromise = null;
+
+async function ensureCompanyLogoDataUri() {
+  if (cachedLogoDataUri) return cachedLogoDataUri;
+  if (logoFetchPromise) return logoFetchPromise;
+  logoFetchPromise = (async () => {
+    try {
+      if (typeof fetch !== 'function') return '';
+      const res = await fetch('assets/quality-impact-logo.png');
+      if (!res.ok) return '';
+      const blob = await res.blob();
+      const uri = await new Promise((resolve) => {
+        const fr = new FileReader();
+        fr.onload = () => resolve(typeof fr.result === 'string' ? fr.result : '');
+        fr.onerror = () => resolve('');
+        fr.readAsDataURL(blob);
+      });
+      if (uri) cachedLogoDataUri = uri;
+      return cachedLogoDataUri;
+    } catch {
+      return '';
+    }
+  })();
+  return logoFetchPromise;
+}
 
 // quote pré-preenche a partir de uma cotação; onConfirm faz a adjudicação. Devolve { save, read }.
 export function renderAdjudicationEditor(
@@ -47,6 +80,9 @@ export function renderAdjudicationEditor(
   let to = opts.quote?.contactEmail || opts.to || '';
   let subject = adjudicationEmailSubject(fair);
   let signature = readEmailSignature();
+  let template = readAdjudicationTemplate();
+  let logoSrc = cachedLogoDataUri;
+  let previewDirty = false;
   const rowHtml = (r, i) => `<tr data-adj-row="${i}" class="${/import/i.test(r.service) ? 'imp' : 'exp'}">
       <td><select data-adj="service"><option ${r.service === 'Exportação' ? 'selected' : ''}>Exportação</option><option ${r.service === 'Importação' ? 'selected' : ''}>Importação</option>\
 </select></td>
@@ -56,7 +92,7 @@ export function renderAdjudicationEditor(
       <td><input type="number" step="0.01" min="0" data-adj="price" value="${esc(r.price ?? '')}" placeholder="0.00"></td>
       <td><button type="button" class="icon-btn danger" data-adj-del="${i}" title="Remover linha">×</button></td>
     </tr>`;
-  const emailHtml = () => adjudicationEmailHtml({ rows, fair, signature, esc });
+  const emailHtml = () => adjudicationEmailHtml({ rows, fair, signature, logoSrc, template, esc });
   const read = () => {
     rows = $$('[data-adj-row]').map((tr) => {
       const o = {};
@@ -92,22 +128,51 @@ class="btn compact" data-adj-add="Importação">+ Importação</button></div></d
         <div class="adj-preview" id="adjEmailPreview" contenteditable="true" spellcheck="false">${emailHtml()}</div>
         <details class="adj-sig"><summary>Editar assinatura</summary><textarea id="adjSignature" rows="7">${esc(signature)}</textarea><small>O texto depois de uma linha com "---" sai \
 pequeno e cinzento (aviso legal).</small></details>
+        <details class="adj-tpl-box"><summary>⚙ Alterar modelo de adjudicação (padrão global)</summary>
+          <div class="adj-tpl-grid">
+            <small class="tp-note">Ao guardar, este modelo fica gravado como padrão automático para todas as feiras seguintes.</small>
+            <label>Texto introdutório (usa {feira} para o nome da feira)
+              <textarea id="adjTplIntro" rows="2">${esc(template.intro)}</textarea>
+            </label>
+            <label>Morada das Nossas Instalações
+              <textarea id="adjTplAddress" rows="2">${esc(template.ourAddress)}</textarea>
+            </label>
+            <label>Notas e condições obrigatórias (uma por linha)
+              <textarea id="adjTplNotes" rows="4">${esc(template.notesText)}</textarea>
+            </label>
+            <label>Texto de fecho
+              <textarea id="adjTplClosing" rows="2">${esc(template.closing)}</textarea>
+            </label>
+            <div class="adj-tpl-actions">
+              <button type="button" class="btn compact" id="adjTplReset">Repor padrão</button>
+              <button type="button" class="btn compact primary" id="adjTplSave">Guardar modelo</button>
+            </div>
+          </div>
+        </details>
       </div>
       <div class="adj-actions">
         <button type="button" class="btn" id="adjPrintBtn">🖨️ Imprimir / PDF</button>
         <button type="button" class="btn" id="adjSaveBtn">💾 Guardar quadro</button>
         <button type="button" class="btn" id="adjCopyBtn">📋 Copiar e-mail</button>
+        <button type="button" class="btn" id="adjEmlBtn" title="Gerar rascunho .eml com formatação e logótipo para abrir no Outlook Desktop">📨 Rascunho Outlook (.eml)</button>
         <button type="button" class="btn primary" id="adjMailBtn">${confirmed ? '✉️ Abrir e-mail' : '✓ Adjudicar e abrir e-mail'}</button>
       </div>
     </div>`;
+    const refreshPreview = () => {
+      previewDirty = false;
+      const pv = $('#adjEmailPreview');
+      if (pv) pv.innerHTML = emailHtml();
+    };
     const refresh = () => {
       read();
       $('#adjTotal').textContent = eur(adjudicationTotal(rows));
-      $('#adjEmailPreview').innerHTML = emailHtml();
+      refreshPreview();
       $$('[data-adj-row]').forEach(
         (tr, i) => (tr.className = /import/i.test(rows[i].service) ? 'imp' : 'exp'),
       );
     };
+    const previewEl = $('#adjEmailPreview');
+    if (previewEl) previewEl.oninput = () => (previewDirty = true);
     $$('[data-adj]').forEach((i) => {
       i.oninput = refresh;
       i.onchange = refresh;
@@ -117,7 +182,33 @@ pequeno e cinzento (aviso legal).</small></details>
       try {
         localStorage.setItem('slEmailSignature', signature);
       } catch {}
-      $('#adjEmailPreview').innerHTML = emailHtml();
+      refreshPreview();
+    };
+    const syncTpl = () => {
+      template = {
+        intro: $('#adjTplIntro').value,
+        ourAddress: $('#adjTplAddress').value,
+        notesText: $('#adjTplNotes').value,
+        closing: $('#adjTplClosing').value,
+      };
+      refreshPreview();
+    };
+    ['#adjTplIntro', '#adjTplAddress', '#adjTplNotes', '#adjTplClosing'].forEach((sel) => {
+      if ($(sel)) $(sel).oninput = syncTpl;
+    });
+    $('#adjTplSave').onclick = () => {
+      syncTpl();
+      template = saveAdjudicationTemplate(template);
+      toast('Modelo de adjudicação guardado');
+    };
+    $('#adjTplReset').onclick = () => {
+      template = resetAdjudicationTemplate();
+      $('#adjTplIntro').value = template.intro;
+      $('#adjTplAddress').value = template.ourAddress;
+      $('#adjTplNotes').value = template.notesText;
+      $('#adjTplClosing').value = template.closing;
+      refreshPreview();
+      toast('Modelo reposto para o padrão');
     };
     $$('[data-adj-add]').forEach(
       (b) =>
@@ -139,8 +230,12 @@ pequeno e cinzento (aviso legal).</small></details>
           render();
         }),
     );
+    const outlookHtml = () =>
+      previewDirty
+        ? wrapOutlookHtmlDocument($('#adjEmailPreview').innerHTML)
+        : adjudicationOutlookHtml({ rows, fair, signature, logoSrc, template, esc });
     const copyEmail = async () => {
-      const html = $('#adjEmailPreview').innerHTML,
+      const html = outlookHtml(),
         text = $('#adjEmailPreview').innerText;
       try {
         await navigator.clipboard.write([
@@ -165,9 +260,33 @@ pequeno e cinzento (aviso legal).</small></details>
       read();
       toast(
         (await copyEmail())
-          ? 'E-mail copiado: cola (Ctrl+V) no corpo do e-mail'
+          ? 'E-mail copiado com formatação Outlook: cola (Ctrl+V) na mensagem'
           : 'E-mail copiado como texto',
       );
+    };
+    $('#adjEmlBtn').onclick = async () => {
+      read();
+      if (!logoSrc) {
+        const uri = await ensureCompanyLogoDataUri();
+        if (uri) logoSrc = uri;
+      }
+      const eml = buildAdjudicationEml({
+        to,
+        subject,
+        html: outlookHtml(),
+        text: $('#adjEmailPreview').innerText,
+        logoDataUri: logoSrc,
+      });
+      const blob = new Blob([eml], { type: 'message/rfc822' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = emlFilename(subject || `Adjudicacao_${fair.name || 'Feira'}`);
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast('Rascunho Outlook (.eml) descarregado');
     };
     $('#adjMailBtn').onclick = async () => {
       read();
@@ -204,6 +323,14 @@ ${ADJ_FONT};margin:0 0 12px">Assunto: ${esc(subject)}</p>${$('#adjEmailPreview')
     };
   };
   render();
+  if (!logoSrc) {
+    ensureCompanyLogoDataUri().then((uri) => {
+      if (!uri || !container.isConnected || previewDirty) return;
+      logoSrc = uri;
+      const pv = $('#adjEmailPreview');
+      if (pv) pv.innerHTML = emailHtml();
+    });
+  }
   return { save, read };
 }
 

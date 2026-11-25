@@ -1,0 +1,5 @@
+Bloco de Notas operacional corrigido e visível na vista Hoje (logo abaixo de Agenda · 7 dias), com edição direta sem bloqueios e gravação automática.
+Capa da Feira melhorada: possibilidade de adicionar pessoas/entidades personalizadas em Quem Trata, cores para destacar notas, formulário "+ Adicionar Alínea" com espaçamento corrigido, prazo da matrícula/motorista ajustado para 5 dias antes da antecipação (ou montagem) e reposição automática quando uma adjudicação de transporte é removida.
+Matriz de Credenciação com novo estado "Pedido" (cor própria) em Montagem/Desmontagem e Passe Expositor; Empilhadores promovidos a cartão visível no separador Preparar.
+Orçamentar com gestão global de rubricas (adicionar, renomear, remover ou repor padrão em todas as feiras) e atalho lateral distinto para Notas em vez de duplicar Dinheiro.
+Comparação de Edições com cores distintivas por edição e variação, botão "Desassociar edição" e mapa gráfico comparativo de Dias e Pessoas; e-mail de adjudicação com assinatura a 10 pt, formato de data/hora "DD/MM/AAAA - HH:MM" e colunas mais largas.

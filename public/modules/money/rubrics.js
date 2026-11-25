@@ -1,4 +1,4 @@
-// As 8 rubricas oficiais de custos de uma feira (+ "Outras despesas"). Puro: browser e servidor.
+// As rubricas de custos de uma feira (+ "Outras despesas"). Personalizáveis globalmente via slCustomRubrics.
 
 export const RUBRICS = [
   { id: 'trucks', label: 'Camiões', hint: 'Frete internacional/nacional, 13.6 LDM ou grupagem' },
@@ -38,11 +38,59 @@ export const RUBRIC_BY_KEY = {
 };
 
 export const OTHER = 'Outras despesas';
+export const CUSTOM_RUBRICS_KEY = 'slCustomRubrics';
 
-const LABELS = new Set(RUBRICS.map((r) => r.label));
+function normalizeRubrics(list = []) {
+  const clean = [];
+  const seen = new Set();
+  for (const item of list) {
+    const label = String(item?.label ?? item ?? '').trim();
+    if (!label || label === OTHER || seen.has(label)) continue;
+    seen.add(label);
+    const def = RUBRICS.find((r) => r.id === item?.id || r.label === label);
+    clean.push({
+      id: String(item?.id || def?.id || `custom_${clean.length + 1}`),
+      label,
+      ...(item?.short || def?.short ? { short: String(item?.short || def?.short) } : {}),
+      hint: String(item?.hint ?? def?.hint ?? 'Rubrica personalizada'),
+    });
+  }
+  return clean;
+}
 
-// Etiqueta oficial da rubrica de um custo/orçamento (`category` ou `rubric`); fora das 8 → OTHER.
+export function activeRubrics() {
+  try {
+    if (typeof localStorage === 'undefined') return RUBRICS;
+    const raw = localStorage.getItem(CUSTOM_RUBRICS_KEY);
+    if (!raw) return RUBRICS;
+    const list = normalizeRubrics(JSON.parse(raw));
+    return list.length ? list : RUBRICS;
+  } catch {
+    return RUBRICS;
+  }
+}
+
+export function saveCustomRubrics(list = []) {
+  const clean = normalizeRubrics(list);
+  try {
+    if (typeof localStorage !== 'undefined') {
+      if (clean.length) localStorage.setItem(CUSTOM_RUBRICS_KEY, JSON.stringify(clean));
+      else localStorage.removeItem(CUSTOM_RUBRICS_KEY);
+    }
+  } catch {}
+  return clean.length ? clean : RUBRICS;
+}
+
+export function resetCustomRubrics() {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.removeItem(CUSTOM_RUBRICS_KEY);
+  } catch {}
+  return RUBRICS;
+}
+
+// Etiqueta oficial da rubrica ativa de um custo/orçamento (`category` ou `rubric`); fora das ativas → OTHER.
 export function rubricOf(record) {
   const v = String(record?.category || record?.rubric || '').trim();
-  return LABELS.has(v) ? v : OTHER;
+  const labels = new Set(activeRubrics().map((r) => r.label));
+  return labels.has(v) ? v : OTHER;
 }

@@ -21,14 +21,21 @@ async function openBoard(api, open, setup, { tab = 'tudo', ...view } = {}) {
   await goPage(page, 'fairs');
   await page.locator(`#view [data-open-fair="${fair.id}"]`).click();
   await showFairTab(page, tab);
-  await page.locator('#fairSecTeam [data-people-row]').first().waitFor();
+  if (tab === 'tudo' || tab === 'preparar') {
+    await page.locator('#fairSecTeam [data-people-row]').first().waitFor();
+  } else {
+    await page.locator('.fair-page').waitFor();
+  }
   return { fair, ana, rui, pedro, anaTeam, page, consoleErrors };
 }
 
-await e2e('Quadro: passe gravado no select', async ({ api, open }) => {
-  const { fair, ana, page, consoleErrors } = await openBoard(api, open);
-  const sel = page.locator(`#fairSecTeam tr[data-people-row="${ana.id}"] select[data-people-badge]`);
+await e2e('Quadro: passe gravado no cartão de Credenciação', async ({ api, open }) => {
+  const { fair, ana, anaTeam, page, consoleErrors } = await openBoard(api, open);
+  const sel = page.locator(
+    `#fairSecCredentials tr[data-cred-card-team="${anaTeam.id}"] select.cred-team-status`,
+  );
   await sel.selectOption('Emitido / Entregue');
+  await page.locator('#fairCredSaveBtn').click();
   let rec;
   for (let i = 0; i < 50; i++) {
     rec = (await api.call(`/records/fair_team?fairId=${fair.id}`)).items.find((t) => t.workerId === ana.id);
@@ -36,12 +43,8 @@ await e2e('Quadro: passe gravado no select', async ({ api, open }) => {
     await page.waitForTimeout(100);
   }
   assert(rec?.badgeStatus === 'Emitido / Entregue', `badgeStatus gravado: ${rec?.badgeStatus}`);
-  const again = page.locator(`#fairSecTeam tr[data-people-row="${ana.id}"] select[data-people-badge]`);
-  await page.waitForFunction(
-    (id) =>
-      document.querySelector(`#fairSecTeam tr[data-people-row="${id}"] select[data-people-badge]`)?.value ===
-      'Emitido / Entregue',
-    ana.id,
+  const again = page.locator(
+    `#fairSecCredentials tr[data-cred-card-team="${anaTeam.id}"] select.cred-team-status`,
   );
   assert((await again.inputValue()) === 'Emitido / Entregue', 'O select perdeu o valor depois do redesenho');
   assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
@@ -144,13 +147,15 @@ await e2e('Quadro: passe no separador Preparar atualiza "O que falta" sem saltar
     return m ? Number(m[1]) : 0;
   };
   assert((await passes()) === 2, `Antes: ${await passes()} passes por emitir`);
-  await page.locator('#fairSecTeam').scrollIntoViewIfNeeded();
+  await page.locator('#fairSecCredentials').scrollIntoViewIfNeeded();
   await page.evaluate(() => window.scrollBy(0, 120));
   const before = await page.evaluate(() => window.scrollY);
   assert(before > 0, 'A página não tem scroll para testar');
   await page
-    .locator(`#fairSecTeam tr[data-people-row="${ana.id}"] select[data-people-badge]`)
+    .locator('#fairSecCredentials tr[data-cred-card-team] select.cred-team-status')
+    .first()
     .selectOption('Emitido / Entregue');
+  await page.locator('#fairCredSaveBtn').click();
   await page.waitForFunction(
     () => !/2 passes por emitir/.test(document.getElementById('fairStatusPanel')?.textContent || ''),
   );
@@ -162,9 +167,9 @@ await e2e('Quadro: passe no separador Preparar atualiza "O que falta" sem saltar
   assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
 });
 
-await e2e('Quadro: separador Montar mostra a equipa', async ({ api, open }) => {
+await e2e('Quadro: separador Montar esconde Equipa', async ({ api, open }) => {
   const { page, consoleErrors } = await openBoard(api, open, undefined, { tab: 'montar' });
-  assert(await page.locator('#fairSecTeam').isVisible(), '#fairSecTeam escondido no separador Montar');
+  assert(!(await page.locator('#fairSecTeam').isVisible()), '#fairSecTeam devia estar escondido em Montar');
   assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
 });
 

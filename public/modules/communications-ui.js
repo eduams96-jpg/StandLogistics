@@ -87,12 +87,20 @@ export function createCommunicationsPage(ctx) {
     const active = fairs
       .filter((f) => !f.isClosed && f.state !== 'Concluída')
       .sort((a, b) => String(a.eventStart || '').localeCompare(String(b.eventStart || '')));
+    const waCount = logs.filter((x) => x.channel === 'whatsapp').length;
+    const mailCount = logs.filter((x) => x.channel === 'mailto' || x.channel === 'smtp').length;
     $('#view').innerHTML = `<div class="page-head"><div><h3>Centro de Comunicação</h3>
         <p>Prepara mensagens para equipa e fornecedores sem voltar a escrever a mesma informação.</p></div>
         <div
         class="actions">${getUser()?.role !== 'viewer' ? '<button class="btn" id="commTemplates">Modelos</button>' : ''}<span
         class="tag">${smtp.configured ? 'SMTP configurado' : 'Email por programa de correio'}</span></div>
         </div>
+      <div class="kpis kpis4 fairs-kpis" id="commKpis">
+        <button type="button" class="kpi fairs-kpi-btn kpi-active" data-comm-kpi=""><span>Registos de envio</span><b>${logs.length}</b></button>
+        <button type="button" class="kpi fairs-kpi-btn kpi-course" data-comm-kpi="whatsapp"><span>WhatsApp</span><b>${waCount}</b></button>
+        <button type="button" class="kpi fairs-kpi-btn kpi-prep" data-comm-kpi="email_all"><span>Email (App / SMTP)</span><b>${mailCount}</b></button>
+        <div class="kpi fairs-kpi-btn kpi-closed"><span>Modelos disponíveis</span><b>${templates.length}</b></div>
+      </div>
       <div class="communication-layout"><section class="card"><h4>Preparar mensagem</h4><div class="form">
         <label class="full">Feira<select
         id="commFair">${selectOptions(active, '', (x) => x.name, 'Selecionar Feira')}</select>
@@ -124,7 +132,9 @@ export function createCommunicationsPage(ctx) {
           id="commHistoryQ" placeholder="Pesquisar destinatário ou assunto..."><select
           id="commHistoryChannel"><option value="">Todos os canais</option><option
           value="copy">Cópia</option><option value="whatsapp">WhatsApp</option><option
-          value="mailto">Email app</option><option value="smtp">SMTP</option></select></div><div
+          value="email_all">Email (app + SMTP)</option><option value="mailto">Email app</option><option
+          value="smtp">SMTP</option></select><button type="button" class="btn"
+          id="commHistoryClear">Limpar</button></div><div
           class="communication-log" id="communicationHistory"></div></section></div>`;
     const fairMap = new Map(fairs.map((x) => [String(x.id), x])),
       workerMap = new Map(workers.map((x) => [String(x.id), x])),
@@ -137,9 +147,12 @@ export function createCommunicationsPage(ctx) {
         ch = $('#commHistoryChannel').value;
       setUiFilter('commHistoryQ', $('#commHistoryQ').value);
       setUiFilter('commHistoryChannel', ch);
+      $$('#commKpis [data-comm-kpi]').forEach((b) =>
+        b.classList.toggle('active', (b.dataset.commKpi || '') === ch),
+      );
       visibleLogs = logs.filter(
         (x) =>
-          (!ch || x.channel === ch) &&
+          (!ch || (ch === 'email_all' ? x.channel === 'mailto' || x.channel === 'smtp' : x.channel === ch)) &&
           (!q ||
             `${x.recipientName || ''} ${x.to || ''} ${x.subject || ''} ${x.templateName || ''}`
               .toLowerCase()
@@ -159,6 +172,19 @@ export function createCommunicationsPage(ctx) {
     };
     paintOnInput($('#commHistoryQ'), paintHistory);
     $('#commHistoryChannel').onchange = paintHistory;
+    if ($('#commHistoryClear'))
+      $('#commHistoryClear').onclick = () => {
+        $('#commHistoryQ').value = '';
+        $('#commHistoryChannel').value = '';
+        paintHistory();
+      };
+    $$('#commKpis [data-comm-kpi]').forEach((b) => {
+      b.onclick = () => {
+        const k = b.dataset.commKpi || '';
+        $('#commHistoryChannel').value = $('#commHistoryChannel').value === k ? '' : k;
+        paintHistory();
+      };
+    });
     $('#commExport').onclick = () => {
       const rows = [
           ['Data', 'Canal', 'Destinatário', 'Contacto', 'Assunto', 'Modelo'],

@@ -24,10 +24,8 @@ export function projectsSectionHtml(v) {
     d.project.map((p) => projectRow(p, v)).join('') ||
     '<div class="empty helpful">Sem projetos. Usa "+ Projeto" para criar o primeiro Stand.</div>';
   return (
-    `<section class="card ${d.project.length ? '' : 'fair-empty-section'}" id="fairSecProjects" ` +
+    `<section class="card fair-span2 ${d.project.length ? '' : 'fair-empty-section'}" id="fairSecProjects" ` +
     `${phaseAttr('fairSecProjects')}><div class="card-head"><h4>Projetos / Stands</h4><div class="actions">` +
-    `<button class="btn" id="fairStandProposalBtn" ` +
-    `title="Gerar Proposta Formal de Orçamento de Stand ao Cliente (Quality Impact)">📄 Proposta Stand</button>` +
     `${add}</div></div>${rows}</section>`
   );
 }

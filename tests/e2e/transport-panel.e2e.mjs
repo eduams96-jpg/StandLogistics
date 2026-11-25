@@ -200,23 +200,31 @@ await e2e('Painel Transporte: barra de Preparar, Mais ▾, passo e 1024 px', asy
   const wide = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
   assert(wide[0] <= wide[1], `Scroll horizontal: ${wide[0]} > ${wide[1]}`);
 
-  // (5) O proxy da barra de Preparar abre o painel.
-  await page
-    .locator('.fair-phase-bar[data-phases="preparar"] [data-phase-click="fairTransportPanelBtn"]')
-    .click();
+  // (5) Os atalhos de Transporte e Credenciação saíram do topo de Preparar; o painel abre diretamente do cartão Transporte.
+  assert(
+    (await page
+      .locator('.fair-phase-bar[data-phases="preparar"] [data-phase-click="fairTransportPanelBtn"]')
+      .count()) === 0,
+    'Atalho Transporte ainda está na barra de topo de Preparar',
+  );
+  await page.locator('#fairTransportPanelBtn').click();
   await page.locator('#modal [data-panel-step="cotacoes"]').waitFor();
   await page.keyboard.press('Escape');
   await page.locator('#modal').waitFor({ state: 'detached' });
 
-  // O Mais ▾ da secção mostra os 7 botões e fecha depois de um clique.
-  const more = page.locator('#fairSecTransport details.fair-more');
-  await more.locator('summary').click();
-  const buttons = more.locator('.fair-more-menu button');
-  assert((await buttons.count()) === 7, `Botões no Mais: ${await buttons.count()}`);
-  for (let i = 0; i < 7; i++) assert(await buttons.nth(i).isVisible(), `Botão ${i} escondido`);
+  // Os 5 botões extra ficam visíveis diretamente em Transportes (sem menu Mais ▾ oculto).
+  assert((await page.locator('#fairSecTransport details.fair-more').count()) === 0, 'Ainda tem Mais ▾');
+  for (const id of [
+    'fairFreightQuotesBtn',
+    'fairSecAdjudicationBtn',
+    'fairCargoPlannerBtn',
+    'fairCargoClaimsBtn',
+    'fairFleetTimelineBtn',
+  ]) {
+    assert(await page.locator(`#${id}`).isVisible(), `Botão ${id} escondido`);
+  }
   await page.locator('#fairSecAdjudicationBtn').click();
   await page.locator('#modal [data-panel-step="adjudicacao"]').waitFor();
-  assert(!(await more.evaluate((d) => d.open)), 'O Mais ▾ ficou aberto');
   await page.keyboard.press('Escape');
   await page.locator('#modal').waitFor({ state: 'detached' });
 

@@ -142,7 +142,23 @@ function backendEnv(port) {
 }
 function recoverUpdateAtBoot() {
   const p = paths();
-  if (!fs.existsSync(path.join(p.updates, 'update-transaction.jsonl'))) return;
+  const journalPath = path.join(p.updates, 'update-transaction.jsonl');
+  if (!fs.existsSync(journalPath)) return;
+  try {
+    const lines = fs.readFileSync(journalPath, 'utf8').trim().split('\n');
+    for (let i = lines.length - 1; i >= 0; i--) {
+      try {
+        const tx = JSON.parse(lines[i]);
+        if (tx && tx.root) {
+          if (tx.helperPid && isProcessAlive(tx.helperPid)) {
+            log(`Atualizador ativo no arranque (PID ${tx.helperPid}); recuperação ignorada.`);
+            return;
+          }
+          break;
+        }
+      } catch {}
+    }
+  } catch {}
   const helper = path.join(p.updates, 'recovery-helper' + (isWindows ? '.exe' : ''));
   if (!fs.existsSync(helper))
     throw new Error('Atualização interrompida: helper de recuperação em falta. Usa o Setup por cima.');
@@ -305,7 +321,9 @@ async function createWindow() {
   const winIcon = fs.existsSync(icon) ? nativeImage.createFromPath(icon) : icon;
   syncWindowsShortcuts(icon);
   try {
-    if (session?.defaultSession) await session.defaultSession.clearCache();
+    if (session?.defaultSession) {
+      await Promise.race([session.defaultSession.clearCache(), new Promise((r) => setTimeout(r, 1500))]);
+    }
   } catch {}
   mainWindow = new BrowserWindow({
     title: PRODUCT,
@@ -491,10 +509,7 @@ try {
     (isWindows && process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, PRODUCT) : '');
   if (earlyRoot) app.setPath('userData', path.join(earlyRoot, 'electron'));
 } catch {}
-const lock = app.requestSingleInstanceLock();
-if (!lock) {
-  app.quit();
-} else {
+function registerAppLifecycle() {
   app.on('second-instance', () => {
     if (mainWindow) {
       if (mainWindow.isMinimized()) mainWindow.restore();
@@ -523,4 +538,37 @@ if (!lock) {
       showFatal(e);
     }
   });
+}
+
+function isUpdateTransitionActive() {
+  try {
+    const p = paths();
+    return fs.existsSync(p.updateMarker) || fs.existsSync(path.join(p.updates, 'update-transaction.jsonl'));
+  } catch {
+    return false;
+  }
+}
+
+const lock = app.requestSingleInstanceLock();
+if (lock) {
+  registerAppLifecycle();
+} else if (!isUpdateTransitionActive()) {
+  app.quit();
+} else {
+  log('A aguardar libertação do bloqueio da instância anterior após atualização...');
+  const deadline = Date.now() + 20000;
+  const retryLock = () => {
+    if (app.requestSingleInstanceLock()) {
+      log('Bloqueio da instância adquirido após atualização.');
+      registerAppLifecycle();
+      return;
+    }
+    if (Date.now() >= deadline) {
+      log('Tempo esgotado a aguardar bloqueio de instância única.');
+      app.quit();
+      return;
+    }
+    setTimeout(retryLock, 250);
+  };
+  setTimeout(retryLock, 250);
 }

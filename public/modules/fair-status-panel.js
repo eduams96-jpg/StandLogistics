@@ -13,17 +13,42 @@ const FASE = {
   feira: 'Feira',
   fechar: 'Fechar',
 };
-const TOP = 5;
+
+const ACTION_LABELS = {
+  fairEdit: 'Datas',
+  fairAddProject: '+ Stand',
+  fairStaffingEdit: 'Definir',
+  fairTeamBulk: 'Equipa',
+  fairAddTravel: '+ Viagem',
+  fairTripAdjMap: 'Adjudicar',
+  fairAddStay: '+ Hotel',
+  fairCredMatrixBtn: 'Passes',
+  fairOpenCapaSection: 'Capa',
+  fairAddFile: '+ Doc',
+  fairFinanceDetail: 'Custos',
+  fairSubTimesheetBtn: 'Horas',
+  fairCloseoutBtn: 'Pós-feira',
+  fairTransportPanelBtn: 'Transportes',
+};
+
+function directActionLabel(p) {
+  const act = p?.abrir?.acao || '';
+  return ACTION_LABELS[act] || (p?.abrir?.passo === 'cotacoes' ? 'Cotações' : 'Abrir →');
+}
 
 function itemHtml(p, i, { esc, fmtDate, today }) {
   const late = p.prazo && p.prazo < today;
   const when = p.prazo
     ? `<small class="fs-when${late ? ' late' : ''}">${fmtDate(p.prazo)}${late ? ' · atrasado' : ''}</small>`
     : '';
+  const actText = directActionLabel(p);
   return (
-    `<li class="fs-item ${p.gravidade}"><span class="fs-area">${esc(AREA_LABELS[p.area])}</span>` +
-    `<span class="fs-text">${esc(p.texto)}</span>${when}` +
-    `<button type="button" class="btn compact" data-status-go="${i}" title="Abrir">→</button></li>`
+    `<li class="fs-item ${p.gravidade}"><div class="fs-item-main">` +
+    `<div class="fs-item-meta"><span class="fs-area">${esc(AREA_LABELS[p.area])}</span> ${when}</div>` +
+    ` <span class="fs-text">${esc(p.texto)}</span></div>` +
+    `<button type="button" class="btn compact fs-go" data-status-go="${i}" title="Abrir ${esc(
+      actText,
+    )}">${esc(actText)}</button></li>`
   );
 }
 
@@ -49,13 +74,30 @@ function criteriaHtml(prep, esc) {
   );
 }
 
+const PHASES_ORDER = ['orcamentar', 'preparar', 'montar', 'feira', 'fechar'];
+const SEV_RANK = { critico: 0, atencao: 1, info: 2 };
+
+function groupedPendenciasHtml(pendencias, opts) {
+  const tagged = pendencias.map((p, i) => [p, i]);
+  return PHASES_ORDER.map((phaseKey) => {
+    const items = tagged
+      .filter(([p]) => (p.fase || 'preparar') === phaseKey)
+      .sort((a, b) => (SEV_RANK[a[0].gravidade] ?? 9) - (SEV_RANK[b[0].gravidade] ?? 9));
+    if (!items.length) return '';
+    return (
+      `<div class="fs-group">` +
+      `<div class="fs-group-head phase-${phaseKey}"><span class="fs-dot"></span><b>${
+        FASE[phaseKey] || phaseKey
+      }</b><span class="fs-group-count">${items.length}</span></div>` +
+      `<ul class="fs-list">${items.map(([p, i]) => itemHtml(p, i, opts)).join('')}</ul></div>`
+    );
+  }).join('');
+}
+
 export function statusPanelHtml(status, { esc = String, fmtDate = (v) => v, today = localDay() } = {}) {
   const { semaforo: s, preparacao: prep, pendencias } = status;
   const opts = { esc, fmtDate, today };
-  const top = pendencias
-    .slice(0, TOP)
-    .map((p, i) => itemHtml(p, i, opts))
-    .join('');
+  const top = groupedPendenciasHtml(pendencias, opts);
   const byArea = AREAS.map((a) => {
     const own = pendencias.map((p, i) => [p, i]).filter(([p]) => p.area === a);
     return own.length
@@ -71,13 +113,25 @@ export function statusPanelHtml(status, { esc = String, fmtDate = (v) => v, toda
     ? `<ul>${status.prazos.map((x) => `<li class="${x.atrasado ? 'late' : ''}"><span>${fmtDate(x.data)}${x.atrasado ? ' · atrasado' : ''}</span>${esc(x.texto)}</li>`).join('')}</ul>`
     : '<p class="muted">Sem prazos nos próximos 14 dias.</p>';
   return `<section class="card fair-span2 fair-status-panel" id="fairStatusPanel">
-  <div class="card-head" data-status-head><div><h4>O que falta</h4><small>Fase atual: <b>${FASE[status.fase]}</b></small></div>
-    <div class="actions"><span class="cm-health ${s.estado}">${ICON[s.estado]} ${s.label} · ${s.ok}/${s.total} áreas em dia</span><span class="fs-prep">Preparação ${prep.pct}%</span>
-    <button type="button" class="btn" id="cmQuickBtn" title="Também com a tecla +">＋ Criar <kbd>+</kbd></button>
-    <button type="button" class="btn" id="cmCopySummary" title="Resumo para a direção (e-mail / WhatsApp)">📋 Copiar resumo</button>
-    </div></div>
-  ${pendencias.length ? `<ul class="fs-list fs-top">${top}</ul>` : '<p class="fs-empty">Tudo em dia nesta fase.</p>'}
-  <details class="fs-all"><summary data-status-all>Ver tudo (${pendencias.length})</summary>
+  <div class="card-head fs-head" data-status-head>
+    <div class="fs-title-row">
+      <div><h4>O que falta</h4><small>Fase atual: <b>${FASE[status.fase]}</b></small></div>
+      <span class="fs-total-badge">${pendencias.length}</span>
+    </div>
+    <div class="fs-overview-strip">
+      <span class="cm-health ${s.estado}">${ICON[s.estado]} ${s.label} · ${s.ok}/${s.total} áreas em dia</span>
+      <div class="fs-prep-box">
+        <span class="fs-prep">Preparação ${prep.pct}%</span>
+        <progress class="fs-progress" value="${prep.pct}" max="100"></progress>
+      </div>
+    </div>
+    <div class="actions fs-actions-row">
+      <button type="button" class="btn" id="cmQuickBtn" title="Também com a tecla +">＋ Criar <kbd>+</kbd></button>
+      <button type="button" class="btn" id="cmCopySummary" title="Resumo para a direção (e-mail / WhatsApp)">📋 Copiar resumo</button>
+    </div>
+  </div>
+  ${pendencias.length ? `<div class="fs-top fs-groups">${top}</div>` : '<p class="fs-empty">Tudo em dia nesta fase.</p>'}
+  <details class="fs-all"><summary data-status-all>Mapa das 10 áreas e prazos (${pendencias.length})</summary>
     <div class="control-map cm-grid">${grid}</div>${byArea}
     <div class="cm-next"><b>Próximos 14 dias</b>${prazos}</div>${criteriaHtml(prep, esc)}
   </details>
@@ -107,7 +161,8 @@ export function openPendencia(abrir = {}, { toast = () => {}, fase } = {}) {
   // Só uma secção pedida e inexistente muda de separador aqui; pendências só de ação usam o botão (mais abaixo).
   if (abrir.seccao) revealFairElement(sec || null, fase);
   if (sec) {
-    sec.classList.remove('fair-empty-section', 'fair-secondary');
+    sec.classList.remove('fair-empty-section', 'fair-secondary', 'sec-collapsed');
+    sec.closest('.sec-collapsed')?.classList.remove('sec-collapsed');
     sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   if (!abrir.acao) return;

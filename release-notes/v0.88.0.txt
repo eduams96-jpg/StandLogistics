@@ -1,0 +1,9 @@
+Stand Logistics v0.88.0 Desktop
+- Projetos: arquivo e reativação individual, no formulário e em lote, com filtro por estado (Ativos / Arquivados / Todos).
+- Dinheiro: upload, abertura, download e remoção de anexos na criação/edição de Fatura; barra visual de execução global e novo design do Comparativo Multi-Feira & Rubricas.
+- Planeamento: novo layout de calendário em 2 colunas com calendário centralizado e painel lateral fixo de Foco Diário e Conflitos.
+- Equipa & Disponibilidade: gestão completa de Identificação e Documentação integrada diretamente no perfil individual de cada trabalhador (poupando a aba separada).
+- Capacidade Anual: matriz anual integrada com barra mensal de utilização, legenda cromática, coluna fixa e cartões inferiores compactos.
+- Viagens: diferenciação cromática clara por tipo (Voo Ida azul, Voo Volta violeta, Aluguer de Carro âmbar), chips de rota e estados contrastantes.
+- Transportes: reformulação integral com KPIs operacionais reais, criação/edição direta de camiões e agrupamento por Feira com distinção Ida/Volta.
+- Controlo: redesenho visual como Mapa de Afixação (agrupado por Feira, impressão dedicada em formato poster e rodapé permanente com a data de impressão).

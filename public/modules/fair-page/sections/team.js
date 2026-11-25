@@ -5,7 +5,7 @@ import { peopleBoardHtml, peopleTitle } from './people-board.js';
 function staffingHtml({ staffingPlan, staffingCoverageHtml, esc }) {
   return (
     `<section class="card" id="fairSecStaffing" ${phaseAttr('fairSecStaffing')}><div class="card-head">` +
-    `<div><h4>Cobertura planeada</h4><small>Necessidade vs. pessoas realmente disponíveis</small></div>` +
+    `<div><h4>Cobertura planeada</h4><small>Necessidade vs. pessoas disponíveis</small></div>` +
     `<button class="btn" id="fairStaffingEdit">Editar necessidades</button></div>` +
     `${staffingCoverageHtml(staffingPlan, { esc })}</section>`
   );
@@ -17,11 +17,10 @@ function membersHtml(v) {
   return (
     `<section class="card ${empty ? 'fair-empty-section' : ''}" id="fairSecTeam" ` +
     `${phaseAttr('fairSecTeam')}><div class="card-head"><h4>${peopleTitle(people)}</h4><div class="actions">` +
-    `<button class="btn" id="fairCredMatrixBtn" title="Matriz de Credenciação & Passes do Recinto">🪪 Credenciais</button>` +
     `<button class="btn" id="fairTeamBulk">Gerir equipa</button></div></div>${peopleBoardHtml(v)}</section>`
   );
 }
 
 export function teamSectionHtml(v) {
-  return staffingHtml(v) + membersHtml(v);
+  return `<div class="fair-span2 fair-team-pair" data-phases="preparar">${staffingHtml(v)}${membersHtml(v)}</div>`;
 }

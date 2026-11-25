@@ -14,7 +14,12 @@ async function openFair(page, fairId) {
   await page.locator('#fairStatusPanel').waitFor();
 }
 
-await e2e('Painel "O que falta" na ficha', async ({ api, open }) => {
+await e2e('Painel "O que falta" na ficha', async ({ api, open, server }) => {
+  const previousEntry = await fetch(server.baseUrl + '/v2/index.html', { redirect: 'manual' });
+  assert(
+    previousEntry.status === 302 && previousEntry.headers.get('location') === '/',
+    'O endereço V2 deve voltar à vista legada',
+  );
   const { fairId } = await seedDemoFair(api);
   const status = fairStatus(await api.call(`/fairs/${fairId}/workspace`), { today });
   const { page, consoleErrors } = await open();
@@ -28,7 +33,7 @@ await e2e('Painel "O que falta" na ficha', async ({ api, open }) => {
   assert(head.includes(`${status.semaforo.ok}/10 áreas em dia`), `Áreas no painel: ${head}`);
   assert(head.includes(`Preparação ${status.preparacao.pct}%`), `Preparação no painel: ${head}`);
   const shown = await panel.locator('.fs-top [data-status-go]').count();
-  assert(shown === Math.min(5, status.pendencias.length), `Pendências à vista: ${shown}`);
+  assert(shown === status.pendencias.length, `Pendências à vista: ${shown}`);
   // O Mapa de Controlo antigo e a caixa de preparação antiga já não existem.
   assert(
     (await page.locator('#fairSecControl').count()) === 0,

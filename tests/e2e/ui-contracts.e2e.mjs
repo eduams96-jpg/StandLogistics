@@ -258,15 +258,15 @@ await e2e('Ligações dos ecrãs (administrador)', async ({ api, open, server })
   await has(page, '#modal .combo-arrow-btn', 'Nacionalidade sem seta');
   await closeModal(page);
 
-  // Documentação e Viagens (feedback-ronda-geral, ui-table-tools-v0395).
+  // Documentação (fundida em Equipa & Disponibilidade) e Viagens (feedback-ronda-geral, ui-table-tools-v0395).
   // Página com erro do servidor: "Voltar ao Hoje" volta a Hoje (ui-foundation-v040).
   const errorsBefore500 = consoleErrors.length;
-  await page.route('**/api/ui/workspace/documents', (r) =>
+  await page.route('**/api/ui/workspace/travel', (r) =>
     r.fulfill({ status: 500, body: '{"error":"teste"}' }),
   );
-  await page.locator('#nav [data-page="documents"]').click();
+  await page.locator('#nav [data-page="travel"]').click();
   await page.locator('#view [data-view-home]').waitFor();
-  await page.unroute('**/api/ui/workspace/documents');
+  await page.unroute('**/api/ui/workspace/travel');
   await page.locator('#view [data-view-home]').click();
   await page.locator('body[data-page="today"]').waitFor({ state: 'attached' });
   // Só os erros provocados por este 500 saem da lista; os de antes continuam a fazer falhar o teste.
@@ -276,7 +276,14 @@ await e2e('Ligações dos ecrãs (administrador)', async ({ api, open, server })
     `Erros inesperados durante o passo do 500: ${provoked.join(' | ')}`,
   );
 
-  await goPage(page, 'documents');
+  await goPage(page, 'team');
+  await hasNot(page, '#view [data-team-tab="documents"]', 'Aba Documentação devia estar integrada no perfil');
+  await page.locator('#view [data-team-worker]').first().click();
+  await page.locator('#workerProfileDocsCard').waitFor();
+  await has(page, '#workerAddDocBtn', 'Perfil sem botão "+ Documento"');
+  await closeModal(page);
+  await goAny(page, 'documents');
+  await page.locator('#docStatus').waitFor();
   await has(page, '#docStatus option[value="no_upload"]', 'Filtro "Sem upload de ficheiro" em falta');
   assert(
     (await page.locator('#docStatus option[value="no_upload"]').innerText()).includes(
@@ -508,24 +515,14 @@ await e2e('Ligações dos ecrãs (administrador)', async ({ api, open, server })
   await page.locator('.ask-dialog', { hasText: 'Nome do modelo:' }).waitFor();
   await page.locator('.ask-dialog [data-ask-cancel]').click();
   await page.locator('.ask-dialog').waitFor({ state: 'detached' });
-  const [mission] = await Promise.all([context.waitForEvent('page'), page.locator('#fairMission').click()]);
-  await mission.waitForLoadState();
-  await mission.waitForFunction(() => document.body?.innerText.includes('FICHA DE MISSÃO NO TERRENO'));
-  const sheet = await mission.locator('body').textContent();
-  for (const t of [
-    'Stands & Projetos a Montar',
-    'Equipa no Terreno & Contactos Rápidos',
-    'Logística de Viagem & Deslocação',
-    'Alojamento & Estadia',
-    'Equipamento de Proteção Individual (EPIs)',
-    'Checklist Operacional de Carga & Material',
-    'Guias de Transporte & Documentação de Acesso',
-  ])
-    assert(sheet.includes(t), `Ficha de missão sem "${t}"`);
-  assert(!sheet.includes('Orçamento & Custos'), 'Ficha de missão com custos');
-  assert((await mission.locator('a[href^="tel:"]').count()) > 0, 'Ficha de missão sem ligações tel:');
-  assert((await mission.locator('#missionWhatsApp').count()) === 1, 'Ficha de missão sem resumo WhatsApp');
-  await mission.close();
+  await page.locator('#fairOfflineBriefcase').click();
+  await page.locator('#modal [data-mb-tab="p5"]').waitFor();
+  const sheetBody = await page.locator('#modal').innerText();
+  assert(sheetBody.includes('Ficha de Feira'), 'Modal sem Ficha de Feira');
+  await page.locator('#modal [data-mb-tab="p5"]').click();
+  await page.locator('#mbCustomInstructions').waitFor();
+  assert(!sheetBody.includes('Equipamento de Proteção Individual'), 'Ainda tem quadro amarelo EPI');
+  await closeModal(page);
 
   // A cronologia mostra a hora das fases que a têm (fair-corrections-v0401).
   await openFair(page, s.other.id);
@@ -561,7 +558,7 @@ await e2e('Ligações dos ecrãs (administrador)', async ({ api, open, server })
 
   // Modo Terreno (field-mobile).
   const field = await context.newPage();
-  await field.addInitScript((t) => localStorage.setItem('stand_logistics_token', t), api.token);
+  await field.addInitScript((t) => localStorage.setItem('slLiteToken', t), api.token);
   await field.setViewportSize({ width: 390, height: 844 });
   await field.goto(`${server.baseUrl}/field.html?fairId=${encodeURIComponent(s.fairId)}`);
   assert((await field.locator('meta[name="viewport"]').count()) === 1, 'field.html sem viewport');
@@ -596,11 +593,18 @@ await e2e('Ligações dos ecrãs (administrador)', async ({ api, open, server })
     .setInputFiles({ name: 'foto.png', mimeType: 'image/png', buffer: Buffer.from('89504e47', 'hex') });
   const [occ, photo] = await Promise.all([
     field.waitForRequest((r) => r.method() === 'POST' && r.url().includes('/api/records/occurrence')),
-    field.waitForRequest((r) => r.method() === 'POST' && new URL(r.url()).pathname === '/api/attachments'),
+    field.waitForResponse(
+      (r) => r.request().method() === 'POST' && new URL(r.url()).pathname === '/api/attachments/raw',
+    ),
     field.locator('#occurrenceForm').evaluate((f) => f.requestSubmit()),
   ]);
   assert(occ.postDataJSON().description === 'Cabo danificado no stand', 'Ocorrência sem a descrição');
-  assert(photo, 'Fotografia não enviada');
+  assert(photo.status() === 201, 'Fotografia não guardada: ' + photo.status());
+  const { item: savedPhoto } = await photo.json();
+  assert(
+    savedPhoto.file_name === 'foto.png' && savedPhoto.fair_id === s.fairId && savedPhoto.size === 4,
+    'Metadados da fotografia incorretos',
+  );
   await field.close();
 
   // Sair e entrar como leitor na mesma janela: nada do administrador fica (ui-core-slim-v03926).
@@ -662,7 +666,7 @@ await e2e('Ligações dos ecrãs (leitor e entrada)', async ({ server, api, open
 
   // Ecrã de entrada: foco no e-mail (ui-foundation-v040).
   const { chromium } = await import('playwright');
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ channel: process.env.STAND_TEST_BROWSER_CHANNEL || undefined });
   try {
     const page = await browser.newPage();
     await page.goto(server.baseUrl + '/');

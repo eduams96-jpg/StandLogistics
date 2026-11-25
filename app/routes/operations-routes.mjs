@@ -1,4 +1,6 @@
+import { handleControlRoutes } from './control-routes.mjs';
 import { fairWorkspace, withFairStatus } from '../fair-workspace.mjs';
+import { awardFreightQuote } from '../freight-award.mjs';
 import { audit } from '../db.mjs';
 import { previewBulkImport, importBulk } from '../bulk-import.mjs';
 import { moneyOverview } from '../money-overview.mjs';
@@ -16,6 +18,23 @@ import {
 
 export async function handleOperationsRoutes(ctx, { req, res, url, p, method }) {
   const { jsonRes, bad, readJson, auth, okRoute, requireWrite } = ctx;
+  if ((await handleControlRoutes(ctx, { req, res, url, p, method })) !== false) return;
+  const awardRoute = p.match(/^\/api\/fairs\/([^/]+)\/freight-quotes\/([^/]+)\/award$/);
+  if (awardRoute && method === 'POST') {
+    const user = auth(req, res);
+    if (!user || !requireWrite(user, res)) return;
+    try {
+      const item = awardFreightQuote(
+        decodeURIComponent(awardRoute[1]),
+        decodeURIComponent(awardRoute[2]),
+        user.id,
+      );
+      return item ? jsonRes(res, 200, { ok: true, item }) : bad(res, 404, 'not_found');
+    } catch (error) {
+      if (error.message === 'invalid_freight_price') return bad(res, 400, error.message);
+      throw error;
+    }
+  }
   if (p === '/api/operations/snapshot' && method === 'GET') return okRoute(req, res, operationalSnapshot);
   if (p === '/api/operations/today' && method === 'GET') {
     const u = auth(req, res);

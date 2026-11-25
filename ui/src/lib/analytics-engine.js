@@ -53,7 +53,7 @@ export function computeAnalytics({
     const cs = fCosts.filter((c) => c.fairId === f.id);
     const areaM2 = ps.reduce((s, p) => s + num(p.areaM2), 0);
     const saleValue = ps.reduce((s, p) => s + num(p.saleValue), 0);
-    const budgeted = bs.reduce((s, b) => s + num(b.amount || b.planned || b.plannedAmount), 0);
+    const budgeted = bs.reduce((s, b) => s + num(b.amount ?? b.planned ?? b.plannedAmount), 0);
     const spent = cs.reduce((s, c) => s + num(c.amount), 0);
     const freightSpent = cs
       .filter((c) => String(c.category || '').toLowerCase().includes('cami') || String(c.category || '').toLowerCase().includes('transp'))
@@ -137,7 +137,7 @@ export function computeAnalytics({
   for (const b of fBudgets) {
     const k = b.category || 'Outras despesas';
     const row = catMap.get(k) || { category: k, budgeted: 0, spent: 0 };
-    row.budgeted += num(b.amount || b.planned || b.plannedAmount);
+    row.budgeted += num(b.amount ?? b.planned ?? b.plannedAmount);
     catMap.set(k, row);
   }
   for (const c of fCosts) {

@@ -16,16 +16,42 @@ const LABELS = {
 const FIN_TABS = ['fairs', 'budget', 'cost'];
 
 export function moneyKpisHtml(t = {}, euro) {
-  const kpi = (id, label, v, cls = '') =>
-    `<div class="kpi"><span>${label}</span><b id="${id}"${cls ? ` class="${cls}"` : ''}>${euro(v)}</b></div>`;
+  const kpi = (id, label, v, tone, cls = '') =>
+    `<div class="kpi money-kpi money-kpi-${tone}"><span>${label}</span><b id="${id}"${cls ? ` class="${cls}"` : ''}>${euro(v)}</b></div>`;
   return (
     '<div class="kpis money-kpis">' +
-    kpi('moneyKpiBudget', 'Orçamento', t.orcamentado) +
-    kpi('moneyKpiCommitted', 'Comprometido', t.comprometido) +
-    kpi('moneyKpiInvoiced', 'Faturado', t.faturado) +
-    kpi('moneyKpiPaid', 'Pago', t.pago) +
-    kpi('moneyKpiDue', 'Por pagar', t.porPagar) +
-    kpi('moneyKpiBalance', 'Saldo', t.saldo, Number(t.saldo) < 0 ? 'bad' : 'good') +
+    kpi('moneyKpiBudget', 'Orçamento', t.orcamentado, 'budget') +
+    kpi('moneyKpiCommitted', 'Comprometido', t.comprometido, 'committed') +
+    kpi('moneyKpiInvoiced', 'Faturado', t.faturado, 'invoiced') +
+    kpi('moneyKpiPaid', 'Pago', t.pago, 'paid') +
+    kpi('moneyKpiDue', 'Por pagar', t.porPagar, 'due') +
+    kpi('moneyKpiBalance', 'Saldo', t.saldo, 'balance', Number(t.saldo) < 0 ? 'bad' : 'good') +
+    '</div>'
+  );
+}
+
+function moneyFlowHtml(t = {}) {
+  const bud = Number(t.orcamentado) || 0;
+  const com = Number(t.comprometido) || 0;
+  const inv = Number(t.faturado) || 0;
+  const paid = Number(t.pago) || 0;
+  const execPct = bud > 0 ? Math.round((com / bud) * 100) : com > 0 ? 100 : 0;
+  const paidPct = inv > 0 ? Math.round((paid / inv) * 100) : 0;
+  const execTone = execPct > 100 ? 'over' : execPct > 85 ? 'warn' : 'ok';
+  return (
+    '<div class="money-flow-strip">' +
+    '<div class="money-flow-item">' +
+    `<div class="money-flow-top"><span>Execução Orçamental (Comprometido / Orçamento)</span><b class="${execTone}">${
+      bud > 0 ? execPct + '%' : 'Sem orçamento'
+    }</b></div>` +
+    `<progress class="money-flow-meter ${execTone}" max="100" value="${Math.min(100, Math.max(0, execPct))}"></progress>` +
+    '</div>' +
+    '<div class="money-flow-item">' +
+    `<div class="money-flow-top"><span>Liquidação de Faturas (Pago / Faturado)</span><b>${
+      inv > 0 ? paidPct + '%' : '0%'
+    }</b></div>` +
+    `<progress class="money-flow-meter paid" max="100" value="${Math.min(100, Math.max(0, paidPct))}"></progress>` +
+    '</div>' +
     '</div>'
   );
 }
@@ -41,14 +67,17 @@ export function moneyTabsHtml(active) {
 }
 
 function headHtml(canEdit) {
-  const add = canEdit
-    ? '<button class="btn" id="newBudget">+ Orçamento</button><button class="btn primary" id="newCost">+ Custo</button>' +
-      '<button class="btn" id="newRfq">+ Pedido</button><button class="btn" id="newInvoice">+ Fatura</button>'
+  const primaryAdd = canEdit ? '<button class="btn primary" id="newCost">+ Custo</button>' : '';
+  const strip = canEdit
+    ? '<div class="money-actions-strip"><span>Atalhos de criação:</span>' +
+      '<button class="btn compact" id="newBudget">+ Orçamento</button>' +
+      '<button class="btn compact" id="newRfq">+ Pedido</button>' +
+      '<button class="btn compact" id="newInvoice">+ Fatura</button></div>'
     : '';
   return (
     '<div class="page-head"><div><h3>Dinheiro</h3><p>Orçamento → Adjudicado → Gasto → Faturado → Pago, por feira.</p></div>' +
     '<div class="actions"><button class="btn" id="finCompareFairsBtn" title="Comparar Orçamento e Custos entre Feiras ' +
-    `por rubrica">📊 Comparar Feiras & Rubricas</button>${add}</div></div>`
+    `por rubrica">📊 Comparar Feiras & Rubricas</button>${primaryAdd}</div></div>${strip}`
   );
 }
 
@@ -193,6 +222,7 @@ export function createMoneyPage(ctx) {
     view.innerHTML =
       headHtml(getUser()?.role !== 'viewer') +
       moneyKpisHtml(totals, euro) +
+      moneyFlowHtml(totals) +
       moneyTabsHtml(tab) +
       '<div id="moneyTabHost" class="money-tab-host" role="tabpanel"></div>';
     // A casca já está desenhada: o "a carregar" do go() (aos 220 ms, com #view ocupado) não a pode apagar.

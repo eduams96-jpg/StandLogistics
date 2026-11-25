@@ -39,6 +39,7 @@ export function accommodationRooms(a) {
     workerIds: unique((r.workerIds || [r.workerId]).filter(Boolean)),
     ...(r.price !== undefined && r.price !== '' ? { price: Number(r.price) || 0 } : {}),
     ...(r.dates && typeof r.dates === 'object' ? { dates: r.dates } : {}),
+    ...(r.adjudicated !== undefined ? { adjudicated: Boolean(r.adjudicated) } : {}),
   }));
 }
 export function accommodationIds(a) {
@@ -86,7 +87,8 @@ const alertKey = (...parts) => parts.map((x) => String(x ?? '').replace(/[^a-zA-
 
 export function planningEvents(d) {
   const ev = [],
-    wm = new Map(d.workers.map((x) => [String(x.id), x]));
+    wm = new Map(d.workers.map((x) => [String(x.id), x])),
+    fm = new Map(d.fairs.map((x) => [String(x.id), x]));
   for (const f of d.fairs.filter(fairActive)) {
     const meta = [f.city, f.country].filter(Boolean).join(' · '),
       phases = [
@@ -130,46 +132,45 @@ export function planningEvents(d) {
     }
   }
   for (const t of d.travels) {
-    if (t.date)
+    if (t.date) {
+      const fairName = fm.get(String(t.fairId))?.name || '';
+      const rawType = String(t.type || 'Viagem');
+      const isVolta = /volta|regresso|retorno/i.test(rawType);
+      const isCar = /carro|rent|carrinha|viatura|aluguer/i.test(rawType);
+      const trIcon = isVolta ? '🛬' : isCar ? '🚗' : '✈️';
+      const trPhase = isVolta ? 'ret' : isCar ? 'car' : 'out';
+      const from = t.origin || t.from || '';
+      const to = t.destination || t.to || '';
+      const times = [t.time, t.arrivalTime].filter(Boolean).join('→');
       ev.push({
         id: `travel:${t.id}`,
         entityId: t.id,
         type: 'travel',
+        phase: trPhase,
         date: t.date,
         end: t.endDate || t.date,
-        title: t.type || 'Viagem',
+        title: `${trIcon} ${rawType}${fairName ? ` · ${fairName}` : ''}`,
         fairId: t.fairId,
-        meta: [t.company, t.from && t.to ? `${t.from} → ${t.to}` : ''].filter(Boolean).join(' · '),
+        meta: [times, t.company, from && to ? `${from} → ${to}` : ''].filter(Boolean).join(' · '),
         severity: 'normal',
       });
-  }
-  for (const a of d.stays) {
-    if (a.checkin)
-      ev.push({
-        id: `stay:${a.id}`,
-        entityId: a.id,
-        type: 'stay',
-        date: a.checkin,
-        end: a.checkout || a.checkin,
-        title: a.hotel || 'Alojamento',
-        fairId: a.fairId,
-        meta: `${fmtDate(a.checkin)} → ${fmtDate(a.checkout)}`,
-        severity: 'normal',
-      });
+    }
   }
   for (const t of d.trucks) {
-    if (t.date)
+    if (t.date) {
+      const fairName = fm.get(String(t.fairId))?.name || '';
       ev.push({
         id: `truck:${t.id}`,
         entityId: t.id,
         type: 'truck',
         date: t.date,
         end: t.date,
-        title: t.company || 'Camião',
+        title: `🚛 ${t.company || 'Camião'}${fairName ? ` · ${fairName}` : ''}`,
         fairId: t.fairId,
-        meta: [t.time, t.driver].filter(Boolean).join(' · '),
+        meta: [t.time, t.plate, t.driver].filter(Boolean).join(' · '),
         severity: 'normal',
       });
+    }
   }
   for (const t of d.tasks) {
     if (t.due && t.state !== 'Concluído')

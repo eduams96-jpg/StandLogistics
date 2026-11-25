@@ -67,12 +67,13 @@ export function jsonRes(res, status, obj) {
 export function bad(res, status, msg, extra = {}) {
   jsonRes(res, status, { ok: false, error: msg, ...extra });
 }
-export async function readJson(req) {
+export async function readJson(req, limit = JSON_LIMIT) {
+  if (Number(req.headers['content-length']) > limit) throw new Error('request_too_large');
   let size = 0,
     chunks = [];
   for await (const c of req) {
     size += c.length;
-    if (size > JSON_LIMIT) throw new Error('request_too_large');
+    if (size > limit) throw new Error('request_too_large');
     chunks.push(c);
   }
   const s = Buffer.concat(chunks).toString('utf8');

@@ -100,8 +100,31 @@ export async function streamZipFiles(res, entries, downloadName) {
   for (const e of entries) {
     await writeResponseChunk(res, zipLocalHeader(e.nameBuf, e.size, e.crc));
     await writeResponseChunk(res, e.nameBuf);
-    for await (const chunk of fs.createReadStream(e.full)) await writeResponseChunk(res, chunk);
+    if (e.buffer) await writeResponseChunk(res, e.buffer);
+    else for await (const chunk of fs.createReadStream(e.full)) await writeResponseChunk(res, chunk);
   }
   await writeResponseChunk(res, centralBuf);
   res.end(end);
+}
+
+export function zipBuffers(files) {
+  let offset = 0;
+  const chunks = [];
+  const central = [];
+  for (const [name, contents] of files) {
+    const filename = Buffer.from(name);
+    const data = Buffer.from(contents);
+    const crc = crc32(data);
+    chunks.push(zipLocalHeader(filename, data.length, crc), filename, data);
+    central.push(zipCentralHeader(filename, data.length, crc, offset), filename);
+    offset += 30 + filename.length + data.length;
+  }
+  const directory = Buffer.concat(central);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(files.length, 8);
+  end.writeUInt16LE(files.length, 10);
+  end.writeUInt32LE(directory.length, 12);
+  end.writeUInt32LE(offset, 16);
+  return Buffer.concat([...chunks, directory, end]);
 }

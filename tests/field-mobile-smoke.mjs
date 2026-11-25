@@ -54,4 +54,29 @@ assert.strictEqual(flushRes.synced, 1);
 assert.strictEqual(flushRes.remaining, 0);
 assert.strictEqual(getOfflineQueue().length, 0);
 
+const mutate = { path: '/records/occurrence', method: 'POST', json: { description: 'Primeira' } };
+enqueueOfflineAction(mutate);
+const inFlight = flushOfflineQueue(async () => {
+  enqueueOfflineAction({ ...mutate, json: { description: 'Chegou durante a sincronização' } });
+  return { ok: true };
+});
+assert.deepEqual(await inFlight, { synced: 1, remaining: 1 });
+assert.equal(getOfflineQueue()[0].json.description, 'Chegou durante a sincronização');
+assert.deepEqual(
+  await flushOfflineQueue(async () => {
+    throw new Error('network');
+  }),
+  { synced: 0, remaining: 1 },
+);
+assert.throws(
+  () =>
+    enqueueOfflineAction(mutate, {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error('Quota');
+      },
+    }),
+  /Quota/,
+);
+
 console.log('field-mobile smoke: ok');

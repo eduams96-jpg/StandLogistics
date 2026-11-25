@@ -39,8 +39,12 @@ export async function openTruckForm(fid, ctx, { id = '', leg = '', forceAdjudica
 <label>Empresa<input id="etCompany" value="${esc(old.company || '')}"></label>
 <label>Matrícula<input id="etPlate" value="${esc(old.plate || '')}" placeholder="Ex: 00-AA-00"></label>
 <label>Motorista<input id="etDriver" value="${esc(old.driver || '')}"></label>
-<label>Data<input id="etDate" type="date" value="${esc(old.date || '')}"></label>
-<label>Hora<input id="etTime" type="time" value="${esc(old.time || '')}"></label>
+<label>Data Carga / Partida<input id="etDate" type="date" value="${esc(old.loadingDate || old.date || '')}"></label>
+<label>Hora Carga<input id="etTime" type="time" value="${esc(old.loadTime || old.time || '')}"></label>
+<label>Local de Carga<input id="etLoadPlace" value="${esc(old.loadPlace || '')}" placeholder="Ex.: Armazém / Porto"></label>
+<label>Data Descarga / Chegada<input id="etArrivalDate" type="date" value="${esc(old.arrivalDate || '')}"></label>
+<label>Hora Descarga<input id="etArrivalTime" type="time" value="${esc(old.arrivalTime || '')}"></label>
+<label>Local de Descarga<input id="etUnloadPlace" value="${esc(old.unloadPlace || '')}" placeholder="Ex.: Recinto / Pavilhão"></label>
 <label id="etCostWrap">Valor do Transporte (€)<input id="etCost" type="number" step="0.01" min="0" value="${old.costAmount || ''}" placeholder="0.00"></label>
 <label id="etStatusWrap">Estado Comercial
 <select id="etStatus"><option value="Em Cotação" ${initSt !== 'Adjudicado' ? 'selected' : ''}>Em Cotação / Planeado</option>
@@ -67,13 +71,24 @@ export async function openTruckForm(fid, ctx, { id = '', leg = '', forceAdjudica
     const q = quoteOf(legValue);
     const company = $('#etCompany').value.trim();
     const supplierId = $('#etSupplier').value;
+    const loadDateVal = $('#etDate').value;
+    const loadTimeVal = $('#etTime').value;
+    const loadPlaceVal = $('#etLoadPlace')?.value.trim() || '';
+    const unloadPlaceVal = $('#etUnloadPlace')?.value.trim() || '';
     const fields = {
       leg: legValue,
       supplierId,
       company,
       plate: $('#etPlate').value.trim(),
-      date: $('#etDate').value,
-      time: $('#etTime').value,
+      date: loadDateVal,
+      loadingDate: loadDateVal,
+      time: loadTimeVal,
+      loadTime: loadTimeVal,
+      loadPlace: loadPlaceVal,
+      arrivalDate: $('#etArrivalDate')?.value || '',
+      arrivalTime: $('#etArrivalTime')?.value || '',
+      unloadPlace: unloadPlaceVal,
+      route: [loadPlaceVal, unloadPlaceVal].filter(Boolean).join(' → ') || old.route || '',
       driver: $('#etDriver').value.trim(),
       ref: $('#etRef').value.trim(),
     };
@@ -98,6 +113,7 @@ export async function openTruckForm(fid, ctx, { id = '', leg = '', forceAdjudica
     if (entityId)
       await syncEntityAdjudicationCost({
         fairId: fid,
+        fair: d.fair,
         rubricKey: 'trucks',
         entityType: 'truck',
         entityId,

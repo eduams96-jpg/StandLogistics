@@ -46,8 +46,8 @@ export function formatSubcontractorTimesheetSheet({ model, venue = '', fallbackD
                       <th style="width:65px">Almoço</th>
                       <th style="width:75px">Total Horas</th>
                       <th style="width:75px">Horas Extra</th>
-                      <th>Assinatura do Trabalhador (Subcontratado)</th>
-                      <th style="width:95px">Rubrica Resp.</th>
+                      <th>Assinatura do Trabalhador</th>
+                      <th style="width:130px">Assinatura Responsável</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -70,8 +70,8 @@ export function formatSubcontractorTimesheetSheet({ model, venue = '', fallbackD
                   </tbody>
                 </table>
                 <div class="sig-footer">
-                  <div class="sig-line"><b>Assinatura do Trabalhador Subcontratado</b><br><small>${esc(wk.name)} (${esc(c.company)})</small></div>
-                  <div class="sig-line"><b>Assinatura do Responsável no Local</b><br><small>Conferência de Horas em Obra</small></div>
+                  <div class="sig-line"><b>Assinatura do Trabalhador</b><br><small>${esc(wk.name)} (${esc(c.company)})</small></div>
+                  <div class="sig-line"><b>Assinatura Responsável</b><br><small>Conferência de Horas em Obra</small></div>
                 </div>
               </div>
             `;

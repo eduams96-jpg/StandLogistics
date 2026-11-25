@@ -8,25 +8,26 @@ import { Avatar } from '../components/Avatar.jsx';
 export function AnalyticsPage({ onOpenFair }) {
   const [raw, setRaw] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [tab, setTab] = useState('exec'); // 'exec' | 'finance' | 'ops'
   const [year, setYear] = useState('all');
 
   useEffect(() => {
     let alive = true;
     Promise.all([
-      api('/records/fair?archived=all').catch(() => ({ items: [] })),
-      api('/records/project').catch(() => ({ items: [] })),
-      api('/records/budget').catch(() => ({ items: [] })),
-      api('/records/cost').catch(() => ({ items: [] })),
-      api('/records/fair_team').catch(() => ({ items: [] })),
-      api('/records/fair_attendance').catch(() => ({ items: [] })),
-      api('/records/fair_transport_doc').catch(() => ({ items: [] })),
-      api('/records/travel').catch(() => ({ items: [] })),
-      api('/records/truck').catch(() => ({ items: [] })),
-      api('/records/occurrence').catch(() => ({ items: [] })),
-      api('/records/requirement').catch(() => ({ items: [] })),
-      api('/analytics').catch(() => null),
-      api('/data-health').catch(() => null),
+      api('/records/fair?archived=all'),
+      api('/records/project'),
+      api('/records/budget'),
+      api('/records/cost'),
+      api('/records/fair_team'),
+      api('/records/fair_attendance'),
+      api('/records/fair_transport_doc'),
+      api('/records/travel'),
+      api('/records/truck'),
+      api('/records/occurrence'),
+      api('/records/requirement'),
+      api('/analytics'),
+      api('/data-health'),
     ])
       .then(([fairs, projects, budgets, costs, team, attendance, transportDocs, travels, trucks, occurrences, requirements, serverAnalytics, dataHealth]) => {
         if (!alive) return;
@@ -46,6 +47,7 @@ export function AnalyticsPage({ onOpenFair }) {
           dataHealth,
         });
       })
+      .catch((err) => alive && setError(err.message))
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
@@ -60,6 +62,7 @@ export function AnalyticsPage({ onOpenFair }) {
 
   const data = useMemo(() => (raw ? computeAnalytics({ ...raw, year }) : null), [raw, year]);
 
+  if (error) return <div role="alert" className="p-8 text-sm text-red-700">Análises indisponíveis. {error}</div>;
   if (loading || !data) {
     return <div className="p-8 text-zinc-400 text-[12.5px]">A calcular métricas e análises…</div>;
   }

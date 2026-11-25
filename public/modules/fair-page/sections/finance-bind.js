@@ -1,6 +1,7 @@
 // Apuramento de Custos na ficha: abrir/fechar as linhas de cada rubrica ("Ver todas as linhas" abre/fecha
-// todas), o fornecedor de uma linha e as faturas ("+ Fatura" / editar, em money/invoice-form.js). As rubricas
-// abertas ficam em sessionStorage por feira, para sobreviverem ao redesenho da ficha depois de gravar.
+// todas), o fornecedor de uma linha e as faturas ("+ Fatura" / editar), mais gestão global de rubricas.
+import { activeRubrics, saveCustomRubrics, resetCustomRubrics, OTHER } from '../../money/rubrics.js';
+
 const key = (fairId) => `slMoneyOpen:${fairId}`;
 
 export function openRubrics(fairId) {
@@ -28,8 +29,88 @@ function show(sec, open) {
     box.hidden = !open.includes(box.dataset.moneyLines);
 }
 
-// `ctx`: supplierProfile e o que openInvoiceForm usa (api, modal, closeModal, toast, esc, euro, selectOptions);
-// `d`: os dados da ficha (custos, feira, fornecedores); `reopen(fairId)` redesenha a ficha depois de gravar.
+function openRubricsManagerModal(ctx, onSaved) {
+  const { $, $$, esc, modal, closeModal, toast } = ctx;
+  let list = activeRubrics().map((r) => ({ ...r }));
+
+  const render = () => {
+    modal(
+      `<div class="modal-head"><div><h3>⚙ Gerir Rubricas de Orçamento</h3>` +
+        `<small>Configuração global para todas as feiras</small></div>` +
+        `<button class="btn" data-close>Fechar</button></div>` +
+        `<div class="rubrics-mgr-note">As rubricas definidas aqui aplicam-se a todas as feiras. ` +
+        `Custos já lançados numa rubrica removida passam automaticamente para "${esc(OTHER)}".</div>` +
+        `<div class="rubrics-mgr-list" id="rmList">${list
+          .map(
+            (r, idx) =>
+              `<div class="rubrics-mgr-row" data-rm-idx="${idx}">` +
+              `<input type="text" class="rm-label" value="${esc(r.label)}" placeholder="Nome da rubrica...">` +
+              `<button type="button" class="icon-btn danger rm-del" data-rm-del="${idx}" title="Remover rubrica">×</button>` +
+              `</div>`,
+          )
+          .join('')}</div>` +
+        `<div class="rubrics-mgr-foot">` +
+        `<div class="rubrics-mgr-foot-left">` +
+        `<button type="button" class="btn" id="rmAddBtn">+ Adicionar rubrica</button>` +
+        `<button type="button" class="btn" id="rmResetBtn">Repor padrão (8)</button></div>` +
+        `<div class="ux-btn-row">` +
+        `<button type="button" class="btn" data-close>Cancelar</button>` +
+        `<button type="button" class="btn primary" id="rmSaveBtn">Guardar rubricas</button></div></div>`,
+    );
+
+    const readInputs = () =>
+      [...$$('#rmList .rubrics-mgr-row')].map((row, i) => ({
+        id: list[i]?.id || `custom_${i + 1}`,
+        label: row.querySelector('.rm-label')?.value?.trim() || '',
+        short: list[i]?.short,
+        hint: list[i]?.hint,
+      }));
+
+    if ($('#rmAddBtn')) {
+      $('#rmAddBtn').onclick = () => {
+        list = [...readInputs(), { id: `custom_${Date.now()}`, label: '' }];
+        render();
+        const inputs = [...$$('#rmList .rm-label')];
+        inputs[inputs.length - 1]?.focus();
+      };
+    }
+    $$('[data-rm-del]').forEach((btn) => {
+      btn.onclick = () => {
+        const cur = readInputs();
+        if (cur.length <= 1) return toast('Mantém pelo menos 1 rubrica ativa.');
+        cur.splice(Number(btn.dataset.rmDel), 1);
+        list = cur;
+        render();
+      };
+    });
+    if ($('#rmResetBtn')) {
+      $('#rmResetBtn').onclick = () => {
+        if (!confirm('Repor as 8 rubricas padrão?')) return;
+        list = resetCustomRubrics().map((r) => ({ ...r }));
+        const box = $('#modalContainer');
+        if (box) delete box.dataset.dirty;
+        toast('Rubricas padrão repostas em todas as feiras');
+        closeModal();
+        onSaved?.();
+      };
+    }
+    if ($('#rmSaveBtn')) {
+      $('#rmSaveBtn').onclick = () => {
+        const clean = readInputs().filter((r) => r.label);
+        if (!clean.length) return toast('Indica pelo menos 1 rubrica.');
+        saveCustomRubrics(clean);
+        const box = $('#modalContainer');
+        if (box) delete box.dataset.dirty;
+        toast('Rubricas atualizadas para todas as feiras');
+        closeModal();
+        onSaved?.();
+      };
+    }
+  };
+
+  render();
+}
+
 export function bindMoneySection(fairId, ctx = {}, d = {}, reopen) {
   const sec = document.getElementById('fairSecFinance');
   if (!sec) return;
@@ -56,17 +137,18 @@ export function bindMoneySection(fairId, ctx = {}, d = {}, reopen) {
       onSaved: () => reopen?.(fairId),
     });
   };
-  // O formulário trata os erros de ler/gravar; aqui só o que falhar antes (ex.: carregar o módulo).
   const invoice = (id, costId) =>
     openForm(id, costId).catch(() => ctx.toast?.('Não foi possível abrir a fatura.'));
   show(sec, open);
   sec.addEventListener('click', (e) => {
     const sel =
-      '[data-money-toggle],[data-fin-supplier],[data-money-invoice],[data-money-invoice-new],#fairFinanceDetail';
+      '[data-money-toggle],[data-fin-supplier],[data-money-invoice],[data-money-invoice-new],#fairFinanceDetail,#fairManageRubricsBtn';
     const t = e.target.closest(sel);
     if (!t || !sec.contains(t)) return;
+    if (t.id === 'fairManageRubricsBtn') {
+      return openRubricsManagerModal(ctx, () => reopen?.(fairId));
+    }
     if (t.id === 'fairFinanceDetail') {
-      // Saltos programáticos (jumpClick: o "→" de O que falta, o atalho da barra de fases) só abrem.
       const allOpen = !t.dataset.jump && rubrics.every((r) => open.includes(r));
       return set(allOpen ? [] : [...new Set([...open, ...rubrics])]);
     }

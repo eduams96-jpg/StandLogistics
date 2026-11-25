@@ -53,8 +53,8 @@ import { briefcaseSectionsHtml } from '../public/modules/fair-offline-briefcase.
   );
   const table = adjudicationTableHtml({ rows, fair });
   assert.ok(
-    table.includes('width:auto') && !table.includes('width:100%'),
-    'table must not stretch the e-mail',
+    table.includes('width:920px') && !table.includes('width:auto') && !table.includes('width:100%'),
+    'table must keep explicit 920px Outlook width without auto collapse',
   );
   // Sem WhatsApp na minuta de adjudicação: e2e ui-contracts.
   const text = generateTransportAdjudicationEmail({ fair, truck: {} });

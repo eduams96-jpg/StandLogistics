@@ -2,17 +2,30 @@
 // Ao gravar recalcula o custo ligado a partir de TODAS as faturas dele (invoice-sync.js): todas Validada/Paga →
 // Gasto com a soma; senão Adjudicado. `prefill` = { costId, fairId, supplierId, amount } para uma fatura nova.
 import { costPatchFromInvoices, costPatchWithout } from './invoice-sync.js';
+import { uploadBinaryAttachment } from '../attachment-upload.js';
+import { openAttachment } from '../form-ux.js';
 
 const STATUSES = ['Aguardando', 'Recebida', 'Validada', 'Paga'];
 const byId = (list, id) => list.find((x) => String(x.id) === String(id));
 
-function formHtml(id, old, costs, { esc, euro, selectOptions }) {
+function formHtml(id, old, costs, atts, { esc, euro, selectOptions }) {
   const cost = byId(costs, old.costId);
   const costLabel = (c) =>
     `${c.category || c.description || 'Custo'} · ${c.vendor || ''} · ${euro(c.amount)}`;
   const status = STATUSES.map((x) => `<option ${x === old.status ? 'selected' : ''}>${x}</option>`).join('');
   const input = (label, fid, value, type = '') =>
     `<label>${label}<input id="${fid}"${type} value="${esc(value || '')}"></label>`;
+  const attChips = atts.length
+    ? `<div class="fls-attachments">${atts
+        .map(
+          (a) =>
+            `<span class="plan-file">📄 ${esc(a.file_name)}` +
+            `<button type="button" class="btn compact primary" data-inv-att-open="${esc(a.id)}">Abrir</button>` +
+            `<button type="button" class="btn compact" data-inv-att-dl="${esc(a.id)}">Descarregar</button>` +
+            `<button type="button" class="btn compact danger" data-inv-att-del="${esc(a.id)}">Remover</button></span>`,
+        )
+        .join('')}</div>`
+    : '';
   return (
     `<div class="modal-head"><h3>${id ? 'Editar fatura' : 'Nova fatura'}</h3>` +
     `<button class="btn" data-close>Fechar</button></div><form id="invoiceForm" class="form">` +
@@ -23,6 +36,8 @@ function formHtml(id, old, costs, { esc, euro, selectOptions }) {
     input('Vencimento', 'iDue', old.dueDate, ' type="date"') +
     input('Valor (€)', 'iAmount', old.amount || cost?.amount, ' type="number" step="0.01" min="0"') +
     `<label>Estado<select id="iStatus">${status}</select></label>` +
+    `<label class="full inv-file-field">📎 Documento / Anexo da Fatura (PDF, Imagem, XML)` +
+    `<input id="iFile" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.xml,.csv,.xlsx,.doc,.docx">${attChips}</label>` +
     `<label class="full">Notas<textarea id="iNotes" rows="2">${esc(old.notes || '')}</textarea></label>` +
     `<div class="modal-actions full"><button type="button" class="btn" data-close>Cancelar</button>` +
     `<button class="btn primary">Guardar</button></div></form>`
@@ -65,9 +80,18 @@ export async function syncInvoiceCosts(api, { item, cost, previousCostId = '' })
 // `fairs` e `suppliers` fazem parte da interface (chamadores passam-nos), mas o formulário só lista custos.
 export async function openInvoiceForm({ id = '', prefill = {}, costs: list = [], ctx, onSaved } = {}) {
   const { api, modal, closeModal, toast } = ctx;
-  let old, costs;
+  let old, costs, atts;
   try {
-    old = id ? (await api('/records/invoice/' + enc(id))).item : { status: 'Aguardando', ...prefill };
+    [old, atts] = await Promise.all([
+      id
+        ? api('/records/invoice/' + enc(id)).then((x) => x.item)
+        : Promise.resolve({ status: 'Aguardando', ...prefill }),
+      id
+        ? api('/attachments?entityType=invoice&entityId=' + enc(id))
+            .then((x) => x.items || [])
+            .catch(() => [])
+        : Promise.resolve([]),
+    ]);
     costs = await withOwnCost(list, old?.costId, api);
   } catch {
     return toast('Não foi possível abrir a fatura.');
@@ -75,8 +99,52 @@ export async function openInvoiceForm({ id = '', prefill = {}, costs: list = [],
   if (!old) return toast('Não foi possível abrir a fatura.');
   const before = old.costId || ''; // custo ao abrir: se mudar, também se recalcula o antigo
   let curId = id; // depois de um POST bem-sucedido, uma nova tentativa (ex.: falhou o custo) faz PATCH
-  modal(formHtml(id, old, costs, ctx));
+  let remainingAtts = atts.slice();
+  modal(formHtml(id, old, costs, remainingAtts, ctx));
   const el = (x) => document.getElementById(x);
+  const uploadFile = (file, meta) =>
+    ctx.uploadAttachment
+      ? ctx.uploadAttachment(file, meta)
+      : uploadBinaryAttachment(file, meta, { token: localStorage.getItem('slLiteToken') || '' });
+  const dlFile = async (attId) => {
+    const path = '/attachments/' + enc(attId) + '/download';
+    if (ctx.downloadAuth) return ctx.downloadAuth(path);
+    const r = await api('/attachments/' + enc(attId) + '/download-ticket', { method: 'POST' });
+    const a = document.createElement('a');
+    a.href = '/api/attachments/download?ticket=' + enc(r.ticket);
+    a.download = '';
+    a.click();
+  };
+  document.querySelectorAll('[data-inv-att-open]').forEach((b) => {
+    b.onclick = () => {
+      const path = '/attachments/' + enc(b.dataset.invAttOpen) + '/download';
+      return ctx.openAuth ? ctx.openAuth(path) : openAttachment(path, { api, toast });
+    };
+  });
+  document.querySelectorAll('[data-inv-att-dl]').forEach((b) => {
+    b.onclick = () => dlFile(b.dataset.invAttDl).catch(() => toast('Não foi possível descarregar o anexo.'));
+  });
+  document.querySelectorAll('[data-inv-att-del]').forEach((b) => {
+    b.onclick = async () => {
+      const attId = b.dataset.invAttDel;
+      if (!confirm('Remover este anexo da fatura?')) return;
+      await api('/attachments/' + enc(attId), { method: 'DELETE' });
+      remainingAtts = remainingAtts.filter((a) => String(a.id) !== String(attId));
+      old.hasAttachment = remainingAtts.length > 0;
+      old.fileName = remainingAtts[0]?.file_name || '';
+      if (curId) {
+        await api('/records/invoice/' + enc(curId), {
+          method: 'PATCH',
+          json: { hasAttachment: old.hasAttachment, fileName: old.fileName },
+        }).catch(() => {});
+      }
+      const chip = b.closest('.plan-file');
+      const box = chip?.parentElement;
+      chip?.remove();
+      if (box && !box.children.length) box.remove();
+      toast('Anexo removido');
+    };
+  });
   el('iCost').onchange = () => {
     const c = byId(costs, el('iCost').value);
     if (c && !el('iAmount').value) el('iAmount').value = c.amount || '';
@@ -90,6 +158,7 @@ export async function openInvoiceForm({ id = '', prefill = {}, costs: list = [],
     const ownFair = found && !byId(list, found.id) ? old.fairId : '';
     const movedCost = String(el('iCost').value) !== String(before);
     const now = new Date().toISOString();
+    const file = el('iFile')?.files?.[0];
     const data = {
       ...old,
       costId: el('iCost').value,
@@ -104,6 +173,8 @@ export async function openInvoiceForm({ id = '', prefill = {}, costs: list = [],
       dueDate: el('iDue').value,
       amount: Number(el('iAmount').value) || 0,
       status: el('iStatus').value,
+      hasAttachment: file ? true : remainingAtts.length > 0,
+      fileName: file ? file.name : remainingAtts[0]?.file_name || old.fileName || '',
       notes: el('iNotes').value.trim(),
       updatedAt: now,
       createdAt: old.createdAt || now,
@@ -117,13 +188,22 @@ export async function openInvoiceForm({ id = '', prefill = {}, costs: list = [],
       item = saved.item;
       curId = item.id;
       old = item;
+      if (file) {
+        await uploadFile(file, {
+          entityType: 'invoice',
+          entityId: item.id,
+          fairId: data.fairId || '',
+          supplierId: data.supplierId || '',
+          category: 'Fatura',
+        });
+      }
       await syncInvoiceCosts(api, { item, cost: c, previousCostId: before });
     } catch (err) {
       btn.disabled = false;
       return toast(`Não foi possível gravar a fatura: ${err?.message || err}`);
     }
     closeModal();
-    toast('Fatura guardada');
+    toast(file ? 'Fatura e anexo guardados' : 'Fatura guardada');
     await onSaved?.(item);
   };
 }

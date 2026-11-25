@@ -1,4 +1,4 @@
-import { db, listBackups, diagnostics } from '../db.mjs';
+import { db, listBackups, diagnostics, listRecords } from '../db.mjs';
 import { smtpStatus } from '../smtp.mjs';
 import {
   workersWorkspace,
@@ -27,9 +27,9 @@ export async function handleWorkspaceRoutes(ctx, { req, res, url, p, method }) {
         out = workerProfileWorkspace(workerId);
       out.files = db
         .prepare(
-          `SELECT * FROM attachments WHERE archived=0 AND entity_type='worker' AND entity_id=? ORDER BY created_at DESC`,
+          `SELECT * FROM attachments WHERE archived=0 AND (worker_id=? OR (entity_type='worker' AND entity_id=?)) ORDER BY created_at DESC`,
         )
-        .all(String(workerId))
+        .all(String(workerId), String(workerId))
         .map(attachmentRow);
       return jsonRes(res, 200, { ok: true, ...out });
     } catch (e) {
@@ -91,6 +91,16 @@ export async function handleWorkspaceRoutes(ctx, { req, res, url, p, method }) {
         smtp: smtpStatus(),
         system: systemStatus(),
         users,
+        fairs: listRecords('fair', { archived: 'all' })
+          .filter((f) => !f.archived && f.venue)
+          .map((f) => ({
+            id: f.id,
+            venue: f.venue,
+            city: f.city || '',
+            country: f.country || '',
+            address: f.address || '',
+          })),
+        venueCatalog: listRecords('venue_catalog', { archived: 'all' }),
       });
     } catch (e) {
       return bad(res, 400, e.message);

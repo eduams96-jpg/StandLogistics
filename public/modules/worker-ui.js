@@ -4,6 +4,7 @@ import { measureUi } from './ui-performance.js';
 import { normalizeSearch, withSearch } from './search-index.js';
 import { comboInputHtml, bindComboFields, rememberDynamicValue } from './fair-form-helpers.js';
 import { __pl } from './fair-page/pl.js';
+import { renderWorkerDocsSection, bindWorkerDocsActions } from './worker-profile-docs.js';
 export function createWorkerPage(ctx) {
   const {
     $,
@@ -307,42 +308,42 @@ export function createWorkerPage(ctx) {
     const trips = travels
       .filter((t) => (t.workerIds || [t.workerId]).map(String).includes(String(id)))
       .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
-    const cc = statusExpiry(w.ccExpiry, !!w.ccNumber),
-      pp =
-        w.passportNumber || w.passportExpiry
-          ? statusExpiry(w.passportExpiry, !!w.passportNumber)
-          : { key: 'muted', label: 'Não aplicável' };
-    modal(`<div class="modal-head"><div>
+    const canEdit = getUser()?.role !== 'viewer';
+    const initials = String(w.name || 'T')
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((s) => s[0]?.toUpperCase() || '')
+      .join('');
+    const docsCardHtml = renderWorkerDocsSection({
+      w,
+      docs,
+      files,
+      canEdit,
+      esc,
+      fmtDate,
+      statusExpiry,
+    });
+    modal(`<div class="modal-head wp-modal-head"><div class="wp-head-identity">
+      <span class="wp-avatar">${esc(initials || 'T')}</span><div>
       <h3>${esc(w.name || 'Trabalhador')} ${w.archived ? '<span class="tag warn">Arquivado</span>' : ''}</h3>
-      <small>${esc(w.role || '')} · ${esc(w.workerType || 'Interno')} · ${esc(w.company || '')}${w.nationality ? ` · ${esc(w.nationality)}` : ''}</small>
-      </div><div class="actions">${
-        getUser()?.role !== 'viewer'
+      <small>${esc(w.role || 'Sem função')} · ${esc(w.workerType || 'Interno')}${w.company ? ` · ${esc(w.company)}` : ''}${w.nationality ? ` · ${esc(w.nationality)}` : ''}</small>
+      </div></div><div class="actions">${
+        canEdit
           ? `<button class="btn"
       id="workerArchiveToggleBtn">${w.archived ? '♻️ Reativar' : '🗄️ Arquivar'}</button><button
       class="btn primary" id="workerEditBtn">Editar ficha</button>`
           : ''
       }<button class="btn"
       data-close>Fechar</button></div></div>
-      <div class="profile-grid"><div class="card"><h4>Identificação</h4><div class="info-line">
-        <span>CC</span><b>${esc(w.ccNumber || '—')}</b><em class="${cc.key}">${cc.label}</em></div><div
-        class="info-line"><span>Passaporte</span><b>${esc(w.passportNumber || '—')}</b><em
-        class="${pp.key}">${pp.label}</em></div></div><div class="card"><h4>Contacto & Dados</h4><div
-        class="info-line"><span>Telefone</span><b>${esc(w.phone || '—')}</b></div><div class="info-line">
-        <span>Email</span><b>${esc(w.email || '—')}</b></div><div class="info-line">
-        <span>Nacionalidade</span><b>${esc(w.nationality || '—')}</b></div></div></div>
-      <div class="card ux-stack-gap"><div class="card-head"><h4>Ficheiros</h4><button class="btn"
-        id="workerAddFile">+ Ficheiro</button></div>${
-          files
-            .map(
-              (a) => `<div class="file-item"><div>
-        <b>${esc(a.file_name)}</b><small>${esc(a.category || 'Documento')} · ${(a.size / 1024).toFixed(1)} KB</small>
-        </div><button class="btn" data-profile-download="${esc(a.id)}">Download</button><button
-        class="btn danger" data-profile-del="${esc(a.id)}">Arquivar</button>
-        </div>`,
-            )
-            .join('') || '<div class="empty">Sem ficheiros.</div>'
-        }</div>
-      <div class="grid2 ux-stack-gap"><div class="card"><h4>Feiras</h4>${
+      <div class="wp-contact-strip">
+        <div><span>Telefone</span><b>${esc(w.phone || '—')}</b></div>
+        <div><span>Email</span><b>${esc(w.email || '—')}</b></div>
+        <div><span>Nacionalidade</span><b>${esc(w.nationality || '—')}</b></div>
+        <div><span>Feiras atribuídas</span><b>${assigned.length}</b></div>
+      </div>
+      ${docsCardHtml}
+      <div class="grid2 ux-stack-gap"><div class="card"><h4>Feiras atribuídas</h4>${
         assigned
           .map(
             (f) => `<div
@@ -358,21 +359,16 @@ export function createWorkerPage(ctx) {
               `<div class="mini-row"><b>${esc(t.type || 'Viagem')}</b><span>${fmtDate(t.date)} · ${esc(t.company || '')}</span></div>`,
           )
           .join('') || '<div class="empty">Sem viagens.</div>'
-      }</div></div>
-      <div class="card ux-stack-gap"><h4>Documentos adicionais</h4>${
-        docs
-          .map(
-            (d) => `<div
-        class="mini-row">
-        <b>${esc(d.type || 'Documento')}</b><span>${fmtDate(d.expiry)} · ${statusExpiry(d.expiry, true).label}</span>
-        </div>`,
-          )
-          .join('') || '<div class="empty">Sem documentos adicionais.</div>'
-      }</div>`);
-    $('#workerAddFile').onclick = () => {
-      closeModal();
-      uploadEntityFile('worker', id, { workerId: id });
-    };
+      }</div></div>`);
+    const modalBox = document.querySelector('#modal .modal-box');
+    if (modalBox) modalBox.classList.add('wp-modal-wide');
+    bindWorkerDocsActions({
+      w,
+      docs,
+      ctx,
+      editWorker,
+      refreshProfile: () => workerProfile(id),
+    });
     if ($('#workerEditBtn'))
       $('#workerEditBtn').onclick = () => {
         closeModal();
@@ -399,7 +395,6 @@ export function createWorkerPage(ctx) {
       (b) =>
         (b.onclick = async () => {
           await api('/attachments/' + encodeURIComponent(b.dataset.profileDel), { method: 'DELETE' });
-          closeModal();
           workerProfile(id);
         }),
     );

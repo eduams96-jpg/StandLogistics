@@ -1,0 +1,5 @@
+Stand Logistics v0.81.0
+- Ficha da Feira (Preparar): cartão inline "🪪 Credenciação & Passes" incorporado diretamente no separador Preparar com gravação direta, aplicando em massa para equipa e viaturas.
+- Ficha da Feira (Preparar): removidos os botões duplicados "Credenciação" e "🚚 Transporte" da barra de topo da fase Preparar.
+- Deslocações da Equipa: coluna "Saída / Chegada" com hora de partida e chegada em cada voo (ida e volta), propagação para Preparar, Mapa de Adjudicação, Central de Adjudicações e Itinerários.
+- Deslocações da Equipa: janela alargada com coluna Nome fixa, seletor de Mala compacto (Porão / Cabine / Mochila) e fluxo limpo de Escalas por voo em 2 troços (1.º Voo → aeroporto da escala / chegada; 2.º Voo → ligação / chegada ao destino).

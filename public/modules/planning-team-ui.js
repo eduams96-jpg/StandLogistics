@@ -39,6 +39,7 @@ export function createPlanningTeamPage(ctx) {
   let planningView = uiFilter('planningView', 'month'),
     planningCursor = new Date(),
     teamTab = uiFilter('teamTab', 'people');
+  if (teamTab === 'documents') teamTab = 'people';
   async function openPlanningEvent(event) {
     if (!event) return;
     if (event.fairId) {
@@ -49,7 +50,11 @@ export function createPlanningTeamPage(ctx) {
       await go('team');
       return workerProfile(event.workerId);
     }
-    if (event.type === 'document') return go('documents');
+    if (event.type === 'document') {
+      setUiFilter('teamTab', 'people');
+      teamTab = 'people';
+      return go('team');
+    }
     return go('planning');
   }
   async function completePlanningEvent(event, d) {
@@ -99,15 +104,14 @@ export function createPlanningTeamPage(ctx) {
       summary = planningSummary(events, conflicts),
       focus = buildPlanningFocus(events, conflicts, new Date(), 7);
     $('#view').innerHTML = `<div class="page-head"><div><h3>Planeamento</h3>
-        <p>Agenda operacional com prioridades, conflitos e ações rápidas.</p></div><div class="planning-nav">
-        <button class="btn" id="planPrev">←</button><button class="btn" id="planToday">Hoje</button><button
-        class="btn" id="planNext">→</button></div></div>
+        <p>Calendário operacional centralizado com radar de foco diário e deteção de conflitos.</p></div><div class="planning-nav">
+        <button class="btn" id="planPrev" title="Período anterior">←</button><button class="btn primary" id="planToday">Hoje</button><button
+        class="btn" id="planNext" title="Período seguinte">→</button></div></div>
     ${planningSummaryHtml(summary)}
-    ${planningFocusHtml(focus, { esc, fmtDate, canEdit })}
-    <div class="planning-toolbar"><div class="proc-tabs"><button data-plan-view="month"
-      class="${planningView === 'month' ? 'active' : ''}">Mês</button><button data-plan-view="week"
-      class="${planningView === 'week' ? 'active' : ''}">Semana</button><button data-plan-view="list"
-      class="${planningView === 'list' ? 'active' : ''}">Lista</button></div><input id="planQ"
+    <div class="toolbar planning-toolbar"><div class="proc-tabs"><button data-plan-view="month"
+      class="${planningView === 'month' ? 'active' : ''}">📅 Mês</button><button data-plan-view="week"
+      class="${planningView === 'week' ? 'active' : ''}">📆 Semana</button><button data-plan-view="list"
+      class="${planningView === 'list' ? 'active' : ''}">📋 Lista</button></div><input id="planQ"
       placeholder="Pesquisar evento, Feira, pessoa..."><select id="planFair"><option
       value="">Todas as Feiras</option>${fairs
         .map(
@@ -118,7 +122,6 @@ export function createPlanningTeamPage(ctx) {
       value="">Todos os tipos</option>${[
         'fair',
         'travel',
-        'stay',
         'truck',
         'task',
         'requirement',
@@ -133,33 +136,43 @@ export function createPlanningTeamPage(ctx) {
       value="">Qualquer data</option><option value="overdue">Atrasados</option><option
       value="today">Hoje</option><option value="7">Próximos 7 dias</option><option
       value="30">Próximos 30 dias</option></select><button class="btn plan-clear"
-      id="planClear">Limpar filtros</button></div><div id="planningFilterContext"></div><div
-      id="planningHost"></div>
-    ${
-      conflicts.length
-        ? `<section class="card planning-conflicts" id="planningConflicts"><div class="card-head"><div>
-          <h4>Conflitos detetados</h4><small>Abre diretamente a Feira ou a pessoa para resolver.</small></div>
-          </div>${conflicts
-            .slice(0, 16)
-            .map(
-              (c) =>
-                `<div class="conflict-line ${c.severity}"><div>
-                  <b>${esc(c.title)}</b><span>${esc(c.meta || '')}</span></div><div
-                  class="row-actions">${
-                    c.workerId
-                      ? `<button class="btn"
-                  data-plan-conflict-worker="${esc(c.workerId)}">Pessoa</button>`
-                      : ''
-                  }${
-                    c.fairId
-                      ? `<button
-                  class="btn" data-plan-conflict-fair="${esc(c.fairId)}">Feira</button>`
-                      : ''
-                  }</div></div>`,
-            )
-            .join('')}</section>`
-        : ''
-    }`;
+      id="planClear">Limpar</button></div><div id="planningFilterContext"></div>
+    <div class="planning-workspace-grid">
+      <div class="planning-main-col">
+        <div class="card planning-calendar-card" id="planningHost"></div>
+      </div>
+      <aside class="planning-side-rail">
+        ${planningFocusHtml(focus, { esc, fmtDate, canEdit })}
+        <section class="card planning-conflicts" id="planningConflicts"><div class="card-head"><div>
+          <h4>⚠️ Conflitos (${conflicts.length})</h4><small>${
+            conflicts.length
+              ? 'Abre a Feira ou a pessoa para resolver.'
+              : 'Sem sobreposições críticas detetadas.'
+          }</small></div></div>${
+            conflicts.length
+              ? conflicts
+                  .slice(0, 14)
+                  .map(
+                    (c) =>
+                      `<div class="conflict-line ${c.severity}"><div>
+                        <b>${esc(c.title)}</b><span>${esc(c.meta || '')}</span></div><div
+                        class="row-actions">${
+                          c.workerId
+                            ? `<button class="btn compact"
+                        data-plan-conflict-worker="${esc(c.workerId)}">Pessoa</button>`
+                            : ''
+                        }${
+                          c.fairId
+                            ? `<button
+                        class="btn compact" data-plan-conflict-fair="${esc(c.fairId)}">Feira</button>`
+                            : ''
+                        }</div></div>`,
+                  )
+                  .join('')
+              : '<div class="empty good">✓ Agenda sem conflitos ativos.</div>'
+          }</section>
+      </aside>
+    </div>`;
     const filters = () => ({
         q: $('#planQ').value,
         fair: $('#planFair').value,
@@ -205,6 +218,15 @@ export function createPlanningTeamPage(ctx) {
               d,
             )),
       );
+      $$('[data-plan-day-more]').forEach((b) => {
+        b.onclick = () => {
+          const cell = b.closest('.calendar-day');
+          if (!cell) return;
+          const expanded = cell.classList.toggle('is-expanded');
+          const n = Number(b.dataset.planDayMore) || 0;
+          b.textContent = expanded ? 'Mostrar menos' : `+${n} mais`;
+        };
+      });
     };
     $$('[data-plan-focus-open]').forEach(
       (b) => (b.onclick = () => openPlanningEvent(events.find((x) => x.id === b.dataset.planFocusOpen))),
@@ -403,6 +425,7 @@ export function createPlanningTeamPage(ctx) {
       fm = new Map(d.fairs.map((x) => [String(x.id), x])),
       wm = new Map(d.workers.map((x) => [String(x.id), x]));
     const today = isoDay(new Date()),
+      docsPool = (d.docs || d.documents || []).filter((x) => !x.archived),
       allPeople = d.workers.map((w) => {
         const assigned = unique(
           d.team.filter((t) => String(t.workerId) === String(w.id)).map((t) => t.fairId),
@@ -413,7 +436,20 @@ export function createPlanningTeamPage(ctx) {
         const wc = conflicts.filter((c) => String(c.workerId) === String(w.id)),
           cc = statusExpiry(w.ccExpiry, !!w.ccNumber),
           pp = statusExpiry(w.passportExpiry, !!w.passportNumber),
-          docOk = cc.key === 'ok' || pp.key === 'ok',
+          extraDocs = docsPool.filter((x) => String(x.workerId) === String(w.id)),
+          extraStates = extraDocs.map((x) => (x.expiry ? statusExpiry(x.expiry, true).key : 'ok')),
+          hasExpiredDoc = cc.key === 'expired' || pp.key === 'expired' || extraStates.includes('expired'),
+          hasSoonDoc = cc.key === 'soon' || pp.key === 'soon' || extraStates.includes('soon'),
+          docOk = (cc.key === 'ok' || pp.key === 'ok') && !hasExpiredDoc,
+          docState = hasExpiredDoc ? 'expired' : !docOk ? 'missing' : hasSoonDoc ? 'soon' : 'ok',
+          docLabel =
+            docState === 'expired'
+              ? 'Doc. caducado'
+              : docState === 'missing'
+                ? 'Doc. em falta'
+                : docState === 'soon'
+                  ? 'Doc. a caducar'
+                  : 'Docs em dia',
           unavailable = (d.availability || []).filter(
             (a) =>
               String(a.workerId) === String(w.id) &&
@@ -434,7 +470,7 @@ export function createPlanningTeamPage(ctx) {
         const status =
           unavailable.length || wc.some((c) => c.severity === 'critical') || !docOk
             ? 'critical'
-            : wc.length || travelPending || cc.key === 'soon' || pp.key === 'soon'
+            : wc.length || travelPending || hasSoonDoc
               ? 'attention'
               : 'ok';
         return {
@@ -445,6 +481,9 @@ export function createPlanningTeamPage(ctx) {
           _nextStart: next ? fairBounds(next).start : '',
           _travelPending: travelPending,
           _unavailable: unavailable,
+          _docState: docState,
+          _docLabel: docLabel,
+          _extraDocsCount: extraDocs.length,
           _status: status,
         };
       }),
@@ -497,29 +536,31 @@ export function createPlanningTeamPage(ctx) {
       };
     });
     $('#view').innerHTML = `<div class="page-head"><div><h3>Equipa & Disponibilidade</h3>
-        <p>Escalas futuras, cobertura, indisponibilidades, subcontratados, documentação e conflitos num único mapa.</p>
+        <p>Pessoas, documentação no perfil individual, cobertura próxima, ocupação e indisponibilidades.</p>
         </div><div class="actions">${
           canEdit
             ? '<button class="btn" id="teamNewWorkerBtn">+ ' +
               'Trabalhador</button><button class="btn primary" id="newAvailability">+ ' +
               'Indisponibilidade</button>'
             : ''
-        }</div></div><div class="kpis kpis4"><div class="kpi">
-        <span>Ativos</span><b>${person.length}</b></div><div class="kpi">
-        <span>Disponíveis</span><b>${person.filter((x) => x._status === 'ok').length}</b></div><div
-        class="kpi"><span>Atenção</span><b>${person.filter((x) => x._status === 'attention').length}</b>
-        </div><div class="kpi"><span>Críticos / indisponíveis</span><b
+        }</div></div><div class="kpis kpis4 fairs-kpis" id="teamKpis"><button type="button" class="kpi fairs-kpi-btn kpi-active" data-team-kpi="">
+        <span>Ativos</span><b>${person.length}</b></button><button type="button" class="kpi fairs-kpi-btn kpi-course" data-team-kpi="ok">
+        <span>Disponíveis</span><b>${person.filter((x) => x._status === 'ok').length}</b></button><button
+        type="button" class="kpi fairs-kpi-btn kpi-prep" data-team-kpi="attention">
+        <span>Atenção</span><b
+        class="${person.some((x) => x._status === 'attention') ? 'warn' : ''}">${person.filter((x) => x._status === 'attention').length}</b>
+        </button><button type="button" class="kpi fairs-kpi-btn kpi-closed" data-team-kpi="critical"><span>Críticos / indisponíveis</span><b
         class="${person.some((x) => x._status === 'critical') ? 'bad' : ''}">${person.filter((x) => x._status === 'critical').length}</b>
-        </div></div>
-    <div class="proc-tabs"><button data-team-tab="people"
-      class="${teamTab === 'people' ? 'active' : ''}">Pessoas</button><button data-team-tab="coverage"
-      class="${teamTab === 'coverage' ? 'active' : ''}">Cobertura próxima</button><button
+        </button></div>
+    <div class="proc-tabs team-tabs"><button data-team-tab="people"
+      class="${teamTab === 'people' ? 'active' : ''}">👥 Pessoas</button><button data-team-tab="coverage"
+      class="${teamTab === 'coverage' ? 'active' : ''}">🛡️ Cobertura próxima</button><button
       data-team-tab="occupancy"
-      class="${teamTab === 'occupancy' ? 'active' : ''}">Mapa de ocupação</button><button
+      class="${teamTab === 'occupancy' ? 'active' : ''}">📊 Mapa de ocupação</button><button
       data-team-tab="availability"
-      class="${teamTab === 'availability' ? 'active' : ''}">Indisponibilidades (${(d.availability || []).filter((x) => !x.archived).length})</button><button
+      class="${teamTab === 'availability' ? 'active' : ''}">⛔ Indisponibilidades (${(d.availability || []).filter((x) => !x.archived).length})</button><button
       data-team-tab="conflicts"
-      class="${teamTab === 'conflicts' ? 'active' : ''}">Conflitos (${conflicts.length})</button></div><div
+      class="${teamTab === 'conflicts' ? 'active' : ''}">⚠️ Conflitos (${conflicts.length})</button></div><div
       class="toolbar team-toolbar"><input id="teamQ"
       placeholder="Pesquisar pessoa, função, empresa ou Feira..."><select id="teamStatus"><option
       value="">Todos os estados</option><option value="ok">Disponível</option><option
@@ -562,6 +603,9 @@ export function createPlanningTeamPage(ctx) {
         tp = $('#teamType').value,
         fid = $('#teamFair').value,
         arch = $('#teamArchive').value || 'active';
+      $$('#teamKpis [data-team-kpi]').forEach((b) =>
+        b.classList.toggle('active', (b.dataset.teamKpi || '') === st),
+      );
       setFilters({ q: $('#teamQ').value, status: st, type: tp, fair: fid, arch });
       const pool =
         arch === 'archived' ? allPeople.filter((w) => w.archived) : arch === 'all' ? allPeople : person;
@@ -702,6 +746,15 @@ export function createPlanningTeamPage(ctx) {
       setFilters({});
       paint();
     };
+    $$('[data-team-kpi]').forEach((b) => {
+      b.onclick = () => {
+        const k = b.dataset.teamKpi || '';
+        const next = $('#teamStatus').value === k ? '' : k;
+        setUiFilter('teamStatus', next);
+        $('#teamStatus').value = next;
+        paint();
+      };
+    });
     $$('[data-team-tab]').forEach(
       (b) =>
         (b.onclick = () => {

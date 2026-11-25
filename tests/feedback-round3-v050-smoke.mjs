@@ -123,7 +123,7 @@ assert.equal(isSubcontractorWorker({ workerType: 'Interno', company: 'Outra' }, 
       html.includes('VALOR TOTAL') &&
       html.includes('Morada das Nossas Instalações'),
   );
-  assert.ok(adjudicationTableText(rows).includes('Descarga: 02/10/2027 08:00'));
+  assert.ok(adjudicationTableText(rows).includes('Descarga: 02/10/2027 - 08:00'));
 }
 
 // Nova Viagem em quadro: people on the same flight share one travel record

@@ -163,12 +163,12 @@ const briefcaseHtml = buildOfflineBriefcaseHtml({
 });
 
 assert.ok(briefcaseHtml.toLowerCase().startsWith('<!doctype html>'), 'Generates standalone HTML5 document');
-// v0.50: a Mala deixa de ter checklist de carga, guias CMR, documento de identificação e credencial de recinto
-assert.ok(briefcaseHtml.includes('<title>Mala da Feira'), 'Includes briefcase title');
+// v0.83.0: Ficha de Feira unificada inclui título Ficha de Feira, checklist e guias de acesso (sem números de ID pessoal)
+assert.ok(briefcaseHtml.includes('<title>Ficha de Feira'), 'Includes Ficha de Feira title');
 assert.ok(!briefcaseHtml.includes('MALA DIGITAL AUTOCONTIDA'), 'No product banner');
 assert.ok(
-  !briefcaseHtml.includes('Paineis Parede') && !briefcaseHtml.includes('CMR-001'),
-  'No checklist or CMR documents',
+  briefcaseHtml.includes('Paineis Parede') && briefcaseHtml.includes('CMR-001'),
+  'Includes checklist and CMR documents in unified Ficha de Feira',
 );
 assert.ok(!briefcaseHtml.includes('12345678'), 'No ID document numbers in a file shared with the whole team');
 assert.ok(

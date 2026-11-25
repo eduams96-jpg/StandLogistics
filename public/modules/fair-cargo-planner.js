@@ -349,35 +349,43 @@ export async function openCargoPlannerModal(fid, truckId, fairDataFn, ctx) {
 
     const heightLimitBottomPct = Math.min(100, (plan.vehicleHeight / maxHei) * 100);
 
+    const rulerTicks = [0, 0.25, 0.5, 0.75, 1]
+      .map((f) => Math.round(plan.vehicleLength * f * 10) / 10)
+      .map((m) => `<span>${m}m</span>`)
+      .join('');
+
     return `
       <div class="cgp-plan">
         <div class="cgp-plan-head">
-          <b class="cgp-plan-title">📐 Planta 2D de Chão (Vista Superior: ${plan.vehicleLength}m Comp. × ${plan.vehicleWidth}m Larg.)</b>
-          <span style="font-size:11px;color:${plan.usedFloorLengthM > plan.vehicleLength ? '#dc2626;font-weight:700' : '#475569'}">
-            Comprimento ocupado: <b>${plan.usedFloorLengthM}m</b> / ${plan.vehicleLength}m
-            ${plan.isOverHeight ? ` · <span class="cgp-warn">⚠️ Altura máx. excedida (${plan.maxItemHeightM}m > ${plan.vehicleHeight}m)</span>` : ''}
+          <div>
+            <b class="cgp-plan-title">🚛 Disposição Superior na Galera (${plan.vehicleLength}m × ${plan.vehicleWidth}m)</b>
+            <small class="cgp-plan-sub">1 = Fundo junto à cabine · Último = Portas traseiras (primeiro a descarregar no pavilhão)</small>
+          </div>
+          <span class="cgp-occ-badge ${plan.usedFloorLengthM > plan.vehicleLength ? 'over' : ''}">
+            Ocupado: <b>${plan.usedFloorLengthM}m</b> / ${plan.vehicleLength}m
+            ${plan.isOverHeight ? ` · <span class="cgp-warn">⚠️ Altura ${plan.maxItemHeightM}m > ${plan.vehicleHeight}m</span>` : ''}
           </span>
         </div>
-        <!-- Caixa Planta 2D Superior -->
-        <div class="cgp-top">
-          <div style="position:absolute;left:0;top:0;bottom:0;width:${truckBoxPct}%;background:#ffffff;border-right:2px dashed #dc2626;box-sizing:border-box"></div>
-          <div class="cgp-label-left">CABINE / FUNDO (0m)</div>
-          <div class="cgp-label-right">PORTAS (${plan.vehicleLength}m)</div>
-          ${
-            topBlocksHtml ||
-            '<div ' +
-              'class="cgp-nodata">Adiciona ' +
-              'paletes/volumes para visualizar a disposição 2D no camião</div>'
-          }
+        <div class="cgp-trailer-wrap">
+          <div class="cgp-cab"><span>🚛</span><small>CABINE</small></div>
+          <div class="cgp-top">
+            <div class="cgp-bed" style="width:${truckBoxPct}%"></div>
+            <div class="cgp-label-left">FUNDO (0m)</div>
+            <div class="cgp-label-right">PORTAS (${plan.vehicleLength}m)</div>
+            ${
+              topBlocksHtml ||
+              '<div class="cgp-nodata">Adiciona paletes, caixas ou flightcases abaixo para desenhar o plano de carga do camião</div>'
+            }
+          </div>
         </div>
+        <div class="cgp-ruler">${rulerTicks}</div>
 
-        <!-- Corte Lateral de Altura -->
         <div class="cgp-side-head">
-          <b class="cgp-side-title">Corte Lateral de Altura (Teto útil: ${plan.vehicleHeight}m)</b>
-          <small class="cgp-side-max">Altura máxima da carga: <b>${plan.maxItemHeightM || 0}m</b></small>
+          <b class="cgp-side-title">↕️ Perfil Lateral de Altura (Teto útil: ${plan.vehicleHeight}m)</b>
+          <small class="cgp-side-max">Ponto mais alto da carga: <b>${plan.maxItemHeightM || 0}m</b></small>
         </div>
         <div class="cgp-side">
-          <div style="position:absolute;left:0;right:0;bottom:${heightLimitBottomPct}%;border-top:2px dashed #dc2626;z-index:2;pointer-events:none"></div>
+          <div class="cgp-roof-line" style="bottom:${heightLimitBottomPct}%"></div>
           ${sideBlocksHtml}
         </div>
       </div>
@@ -393,18 +401,22 @@ export async function openCargoPlannerModal(fid, truckId, fairDataFn, ctx) {
 
     const ldmColor = plan.isOverLdm ? '#dc2626' : plan.ldmOccupancyPct > 85 ? '#d97706' : '#16a34a';
     const weightColor = plan.isOverWeight ? '#dc2626' : '#2563eb';
+    const fairLabel = d.fair?.name ? ` · ${esc(d.fair.name)}` : '';
 
     return `
-      <div class="modal-head">
+      <div class="modal-head cgp-modal-head">
         <div>
-          <h3>📐 Plano de Carga · LDM & Cubagem</h3>
-          <small>Metros de chão (LDM), peso e volume do camião, com planta 2D da carga.</small>
+          <h3>📐 Plano de Carga${fairLabel}</h3>
+          <small>Planeamento visual 2D de estiva, ocupação da galera, peso e sequência de carga do camião.</small>
         </div>
-        <button class="btn" data-close>Fechar</button>
+        <div class="cgp-head-actions">
+          <button type="button" class="btn" id="cpCopySummaryBtn">📋 Copiar resumo</button>
+          <button class="btn" data-close>Fechar</button>
+        </div>
       </div>
 
-      <div class="cp-toolbar">
-        <label class="cp-f cp-wide"><span>Camião</span>
+      <div class="cp-toolbar cgp-config-bar">
+        <label class="cp-f cp-wide"><span>🚛 Camião / Viatura</span>
           <select id="cpTruckSelect">
             ${trucks
               .map(
@@ -414,81 +426,82 @@ export async function openCargoPlannerModal(fid, truckId, fairDataFn, ctx) {
               .join('')}
           </select>
         </label>
-        <label class="cp-f cp-wide"><span>Tipo de viatura</span>
+        <label class="cp-f cp-wide"><span>Tipologia de galera</span>
           <select id="cpPresetSelect">
             ${VEHICLE_PRESETS.map((vp) => `<option value="${vp.id}" ${vp.id === currentTruck.vehicleType ? 'selected' : ''}>${esc(vp.label)}</option>`).join('')}
           </select>
         </label>
-        <div class="cp-dims" title="As medidas gravam ao sair do campo">
+        <div class="cp-dims" title="As medidas gravam automaticamente ao alterar">
           <label class="cp-f"><span>Comp. (m)</span><input type="number" step="0.05" id="cpCustomLength" value="${plan.vehicleLength}"></label>
           <i>×</i>
           <label class="cp-f"><span>Larg. (m)</span><input type="number" step="0.05" id="cpCustomWidth" value="${plan.vehicleWidth}"></label>
           <i>×</i>
           <label class="cp-f"><span>Alt. (m)</span><input type="number" step="0.05" id="cpCustomHeight" value="${plan.vehicleHeight}"></label>
         </div>
-        <button type="button" class="btn" id="cpCopySummaryBtn">📋 Copiar resumo</button>
       </div>
 
-      <div class="cp-meters">
-        <div class="cp-meter"><span>Metros de chão</span><b
+      <div class="cp-meters cgp-kpi-grid">
+        <div class="cp-meter cgp-kpi-floor"><span>Ocupação de chão</span><b
           style="color:${ldmColor}">${plan.totalLdm} <small>/ ${plan.vehicleLength} m</small></b><div
           class="cp-bar"><i style="width:${Math.min(100, plan.ldmOccupancyPct)}%;background:${ldmColor}"></i>
           </div>
-          <small>${plan.ldmOccupancyPct}% ocupado · livres ${Math.max(0, Math.round((plan.vehicleLength - plan.totalLdm) * 100) / 100)} m</small>
+          <small>${plan.ldmOccupancyPct}% ocupado · folga ${Math.max(0, Math.round((plan.vehicleLength - plan.totalLdm) * 100) / 100)} m</small>
           </div>
-        <div class="cp-meter"><span>Peso</span><b
+        <div class="cp-meter cgp-kpi-weight"><span>Carga útil / Peso</span><b
           style="color:${weightColor}">${plan.totalWeightKg} <small>/ ${plan.vehicleMaxPayload} kg</small></b>
           <div class="cp-bar"><i
           style="width:${Math.min(100, plan.weightOccupancyPct)}%;background:${weightColor}"></i></div>
-          <small>${plan.weightOccupancyPct}% da carga útil</small></div>
-        <div class="cp-meter">
-          <span>Volume</span><b>${plan.totalVolumeM3 ?? 0} <small>/ ${plan.vehicleVolume ?? ''} m³</small></b>
+          <small>${plan.weightOccupancyPct}% da capacidade máxima</small></div>
+        <div class="cp-meter cgp-kpi-vol">
+          <span>Volume & Altura</span><b>${plan.totalVolumeM3 ?? 0} <small>/ ${plan.vehicleVolume ?? ''} m³</small></b>
           <div class="cp-bar"><i
           style="width:${Math.min(100, plan.volumeOccupancyPct)}%;background:#0284c7"></i></div>
-          <small>${__pl(plan.totalVolumesCount, 'volume', 'volumes')} · alt. máx. ${plan.maxItemHeightM || 0} m</small>
+          <small>${__pl(plan.totalVolumesCount, 'volume', 'volumes')} · altura máx. ${plan.maxItemHeightM || 0} m</small>
           </div>
       </div>
 
       ${render2DVisualHtml(plan)}
 
-      <div class="cp-list-head">
-        <h4>Volumes <small>ordem de carga: 1 = fundo do camião → último = porta</small></h4>
+      <div class="cp-list-head cgp-section-head">
+        <h4>📦 Lista de Volumes & Ordem de Estiva <small>1 = fundo da galera → último = portas traseiras</small></h4>
       </div>
-      <form class="cp-add" id="cpAddForm" autocomplete="off">
-        <div class="cp-presets">${CARGO_VOLUME_PRESETS.filter((p) => p.length > 0)
+      <form class="cp-add cgp-add-card" id="cpAddForm" autocomplete="off">
+        <div class="cp-presets"><span class="cgp-preset-lbl">Formatos rápidos:</span>${CARGO_VOLUME_PRESETS.filter(
+          (p) => p.length > 0,
+        )
           .map(
             (p) =>
-              `<button type="button" class="cp-chip" data-cp-preset="${p.id}">${esc(p.label.replace(/\s*\(.*\)$/, ''))}</button>`,
+              `<button type="button" class="cp-chip" data-cp-preset="${p.id}">+ ${esc(p.label.replace(/\s*\(.*\)$/, ''))}</button>`,
           )
           .join('')}</div>
         <div class="cp-add-row">
-          <input id="cpNewTitle" placeholder="Descrição (ex.: Palete painéis)" required>
-          <select id="cpNewProj"><option value="">Geral</option>${(d.project || [])
+          <input id="cpNewTitle" placeholder="Descrição do volume (ex.: Palete painéis, Flightcase LED...)" required>
+          <select id="cpNewProj"><option value="">Stand / Geral da Feira</option>${(d.project || [])
             .map(
               (p) => `<option
             value="${esc(p.id)}">${esc(p.projectName || p.name || 'Stand')}${p.stand ? ` · ${esc(p.stand)}` : ''}</option>`,
             )
             .join('')}</select>
           <label title="Quantidade"><span>Qtd</span><input type="number" id="cpNewQty" value="1" min="1"></label>
-          <label title="Comprimento (m)"><span>C</span><input type="number" step="0.05" id="cpNewLen" value="1.20"></label>
-          <label title="Largura (m)"><span>L</span><input type="number" step="0.05" id="cpNewWid" value="0.80"></label>
-          <label title="Altura por unidade (m)"><span>A</span><input type="number" step="0.05" id="cpNewHei" value="1.40"></label>
-          <label title="Peso por unidade (kg)"><span>kg</span><input type="number" step="1" id="cpNewWeight" value="150"></label>
-          <label class="cp-stack" title="Empilhável em 2 andares"><input type="checkbox" id="cpNewStack"> Empilha</label>
+          <label title="Comprimento (m)"><span>C (m)</span><input type="number" step="0.05" id="cpNewLen" value="1.20"></label>
+          <label title="Largura (m)"><span>L (m)</span><input type="number" step="0.05" id="cpNewWid" value="0.80"></label>
+          <label title="Altura por unidade (m)"><span>A (m)</span><input type="number" step="0.05" id="cpNewHei" value="1.40"></label>
+          <label title="Peso por unidade (kg)"><span>Peso (kg)</span><input type="number" step="1" id="cpNewWeight" value="150"></label>
+          <label class="cp-stack" title="Empilhável em 2 camadas"><input type="checkbox" id="cpNewStack"> Empilhável</label>
           <button class="btn primary" id="cpAddVolumeBtn">+ Adicionar</button>
         </div>
       </form>
 
-      <div class="cp-table-wrap">
+      <div class="cp-table-wrap cgp-table-card">
         <table class="cp-table">
           <thead>
             <tr>
-              <th class="cgp-th-order">Ordem</th>
+              <th class="cgp-th-order">Estiva</th>
               <th>Volume / Descrição</th>
               <th>Stand / Destino</th>
-              <th class="cgp-right">Dimensões (C×L×A)</th>
+              <th class="cgp-right">Medidas (C×L×A)</th>
               <th class="cgp-right">Qtd</th>
-              <th class="cgp-right">LDM</th>
+              <th class="cgp-right">Ocupação</th>
               <th class="cgp-right">Peso Tot.</th>
               <th class="cgp-th-actions"></th>
             </tr>

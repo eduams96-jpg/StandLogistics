@@ -1,6 +1,7 @@
 import { extractPhaseDays } from './fair-form-helpers.js';
 import { __pl } from './fair-page/pl.js';
-// Stand Logistics — Clonagem de Stand na Mesma Feira & Exportação de "Mala Digital Offline" (.html autocontido)
+import { missionInstructionsAndDocsTabHtml, bindInstructionsAndDocsTab } from './fair-sheet-docs.js';
+// Stand Logistics — Clonagem de Stand na Mesma Feira & Ficha de Feira Unificada (.html offline / PDF / WhatsApp / Docs)
 
 export async function cloneProjectWithBudgets(projectId, fairId, opts = {}, api) {
   const srcProj = opts.sourceProject || (await api('/records/project/' + encodeURIComponent(projectId))).item;
@@ -128,9 +129,22 @@ export function briefcaseSectionsHtml(
   const wm = new Map((d.workers || []).map((w) => [String(w.id), w]));
   const projects = d.project || [];
   const team = (d.fair_team || []).map((t) => ({ ...t, worker: wm.get(String(t.workerId)) || {} }));
+  const isLeader = (x) =>
+    /(chefe|respons[aá]vel|l[ií]der|gestor|coordenador)/i.test(String(x.role || x.worker?.role || ''));
+  const orderedTeam = [...team.filter(isLeader), ...team.filter((x) => !isLeader(x))];
   const travels = d.travel || [];
   const stays = d.accommodation || [];
   const trucks = d.truck || [];
+  const docsAll = d.fair_transport_doc || [];
+  const cars = docsAll.filter(
+    (v) => v.docType === 'support_van' && /aluguer/i.test(String(v.ownership || '')),
+  );
+  const accessDocs = docsAll.filter(
+    (td) =>
+      td.docType !== 'freight_quote' &&
+      !(td.docType === 'support_van' && /aluguer/i.test(String(td.ownership || ''))),
+  );
+  const checklist = d.fair_checklist || [];
   const contacts = d.contact || [];
   const names = (ids) =>
     (ids || [])
@@ -168,8 +182,9 @@ export function briefcaseSectionsHtml(
     counts: {
       projects: projects.length,
       team: team.length,
-      travel: travels.length + stays.length,
-      trucks: trucks.length,
+      travel: travels.length + stays.length + cars.length,
+      trucks: trucks.length + accessDocs.length,
+      docs: (d.files || []).length,
     },
     stands: `
     <h2>Datas e horários</h2>
@@ -179,6 +194,11 @@ export function briefcaseSectionsHtml(
       ${phaseCard('Feira', eventDays, '')}
       ${phaseCard('Desmontagem', extractPhaseDays(f, 'dismantle', 'dismantleStart', 'dismantleEnd'))}
     </div>
+    ${
+      f.missionInstructions
+        ? `<h2>📝 Instruções Específicas da Feira</h2><div class="instr-box"><p>${esc(f.missionInstructions).replace(/\n/g, '<br>')}</p></div>`
+        : ''
+    }
     <h2>Stands / Projetos (${projects.length})</h2>
     <table>
       <thead><tr><th>Stand / Projeto</th><th>Cliente</th><th>Pavilhão</th><th>N.º Stand</th><th>Notas</th></tr></thead>
@@ -196,15 +216,41 @@ export function briefcaseSectionsHtml(
             : '<tr><td colspan="5">Sem stands registados.</td></tr>'
         }
       </tbody>
-    </table>`,
+    </table>${
+      checklist.length
+        ? `<h2>Checklist de Carga &amp; Material (${checklist.length})</h2>
+    <table><thead><tr><th>Fase</th><th>Categoria</th><th>Item</th><th>Qtd</th><th>Estado</th></tr></thead><tbody>
+    ${checklist
+      .map(
+        (c) =>
+          `<tr><td>${esc(c.stage || 'Geral')}</td><td>${esc(c.category || '—')}</td>` +
+          `<td><b>${esc(c.title || '—')}</b>${c.notes ? `<br><small>${esc(c.notes)}</small>` : ''}</td>` +
+          `<td>${esc(c.quantity || '—')}</td><td>${c.checked ? '☑ Conferido' : '☐ Pendente'}</td></tr>`,
+      )
+      .join('')}</tbody></table>`
+        : ''
+    }`,
     team: `
+    ${
+      orderedTeam.some(isLeader)
+        ? `<div class="card"><b>⭐ Responsável no Terreno:</b> ${orderedTeam
+            .filter(isLeader)
+            .map(
+              (l) =>
+                `${esc(l.worker.name)} (${esc(l.role || l.worker.role || 'Chefe')})${
+                  l.worker.phone ? ` · <a href="tel:${esc(l.worker.phone)}">${esc(l.worker.phone)}</a>` : ''
+                }`,
+            )
+            .join(' | ')}</div>`
+        : ''
+    }
     <h2>Equipa no terreno (${team.length})</h2>
     <table>
       <thead><tr><th>Nome</th><th>Função</th><th>Empresa</th><th>Telefone</th></tr></thead>
       <tbody>
         ${
-          team.length
-            ? team
+          orderedTeam.length
+            ? orderedTeam
                 .map((t) => {
                   const w = t.worker;
                   return `<tr><td><b>${esc(w.name || 'Trabalhador')}</b></td>
@@ -237,7 +283,31 @@ export function briefcaseSectionsHtml(
             : '<tr><td colspan="4">Sem contactos adicionais.</td></tr>'
         }
       </tbody>
-    </table>`,
+    </table>${
+      orderedTeam.some((t) =>
+        (d.files || []).some(
+          (a) =>
+            String(a.worker_id || '') === String(t.workerId) ||
+            (a.entity_type === 'worker' && String(a.entity_id || '') === String(t.workerId)),
+        ),
+      )
+        ? `<h2>Documentos por Trabalhador</h2>
+    <table><thead><tr><th>Trabalhador</th><th>Ficheiros Anexados</th></tr></thead><tbody>
+    ${orderedTeam
+      .map((t) => {
+        const docs = (d.files || []).filter(
+          (a) =>
+            String(a.worker_id || '') === String(t.workerId) ||
+            (a.entity_type === 'worker' && String(a.entity_id || '') === String(t.workerId)),
+        );
+        if (!docs.length) return '';
+        return `<tr><td><b>${esc(t.worker.name || 'Trabalhador')}</b></td><td>${docs
+          .map((a) => esc(a.file_name))
+          .join(' · ')}</td></tr>`;
+      })
+      .join('')}</tbody></table>`
+        : ''
+    }`,
     travel: `
     <h2>Viagens (${travels.length})</h2>
     <table>
@@ -246,14 +316,16 @@ export function briefcaseSectionsHtml(
         ${
           travels.length
             ? travels
-                .map(
-                  (tr) => `<tr><td><b>${esc(tr.type || 'Viagem')}</b></td>
-          <td>${fmtDate(tr.date)}${tr.time ? ` · ${esc(tr.time)}` : ''}</td><td>${esc(tr.company || '—')}</td>
+                .map((tr) => {
+                  const mainT = [tr.time, tr.arrivalTime].filter(Boolean).join('-');
+                  const stop = tr.stopover ? ` (via ${tr.stopover})` : '';
+                  return `<tr><td><b>${esc(tr.type || 'Viagem')}</b></td>
+          <td>${fmtDate(tr.date)}${mainT ? ` · ${esc(mainT)}` : ''}</td><td>${esc(tr.company || '—')}</td>
           <td><b>${esc(String(tr.flightNumber || tr.flight || '').replace(/^voo\s*/i, '') || '—')}</b></td>
-          <td><b>${esc(tr.origin || tr.from || '—')} → ${esc(tr.destination || tr.to || '—')}</b></td>
+          <td><b>${esc(tr.origin || tr.from || '—')} → ${esc(stop)}${esc(tr.destination || tr.to || '—')}</b></td>
           <td>${names(tr.workerIds || [tr.workerId])}</td>
-          </tr>`,
-                )
+          </tr>`;
+                })
                 .join('')
             : '<tr><td colspan="6">Sem viagens registadas.</td></tr>'
         }
@@ -294,7 +366,21 @@ export function briefcaseSectionsHtml(
             : '<tr><td colspan="5">Sem alojamento registado.</td></tr>'
         }
       </tbody>
-    </table>`,
+    </table>${
+      cars.length
+        ? `<h2>Rent-a-car (${cars.length})</h2>
+    <table><thead><tr><th>Empresa / Viatura</th><th>Levantamento</th><th>Entrega</th><th>Ref.</th></tr></thead><tbody>
+    ${cars
+      .map(
+        (c) =>
+          `<tr><td><b>${esc(c.rentalCompany || 'Rent-a-car')}</b>${c.vanType ? `<br><small>${esc(c.vanType)}</small>` : ''}</td>` +
+          `<td>${fmtDate(c.pickupDate)}${c.pickupTime ? ` · ${esc(c.pickupTime)}` : ''}${c.pickupLocation ? `<br><small>${esc(c.pickupLocation)}</small>` : ''}</td>` +
+          `<td>${fmtDate(c.returnDate)}${c.returnTime ? ` · ${esc(c.returnTime)}` : ''}${c.returnLocation ? `<br><small>${esc(c.returnLocation)}</small>` : ''}</td>` +
+          `<td>${esc(c.rentalRef || '—')}</td></tr>`,
+      )
+      .join('')}</tbody></table>`
+        : ''
+    }`,
     trucks: `
     <h2>Camiões e viaturas (${trucks.length})</h2>
     <table>
@@ -314,7 +400,19 @@ export function briefcaseSectionsHtml(
             : '<tr><td colspan="5">Sem viaturas registadas.</td></tr>'
         }
       </tbody>
-    </table>`,
+    </table>${
+      accessDocs.length
+        ? `<h2>Guias &amp; Documentação de Acesso (${accessDocs.length})</h2>
+    <table><thead><tr><th>Tipo</th><th>Ref.</th><th>Matrícula</th><th>Condutor</th><th>Notas</th></tr></thead><tbody>
+    ${accessDocs
+      .map(
+        (td) =>
+          `<tr><td>${esc(td.docType || 'Doc')}</td><td><b>${esc(td.ref || '—')}</b></td>` +
+          `<td>${esc(td.plate || '—')}</td><td>${esc(td.driver || '—')}</td><td>${esc(td.notes || '—')}</td></tr>`,
+      )
+      .join('')}</tbody></table>`
+        : ''
+    }`,
   };
 }
 
@@ -330,7 +428,7 @@ export function buildOfflineBriefcaseHtml(
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mala da Feira — ${esc(f.name || 'Feira')}</title>
+<title>Ficha de Feira — ${esc(f.name || 'Feira')}</title>
 <style>
   *{box-sizing:border-box}
   body{font:13px "Segoe UI",Arial,sans-serif;color:#0f172a;background:#f1f5f9;margin:0;padding:16px}
@@ -359,6 +457,8 @@ export function buildOfflineBriefcaseHtml(
   .card li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px dashed #e2e8f0}
   .card li:first-child{border-top:0}
   .card em{font-style:normal;color:#475569;white-space:nowrap}
+  .instr-box{background:#eff6ff;border:1px solid #bfdbfe;border-left:4px solid #2563eb;border-radius:8px;padding:12px 14px;margin-bottom:18px;text-align:left}
+  .instr-box p{margin:0;color:#1e293b;line-height:1.5;font-size:13px}
   .muted{color:#94a3b8;margin:8px 0 0}
   @media (max-width:760px){.grid{grid-template-columns:1fr 1fr}}
   @media print{
@@ -391,8 +491,8 @@ export function buildOfflineBriefcaseHtml(
   <div class="tabs">
     <button class="tab-btn active" onclick="showTab('tab1',this)">📐 Stands & Datas (${c.projects})</button>
     <button class="tab-btn" onclick="showTab('tab2',this)">👷 Equipa & Contactos (${c.team})</button>
-    <button class="tab-btn" onclick="showTab('tab3',this)">✈️ Viagens & Hotel (${c.travel})</button>
-    <button class="tab-btn" onclick="showTab('tab4',this)">🚛 Camiões (${c.trucks})</button>
+    <button class="tab-btn" onclick="showTab('tab3',this)">✈️ Viagens &amp; Hotel (${c.travel})</button>
+    <button class="tab-btn" onclick="showTab('tab4',this)">🚛 Camiões &amp; Acessos (${c.trucks})</button>
   </div>
 
   <div id="tab1" class="pane active">
@@ -431,7 +531,7 @@ export function formatBriefcaseWhatsAppText(d = {}, fmtDate = (v) => v || '—')
   const stays = d.accommodation || [];
   const trucks = d.truck || [];
   const lines = [];
-  lines.push(`💼 *MALA OPERACIONAL COMPLETA — ${f.name || 'Feira'}*`);
+  lines.push(`📋 *FICHA DE FEIRA — ${f.name || 'Feira'}*`);
   lines.push(`📍 *Local:* ${[f.venue, f.city, f.country].filter(Boolean).join(' · ') || '—'}`);
   if (f.address) lines.push(`🗺️ *Morada:* ${f.address}`);
   lines.push(
@@ -500,12 +600,15 @@ export function formatBriefcaseWhatsAppText(d = {}, fmtDate = (v) => v || '—')
     });
   }
 
+  if (f.missionInstructions) {
+    lines.push(`\n📝 *INSTRUÇÕES:*\n${f.missionInstructions}`);
+  }
   return lines.join('\n');
 }
 
-export async function exportOfflineBriefcase(fid, fairDataFn, ctx) {
+export async function exportOfflineBriefcase(fid, fairDataFn, ctx, overrideData = null) {
   const { esc, fmtDate, downloadText, toast } = ctx;
-  const d = await fairDataFn(fid);
+  const d = overrideData || (await fairDataFn(fid));
   const html = buildOfflineBriefcaseHtml(d, { esc, fmtDate });
   const safeSlug =
     String(d.fair?.name || 'feira')
@@ -514,45 +617,76 @@ export async function exportOfflineBriefcase(fid, fairDataFn, ctx) {
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '') || 'feira';
-  const fileName = `mala-digital-${safeSlug}-${new Date().toISOString().slice(0, 10)}.html`;
+  const fileName = `ficha-feira-${safeSlug}-${new Date().toISOString().slice(0, 10)}.html`;
   if (downloadText) {
     downloadText(fileName, html, 'text/html;charset=utf-8');
   }
-  toast(`💼 Mala Digital Offline exportada (${fileName})!`);
+  toast(`📋 Ficha de Feira offline exportada (${fileName})!`);
   return { fileName, bytes: html.length };
 }
 
 export async function openOfflineBriefcaseModal(fid, fairDataFn, ctx) {
-  const { $, $$, esc, fmtDate, modal, toast } = ctx;
-  const d = await fairDataFn(fid);
-  const f = d.fair || {};
-  const wm = new Map((d.workers || []).map((w) => [String(w.id), w]));
-  const projects = d.project || [];
-  const team = (d.fair_team || []).map((t) => ({ ...t, worker: wm.get(String(t.workerId)) || {} }));
-  const travels = d.travel || [];
-  const stays = d.accommodation || [];
-  const trucks = d.truck || [];
-  const checklist = d.fair_checklist || [];
+  const { $, $$, api, esc, fmtDate, modal, toast, openFairDetail } = ctx;
+  let d = await fairDataFn(fid);
   let activePane = 'p1';
-  const sec = briefcaseSectionsHtml(d, { esc, fmtDate });
+  let draftInstructions = String(d.fair?.missionInstructions || '');
+
+  const effectiveData = () => ({
+    ...d,
+    fair: { ...(d.fair || {}), missionInstructions: draftInstructions.trim() },
+  });
+
+  const clearDirty = () => {
+    const box = $('#modalContainer');
+    if (box) delete box.dataset.dirty;
+  };
+
+  const syncDraftInstructions = async () => {
+    const trimmed = draftInstructions.trim();
+    const saved = String(d.fair?.missionInstructions || '').trim();
+    if (trimmed === saved) {
+      clearDirty();
+      return;
+    }
+    const f = d.fair || {};
+    await api('/records/fair/' + encodeURIComponent(fid), {
+      method: 'PATCH',
+      json: { ...f, missionInstructions: trimmed },
+    });
+    d.fair = { ...f, missionInstructions: trimmed };
+    clearDirty();
+    if (openFairDetail) openFairDetail(fid);
+  };
+
+  modal(`
+    <div class="modal-head ux-modal-head-dark">
+      <div>
+        <h3 class="ux-modal-title-dark">📋 Ficha de Feira — ${esc(d.fair?.name || 'Feira')}</h3>
+        <small class="ux-modal-sub-dark">Stands, equipa, viagens, camiões, instruções à mão e documentos por trabalhador (PDF, WhatsApp ou Offline).</small>
+      </div>
+      <button class="btn" data-close>Fechar</button>
+    </div>
+    <div id="mbModalRoot"></div>
+  `);
 
   const renderModal = () => {
-    modal(`
-      <div class="modal-head ux-modal-head-dark">
-        <div>
-          <h3 class="ux-modal-title-dark">💼 Mala Operacional da Feira — ${esc(f.name || 'Feira')}</h3>
-          <small class="ux-modal-sub-dark">Consulta por botões abaixo ou envia em <b>PDF (ideal para WhatsApp no telemóvel)</b>, <b>Texto WhatsApp</b> ou <b>HTML interativo</b>.</small>
-        </div>
-        <button class="btn" data-close>Fechar</button>
-      </div>
-
+    const cur = effectiveData();
+    const sec = briefcaseSectionsHtml(cur, { esc, fmtDate });
+    const bodyHtml =
+      activePane === 'p5'
+        ? missionInstructionsAndDocsTabHtml(cur, { esc })
+        : sec[{ p1: 'stands', p2: 'team', p3: 'travel', p4: 'trucks' }[activePane] || 'stands'];
+    const root = $('#mbModalRoot');
+    if (!root) return;
+    root.innerHTML = `
       <div class="ux-row-between fob-toolbar">
         <div class="ux-btn-row-wrap">
           ${[
             ['p1', '📐 Stands & Datas', sec.counts.projects],
             ['p2', '👷 Equipa & Contactos', sec.counts.team],
-            ['p3', '✈️ Viagens & Hotel', sec.counts.travel],
-            ['p4', '🚛 Camiões', sec.counts.trucks],
+            ['p3', '✈️ Viagens, Hotel & Carros', sec.counts.travel],
+            ['p4', '🚛 Camiões & Acessos', sec.counts.trucks],
+            ['p5', '📝 Instruções & Docs', sec.counts.docs],
           ]
             .map(
               ([id, label, n]) =>
@@ -563,22 +697,42 @@ export async function openOfflineBriefcaseModal(fid, fairDataFn, ctx) {
         <div class="fob-actions">
           <button type="button" class="btn primary" id="mbPdfBtn" title="Abre documento pronto a guardar em PDF para enviar no WhatsApp (abre direto em qualquer telemóvel)">📄 Guardar PDF</button>
           <button type="button" class="btn fob-wa-btn" id="mbWaBtn">📲 Texto WhatsApp</button>
-          <button type="button" class="btn" id="mbHtmlBtn" title="Descarrega ficheiro .html com botões para computador/browser">💻 Ficheiro .html</button>
+          <button type="button" class="btn" id="mbHtmlBtn" title="Descarrega ficheiro .html offline para computador/telemóvel">💻 Ficheiro .html</button>
         </div>
       </div>
 
-      <div class="mb-content">${sec[{ p1: 'stands', p2: 'team', p3: 'travel', p4: 'trucks' }[activePane] || 'stands']}</div>
-    `);
+      <div class="mb-content" id="mbSheetHost">${bodyHtml}</div>
+    `;
 
-    $$('[data-mb-tab]').forEach((b) => {
+    $$('#mbModalRoot [data-mb-tab]').forEach((b) => {
       b.onclick = () => {
         activePane = b.dataset.mbTab;
         renderModal();
+        clearDirty();
       };
     });
 
+    if (activePane === 'p5') {
+      bindInstructionsAndDocsTab($('#mbSheetHost'), {
+        fid,
+        d: cur,
+        ctx,
+        onDraftChange: (txt) => {
+          draftInstructions = String(txt ?? '');
+        },
+        reloadModal: async () => {
+          d = await fairDataFn(fid);
+          draftInstructions = String(d.fair?.missionInstructions || '');
+          renderModal();
+          clearDirty();
+        },
+      });
+    }
+
     $('#mbPdfBtn').onclick = () => {
-      const html = buildOfflineBriefcaseHtml(d, { esc, fmtDate });
+      const snap = effectiveData();
+      syncDraftInstructions().catch(() => {});
+      const html = buildOfflineBriefcaseHtml(snap, { esc, fmtDate });
       const w = window.open('about:blank', '_blank');
       if (!w) return toast('Permite a abertura de janelas para gerar o PDF.');
       w.document.open();
@@ -602,12 +756,16 @@ export async function openOfflineBriefcaseModal(fid, fairDataFn, ctx) {
     };
 
     $('#mbWaBtn').onclick = () => {
-      const text = formatBriefcaseWhatsAppText(d, fmtDate);
+      const snap = effectiveData();
+      syncDraftInstructions().catch(() => {});
+      const text = formatBriefcaseWhatsAppText(snap, fmtDate);
       window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(text), '_blank');
     };
 
     $('#mbHtmlBtn').onclick = () => {
-      exportOfflineBriefcase(fid, fairDataFn, ctx);
+      const snap = effectiveData();
+      syncDraftInstructions().catch(() => {});
+      exportOfflineBriefcase(fid, fairDataFn, ctx, snap);
     };
   };
 

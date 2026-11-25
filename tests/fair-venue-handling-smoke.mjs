@@ -1,17 +1,10 @@
 import assert from 'node:assert/strict';
 import {
-  FORKLIFT_TONNAGES,
-  HANDLING_STAGES,
   buildVenueHandlingModel,
   formatDockGuideWhatsAppText,
 } from '../public/modules/fair-venue-handling.js';
 
-// 1. Validar Constantes
-assert.ok(FORKLIFT_TONNAGES.length >= 4, 'Deve conter opções de tonelagem de empilhador');
-assert.ok(HANDLING_STAGES.includes('Descarga / Entrada'));
-assert.ok(HANDLING_STAGES.includes('Desmontagem (Saída)'));
-
-// 2. Modelo de Logística de Pavilhão
+// 1. Modelo de Empilhadores (Time-Slots & Vazios / Full Goods)
 const mockFair = {
   id: 'f_1',
   name: 'Batimat Paris 2026',
@@ -37,27 +30,18 @@ const mockTransportDocs = [
     notes: 'Seguir sinalização para Camiões Pesados',
   },
   {
-    id: 'doc_2',
-    docType: 'handling_empilhador',
-    stage: 'Descarga / Entrada',
-    serviceType: 'Empilhador Todo-o-Terreno',
-    tonnage: '3.5t (Padrão)',
-    supplierName: 'Clamageran Foirex',
-    date: '2026-11-02',
-    startTime: '08:30',
-    endTime: '11:00',
-    ref: 'PO-2026-901',
-  },
-  {
     id: 'doc_3',
-    docType: 'empties_vazios',
-    labelCount: 6,
-    packageType: 'Caixas de Madeira & Racks de Perfis',
+    docType: 'Guarda de Empties (Vazios)',
+    storageKind: 'Empties (Vazios)',
     volumeM3: 14.5,
     storageCompany: 'Schenker Fairs Empties Depot',
-    pickupLocation: 'Stand Hall 4 / C12',
-    emptiesTagCode: 'EMPTY-PARIS-042',
-    isReturned: false,
+  },
+  {
+    id: 'doc_4',
+    docType: 'Guarda de Full Goods',
+    storageKind: 'Full Goods',
+    volumeM3: 8.0,
+    storageCompany: 'DHL Trade Fairs',
   },
 ];
 
@@ -73,15 +57,12 @@ assert.equal(model.timeSlots[0].gate, 'Porte D');
 assert.equal(model.timeSlots[0].plate, '88-ZZ-99');
 assert.equal(model.timeSlots[0].bookingRef, 'V-PASS-8849');
 
-assert.equal(model.handlingServices.length, 1);
-assert.equal(model.handlingServices[0].tonnage, '3.5t (Padrão)');
-assert.equal(model.handlingServices[0].supplierName, 'Clamageran Foirex');
+assert.equal(model.emptiesStorage.length, 2);
+assert.equal(model.emptiesStorage[0].storageKind, 'Empties (Vazios)');
+assert.equal(model.emptiesStorage[1].storageKind, 'Full Goods');
+assert.equal(model.totalEmptiesVolumeM3, 22.5);
 
-assert.equal(model.emptiesStorage.length, 1);
-assert.equal(model.totalEmptiesLabels, 6);
-assert.equal(model.totalEmptiesVolumeM3, 14.5);
-
-// 3. Formatação WhatsApp do Guia de Acesso ao Cais
+// 2. Formatação WhatsApp do Guia de Acesso ao Cais
 const slot = model.timeSlots[0];
 const truck = mockTrucks[0];
 const whatsappText = formatDockGuideWhatsAppText({ fair: mockFair, slot, truck });

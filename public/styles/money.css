@@ -1,32 +1,122 @@
 /* Ficha da Feira › Apuramento de Custos (fair-page/sections/finance.js): resumo com 5 valores, tabela por
    rubrica e as linhas de cada rubrica abertas no próprio sítio (finance-bind.js). */
-.money-section .money-summary {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+.money-section .card-head {
+  align-items: flex-start;
+  gap: 12px;
   margin-bottom: 12px;
+}
+.money-section .money-summary {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.money-section .money-summary > div {
+  padding: 10px 12px;
+  border: 1px solid var(--sl-border, #e2e8f0);
+  border-top: 3px solid #94a3b8;
+  border-radius: 10px;
+  background: var(--sl-surface-soft, #f8fafc);
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.money-section .money-summary > div:nth-child(1) {
+  border-top-color: #2563eb;
+}
+.money-section .money-summary > div:nth-child(2) {
+  border-top-color: #0284c7;
+}
+.money-section .money-summary > div:nth-child(3) {
+  border-top-color: #475569;
+}
+.money-section .money-summary > div:nth-child(4) {
+  border-top-color: #d97706;
+}
+.money-section .money-summary > div:nth-child(5) {
+  border-top-color: #16a34a;
+}
+.money-section .money-summary > div span {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--muted, #64748b);
+}
+.money-section .money-summary > div b {
+  font-size: 16px;
+  line-height: 1.25;
+}
+.money-section .money-summary > div b.bad {
+  color: var(--bad, #b91c1c);
+}
+.money-section .money-summary > div b.good {
+  color: var(--good, #15803d);
 }
 .money-table {
   max-height: none;
+  border: 1px solid var(--sl-border, #e2e8f0);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--sl-surface, #fff);
 }
 .money-grid {
-  grid-template-columns: minmax(220px, 1.8fr) repeat(4, minmax(110px, 1fr));
+  display: grid;
+  grid-template-columns: minmax(170px, 1.8fr) repeat(4, minmax(92px, 1fr));
+  gap: 8px;
+  align-items: center;
+}
+.money-table .row.head.money-grid {
+  background: var(--sl-surface-soft, #f1f5f9);
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--sl-border, #e2e8f0);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--muted, #475569);
 }
 .money-num {
   text-align: right;
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+}
+.money-num.good {
+  color: var(--good, #15803d);
+  font-weight: 700;
+}
+.money-num.bad {
+  color: var(--bad, #b91c1c);
+  font-weight: 700;
 }
 .money-input {
-  width: 110px;
-  padding: 4px 6px;
-  border: 1px solid #cbd5e1;
-  border-radius: 4px;
+  width: 100%;
+  max-width: 108px;
+  height: 30px;
+  padding: 4px 8px;
+  border: 1px solid var(--sl-border-strong, #cbd5e1);
+  border-radius: 6px;
   text-align: right;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  box-sizing: border-box;
 }
 .money-rubric {
-  border-top: 1px solid var(--line, #f0f3f6);
+  border-top: 1px solid var(--line, #e2e8f0);
+}
+.money-rubric:first-of-type {
+  border-top: 0;
 }
 .money-rubric > .row {
   border-top: 0;
-  padding: 6px 10px;
+  padding: 7px 10px;
+  transition: background 0.12s ease;
+}
+.money-rubric > .row:hover {
+  background: var(--sl-surface-soft, #f8fafc);
 }
 .money-name {
   display: flex;
@@ -155,6 +245,13 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .money-line {
-    grid-template-columns: minmax(160px, 1fr) minmax(110px, 1fr) auto;
+    grid-template-columns: minmax(140px, 1fr) minmax(96px, 1fr) auto;
   }
 }
+.rubrics-mgr-note{padding:10px 12px;border-radius:8px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;font-size:12px;margin-bottom:10px}
+body.theme-dark .rubrics-mgr-note{background:rgba(37,99,235,0.16);border-color:#1d4ed8;color:#bfdbfe}
+.rubrics-mgr-list{display:grid;gap:8px;max-height:52vh;overflow-y:auto;margin-bottom:10px}
+.rubrics-mgr-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.rubrics-mgr-row input{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid var(--border,#cbd5e1);border-radius:8px;font-size:13px;background:var(--surface,#fff);color:var(--text,#0f172a)}
+.rubrics-mgr-foot{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:10px;border-top:1px solid var(--border,#e2e8f0)}
+.rubrics-mgr-foot-left{display:flex;gap:8px;flex-wrap:wrap}

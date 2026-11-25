@@ -1,5 +1,4 @@
 // Formulários de cotação de frete: editor da cotação, desvios reais e texto de WhatsApp.
-import { comboInputHtml, bindComboFields, rememberDynamicValue } from '../fair-form-helpers.js';
 import { voltaIncluida } from './quotes.js';
 
 export function formatFreightQuoteWhatsAppText({ fair = {}, quote = {} } = {}) {
@@ -42,6 +41,9 @@ export function openQuoteEditor({ quote = null, ctx, fid, fair = {}, supplierNam
       : voltaIncluida(quote)
     : false;
   const curLdm = quote?.ldm || (curVehicle === '1 FTL (13.6 LDM)' ? 13.6 : '');
+  const carrierOptions = [
+    ...new Set((supplierNames || []).map((x) => String(x || '').trim()).filter(Boolean)),
+  ];
 
   modal(`<div class="modal-head">
     <h3>${quote ? 'Editar Cotação de Frete' : 'Nova Cotação de Frete'}</h3>
@@ -49,14 +51,14 @@ export function openQuoteEditor({ quote = null, ctx, fid, fair = {}, supplierNam
   </div>
   <form id="freightQuoteForm" class="form fqt-form">
     <label class="full">Transportadora / Fornecedor
-      ${comboInputHtml({
-        id: 'fqCarrier',
-        value: quote?.carrier || '',
-        options: supplierNames,
-        placeholder: 'Seleciona da lista (▾) ou escreve nova transportadora',
-        esc,
-        attrs: 'required',
-      })}
+      <div class="combo-field" data-fq-carrier-combo>
+        <input id="fqCarrier" name="fq_carrier_noautofill" value="${esc(quote?.carrier || '')}"
+          placeholder="Seleciona fornecedor registado (▾) ou escreve transportadora" required autocomplete="new-password">
+        <button type="button" class="combo-arrow-btn" id="fqCarrierToggle" title="Ver fornecedores registados" tabindex="-1">▾</button>
+        <div class="combo-dropdown hidden" id="fqCarrierMenu">
+          ${carrierOptions.map((x) => `<button type="button" class="combo-option" data-fq-opt="${esc(x)}">${esc(x)}</button>`).join('')}
+        </div>
+      </div>
     </label>
     <label>Tipo de Viatura
       <select id="fqVehicle">
@@ -64,7 +66,7 @@ export function openQuoteEditor({ quote = null, ctx, fid, fair = {}, supplierNam
         <option value="Grupagem" ${curVehicle === 'Grupagem' ? 'selected' : ''}>Grupagem</option>
       </select>
     </label>
-    <label id="fqLdmWrap" style="${curVehicle === 'Grupagem' ? '' : 'display:none'}">Metros de Chão (LDM)
+    <label id="fqLdmWrap"${curVehicle === 'Grupagem' ? '' : ' hidden'}>Metros de Chão (LDM)
       <input id="fqLdm" type="number" step="0.1" value="${esc(curLdm)}" placeholder="Ex: 4.8">
     </label>
     <label>Valor Exportação (€)
@@ -87,7 +89,7 @@ export function openQuoteEditor({ quote = null, ctx, fid, fair = {}, supplierNam
     </label>
     <label class="full fqt-check-row">
       <input id="fqIncludesReturn" type="checkbox" class="fqt-check" ${includesReturn ? 'checked' : ''}>
-      <span>Volta incluída no preço</span>
+      <span>Volta incluída no preço <small class="fqt-check-hint">(o valor acima já inclui ida e volta)</small></span>
     </label>
     <label class="full">Itinerário / Paragens
       <input id="fqRoute" value="${esc(quote?.route || `${fair.city || 'Destino'} (Exportação e Importação)`)}" placeholder="Ex: Portugal → Feira (Exportação) + Retorno (Importação)">
@@ -101,7 +103,50 @@ export function openQuoteEditor({ quote = null, ctx, fid, fair = {}, supplierNam
     </div>
   </form>`);
 
-  bindComboFields($('#freightQuoteForm'), $$);
+  const carrierIn = $('#fqCarrier');
+  const carrierToggle = $('#fqCarrierToggle');
+  const carrierMenu = $('#fqCarrierMenu');
+  if (carrierIn && carrierToggle && carrierMenu) {
+    const paintMenu = (filter = '') => {
+      const q = String(filter || '')
+        .trim()
+        .toLowerCase();
+      const filtered = q ? carrierOptions.filter((x) => x.toLowerCase().includes(q)) : carrierOptions;
+      carrierMenu.innerHTML = filtered.length
+        ? filtered
+            .map(
+              (x) => `<button type="button" class="combo-option" data-fq-opt="${esc(x)}">${esc(x)}</button>`,
+            )
+            .join('')
+        : '<div class="combo-empty">Sem fornecedor registado correspondente — o nome escrito será usado apenas nesta cotação</div>';
+    };
+    const closeMenu = () => carrierMenu.classList.add('hidden');
+    carrierToggle.onmousedown = (e) => e.preventDefault();
+    carrierToggle.onclick = (e) => {
+      e.preventDefault();
+      if (carrierMenu.classList.contains('hidden')) {
+        paintMenu('');
+        carrierMenu.classList.remove('hidden');
+        carrierIn.focus();
+      } else closeMenu();
+    };
+    carrierIn.onfocus = () => {
+      paintMenu('');
+      carrierMenu.classList.remove('hidden');
+    };
+    carrierIn.oninput = () => {
+      paintMenu(carrierIn.value);
+      carrierMenu.classList.remove('hidden');
+    };
+    carrierIn.onblur = () => setTimeout(() => document.activeElement !== carrierIn && closeMenu(), 150);
+    carrierMenu.onmousedown = (e) => {
+      const opt = e.target.closest('[data-fq-opt]');
+      if (!opt) return;
+      e.preventDefault();
+      carrierIn.value = opt.dataset.fqOpt;
+      closeMenu();
+    };
+  }
 
   const vehSel = $('#fqVehicle');
   const ldmWrap = $('#fqLdmWrap');
@@ -109,7 +154,7 @@ export function openQuoteEditor({ quote = null, ctx, fid, fair = {}, supplierNam
   if (vehSel && ldmWrap) {
     vehSel.onchange = () => {
       const isGrp = vehSel.value === 'Grupagem';
-      ldmWrap.style.display = isGrp ? '' : 'none';
+      ldmWrap.hidden = !isGrp;
       if (!isGrp && ldmInput) ldmInput.value = '13.6';
       else if (isGrp && ldmInput && ldmInput.value === '13.6') ldmInput.value = '';
     };
@@ -152,7 +197,6 @@ export function openQuoteEditor({ quote = null, ctx, fid, fair = {}, supplierNam
   $('#freightQuoteForm').onsubmit = async (e) => {
     e.preventDefault();
     const carrier = $('#fqCarrier').value.trim();
-    rememberDynamicValue('truckCompany', carrier);
     const vehicleType = $('#fqVehicle').value;
     const ldm = vehicleType === 'Grupagem' ? Number($('#fqLdm')?.value || 0) : 13.6;
     const exportPrice = Number($('#fqExportPrice')?.value || 0);

@@ -40,6 +40,7 @@ const NAV_GROUPS = [
     label: 'Preparar',
     items: [
       { id: 'planning', label: 'Planeamento', icon: Calendar },
+      { id: 'control', label: 'Controlo', icon: Calendar },
       { id: 'team', label: 'Equipa', icon: Users },
       { id: 'travel', label: 'Viagens', icon: Plane },
       { id: 'fleet', label: 'Transportes', icon: Truck },

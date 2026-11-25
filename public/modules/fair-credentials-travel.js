@@ -1,7 +1,12 @@
-import { __pl } from './fair-page/pl.js';
 // Stand Logistics — Matriz de Credenciação no Recinto & Gerador de Viagens / Itinerários Individuais
-
 import { BADGE_STATUSES } from './people/badges.js';
+import {
+  buildTravelAgencyRequestText,
+  buildTravelQuoteRequestText,
+  buildWorkerItineraryText,
+} from './travel-comms-text.js';
+
+export { buildTravelAgencyRequestText, buildWorkerItineraryText };
 
 export function buildCredentialsModel({
   fair = {},
@@ -98,150 +103,6 @@ export function buildCredentialsModel({
   };
 }
 
-export function buildTravelAgencyRequestText(
-  { fair = {}, team = [], workers = [], travels = [] } = {},
-  fmtDate = (v) => v || '—',
-) {
-  const wm = new Map((workers || []).map((w) => [String(w.id), w]));
-  const activeTeam = (team || []).filter((t) => !t.archived);
-  const flights = (travels || []).filter((t) => !t.archived && t.date);
-  const outs = flights
-    .filter((t) => /ida/i.test(t.type || ''))
-    .map((t) => t.date)
-    .sort();
-  const rets = flights
-    .filter((t) => /volta|regresso/i.test(t.type || ''))
-    .map((t) => t.date)
-    .sort();
-  const outDate = outs[0] || fair.anticipationStart || fair.buildStart || fair.eventStart || '';
-  const retDate = rets[rets.length - 1] || fair.dismantleEnd || fair.eventEnd || '';
-
-  const lines = [];
-  lines.push(`✈️ PEDIDO DE COTAÇÃO / EMISSÃO DE VIAGENS — ${fair.name || 'Feira'}`);
-  lines.push('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-  lines.push(`📍 Destino: ${[fair.city, fair.country, fair.venue].filter(Boolean).join(' · ') || '—'}`);
-  lines.push(
-    `📅 ${outs.length || rets.length ? 'Datas dos voos' : 'Datas previstas'}: Ida ${fmtDate(outDate)} → Regresso ${fmtDate(retDate)}`,
-  );
-  lines.push(`👷 Total de Passageiros: ${__pl(activeTeam.length, 'pessoa', 'pessoas')}\n`);
-  lines.push('📋 LISTA NOMINAL DE PASSAGEIROS (DADOS DE DOCUMENTO):');
-
-  activeTeam.forEach((t, idx) => {
-    const w = wm.get(String(t.workerId)) || {};
-    const doc = w.passportNumber
-      ? `Passaporte: ${w.passportNumber}${w.passportExpiry ? ` (Val: ${fmtDate(w.passportExpiry)})` : ''}`
-      : w.ccNumber
-        ? `CC: ${w.ccNumber}${w.ccExpiry ? ` (Val: ${fmtDate(w.ccExpiry)})` : ''}`
-        : 'Documento por confirmar';
-    lines.push(
-      `${idx + 1}. ${w.name || 'Trabalhador'} | ${doc} | Função: ${t.role || w.role || 'Montador'}${w.phone ? ` | Tel: ${w.phone}` : ''}`,
-    );
-  });
-
-  if ((travels || []).length) {
-    lines.push('\n🛫 VOOS / DESLOCAÇÕES JÁ REGISTADOS NA FEIRA:');
-    for (const tr of travels) {
-      const flight = String(tr.flightNumber || tr.flight || '').replace(/^voo\s*/i, '');
-      const route = tr.origin || tr.destination ? ` · ${tr.origin || '?'} → ${tr.destination || '?'}` : '';
-      const pax = (tr.workerIds || [tr.workerId]).filter(Boolean).map((id) => wm.get(String(id))?.name || id);
-      lines.push(
-        `  • ${tr.type || 'Viagem'} ${fmtDate(tr.date)}${tr.time ? ` às ${tr.time}` : ''} ` +
-          `— ${tr.company || 'Companhia'}${flight ? ` ${flight}` : ''}${route}${tr.ref ? ` [Ref: ${tr.ref}]` : ''}${
-            pax.length ? ` ` + `(${pax.length}: ${pax.join(', ')})` : ''
-          }`,
-      );
-    }
-  }
-  lines.push(
-    '\n🧳 Nota: Incluir bagagem de porão / mala de ferramentas conforme aplicável à equipa técnica.',
-  );
-  return lines.join('\n').trim();
-}
-
-export function buildWorkerItineraryText(
-  {
-    fair = {},
-    worker = {},
-    role = '',
-    badgeStatus = '',
-    badgeRef = '',
-    exhibitorBadgeStatus = '',
-    exhibitorBadgeRef = '',
-    travels = [],
-    stays = [],
-    workers = [],
-  } = {},
-  fmtDate = (v) => v || '—',
-) {
-  const wid = String(worker.id || '');
-  const wm = new Map((workers || []).map((w) => [String(w.id), w]));
-  const myTravels = (travels || []).filter(
-    (t) => !t.archived && (t.workerIds || [t.workerId]).map(String).includes(wid),
-  );
-  const myStays = (stays || []).filter((s) => {
-    if (s.archived) return false;
-    const inStay = (s.workerIds || []).map(String).includes(wid);
-    const inRoom = (s.rooms || s.roomRows || []).some((r) => (r.workerIds || []).map(String).includes(wid));
-    return inStay || inRoom;
-  });
-
-  const lines = [];
-  lines.push(`🎫 *ITINERÁRIO INDIVIDUAL DE MISSÃO — ${fair.name || 'Feira'}*`);
-  lines.push(`👷 *Colaborador:* ${worker.name || 'Trabalhador'} (${role || worker.role || 'Equipa'})`);
-  lines.push(`📍 *Destino:* ${[fair.venue, fair.city, fair.country].filter(Boolean).join(' · ') || '—'}`);
-  if (fair.address) lines.push(`🗺️ *Morada Recinto:* ${fair.address}`);
-
-  lines.push('\n✈️ *VIAGENS / VOOS:*');
-  if (myTravels.length) {
-    for (const t of myTravels) {
-      const st = (t.passengerStatus || {})[wid] || 'Confirmada';
-      lines.push(
-        `  • *${t.type || 'Viagem'}:* ${fmtDate(t.date)}${t.time ? ` às ${t.time}` : ''} · ${t.company || '—'}${t.ref ? ` (Ref/Loc: ${t.ref})` : ''} [${st}]`,
-      );
-    }
-  } else {
-    lines.push('  • Sem voo/viagem individual atribuída (ou deslocação em viatura da equipa).');
-  }
-
-  lines.push('\n🏨 *ALOJAMENTO & QUARTO:*');
-  if (myStays.length) {
-    for (const s of myStays) {
-      const rooms = s.rooms || s.roomRows || [];
-      const myRoom = rooms.find((r) => (r.workerIds || []).map(String).includes(wid));
-      const roommates = myRoom
-        ? (myRoom.workerIds || [])
-            .map(String)
-            .filter((id) => id !== wid)
-            .map((id) => wm.get(id)?.name || 'Colega')
-        : [];
-      lines.push(
-        `  • *Hotel:* ${s.hotel || s.hotelName || 'Hotel'}${s.bookingRef ? ` (Reserva: ${s.bookingRef})` : ''}`,
-      );
-      if (s.address) lines.push(`    📍 Morada: ${s.address}`);
-      lines.push(`    📅 Check-in: ${fmtDate(s.checkin)} → Check-out: ${fmtDate(s.checkout)}`);
-      if (myRoom) {
-        lines.push(
-          `    🛏️ Quarto: *${myRoom.label || 'Quarto'} (${myRoom.type || 'TWIN'})*${roommates.length ? ` · Partilha com: ${roommates.join(', ')}` : ' · Individual'}`,
-        );
-      }
-    }
-  } else {
-    lines.push('  • Alojamento ainda por atribuir.');
-  }
-
-  lines.push('\n🪪 *CREDENCIAIS DO RECINTO:*');
-  lines.push(
-    `  • Montagem / Desmontagem: *${badgeStatus || 'Por pedir'}*${badgeRef ? ` (Ref/Passe: ${badgeRef})` : ''}`,
-  );
-  if (exhibitorBadgeStatus && exhibitorBadgeStatus !== 'Não aplicável') {
-    lines.push(
-      `  • Expositor: *${exhibitorBadgeStatus}*${exhibitorBadgeRef ? ` (Ref/Passe: ${exhibitorBadgeRef})` : ''}`,
-    );
-  }
-  lines.push('\nBoa viagem e bom trabalho! 🛠️');
-  return lines.join('\n').trim();
-}
-
 export async function openCredentialsMatrixModal(fid, fairDataFn, ctx) {
   const { $, $$, api, esc, fmtDate, modal, toast, openFairDetail } = ctx;
   let d = await fairDataFn(fid);
@@ -260,9 +121,11 @@ export async function openCredentialsMatrixModal(fid, fairDataFn, ctx) {
         ? 'ok'
         : v === 'Submetido no Portal'
           ? 'sent'
-          : v === 'Não aplicável'
-            ? 'na'
-            : 'todo';
+          : v === 'Pedido'
+            ? 'requested'
+            : v === 'Não aplicável'
+              ? 'na'
+              : 'todo';
     const sel = (cls, label, value) =>
       `<select class="${cls} cred-state" data-state="${stateCls(value)}"
         aria-label="${label}">${BADGE_STATUSES.map(
@@ -423,10 +286,15 @@ export async function openCredentialsMatrixModal(fid, fairDataFn, ctx) {
     });
 
     await Promise.all(ops);
+    const box = $('#modalContainer');
+    if (box) delete box.dataset.dirty;
     toast('Matriz de credenciação guardada com sucesso!');
     d = await fairDataFn(fid);
-    $('#credMatrixHost').innerHTML = renderBody();
-    bindActions();
+    const host = $('#credMatrixHost');
+    if (host) {
+      host.innerHTML = renderBody();
+      bindActions();
+    }
     if (openFairDetail) openFairDetail(fid);
   };
 
@@ -438,9 +306,11 @@ export async function openCredentialsMatrixModal(fid, fairDataFn, ctx) {
           ? 'ok'
           : el.value === 'Submetido no Portal'
             ? 'sent'
-            : el.value === 'Não aplicável'
-              ? 'na'
-              : 'todo';
+            : el.value === 'Pedido'
+              ? 'requested'
+              : el.value === 'Não aplicável'
+                ? 'na'
+                : 'todo';
     };
     if (host)
       host.onchange = (e) => {
@@ -471,33 +341,75 @@ export async function openTravelAgencyAndItinerariesModal(fid, fairDataFn, ctx) 
   const d = await fairDataFn(fid);
   const wm = new Map((d.workers || []).map((w) => [String(w.id), w]));
   const team = (d.fair_team || []).filter((t) => !t.archived);
-  let activeTab = 'agency'; // 'agency' | 'individual'
+  const cars = (d.fair_transport_doc || []).filter(
+    (v) => !v.archived && v.docType === 'support_van' && String(v.ownership || '').includes('Aluguer'),
+  );
+  let activeTab = 'quote'; // 'quote' | 'agency' | 'individual'
+  let previewWorkerId = '';
 
-  const renderContent = () => {
-    const agencyText = buildTravelAgencyRequestText(
+  const getWorkerText = (wid) => {
+    const t = team.find((x) => String(x.workerId) === String(wid)) || {};
+    const w = wm.get(String(wid)) || {};
+    return buildWorkerItineraryText(
       {
         fair: d.fair,
-        team,
-        workers: d.workers || [],
+        worker: w,
+        role: t.role || w.role || '',
+        badgeStatus: t.badgeStatus || 'Por pedir',
+        badgeRef: t.badgeRef || '',
+        exhibitorBadgeStatus: t.exhibitorBadgeStatus || 'Não aplicável',
+        exhibitorBadgeRef: t.exhibitorBadgeRef || '',
         travels: d.travel || [],
+        stays: d.accommodation || [],
+        vans: d.fair_transport_doc || [],
+        workers: d.workers || [],
       },
       fmtDate,
     );
+  };
+
+  const renderContent = () => {
+    const payload = {
+      fair: d.fair,
+      team,
+      workers: d.workers || [],
+      travels: d.travel || [],
+      stays: d.accommodation || [],
+      vans: d.fair_transport_doc || [],
+    };
+    const quoteText = buildTravelQuoteRequestText(payload, fmtDate);
+    const agencyText = buildTravelAgencyRequestText(payload, fmtDate);
+    const previewText = previewWorkerId ? getWorkerText(previewWorkerId) : '';
+    const previewWorkerName = previewWorkerId ? wm.get(String(previewWorkerId))?.name || 'Trabalhador' : '';
 
     return `
       <div class="ux-row-between ctv-tabs-bar">
         <div class="ux-btn-row">
-          <button type="button" class="btn ${activeTab === 'agency' ? 'primary' : ''}" data-ti-tab="agency">✈️ Lista para Agência de Viagens</button>
-          <button type="button" class="btn ${activeTab === 'individual' ? 'primary' : ''}" data-ti-tab="individual">🎫 Itinerário Individual por Trabalhador (${team.length})</button>
+          <button type="button" class="btn ${activeTab === 'quote' ? 'primary' : ''}" data-ti-tab="quote">📩 Pedido de Cotação (Voos · Hotel · Carro)</button>
+          <button type="button" class="btn ${activeTab === 'agency' ? 'primary' : ''}" data-ti-tab="agency">✈️ Lista Agência / Docs</button>
+          <button type="button" class="btn ${activeTab === 'individual' ? 'primary' : ''}" data-ti-tab="individual">🎫 Itinerários Individuais (${team.length})</button>
         </div>
       </div>
 
       ${
-        activeTab === 'agency'
+        activeTab === 'quote'
           ? `
         <div class="ctv-agency-panel">
           <div class="ux-row-between ctv-agency-head">
-            <small class="ctv-agency-hint">Lista nominal com Nome Completo, N.º de CC/Passaporte, Validades e Datas para enviar à agência:</small>
+            <small class="ctv-agency-hint">Pedido completo com Voos, Quartos de Hotel, Rent-a-car (com horários) e dados da equipa:</small>
+            <div class="ux-btn-row">
+              <button type="button" class="btn" id="tiCopyQuoteBtn">📋 Copiar Pedido</button>
+              <button type="button" class="btn primary" id="tiWaQuoteBtn">📲 Enviar WhatsApp</button>
+            </div>
+          </div>
+          <textarea id="tiQuoteTextarea" rows="20" class="ctv-agency-text">${esc(quoteText)}</textarea>
+        </div>
+      `
+          : activeTab === 'agency'
+            ? `
+        <div class="ctv-agency-panel">
+          <div class="ux-row-between ctv-agency-head">
+            <small class="ctv-agency-hint">Lista nominal com Nome Completo, CC/Passaporte, Validades e Voos/Hotéis/Viaturas:</small>
             <div class="ux-btn-row">
               <button type="button" class="btn" id="tiCopyAgencyBtn">📋 Copiar para Email</button>
               <button type="button" class="btn primary" id="tiWaAgencyBtn">📲 Enviar via WhatsApp</button>
@@ -506,16 +418,17 @@ export async function openTravelAgencyAndItinerariesModal(fid, fairDataFn, ctx) 
           <textarea id="tiAgencyTextarea" rows="20" class="ctv-agency-text">${esc(agencyText)}</textarea>
         </div>
       `
-          : `
+            : `
         <div class="ctv-table-scroll">
           <table class="table ctv-table">
             <thead>
               <tr>
                 <th>Trabalhador</th>
-                <th>Viagens Atribuídas</th>
+                <th>Viagens / Mala</th>
                 <th>Hotel & Quarto</th>
+                <th>Rent-a-car</th>
                 <th>Credencial</th>
-                <th class="ux-right">Enviar Itinerário</th>
+                <th class="ux-right">Itinerário</th>
               </tr>
             </thead>
             <tbody>
@@ -533,16 +446,24 @@ export async function openTravelAgencyAndItinerariesModal(fid, fairDataFn, ctx) 
                             (s.workerIds || []).map(String).includes(wid) ||
                             (s.rooms || []).some((r) => (r.workerIds || []).map(String).includes(wid)),
                         );
+                        const myCars = cars.filter(
+                          (c) =>
+                            !(c.passengerIds || []).length ||
+                            (c.passengerIds || []).map(String).includes(wid) ||
+                            String(c.driverId || '') === wid,
+                        );
                         return `
                   <tr>
                     <td><b>${esc(w.name || 'Trabalhador')}</b><br><small class="muted">${esc(t.role || w.role || '')}</small></td>
                     <td>${
                       myTravels.length
                         ? myTravels
-                            .map(
-                              (tr) => `<div>
-                      <b>${esc(tr.type || 'Voo')}</b> · ${fmtDate(tr.date)} ${esc(tr.time || '')}</div>`,
-                            )
+                            .map((tr) => {
+                              const bag = (tr.passengerBaggage || {})[wid];
+                              return `<div><b>${esc(tr.type || 'Voo')}</b> · ${fmtDate(tr.date)} ${esc(tr.time || '')}${
+                                bag ? ` <small>🧳 ${esc(bag)}</small>` : ''
+                              }</div>`;
+                            })
                             .join('')
                         : '<span class="muted">Sem voo</span>'
                     }</td>
@@ -558,8 +479,19 @@ export async function openTravelAgencyAndItinerariesModal(fid, fairDataFn, ctx) 
                             .join('')
                         : '<span class="muted">Sem hotel</span>'
                     }</td>
+                    <td>${
+                      myCars.length
+                        ? myCars
+                            .map(
+                              (c) =>
+                                `<div><b>${esc(c.rentalCompany || 'Carro')}</b> · ${fmtDate(c.pickupDate)} ${esc(c.pickupTime || '')}</div>`,
+                            )
+                            .join('')
+                        : '<span class="muted">—</span>'
+                    }</td>
                     <td><span class="tag ${t.badgeStatus === 'Emitido / Entregue' ? 'good' : ''}">${esc(t.badgeStatus || 'Por pedir')}</span></td>
                     <td class="ctv-send-cell">
+                      <button type="button" class="btn ux-btn-mini" data-ti-preview="${esc(wid)}">👁️ Ver</button>
                       <button type="button" class="btn ux-btn-mini" data-ti-copy-worker="${esc(wid)}">📋 Copiar</button>
                       <button type="button" class="btn primary ux-btn-mini" data-ti-wa-worker="${esc(wid)}">📲 WhatsApp</button>
                     </td>
@@ -567,11 +499,22 @@ export async function openTravelAgencyAndItinerariesModal(fid, fairDataFn, ctx) 
                 `;
                       })
                       .join('')
-                  : '<tr><td colspan="5" class="empty">Sem elementos na equipa desta feira.</td></tr>'
+                  : '<tr><td colspan="6" class="empty">Sem elementos na equipa desta feira.</td></tr>'
               }
             </tbody>
           </table>
         </div>
+        ${
+          previewWorkerId
+            ? `<div class="ctv-preview-box">
+                <div class="ctv-preview-head">
+                  <b>Pré-visualização · ${esc(previewWorkerName)}</b>
+                  <button type="button" class="btn compact" id="tiClosePreviewBtn">Fechar pré-visualização</button>
+                </div>
+                <textarea rows="12" readonly class="ctv-agency-text">${esc(previewText)}</textarea>
+              </div>`
+            : ''
+        }
       `
       }
     `;
@@ -580,30 +523,34 @@ export async function openTravelAgencyAndItinerariesModal(fid, fairDataFn, ctx) 
   modal(`
     <div class="modal-head">
       <div>
-        <h3>✈️ Agência de Viagens & Itinerários Individuais · ${esc(d.fair?.name || 'Feira')}</h3>
-        <small>Exporta a lista de passageiros com documentos ou envia o bilhete/itinerário individual a cada elemento.</small>
+        <h3>✈️ Pedido de Cotação, Agência & Itinerários · ${esc(d.fair?.name || 'Feira')}</h3>
+        <small>Gera o pedido unificado (voos, hotel e rent-a-car), a lista nominal para agência ou os itinerários individuais.</small>
       </div>
       <button class="btn" data-close>Fechar</button>
     </div>
     <div id="tiModalHost">${renderContent()}</div>
   `);
 
-  const getWorkerText = (wid) => {
-    const t = team.find((x) => String(x.workerId) === String(wid)) || {};
-    const w = wm.get(String(wid)) || {};
-    return buildWorkerItineraryText(
-      {
-        fair: d.fair,
-        worker: w,
-        role: t.role || w.role || '',
-        badgeStatus: t.badgeStatus || 'Por pedir',
-        badgeRef: t.badgeRef || '',
-        travels: d.travel || [],
-        stays: d.accommodation || [],
-        workers: d.workers || [],
-      },
-      fmtDate,
-    );
+  const bindTextareaActions = (copyId, waId, textId, msg) => {
+    const copyBtn = $(copyId);
+    if (copyBtn) {
+      copyBtn.onclick = async () => {
+        const val = $(textId)?.value || '';
+        try {
+          await navigator.clipboard.writeText(val);
+          toast(msg);
+        } catch {
+          toast('Copiado!');
+        }
+      };
+    }
+    const waBtn = $(waId);
+    if (waBtn) {
+      waBtn.onclick = () => {
+        const val = $(textId)?.value || '';
+        window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(val), '_blank');
+      };
+    }
   };
 
   const bindEvents = () => {
@@ -614,23 +561,25 @@ export async function openTravelAgencyAndItinerariesModal(fid, fairDataFn, ctx) 
         bindEvents();
       };
     });
-    const copyAg = $('#tiCopyAgencyBtn');
-    if (copyAg) {
-      copyAg.onclick = async () => {
-        const val = $('#tiAgencyTextarea')?.value || '';
-        try {
-          await navigator.clipboard.writeText(val);
-          toast('Pedido para Agência de Viagens copiado!');
-        } catch {
-          toast('Copiado!');
-        }
+    bindTextareaActions('#tiCopyQuoteBtn', '#tiWaQuoteBtn', '#tiQuoteTextarea', 'Pedido de cotação copiado!');
+    bindTextareaActions(
+      '#tiCopyAgencyBtn',
+      '#tiWaAgencyBtn',
+      '#tiAgencyTextarea',
+      'Lista para Agência de Viagens copiada!',
+    );
+    $$('[data-ti-preview]').forEach((btn) => {
+      btn.onclick = () => {
+        previewWorkerId = btn.dataset.tiPreview;
+        $('#tiModalHost').innerHTML = renderContent();
+        bindEvents();
       };
-    }
-    const waAg = $('#tiWaAgencyBtn');
-    if (waAg) {
-      waAg.onclick = () => {
-        const val = $('#tiAgencyTextarea')?.value || '';
-        window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(val), '_blank');
+    });
+    if ($('#tiClosePreviewBtn')) {
+      $('#tiClosePreviewBtn').onclick = () => {
+        previewWorkerId = '';
+        $('#tiModalHost').innerHTML = renderContent();
+        bindEvents();
       };
     }
     $$('[data-ti-copy-worker]').forEach((btn) => {

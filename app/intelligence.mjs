@@ -122,6 +122,7 @@ export function analyticsReport({ year = '' } = {}) {
     budgets = listRecords('budget', { archived: 'all' }),
     costs = listRecords('cost', { archived: 'all' }),
     travels = listRecords('travel', { archived: 'all' }),
+    trucks = listRecords('truck', { archived: 'all' }),
     tasks = listRecords('task', { archived: 'all' }),
     requirements = listRecords('requirement', { archived: 'all' }),
     rfqs = listRecords('rfq', { archived: 'all' }),
@@ -197,8 +198,9 @@ export function analyticsReport({ year = '' } = {}) {
     .sort((a, b) => b.total - a.total);
   const bySupplier = new Map();
   for (const c of costs.filter((x) => fids.has(String(x.fairId)))) {
-    const key = String(c.supplierId || c.vendor || 'none'),
-      name = sm.get(String(c.supplierId))?.name || c.vendor || 'Sem fornecedor',
+    const vendor = c.supplierName || c.vendor,
+      key = String(c.supplierId || vendor || 'none'),
+      name = sm.get(String(c.supplierId))?.name || vendor || 'Sem fornecedor',
       x = bySupplier.get(key) || { id: c.supplierId || '', name, total: 0, count: 0, fairs: new Set() };
     x.total += n(c.amount);
     x.count++;
@@ -313,7 +315,7 @@ export function analyticsReport({ year = '' } = {}) {
       add(
         d <= 14 ? 'high' : 'medium',
         `${f.name} · documentação a tratar`,
-        `${__pl(missingDoc, 'alerta', 'alertas')} documental(is) antes da operação.`,
+        `${missingDoc === 1 ? '1 alerta documental' : `${missingDoc} alertas documentais`} antes da operação.`,
         f.id,
       );
     if (unavailable)
@@ -361,6 +363,69 @@ export function analyticsReport({ year = '' } = {}) {
     if (w && topWorker[1] >= 3)
       add('low', `Carga de equipa · ${w.name}`, `${topWorker[1]} Feiras atribuídas em ${selected}.`);
   }
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const yearInvoices = invoices.filter((x) => !x.archived && fids.has(String(x.fairId)));
+  const invoicing = yearInvoices.reduce(
+    (acc, inv) => {
+      const val = n(inv.amount);
+      if (inv.status === 'Cancelada') return acc;
+      acc.invoiced += val;
+      acc.count++;
+      if (inv.status === 'Paga') acc.paid += val;
+      else {
+        acc.pending += val;
+        if (inv.dueDate && String(inv.dueDate) < todayIso) acc.overdue += val;
+      }
+      return acc;
+    },
+    { invoiced: 0, paid: 0, pending: 0, overdue: 0, count: 0 },
+  );
+  const yearTrucks = trucks.filter((x) => !x.archived && fids.has(String(x.fairId)));
+  const uniqueWorkersYear = uniq(
+    team.filter((x) => !x.archived && fids.has(String(x.fairId))).map((x) => x.workerId),
+  ).length;
+  const byClient = new Map();
+  for (const p of projects.filter((x) => !x.archived && fids.has(String(x.fairId)))) {
+    const raw = String(p.client || '').trim();
+    if (!raw) continue;
+    const key = raw.toLowerCase();
+    const cur = byClient.get(key) || {
+      name: raw,
+      projects: 0,
+      fairs: new Set(),
+      countries: new Set(),
+      spent: 0,
+    };
+    cur.projects++;
+    cur.fairs.add(String(p.fairId));
+    const fx = fm.get(String(p.fairId));
+    if (fx?.country) cur.countries.add(String(fx.country));
+    const pSpent = costs
+      .filter((c) => !c.archived && String(c.projectId) === String(p.id))
+      .reduce((z, c) => z + n(c.amount), 0);
+    cur.spent += pSpent;
+    byClient.set(key, cur);
+  }
+  const clients = [...byClient.values()]
+    .map((c) => ({
+      name: c.name,
+      projects: c.projects,
+      fairs: c.fairs.size,
+      countries: c.countries.size,
+      spent: c.spent,
+    }))
+    .sort((a, b) => b.projects - a.projects || b.spent - a.spent);
+  const byCountry = new Map();
+  for (const f of fairStats) {
+    const fx = fm.get(String(f.id));
+    const country = String(fx?.country || 'Por indicar').trim();
+    const cur = byCountry.get(country) || { country, fairs: 0, projects: 0, committed: 0 };
+    cur.fairs++;
+    cur.projects += f.projects;
+    cur.committed += f.committed;
+    byCountry.set(country, cur);
+  }
+  const countries = [...byCountry.values()].sort((a, b) => b.committed - a.committed || b.fairs - a.fairs);
   return {
     year: selected,
     years,
@@ -372,6 +437,14 @@ export function analyticsReport({ year = '' } = {}) {
       avgSpentPerFair: fs.length ? totals.spent / fs.length : 0,
       avgSpentPerProject: totals.projects ? totals.spent / totals.projects : 0,
     },
+    invoicing,
+    logistics: {
+      trucks: yearTrucks.length,
+      travels: totals.travel,
+      workers: uniqueWorkersYear,
+    },
+    clients,
+    countries,
     previous: { fairs: prevFs.length, budget: prevBudget, spent: prevSpent },
     yearChange,
     fairs: fairStats.sort((a, b) => String(a.date).localeCompare(String(b.date))),

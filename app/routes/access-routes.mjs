@@ -39,7 +39,10 @@ export async function handleAccessRoutes(ctx, { req, res, url, p, method }) {
   }
   if (p === '/api/auth/desktop' && method === 'POST') {
     if (!DESKTOP_MODE) return bad(res, 404, 'not_found');
-    if (!loopback(req)) return bad(res, 403, 'local_only');
+    if (!loopback(req) || !['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname))
+      return bad(res, 403, 'local_only');
+    if (req.headers.origin && req.headers.origin !== url.origin)
+      return bad(res, 403, 'local_origin_required');
     const row = desktopLocalUser();
     db.prepare('DELETE FROM sessions WHERE user_id=?').run(row.id);
     const session = issueSession(row, { days: 3650 });

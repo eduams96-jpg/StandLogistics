@@ -59,28 +59,84 @@ export const QI_CAPA_ITEMS = [
   { id: 'pass_team_expo', group: 'Passes & Acessos', label: 'Passes de Expositor — Feira' },
 ];
 
-// Depois de adjudicar um camião: tarefa para pedir matrícula e contacto do motorista (uma por transportador), prazo daqui a 2 dias.
+export const PLATE_REMINDER_CAPA_ID = 'truck_plate_driver';
+const PLATE_PREFIX = 'Pedir matrícula do reboque e contacto do motorista';
+
+// Depois de adjudicar um camião: tarefa para pedir matrícula e contacto do motorista (uma por transportador),
+// com data limite 5 dias antes da antecipação (ou da montagem se não houver antecipação).
 export function plateReminderTitle(vendor = '') {
-  return `Pedir matrícula do reboque e contacto do motorista${vendor ? ` — ${vendor}` : ''}`;
+  return `${PLATE_PREFIX}${vendor ? ` — ${vendor}` : ''}`;
 }
-export async function ensurePlateReminder({ fairId, vendor = '', api, today = new Date() }) {
+
+export function plateReminderDueDate(fair = null, today = new Date()) {
+  const ref = String(fair?.anticipationStart || fair?.buildStart || '').slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(ref)) {
+    const base = new Date(`${ref}T12:00:00Z`);
+    if (!Number.isNaN(base.getTime())) {
+      return new Date(base.getTime() - 5 * 86400000).toISOString().slice(0, 10);
+    }
+  }
+  return new Date(today.getTime() + 2 * 86400000).toISOString().slice(0, 10);
+}
+
+export async function ensurePlateReminder({ fairId, fair = null, vendor = '', api, today = new Date() }) {
   if (!fairId) return null;
   const title = plateReminderTitle(vendor);
   const res = await api('/records/task?fairId=' + encodeURIComponent(fairId));
-  if ((res?.items || []).some((t) => !t.archived && t.title === title)) return null;
-  const due = new Date(today.getTime() + 2 * 86400000).toISOString().slice(0, 10);
+  const existing = (res?.items || []).find((t) => !t.archived && t.title === title);
+  let resolvedFair = fair;
+  if (!resolvedFair?.anticipationStart && !resolvedFair?.buildStart) {
+    resolvedFair = (await api('/records/fair/' + encodeURIComponent(fairId)).catch(() => null))?.item || fair;
+  }
+  const due = plateReminderDueDate(resolvedFair, today);
+  const hasAnchor = /^\d{4}-\d{2}-\d{2}$/.test(
+    String(resolvedFair?.anticipationStart || resolvedFair?.buildStart || '').slice(0, 10),
+  );
+  if (existing) {
+    if (hasAnchor && !existing.dueManuallyEdited && existing.state !== 'Concluído' && existing.due !== due) {
+      await api('/records/task/' + encodeURIComponent(existing.id), {
+        method: 'PATCH',
+        json: { ...existing, due },
+      });
+      existing.due = due;
+    }
+    return null;
+  }
   return api('/records/task', {
     method: 'POST',
     json: {
       fairId,
       group: 'Transportes',
       title,
+      qiCapaId: PLATE_REMINDER_CAPA_ID,
       handledBy: 'Nós',
       state: 'Por fazer',
       due,
       notes: 'Criada automaticamente ao adjudicar o transporte.',
     },
   });
+}
+
+// Atualiza tarefas de matrícula/motorista antigas (ex. antes da v0.77.0 com "+2 dias") para 5 dias antes da antecipação/montagem.
+export async function syncStalePlateReminders({ fairId, fair = null, tasks = [], api }) {
+  if (!fairId || !api || !Array.isArray(tasks) || !tasks.length) return 0;
+  const anchor = String(fair?.anticipationStart || fair?.buildStart || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(anchor)) return 0;
+  const expectedDue = plateReminderDueDate(fair);
+  let updated = 0;
+  for (const t of tasks) {
+    if (t.archived || t.state === 'Concluído' || t.dueManuallyEdited) continue;
+    const isPlateTask =
+      t.qiCapaId === PLATE_REMINDER_CAPA_ID || String(t.title || '').startsWith(PLATE_PREFIX);
+    if (!isPlateTask || t.due === expectedDue) continue;
+    await api('/records/task/' + encodeURIComponent(t.id), {
+      method: 'PATCH',
+      json: { ...t, due: expectedDue },
+    });
+    t.due = expectedDue;
+    updated++;
+  }
+  return updated;
 }
 
 // Marca uma alínea-padrão da Capa como Concluída (cria a tarefa se ainda não existir); respeita 'Concluído' e 'Não aplicável'
@@ -97,4 +153,42 @@ export async function completeCapaItem({ fairId, capaId, api }) {
     method: 'POST',
     json: { fairId, group: def.group, title: def.label, handledBy: 'Nós', due: '', notes: '', ...done },
   });
+}
+
+// Quando deixa de existir transporte adjudicado na feira, limpa a tarefa da matrícula e repõe a contratação como Por fazer.
+export async function syncTransportRemoval({ fairId, api }) {
+  if (!fairId || !api) return null;
+  const fid = encodeURIComponent(fairId);
+  const [docsRes, trucksRes, tasksRes] = await Promise.all([
+    api('/records/fair_transport_doc?fairId=' + fid).catch(() => ({ items: [] })),
+    api('/records/truck?fairId=' + fid).catch(() => ({ items: [] })),
+    api('/records/task?fairId=' + fid).catch(() => ({ items: [] })),
+  ]);
+  const hasAwardedQuote = (docsRes?.items || []).some(
+    (d) => !d.archived && d.docType === 'freight_quote' && d.status === 'Adjudicada',
+  );
+  const hasAwardedTruck = (trucksRes?.items || []).some((t) => !t.archived && t.status === 'Adjudicado');
+  if (hasAwardedQuote || hasAwardedTruck) return null;
+
+  const tasks = (tasksRes?.items || []).filter((t) => !t.archived);
+  const ops = [];
+  for (const t of tasks) {
+    if (t.qiCapaId === PLATE_REMINDER_CAPA_ID || String(t.title || '').startsWith(PLATE_PREFIX)) {
+      ops.push(api('/records/task/' + encodeURIComponent(t.id), { method: 'DELETE' }).catch(() => {}));
+    } else if (
+      t.qiCapaId === 'truck_contract' ||
+      t.title === 'Contratação e adjudicação de Camião efetuada'
+    ) {
+      if (t.state === 'Concluído') {
+        ops.push(
+          api('/records/task/' + encodeURIComponent(t.id), {
+            method: 'PATCH',
+            json: { ...t, state: 'Por fazer', completedAt: '' },
+          }).catch(() => {}),
+        );
+      }
+    }
+  }
+  await Promise.all(ops);
+  return ops.length;
 }

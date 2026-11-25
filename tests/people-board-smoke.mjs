@@ -64,14 +64,10 @@ assert.deepEqual(
   [...html.matchAll(/<tr[^>]*data-people-row="(\w+)"/g)].map((m) => m[1]),
   ['w2', 'w1', 'w3'],
 );
-assert.match(html, /data-people-summary[^>]*>[^<]*1 passe por emitir[^<]*2 sem volta[^<]*1 sem alojamento/);
+assert.match(html, /data-people-summary[^>]*>[^<]*2 sem volta[^<]*1 sem alojamento/);
 
 const joao = row(html, 'w1');
-assert.match(joao, /<select[^>]*data-people-badge="t1"/);
-assert.match(
-  joao,
-  /<option[^>]*value="Emitido \/ Entregue"[^>]*selected|<option[^>]*selected[^>]*value="Emitido \/ Entregue"/,
-);
+assert.ok(!/data-people-badge/.test(joao), 'Passe removido da tabela Equipa');
 assert.match(joao, /data-fair-worker="w1"/);
 assert.match(joao, /data-fair-role="w1"/);
 assert.match(joao, /data-fair-travel="v1"[^>]*>[^<]*11\/03 TP432 ✓/);
@@ -110,8 +106,7 @@ assert.match(html, /Pedro<\/b> \(viagem\)/); // sem número de voo: mantém "via
   assert.match(h, /Pedro<\/b> \(voo TP99\)/);
 }
 
-// Estado de passe em branco
-assert.match(rui, /<option value="Por pedir" selected>/);
+// Coluna Passe deixou de aparecer em Equipa (vive em Credenciação & Passes)
 assert.ok(!/<option value=""/.test(rui));
 
 // Alojamento não aplicável
@@ -129,7 +124,7 @@ assert.ok(!/<option value=""/.test(rui));
   assert.ok(!/<select/.test(h));
   assert.ok(!/data-people-(leg|stay|add|room)/.test(h));
   assert.ok(!/>\s*\+ /.test(h));
-  assert.match(row(h, 'w1'), /Emitido \/ Entregue/);
+  assert.ok(!/people-badge/.test(row(h, 'w1')));
 }
 
 // Conflito
@@ -146,9 +141,8 @@ assert.ok(!/<option value=""/.test(rui));
   const h = teamSectionHtml(make());
   assert.match(h, /id="fairSecTeam"/);
   assert.match(h, /<h4>Equipa · 3 pessoas<\/h4>/);
-  assert.match(h, /data-phases="preparar montar"/);
+  assert.match(h, /data-phases="preparar"/);
   assert.match(h, /id="fairTeamBulk"/);
-  assert.match(h, /id="fairCredMatrixBtn"/);
   assert.match(h, /id="fairSecStaffing"/);
   const empty = teamSectionHtml(make({ fair_team: [] }));
   assert.match(empty, /Sem equipa atribuída/);

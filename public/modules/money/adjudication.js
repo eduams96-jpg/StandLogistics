@@ -1,11 +1,12 @@
 // Adjudicar uma entidade (camião, cotação, hotel, viagem, rent-a-car) lança/atualiza o custo ligado em Custos.
 import { RUBRICS, RUBRIC_BY_KEY } from './rubrics.js';
-import { completeCapaItem, ensurePlateReminder } from '../capa-tasks.js';
+import { completeCapaItem, ensurePlateReminder, syncTransportRemoval } from '../capa-tasks.js';
 
 // Adjudica diretamente um Transporte (Camião / Cotação), Alojamento (Hotel) ou Viagem sincronizando com o Apuramento de Custos
 export async function syncEntityAdjudicationCost(opts = {}) {
   const {
     fairId,
+    fair = null,
     rubric,
     rubricKey,
     sourceType,
@@ -56,6 +57,9 @@ export async function syncEntityAdjudicationCost(opts = {}) {
     if (existing) {
       await api('/records/cost/' + encodeURIComponent(existing.id), { method: 'DELETE' });
     }
+    if (!isAdj && (resolvedType === 'truck' || resolvedType === 'freight_quote')) {
+      await syncTransportRemoval({ fairId, api }).catch(() => {});
+    }
     return null;
   }
   const payload = {
@@ -76,7 +80,7 @@ export async function syncEntityAdjudicationCost(opts = {}) {
     : await api('/records/cost', { method: 'POST', json: payload });
   if (resolvedType === 'truck' || resolvedType === 'freight_quote') {
     await completeCapaItem({ fairId, capaId: 'truck_contract', api }).catch(() => {});
-    if (!existing) await ensurePlateReminder({ fairId, vendor, api }).catch(() => {});
+    if (!existing) await ensurePlateReminder({ fairId, fair, vendor, api }).catch(() => {});
   }
   return saved;
 }

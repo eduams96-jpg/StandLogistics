@@ -8,16 +8,18 @@ export function DocumentsPage({ onOpenFair }) {
   const [files, setFiles] = useState([]);
   const [fairs, setFairs] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [q, setQ] = useState('');
 
   useEffect(() => {
     let alive = true;
-    Promise.all([api('/attachments').catch(() => ({ items: [] })), api('/records/fair?archived=all')])
+    Promise.all([api('/attachments'), api('/records/fair?archived=all')])
       .then(([flRes, fRes]) => {
         if (!alive) return;
         setFiles(flRes.items || flRes.files || []);
         setFairs(fRes.items || []);
       })
+      .catch((err) => alive && setError(err.message))
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
@@ -37,6 +39,15 @@ export function DocumentsPage({ onOpenFair }) {
     });
   }, [files, fairMap, q]);
 
+  async function openFile(id, inline = true) {
+    setError('');
+    try {
+      await openAttachment(id, { inline });
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
   return (
     <div className="flex-1 flex flex-col min-h-0">
       <div className="px-5 py-2.5 border-b border-zinc-100 flex items-center justify-between gap-3">
@@ -54,6 +65,7 @@ export function DocumentsPage({ onOpenFair }) {
         </div>
       </div>
 
+      {error && <div role="alert" className="px-5 py-2 text-sm text-red-700">{error}</div>}
       <div className="flex-1 overflow-auto">
         {loading ? (
           <div className="p-8 text-zinc-400 text-[12.5px]">A carregar documentos…</div>
@@ -80,7 +92,7 @@ export function DocumentsPage({ onOpenFair }) {
                 return (
                   <tr
                     key={fl.id}
-                    onClick={() => openAttachment(fl.id, { inline: true })}
+                    onClick={() => openFile(fl.id)}
                     className="hover:bg-zinc-50/90 cursor-pointer group"
                   >
                     <td className="py-2.5 pl-5 pr-3 font-medium text-zinc-900">
@@ -115,7 +127,7 @@ export function DocumentsPage({ onOpenFair }) {
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          openAttachment(fl.id, { inline: true });
+                          openFile(fl.id);
                         }}
                         title="Abrir"
                         className="p-1 rounded text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 cursor-pointer inline-flex"
@@ -126,7 +138,7 @@ export function DocumentsPage({ onOpenFair }) {
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          openAttachment(fl.id, { inline: false });
+                          openFile(fl.id, false);
                         }}
                         title="Descarregar"
                         className="p-1 ml-1 rounded text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 cursor-pointer inline-flex"

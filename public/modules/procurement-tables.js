@@ -4,12 +4,11 @@ import { quickStatusSelectHtml } from './workflow-polish.js';
 import { __pl } from './fair-page/pl.js';
 
 export const SUPPLIER_COLUMNS = [
-  { id: 'supplier', label: 'Fornecedor', width: '1.3fr' },
+  { id: 'supplier', label: 'Fornecedor', width: '1.35fr' },
   { id: 'categories', label: 'Categorias', width: '1.15fr' },
-  { id: 'contact', label: 'Contacto', width: '1.15fr' },
+  { id: 'contact', label: 'Contactos', width: '1.45fr' },
   { id: 'uses', label: 'Utilizações', width: '.6fr' },
-  { id: 'spent', label: 'Gasto', width: '.75fr' },
-  { id: 'rating', label: 'Avaliação', width: '.7fr' },
+  { id: 'spent', label: 'Gasto', width: '.8fr' },
   { id: 'actions', label: 'Ações', width: '150px', sortable: false, configurable: false },
 ];
 export const RFQ_COLUMNS = [
@@ -46,6 +45,16 @@ export function supplierTable(items, { esc, euro, state, canEdit = true, selecte
   const grid = tableGrid(SUPPLIER_COLUMNS, state, { select: canEdit });
   const head = `<div class="row head supplier-row configurable ${canEdit ? 'has-select' : ''}"
     style="grid-template-columns:${grid}">${canEdit ? selectionHead({}) : ''}${heads(SUPPLIER_COLUMNS, state)}</div>`;
+  const primaryContact = (s) => {
+    const list =
+      Array.isArray(s.contacts) && s.contacts.length
+        ? s.contacts.filter((c) => c && (c.name || c.phone || c.email || c.role))
+        : [];
+    const first = list[0] || { name: s.contact || '', phone: s.phone || '', email: s.email || '' };
+    const extra = list.length > 1 ? ` <span class="tag">+${list.length - 1}</span>` : '';
+    const sub = [first.role, first.phone, first.email].filter(Boolean).join(' · ');
+    return `<b>${esc(first.name || first.email || first.phone || '—')}</b>${extra}${sub ? `<small>${esc(sub)}</small>` : ''}`;
+  };
   const body = items
     .map(
       (s) =>
@@ -57,11 +66,9 @@ export function supplierTable(items, { esc, euro, state, canEdit = true, selecte
               ({
                 supplier: `<b>${s.preferred ? '★ ' : ''}${esc(s.name || '')}</b><small>${s.archived ? 'Arquivado' : 'Ativo'}</small>`,
                 categories: esc((s.categories || []).join(' · ') || '—'),
-                contact: `<b>${esc(s.contact || '—')}</b><small>${esc([s.phone, s.email].filter(Boolean).join(' · '))}</small>`,
+                contact: primaryContact(s),
                 uses: `<b>${Number(s._uses || 0)}</b>`,
                 spent: `<strong>${euro(s._spent || 0)}</strong>`,
-                rating: `<span
-          class="supplier-stars">${'★'.repeat(Math.max(0, Math.min(5, Number(s.rating || 0)))) || '—'}</span>`,
                 actions: `<button
           class="btn" data-sup-profile="${esc(s.id)}">Abrir</button>${
             canEdit

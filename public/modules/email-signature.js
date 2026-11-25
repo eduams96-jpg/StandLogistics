@@ -26,13 +26,19 @@ export function readEmailSignature() {
 }
 
 // Assinatura: o que vem antes de "---" fica normal; o aviso legal depois de "---" fica pequeno e cinzento.
+const SIG_FONT = "Calibri,'Segoe UI',Arial,sans-serif";
 export function signatureHtml(sig = '', esc = (v) => String(v ?? '')) {
   const [main, legal = ''] = String(sig || '').split(/\n-{3,}\n/);
   const lines = esc(main.trim()).replace(/\n/g, '<br>');
   const legalHtml = legal.trim()
-    ? `<p style="margin:12px 0 0;font-size:9px;line-height:1.35;color:#64748b">${esc(legal.trim())
-        .replace(/\n\n/g, '</p><p style="margin:8px 0 0;font-size:9px;line-height:1.35;color:#64748b">')
+    ? `<p style="margin:10pt 0 0 0;font-family:${SIG_FONT};font-size:9px;line-height:1.35;color:#64748b">${esc(
+        legal.trim(),
+      )
+        .replace(
+          /\n\n/g,
+          `</p><p style="margin:7pt 0 0 0;font-family:${SIG_FONT};font-size:9px;line-height:1.35;color:#64748b">`,
+        )
         .replace(/\n/g, '<br>')}</p>`
     : '';
-  return `<p style="margin:16px 0 0">${lines}</p>${legalHtml}`;
+  return `<p style="margin:4pt 0 0 0;font-family:${SIG_FONT};font-size:10pt;line-height:1.4;color:#0f172a">${lines}</p>${legalHtml}`;
 }

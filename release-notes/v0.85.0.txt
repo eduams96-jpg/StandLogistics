@@ -1,0 +1,7 @@
+Stand Logistics v0.85.0 Desktop
+
+Novidades na Ficha da Feira:
+- Barra superior de 4 indicadores (Stands, Montagem/Contagem, Preparação % e Orçamento Comprometido) visível em todas as abas e clicável para saltar direto para a secção.
+- Preparar: barra rápida de salto entre secções (#prepQuickNav), etiqueta "✓ Em dia" nas áreas concluídas e botão para recolher/expandir secções em dia sem perder navegação.
+- Painel lateral "O que falta": pendências agrupadas por fase operacional (Orçamentar, Preparar, Montar, Feira, Fechar) com botões diretos para a ação em falta e expansão automática de secções recolhidas.
+- Viagens, Hotel & Rent-a-car: separação visual entre linhas Em Cotação e Confirmadas/Adjudicadas na ficha; filtros rápidas (Todas / Em cotação / Adjudicadas) e cópia em grelha Outlook compatível (mso-border-alt) no Mapa de Adjudicação.

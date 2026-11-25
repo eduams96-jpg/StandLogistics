@@ -37,7 +37,7 @@ const splitList = (v) =>
     .map((x) => x.trim())
     .filter(Boolean);
 
-function decodeXml(s) {
+export function decodeXml(s) {
   return String(s)
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
@@ -82,7 +82,7 @@ function parseDelimited(text) {
   }
   return rows.filter((r) => r.some((x) => clean(x) !== ''));
 }
-function zipEntries(buf) {
+export function zipEntries(buf) {
   let eocd = -1;
   for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65557); i--)
     if (buf.readUInt32LE(i) === 0x06054b50) {
@@ -94,10 +94,12 @@ function zipEntries(buf) {
     central = buf.readUInt32LE(eocd + 16),
     out = new Map();
   let p = central;
+  let expanded = 0;
   for (let i = 0; i < count; i++) {
     if (buf.readUInt32LE(p) !== 0x02014b50) throw new Error('xlsx_central_invalid');
     const method = buf.readUInt16LE(p + 10),
       compressed = buf.readUInt32LE(p + 20),
+      size = buf.readUInt32LE(p + 24),
       fn = buf.readUInt16LE(p + 28),
       ex = buf.readUInt16LE(p + 30),
       cm = buf.readUInt16LE(p + 32),
@@ -107,7 +109,13 @@ function zipEntries(buf) {
       lex = buf.readUInt16LE(local + 28),
       start = local + 30 + lfn + lex,
       data = buf.subarray(start, start + compressed);
-    out.set(name, method === 0 ? data : method === 8 ? inflateRawSync(data) : null);
+    expanded += size;
+    if (size > 32 * 1024 * 1024 || expanded > 96 * 1024 * 1024 || data.length !== compressed)
+      throw new Error('xlsx_zip_limit');
+    const decoded =
+      method === 0 ? data : method === 8 ? inflateRawSync(data, { maxOutputLength: size || 1 }) : null;
+    if (decoded && decoded.length !== size) throw new Error('xlsx_zip_invalid');
+    out.set(name, decoded);
     p += 46 + fn + ex + cm;
   }
   return out;

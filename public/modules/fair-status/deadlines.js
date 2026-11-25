@@ -1,4 +1,5 @@
 // Prazos dos próximos `days` dias e os já atrasados — mesmas fontes de upcomingDeadlines (Mapa de Controlo).
+import { taskDue, taskState } from '../task-fields.js';
 import { addDays, day, active, pl } from './text.js';
 
 export function deadlines(data, d, { today, days = 14 }) {
@@ -19,8 +20,8 @@ export function deadlines(data, d, { today, days = 14 }) {
     if (day(v) >= today) push(v, `Início ${nome}`, '');
   }
   for (const t of [...active(data.task), ...active(data.requirement)]) {
-    if (t.due && !['Concluído', 'Não aplicável'].includes(t.state))
-      push(t.due, t.title || 'Tarefa', 'fairSecTasks');
+    if (taskDue(t) && !['Concluído', 'Não aplicável'].includes(taskState(t)))
+      push(taskDue(t), t.title || 'Tarefa', 'fairSecTasks');
   }
   for (const t of active(data.travel)) {
     if (t.date && t.status !== 'Adjudicado' && day(t.date) >= today) {

@@ -7,6 +7,7 @@ import { Avatar } from '../components/Avatar.jsx';
 export function AlertsPage({ onOpenFair }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [q, setQ] = useState('');
   const [severity, setSeverity] = useState('all');
 
@@ -14,6 +15,7 @@ export function AlertsPage({ onOpenFair }) {
     let alive = true;
     api('/operations/today?limit=150&days=30')
       .then((res) => alive && setData(res))
+      .catch((err) => alive && setError(err.message))
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
@@ -23,7 +25,7 @@ export function AlertsPage({ onOpenFair }) {
   const items = useMemo(() => {
     const queue = data?.command?.queue || [];
     return queue.filter((a) => {
-      if (severity === 'critico' && a.severity !== 'critico' && a.gravidade !== 'critico') return false;
+      if (severity === 'critico' && a.severity !== 'critical') return false;
       if (q) {
         const hay = `${a.fairName || ''} ${a.title || a.texto || ''} ${a.area || ''}`.toLowerCase();
         if (!hay.includes(q.toLowerCase())) return false;
@@ -32,6 +34,7 @@ export function AlertsPage({ onOpenFair }) {
     });
   }, [data, q, severity]);
 
+  if (error) return <div role="alert" className="p-8 text-sm text-red-700">{error}</div>;
   return (
     <div className="flex-1 flex flex-col min-h-0">
       <div className="px-5 py-2.5 border-b border-zinc-100 flex flex-wrap items-center justify-between gap-3">
@@ -78,7 +81,7 @@ export function AlertsPage({ onOpenFair }) {
           <div className="divide-y divide-zinc-100">
             {items.map((a, idx) => {
               const sev = a.severity || a.gravidade || 'atencao';
-              const tone = sev === 'critico' ? 'bad' : sev === 'atencao' ? 'warn' : 'info';
+              const tone = sev === 'critical' ? 'bad' : ['high', 'medium'].includes(sev) ? 'warn' : 'info';
               return (
                 <div
                   key={a.id || idx}
@@ -109,7 +112,7 @@ export function AlertsPage({ onOpenFair }) {
                         {fmtDate(a.dueDate || a.prazo)}
                       </span>
                     )}
-                    <Badge tone={tone}>{sev === 'critico' ? 'Crítico' : 'Atenção'}</Badge>
+                    <Badge tone={tone}>{sev === 'critical' ? 'Crítico' : 'Atenção'}</Badge>
                     <ChevronRight className="w-4 h-4 text-zinc-300 group-hover:text-zinc-700" />
                   </div>
                 </div>

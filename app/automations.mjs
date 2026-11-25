@@ -1,3 +1,4 @@
+import { taskDue, taskState } from '../public/modules/task-fields.js';
 import { createHash } from 'node:crypto';
 import { listRecords, getRecord, upsertRecord, atomicMutation, now } from './db.mjs';
 import { sharedWorkspaceLists, fairWorkspace } from './fair-workspace.mjs';
@@ -390,8 +391,10 @@ export function deriveAutomationEvents(rules = automationRules()) {
   }
 
   if (rules.categories.tasks)
-    for (const t of tasks.filter((x) => !['Concluído', 'Não aplicável'].includes(x.state) && x.due)) {
-      const d = daysTo(t.due);
+    for (const t of tasks.filter(
+      (x) => !['Concluído', 'Não aplicável'].includes(taskState(x)) && taskDue(x),
+    )) {
+      const d = daysTo(taskDue(t));
       if (d !== null && d <= Number(rules.taskDays || 7)) {
         const hBy = t.handledBy ? ` · Trata: ${t.handledBy}` : '';
         add({
@@ -401,7 +404,7 @@ export function deriveAutomationEvents(rules = automationRules()) {
           fairId: t.fairId || '',
           title: `${d < 0 ? 'Tarefa vencida' : 'Tarefa próxima'} · ${t.title || 'Tarefa'}`,
           meta: `${fairLabel(fm.get(String(t.fairId)))}${hBy} · ${d < 0 ? Math.abs(d) + ' dia(s) em atraso' : d + ' dia(s)'}`,
-          dueDate: normDate(t.due),
+          dueDate: normDate(taskDue(t)),
           entityType: 'task',
           entityId: t.id,
         });

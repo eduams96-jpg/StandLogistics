@@ -1,5 +1,6 @@
 import { guardFormSave } from './form-save.js';
 import { askText } from './ask-dialog.js';
+import { __pl } from './fair-page/pl.js';
 export function createAlertsPage(ctx) {
   const {
     $,
@@ -43,72 +44,106 @@ export function createAlertsPage(ctx) {
         invoice: 'Faturas',
         budget: 'Orçamento',
       };
+    const sevOrder = ['critical', 'high', 'medium', 'low'];
+    const sevTitles = {
+      critical: 'Críticos · Ação imediata',
+      high: 'Altos · Prioritários',
+      medium: 'Médios · Acompanhar',
+      low: 'Baixos · Informativos',
+    };
     $('#view').innerHTML =
-      `<p
-        class="settings-note">As automações são verificadas enquanto a aplicação está aberta. Resumos por email em atraso são retomados ao abrir.</p>${
-          rules.lastDigestStatus
-            ? `<div
-        class="card">
-        <b>Email ` +
-              `automático: ${esc(
-                {
-                  sent: 'Enviado',
-                  sending: 'A enviar',
-                  failed: 'Falhou',
-                  uncertain: 'Por confirmar',
-                  retry_requested: 'Repetição pedida',
-                }[rules.lastDigestStatus] || rules.lastDigestStatus,
-              )}</b>
-        <p>${esc(digestError(rules.lastDigestError))}</p>${
+      `${
+        rules.lastDigestStatus
+          ? `<div class="card alr-digest-banner">
+        <b>Email automático: ${esc(
+          {
+            sent: 'Enviado',
+            sending: 'A enviar',
+            failed: 'Falhou',
+            uncertain: 'Por confirmar',
+            retry_requested: 'Repetição pedida',
+          }[rules.lastDigestStatus] || rules.lastDigestStatus,
+        )}</b>
+        <span>${esc(digestError(rules.lastDigestError))}</span>${
           getUser()?.role === 'admin' && ['failed', 'uncertain'].includes(rules.lastDigestStatus)
-            ? '<button class="btn" id="automationDigestRetry">Repetir envio</button>'
+            ? '<button class="btn compact" id="automationDigestRetry">Repetir envio</button>'
             : ''
         }</div>`
-            : ''
-        }<div
-        class="page-head"><div><h3>Automações & Alertas</h3>
-        <p>O motor verifica periodicamente prazos, documentação, viagens, alojamento, compras, faturas e orçamento.</p>
-        </div><div
-        class="actions">${
-          getUser()?.role === 'admin' ? '<button class="btn" id="automationRules">Regras</button>' : ''
-        }${getUser()?.role !== 'viewer' ? '<button class="btn primary" id="automationRun">Verificar agora</button>' : ''}</div>
-        </div>
-      <div class="kpis kpis4"><div class="kpi"><span>Abertos</span><b>${summary.open || 0}</b></div><div
-        class="kpi"><span>Críticos/Altos</span><b
-        class="${summary.critical ? 'bad' : ''}">${summary.critical || 0}</b></div><div class="kpi">
-        <span>Adiados</span><b>${summary.snoozed || 0}</b></div><div class="kpi">
-        <span>Última verificação</span><b
-        class="small-kpi">${summary.lastRunAt ? fmtDate(summary.lastRunAt) : '—'}</b><small>${summary.lastRunAt ? String(summary.lastRunAt).slice(11, 16) : ''}</small>
-        </div></div>
-      <section class="card automation-summary-card"><div class="card-head"><div><h4>Motor ativo</h4>
-        <small>${rules.enabled ? 'A verificar de 30 em 30 minutos enquanto o programa estiver aberto.' : 'Motor desativado nas regras.'}</small>
-        </div><span
-        class="health-badge ${rules.enabled ? '' : 'warn'}">${rules.enabled ? 'ATIVO' : 'PAUSADO'}</span>
-        </div><div class="automation-rule-strip">
-        <span>Avisos: ${(rules.horizons || []).join(' / ')} dias</span><span>Tarefas: ${rules.taskDays || 7}d</span>` +
-      `<span>RFQ: ${rules.rfqDays || 7}d</span><span>Faturas: ${rules.invoiceDays || 15}d</span>` +
-      `<span>Orçamento: ${rules.budgetWarningPct || 85}%</span>` +
-      `<span>Email: ${status.smtp?.configured ? (rules.autoEmail ? 'automático' : 'configurado') : 'não configurado'}</span>
-        </div></section>
-      <div class="toolbar"><input id="autoQ" placeholder="Pesquisar alerta..."><select id="autoSeverity">
-        <option value="">Todas as severidades</option><option value="critical">Crítico</option><option
-        value="high">Alto</option><option value="medium">Médio</option><option value="low">Baixo</option>
-        </select><select id="autoType"><option
-        value="">Todas as categorias</option>${types
-          .map(
-            (t) => `<option
-        value="${esc(t)}">${esc(labels[t] || t)}</option>`,
-          )
-          .join('')}</select><select id="autoStatus"><option
-        value="open">Abertos</option><option value="snoozed">Adiados</option><option
-        value="resolved">Resolvidos</option><option value="all">Todos</option></select></div><div
-        id="automationList"></div>`;
+          : ''
+      }<div class="page-head"><div><div class="alr-title-row"><h3>Automações &amp; Alertas</h3>` +
+      `<span class="health-badge ${rules.enabled ? '' : 'warn'}">${rules.enabled ? 'ATIVO' : 'PAUSADO'}</span></div>` +
+      `<p>${
+        rules.enabled
+          ? 'Monitorização automática a cada 30 min · prazos, documentação, viagens, alojamento, RFQ, faturas e orçamento.'
+          : 'Motor pausado nas regras — usa “Verificar agora” para avaliar manualmente.'
+      }</p></div><div class="actions">${
+        getUser()?.role === 'admin' ? '<button class="btn" id="automationRules">⚙️ Regras</button>' : ''
+      }${getUser()?.role !== 'viewer' ? '<button class="btn primary" id="automationRun">↻ Verificar agora</button>' : ''}</div></div>` +
+      `<div class="kpis kpis4 alr-kpis">` +
+      `<button type="button" class="kpi alr-kpi-btn" data-alr-quick="open"><span>Abertos</span><b>${summary.open || 0}</b></button>` +
+      `<button type="button" class="kpi alr-kpi-btn" data-alr-quick="critical"><span>Críticos / Altos</span><b class="${
+        summary.critical ? 'bad' : ''
+      }">${summary.critical || 0}</b></button>` +
+      `<button type="button" class="kpi alr-kpi-btn" data-alr-quick="snoozed"><span>Adiados</span><b>${
+        summary.snoozed || 0
+      }</b></button>` +
+      `<div class="kpi"><span>Última verificação</span><b class="small-kpi">${
+        summary.lastRunAt ? fmtDate(summary.lastRunAt) : '—'
+      }</b><small>${summary.lastRunAt ? String(summary.lastRunAt).slice(11, 16) : 'Nunca'}</small></div></div>` +
+      `<div class="alr-engine-bar">` +
+      `<span class="alr-rule-pill">📄 Docs: ${(rules.horizons || []).join(' / ')}d</span>` +
+      `<span class="alr-rule-pill">✓ Tarefas: ${rules.taskDays || 7}d</span>` +
+      `<span class="alr-rule-pill">📑 RFQ: ${rules.rfqDays || 7}d</span>` +
+      `<span class="alr-rule-pill">🧾 Faturas: ${rules.invoiceDays || 15}d</span>` +
+      `<span class="alr-rule-pill">💶 Orçamento: ${rules.budgetWarningPct || 85}%</span>` +
+      `<span class="alr-rule-pill">✉️ Email: ${
+        status.smtp?.configured ? (rules.autoEmail ? 'automático' : 'pronto') : 'não configurado'
+      }</span></div>` +
+      `<div class="alr-filter-card"><div class="alr-status-tabs" role="tablist" aria-label="Estado dos alertas">` +
+      `<button type="button" class="alr-tab" data-alr-tab="open">Abertos (${summary.open || 0})</button>` +
+      `<button type="button" class="alr-tab" data-alr-tab="snoozed">Adiados (${summary.snoozed || 0})</button>` +
+      `<button type="button" class="alr-tab" data-alr-tab="resolved">Resolvidos</button>` +
+      `<button type="button" class="alr-tab" data-alr-tab="all">Todos</button></div>` +
+      `<div class="toolbar alr-toolbar"><input id="autoQ" placeholder="Pesquisar por título, feira ou detalhe...">` +
+      `<select id="autoSeverity"><option value="">Todas as severidades</option><option value="critical">Crítico</option>` +
+      `<option value="high">Alto</option><option value="medium">Médio</option><option value="low">Baixo</option></select>` +
+      `<select id="autoType"><option value="">Todas as categorias</option>${types
+        .map((t) => `<option value="${esc(t)}">${esc(labels[t] || t)}</option>`)
+        .join('')}</select>` +
+      `<select id="autoStatus" class="alr-status-select" aria-label="Estado"><option value="open">Abertos</option>` +
+      `<option value="snoozed">Adiados</option><option value="resolved">Resolvidos</option><option value="all">Todos</option></select>` +
+      `<span class="alr-result-count" id="alrResultCount"></span></div></div>` +
+      `<div id="automationList"></div>`;
     const isSnoozed = (x) =>
       x.status === 'snoozed' && x.snoozedUntil && new Date(x.snoozedUntil) > new Date();
     $('#autoQ').value = uiFilter('autoQ', '');
     $('#autoSeverity').value = uiFilter('autoSeverity', '');
     $('#autoType').value = uiFilter('autoType', '');
     $('#autoStatus').value = uiFilter('autoStatus', 'open');
+    const syncTabs = () => {
+      const curSt = $('#autoStatus').value;
+      $$('[data-alr-tab]').forEach((b) => b.classList.toggle('active', b.dataset.alrTab === curSt));
+    };
+    const renderCard = (x) =>
+      `<article class="alert-card ${esc(x.severity || 'medium')} ${x.status === 'resolved' ? 'resolved' : ''}">` +
+      `<span class="alert-severity">${alertLabel(x.severity || 'medium')}</span>` +
+      `<div class="alr-card-body"><h4>${esc(x.title || 'Alerta')}</h4>` +
+      `<p>${esc(x.meta || '')}${x.dueDate ? ` · prazo ${fmtDate(x.dueDate)}` : ''}${
+        isSnoozed(x) ? ` · adiado até ${fmtDate(x.snoozedUntil)}` : ''
+      }</p><div class="alr-card-meta"><span class="alr-cat-pill">${esc(
+        labels[x.type] || x.type || 'Geral',
+      )}</span></div></div><div class="actions">${
+        x.fairId || x.workerId
+          ? `<button class="btn compact" data-auto-open="${esc(x.id)}">Abrir →</button>`
+          : ''
+      }${
+        getUser()?.role === 'viewer'
+          ? ''
+          : x.status === 'resolved'
+            ? `<button class="btn compact" data-auto-action="reopen|${esc(x.id)}">Reabrir</button>`
+            : `<button class="btn compact" data-auto-action="snooze|${esc(x.id)}">Adiar</button>` +
+              `<button class="btn compact primary" data-auto-action="resolve|${esc(x.id)}">Resolver</button>`
+      }</div></article>`;
     const paint = () => {
       const q = $('#autoQ').value.toLowerCase(),
         sev = $('#autoSeverity').value,
@@ -118,6 +153,7 @@ export function createAlertsPage(ctx) {
       setUiFilter('autoSeverity', sev);
       setUiFilter('autoType', type);
       setUiFilter('autoStatus', st);
+      syncTabs();
       const xs = events.filter(
         (x) =>
           (st === 'all' || st === 'open'
@@ -129,33 +165,28 @@ export function createAlertsPage(ctx) {
           (!type || x.type === type) &&
           `${x.title || ''} ${x.meta || ''}`.toLowerCase().includes(q),
       );
-      $('#automationList').innerHTML =
-        xs
+      if ($('#alrResultCount')) $('#alrResultCount').textContent = __pl(xs.length, 'alerta', 'alertas');
+      if (!xs.length) {
+        $('#automationList').innerHTML = '<div class="empty good">Sem alertas com estes filtros.</div>';
+      } else if (sev) {
+        $('#automationList').innerHTML = xs.map(renderCard).join('');
+      } else {
+        const groups = sevOrder
+          .map((s) => ({ sev: s, items: xs.filter((x) => (x.severity || 'medium') === s) }))
+          .filter((g) => g.items.length > 0);
+        const other = xs.filter((x) => !sevOrder.includes(x.severity || 'medium'));
+        if (other.length) groups.push({ sev: 'other', items: other });
+        $('#automationList').innerHTML = groups
           .map(
-            (x) =>
-              `<article
-                class="alert-card ${esc(x.severity || 'medium')} ${x.status === 'resolved' ? 'resolved' : ''}">
-                <span class="alert-severity">${alertLabel(x.severity || 'medium')}</span><div>
-                <h4>${esc(x.title || 'Alerta')}</h4>
-                <p>${esc(x.meta || '')}${x.dueDate ? ` · ${fmtDate(x.dueDate)}` : ''}${isSnoozed(x) ? ` · adiado até ${fmtDate(x.snoozedUntil)}` : ''}</p>
-                <small>${esc(labels[x.type] || x.type || '')}</small></div><div
-                class="actions">${
-                  x.fairId || x.workerId
-                    ? `<button class="btn"
-                data-auto-open="${esc(x.id)}">Abrir</button>`
-                    : ''
-                }${
-                  getUser()?.role === 'viewer'
-                    ? ''
-                    : x.status === 'resolved'
-                      ? `<button
-                class="btn" data-auto-action="reopen|${esc(x.id)}">Reabrir</button>`
-                      : `<button class="btn"
-                data-auto-action="snooze|${esc(x.id)}">Adiar</button><button class="btn primary"
-                data-auto-action="resolve|${esc(x.id)}">Resolver</button>`
-                }</div></article>`,
+            (g) =>
+              `<div class="alr-group"><div class="alr-group-head ${g.sev}"><b>${
+                sevTitles[g.sev] || 'Outros'
+              }</b><span class="alr-group-count">${g.items.length}</span></div>${g.items
+                .map(renderCard)
+                .join('')}</div>`,
           )
-          .join('') || '<div class="empty good">Sem alertas com estes filtros.</div>';
+          .join('');
+      }
       $$('[data-auto-action]').forEach(
         (b) =>
           (b.onclick = async () => {
@@ -184,6 +215,27 @@ export function createAlertsPage(ctx) {
     $('#autoSeverity').onchange = paint;
     $('#autoType').onchange = paint;
     $('#autoStatus').onchange = paint;
+    $$('[data-alr-tab]').forEach(
+      (b) =>
+        (b.onclick = () => {
+          $('#autoStatus').value = b.dataset.alrTab;
+          paint();
+        }),
+    );
+    $$('[data-alr-quick]').forEach(
+      (b) =>
+        (b.onclick = () => {
+          const mode = b.dataset.alrQuick;
+          if (mode === 'critical') {
+            $('#autoStatus').value = 'open';
+            $('#autoSeverity').value = $('#autoSeverity').value === 'critical' ? '' : 'critical';
+          } else {
+            $('#autoStatus').value = mode;
+            $('#autoSeverity').value = '';
+          }
+          paint();
+        }),
+    );
     paint();
     if ($('#automationRun'))
       $('#automationRun').onclick = async () => {

@@ -1,0 +1,3 @@
+Consolidação na interface legada: arranque direto na vista legada e redirecionamento dos endereços V2 antigos para a vista principal, mantendo o painel de terreno acessível e o retorno do Modo Terreno funcional.
+Comparação de edições e referência para orçamentos disponíveis na ficha da feira e no Arquivo, incluindo consulta de linhas/custos e cotações de frete da edição escolhida e download de «Base para orçamento (.xlsx)».
+Integração do Controlo Excel na interface legada com consulta por separadores, pré-visualização e importação de folhas .xlsx, associação de feiras, atualização de estado de pagamentos e exportação CSV.

@@ -1,5 +1,5 @@
 // Ficha da Feira: ligações da secção Transportes (painel "Transporte", passos por perna, "+ camião",
-// menu Mais ▾ e danos). O HTML vem de transport.js; aqui só se liga o comportamento.
+// ações de frete/frotas/danos). O HTML vem de transport.js; aqui só se liga o comportamento.
 // ctx: o da página da ficha, com fairData; reopen(fid) redesenha a ficha (vai para o painel e o formulário).
 export function bindTransportSection(fid, ctx = {}, d = {}, reopen = () => {}) {
   const sec = document.getElementById('fairSecTransport');
@@ -20,23 +20,12 @@ export function bindTransportSection(fid, ctx = {}, d = {}, reopen = () => {}) {
   on('fairCargoPlannerBtn', async () =>
     (await import('../../fair-cargo-planner.js')).openCargoPlannerModal(fid, '', fairData, ctx),
   );
-  on('fairVenueHandlingBtn', async () =>
-    (await import('../../fair-venue-handling.js')).openVenueHandlingModal(fid, fairData, ctx),
-  );
   on('fairCargoClaimsBtn', async () =>
     (await import('../../cargo-damage-claims.js')).openCargoDamageClaimsModal(fid, '', fairData, ctx),
   );
   on('fairFleetTimelineBtn', async () =>
     (await import('../../fleet-timeline-ui.js')).openFleetTimelineModal(fid, ctx),
   );
-  on('fairSupportVansBtn', async () =>
-    (await import('../../support-vans-ui.js')).openSupportVansModal(fid, fairData, ctx),
-  );
-
-  // O Mais ▾ da secção fecha depois de escolher (como o do cabeçalho).
-  sec.querySelector('.fair-more-menu')?.addEventListener('click', (e) => {
-    if (e.target.closest('button')) e.currentTarget.closest('details').open = false;
-  });
 
   sec.addEventListener('click', async (e) => {
     const t = e.target.closest?.('[data-transport-step],[data-transport-add-truck],[data-transport-claims]');

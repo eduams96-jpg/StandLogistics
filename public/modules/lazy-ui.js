@@ -40,6 +40,7 @@ const loaders = {
   dataToolsPage: () => import('./data-tools-ui.js'),
   templatesPage: () => import('./templates-ui.js'),
   importsPage: () => import('./imports-ui.js'),
+  controlWorkbook: () => import('./control-workbook-ui.js'),
   commandUi: () => import('./command-ui.js'),
 };
 

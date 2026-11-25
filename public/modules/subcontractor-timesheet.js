@@ -53,9 +53,23 @@ export function buildSubcontractorTimesheetModel({
 } = {}) {
   const wm = new Map((workers || []).map((w) => [String(w.id), w]));
   const roleByWorker = new Map((team || []).map((t) => [String(t.workerId), t.role || '']));
-  const teamIds = new Set((team || []).filter((t) => !t.archived).map((t) => String(t.workerId)));
+  const teamIds = new Set();
+  const excludedIds = new Set();
+  for (const t of team || []) {
+    if (t.archived || !t.workerId) continue;
+    const wid = String(t.workerId);
+    if (t.excludeFromTimesheet) excludedIds.add(wid);
+    else {
+      excludedIds.delete(wid);
+      teamIds.add(wid);
+    }
+  }
   for (const a of attendances || []) {
-    if (!a.archived && a.workerId) teamIds.add(String(a.workerId));
+    if (!a.archived && a.workerId) {
+      const wid = String(a.workerId);
+      teamIds.add(wid);
+      excludedIds.delete(wid);
+    }
   }
 
   const workerRows = [];
@@ -226,10 +240,15 @@ export async function openSubcontractorTimesheetModal(fid, fairDataFn, ctx) {
 
       <div class="sct-toolbar">
         <div class="sct-toolbar-left">
-          <button type="button" class="btn ${showAddPanel ? '' : 'primary'}" id="subToggleAddBtn">➕ Identificar Subcontratado & Apontar Dias</button>
+          <button type="button" class="btn" id="subToggleAddBtn">➕ Adicionar Subcontratado à Folha</button>
           <label class="sct-only-label">
             <input type="checkbox" id="subOnlyToggle" ${onlySub ? 'checked' : ''}>
             <span>Apenas <b>Subcontratados</b></span>
+          </label>
+          <label class="sct-print-range"><span>Dias A4:</span>
+            <input type="date" id="subPrintStart" value="${esc(defaultStart)}" aria-label="1.º dia da folha A4">
+            <span>→</span>
+            <input type="date" id="subPrintEnd" value="${esc(defaultEnd)}" aria-label="Último dia da folha A4">
           </label>
         </div>
         <div class="sct-toolbar-actions">
@@ -312,6 +331,7 @@ export async function openSubcontractorTimesheetModal(fid, fairDataFn, ctx) {
                   <th>Dias Apontados na Feira</th>
                   <th class="sct-center">Total Dias</th>
                   <th class="sct-right">Total Horas</th>
+                  <th class="sct-act-col" aria-label="Ações"></th>
                 </tr>
               </thead>
               <tbody>
@@ -334,6 +354,11 @@ export async function openSubcontractorTimesheetModal(fid, fairDataFn, ctx) {
                       </td>
                     <td class="sct-center"><b>${w.presentDays}d</b></td>
                     <td class="sct-right"><b>${w.totalHours}h</b></td>
+                    <td class="sct-act-col">
+                      <button type="button" class="icon-btn danger" data-sub-remove="${esc(w.workerId)}"
+                        data-sub-name="${esc(w.name)}" title="Remover da folha de horas"
+                        aria-label="Remover ${esc(w.name)} da folha">×</button>
+                    </td>
                   </tr>
                 `,
                   )
@@ -355,13 +380,18 @@ export async function openSubcontractorTimesheetModal(fid, fairDataFn, ctx) {
   modal(`
     <div class="modal-head">
       <div>
-        <h3>⏱️ Mapa de Horas de Subcontratados · ${esc(d.fair?.name || 'Feira')}</h3>
-        <small>Identifica os subcontratados e os dias em que vão estar na feira e imprime a folha para o responsável no local marcar as horas e recolher assinaturas.</small>
+        <h3>⏱️ Folha de Horas de Subcontratados · ${esc(d.fair?.name || 'Feira')}</h3>
+        <small>Todos os subcontratados atribuídos à Equipa aparecem automaticamente. Imprime a folha A4 para apontarem as horas e assinarem na feira.</small>
       </div>
       <button class="btn" data-close>Fechar</button>
     </div>
     <div id="subTimesheetHost">${renderContent()}</div>
   `);
+
+  const clearModalDirty = () => {
+    const box = $('#modalContainer');
+    if (box) delete box.dataset.dirty;
+  };
 
   const bindEvents = () => {
     const toggleAdd = $('#subToggleAddBtn');
@@ -370,6 +400,7 @@ export async function openSubcontractorTimesheetModal(fid, fairDataFn, ctx) {
         showAddPanel = !showAddPanel;
         $('#subTimesheetHost').innerHTML = renderContent();
         bindEvents();
+        clearModalDirty();
       };
     }
     const cancelAdd = $('#subCancelAddBtn');
@@ -378,6 +409,7 @@ export async function openSubcontractorTimesheetModal(fid, fairDataFn, ctx) {
         showAddPanel = false;
         $('#subTimesheetHost').innerHTML = renderContent();
         bindEvents();
+        clearModalDirty();
       };
     }
     const pickSel = $('#subPickWorker');
@@ -402,56 +434,106 @@ export async function openSubcontractorTimesheetModal(fid, fairDataFn, ctx) {
         const eDate = $('#subEndDate')?.value || sDate;
         if (!wid && !name) return toast('Indica o nome do subcontratado ou escolhe um da lista.');
         confirmAdd.disabled = true;
-        if (!wid) {
-          const created = (
-            await api('/records/worker', {
-              method: 'POST',
-              json: {
-                name,
-                company,
-                role,
-                workerType: 'Subcontratado',
-                isSubcontractor: true,
-                status: 'Ativo',
-              },
-            })
-          ).item;
-          wid = created.id;
-        }
-        const inTeam = (d.fair_team || []).some((t) => !t.archived && String(t.workerId) === String(wid));
-        if (!inTeam) {
-          await api('/records/fair_team', { method: 'POST', json: { fairId: fid, workerId: wid, role } });
-        }
-        const days = getFairDatesList(sDate, eDate);
-        const existingDates = new Set(
-          (d.fair_attendance || [])
-            .filter((a) => !a.archived && String(a.workerId) === String(wid))
-            .map((a) => a.date),
-        );
-        for (const day of days) {
-          if (!existingDates.has(day)) {
-            await api('/records/fair_attendance', {
-              method: 'POST',
-              json: { fairId: fid, workerId: wid, date: day, status: 'Presente', hours: 8, extraHours: 0 },
+        try {
+          if (!wid) {
+            const created = (
+              await api('/records/worker', {
+                method: 'POST',
+                json: {
+                  name,
+                  company,
+                  role,
+                  workerType: 'Subcontratado',
+                  isSubcontractor: true,
+                  status: 'Ativo',
+                },
+              })
+            ).item;
+            wid = created.id;
+          }
+          const existingTeam = (d.fair_team || []).find(
+            (t) => !t.archived && String(t.workerId) === String(wid),
+          );
+          if (!existingTeam) {
+            await api('/records/fair_team', { method: 'POST', json: { fairId: fid, workerId: wid, role } });
+          } else if (existingTeam.excludeFromTimesheet) {
+            await api('/records/fair_team/' + encodeURIComponent(existingTeam.id), {
+              method: 'PATCH',
+              json: { ...existingTeam, excludeFromTimesheet: false, role: existingTeam.role || role },
             });
           }
+          const days = getFairDatesList(sDate, eDate);
+          const existingDates = new Set(
+            (d.fair_attendance || [])
+              .filter((a) => !a.archived && String(a.workerId) === String(wid))
+              .map((a) => a.date),
+          );
+          for (const day of days) {
+            if (!existingDates.has(day)) {
+              await api('/records/fair_attendance', {
+                method: 'POST',
+                json: { fairId: fid, workerId: wid, date: day, status: 'Presente', hours: 8, extraHours: 0 },
+              });
+            }
+          }
+          toast(`Subcontratado apontado (${__pl(days.length, 'dia', 'dias')} na feira)!`);
+          showAddPanel = false;
+          d = await fairDataFn(fid);
+          $('#subTimesheetHost').innerHTML = renderContent();
+          bindEvents();
+          clearModalDirty();
+          if (openFairDetail) openFairDetail(fid);
+        } catch (err) {
+          toast(err?.message || 'Erro ao guardar subcontratado.');
+        } finally {
+          if (confirmAdd.isConnected) confirmAdd.disabled = false;
         }
-        toast(`Subcontratado apontado (${__pl(days.length, 'dia', 'dias')} na feira)!`);
-        showAddPanel = false;
-        d = await fairDataFn(fid);
-        $('#subTimesheetHost').innerHTML = renderContent();
-        bindEvents();
-        if (openFairDetail) openFairDetail(fid);
       };
     }
+    $$('[data-sub-remove]').forEach((btn) => {
+      btn.onclick = async () => {
+        const wid = btn.dataset.subRemove;
+        const wName = btn.dataset.subName || 'esta pessoa';
+        if (!confirm(`Remover "${wName}" da folha de horas desta feira?`)) return;
+        btn.disabled = true;
+        try {
+          const attRows = (d.fair_attendance || []).filter(
+            (a) => !a.archived && String(a.workerId) === String(wid),
+          );
+          for (const row of attRows) {
+            await api('/records/fair_attendance/' + encodeURIComponent(row.id), { method: 'DELETE' });
+          }
+          const teamRec = (d.fair_team || []).find((t) => !t.archived && String(t.workerId) === String(wid));
+          if (teamRec) {
+            await api('/records/fair_team/' + encodeURIComponent(teamRec.id), {
+              method: 'PATCH',
+              json: { ...teamRec, excludeFromTimesheet: true },
+            });
+          }
+          d = await fairDataFn(fid);
+          $('#subTimesheetHost').innerHTML = renderContent();
+          bindEvents();
+          clearModalDirty();
+          toast('Pessoa removida da folha de horas');
+          if (openFairDetail) openFairDetail(fid);
+        } catch (err) {
+          toast(err?.message || 'Erro ao remover da folha.');
+          if (btn.isConnected) btn.disabled = false;
+        }
+      };
+    });
     const chk = $('#subOnlyToggle');
     if (chk) {
       chk.onchange = () => {
         onlySub = chk.checked;
         $('#subTimesheetHost').innerHTML = renderContent();
         bindEvents();
+        clearModalDirty();
       };
     }
+    [$('#subPrintStart'), $('#subPrintEnd')].forEach((inp) => {
+      if (inp) inp.onchange = () => clearModalDirty();
+    });
     const copyBtn = $('#subCopyTextBtn');
     if (copyBtn) {
       copyBtn.onclick = async () => {
@@ -508,7 +590,9 @@ export async function openSubcontractorTimesheetModal(fid, fairDataFn, ctx) {
         const model = computeModel();
         const w = window.open('about:blank', '_blank');
         if (!w) return toast('Permite a abertura de janelas para imprimir.');
-        const fallbackDays = getFairDatesList(defaultStart, defaultEnd).slice(0, 8);
+        const s = $('#subPrintStart')?.value || defaultStart;
+        const e = $('#subPrintEnd')?.value || defaultEnd;
+        const fallbackDays = getFairDatesList(s, e).slice(0, 14);
         const html = formatSubcontractorTimesheetSheet({
           model,
           venue: d.fair?.venue,

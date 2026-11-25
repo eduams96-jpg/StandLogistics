@@ -26,7 +26,7 @@ for (const name of [
     cwd: root,
     encoding: 'utf8',
     timeout: name.startsWith('e2e') ? 420000 : 180000,
-    env: { ...process.env, NODE_NO_WARNINGS: '1', STAND_CLASSIC_UI: name.includes('ui-v2') ? '0' : '1' },
+    env: { ...process.env, NODE_NO_WARNINGS: '1' },
     maxBuffer: 8 * 1024 * 1024,
   });
   const result = {

@@ -328,21 +328,22 @@ func stopDesktop(noRestart bool) {
 		return
 	}
 	pid, _ := strconv.Atoi(os.Getenv("STAND_ELECTRON_PID"))
-	if pid <= 0 {
-		return
-	}
-	if runtime.GOOS == "windows" {
-		exe := strings.ReplaceAll(os.Getenv("STAND_DESKTOP_EXE"), "'", "''")
-		cmd := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", "Get-CimInstance Win32_Process -Filter \"ProcessId="+strconv.Itoa(pid)+"\" | Where-Object { $_.ExecutablePath -eq '"+exe+"' } | ForEach-Object {Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue}")
-		cmd.Env = windowsEnvironment()
-		if e := cmd.Run(); e != nil {
-			fmt.Fprintln(os.Stderr, "Não foi possível parar a instância anterior:", e)
+	if pid > 0 {
+		if runtime.GOOS == "windows" {
+			_ = exec.Command("taskkill.exe", "/F", "/PID", strconv.Itoa(pid), "/T").Run()
+			exe := strings.ReplaceAll(os.Getenv("STAND_DESKTOP_EXE"), "'", "''")
+			cmd := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", "Get-CimInstance Win32_Process -Filter \"ProcessId="+strconv.Itoa(pid)+"\" | Where-Object { $_.ExecutablePath -eq '"+exe+"' } | ForEach-Object {Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue}")
+			cmd.Env = windowsEnvironment()
+			if e := cmd.Run(); e != nil {
+				fmt.Fprintln(os.Stderr, "Não foi possível parar a instância anterior:", e)
+			}
+		} else {
+			if p, e := os.FindProcess(pid); e == nil {
+				_ = p.Kill()
+			}
 		}
-	} else {
-		if p, e := os.FindProcess(pid); e == nil {
-			_ = p.Kill()
-		}
 	}
+	stopExecutable()
 	time.Sleep(900 * time.Millisecond)
 }
 func startDesktop() error {
@@ -379,11 +380,13 @@ func waitReady(version string, started time.Time) bool {
 	if file == "" {
 		return true
 	}
-	timeout := 45 * time.Second
-	if ms, e := strconv.Atoi(os.Getenv("STAND_UPDATER_READY_TIMEOUT_MS")); e == nil && ms >= 1000 && ms <= 120000 {
+	timeout := 90 * time.Second
+	if ms, e := strconv.Atoi(os.Getenv("STAND_UPDATER_READY_TIMEOUT_MS")); e == nil && ms >= 1000 && ms <= 180000 {
 		timeout = time.Duration(ms) * time.Millisecond
 	}
-	until := time.Now().Add(timeout)
+	launchTime := time.Now()
+	retriedStart := false
+	until := launchTime.Add(timeout)
 	for time.Now().Before(until) {
 		b, e := os.ReadFile(file)
 		if e == nil {
@@ -393,6 +396,10 @@ func waitReady(version string, started time.Time) bool {
 					return true
 				}
 			}
+		}
+		if !retriedStart && timeout >= 30*time.Second && time.Since(launchTime) >= 15*time.Second {
+			retriedStart = true
+			_ = startDesktop()
 		}
 		time.Sleep(500 * time.Millisecond)
 	}

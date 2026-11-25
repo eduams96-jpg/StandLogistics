@@ -31,7 +31,7 @@ import {
   supplierProfile,
   workerProfile,
 } from './pages-entities.js';
-import { $, $$, activePageScope, current, desktopLocalMode, user } from './state.js';
+import { $, $$, activePageScope, current, desktopLocalMode, token, user } from './state.js';
 import { getUiPage } from './ui-pages.js';
 
 async function openAutomationTarget(x) {
@@ -40,7 +40,9 @@ async function openAutomationTarget(x) {
     return openFairDetail(x.fairId);
   }
   if (x?.type === 'document') {
-    await go('documents');
+    setUiFilter('teamTab', 'people');
+    await go('team');
+    if (x.workerId) return workerProfile(x.workerId);
     return;
   }
   if (x?.type === 'travel' || x?.type === 'accommodation') {
@@ -284,11 +286,33 @@ function archivePage() {
       csvCell,
       closeModal,
       openFairDetail,
+      getToken: () => token,
+      getUser: () => user,
     }),
   );
 }
 export async function renderArchive() {
   return (await archivePage()).renderArchive();
+}
+function controlWorkbookPage() {
+  return getUiPage('controlWorkbook', 'createControlWorkbookPage', () => ({
+    $,
+    $$,
+    api,
+    esc,
+    euro,
+    fmtDate,
+    toast,
+    file64,
+    downloadText,
+    csvCell,
+    getUser: () => user,
+  }));
+}
+export async function renderControl(scope = activePageScope) {
+  const page = await controlWorkbookPage();
+  if (scope && !scope.active()) return;
+  return page.renderControl(scope);
 }
 function dataToolsPage() {
   return getUiPage('dataToolsPage', 'createDataToolsPage', () =>

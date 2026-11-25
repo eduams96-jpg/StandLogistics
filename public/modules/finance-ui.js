@@ -4,6 +4,7 @@ import { createRenderWindow } from './render-window.js';
 import { measureUi } from './ui-performance.js';
 import { normalizeSearch, withSearch } from './search-index.js';
 import { financeFairsOverviewHtml } from './money/finance-fairs.js';
+import { activeRubrics } from './money/rubrics.js';
 import { __pl } from './fair-page/pl.js';
 export function createFinancePage(ctx) {
   const {
@@ -459,16 +460,7 @@ export function createFinancePage(ctx) {
         records('project', { archived: 'all' }),
       ]);
     const old = id ? (await api('/records/budget/' + encodeURIComponent(id))).item : {};
-    const RUBRICS = [
-      { cat: 'Camiões', hint: 'Frete internacional/nacional, 1 FTL (13.6 LDM) ou grupagem' },
-      { cat: 'Empilhador', hint: 'Serviço de empilhador na carga/descarga no recinto' },
-      { cat: 'Armazenamento', hint: 'Recolha e guarda de taras/caixas vazias no pavilhão' },
-      { cat: 'Antecipações', hint: 'Taxas de entrada antecipada no recinto' },
-      { cat: 'Porta Paletes Elétrico / Manual Lift', hint: 'Aluguer de equipamento de apoio em feira' },
-      { cat: 'Hotel', hint: 'Alojamento da equipa de montagem/desmontagem' },
-      { cat: 'Despesas de Mobilidade', hint: 'Carrinhas de apoio, combustível, portagens, táxis' },
-      { cat: 'Viagens', hint: 'Passagens aéreas e deslocações da equipa' },
-    ];
+    const RUBRICS = activeRubrics().map((r) => ({ cat: r.label, hint: r.hint || '' }));
     let mode = 'single';
     modal(`<div class="modal-head"><div>
       <h3>${id ? 'Editar rubrica de orçamento' : 'Novo orçamento da Feira / Stand'}</h3>

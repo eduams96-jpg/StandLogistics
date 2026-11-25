@@ -1,5 +1,6 @@
 // Contagens derivadas dos dados da feira, partilhadas pelas regras das áreas e pela preparação.
 // Ignora sempre registos arquivados (o workspace traz {archived:'all'}).
+import { taskState } from '../task-fields.js';
 import { fairPeople } from '../people/fair-people.js';
 import { buildUnifiedCapaModel } from '../fair-quality-impact.js';
 import { fairMoney } from '../money/fair-money.js';
@@ -17,7 +18,9 @@ export function derive(data = {}, { today = '', people: given = null } = {}) {
   const money = fairMoney(data, { today });
   const { orcamentado: budget, comprometido: committed } = money.totais;
   const capa = buildUnifiedCapaModel(fair, active(data.task), active(data.requirement));
-  const tasks = active(data.task).filter((x) => x.state !== 'Não aplicável');
+  const tasks = active(data.task)
+    .map((task) => ({ ...task, state: taskState(task) }))
+    .filter((x) => x.state !== 'Não aplicável');
   const reqs = active(data.requirement).filter((x) => x.state !== 'Não aplicável');
   const points = tasks.length + reqs.length;
   const pointsDone = [...tasks, ...reqs].filter((x) => x.state === 'Concluído').length;

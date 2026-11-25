@@ -1,0 +1,10 @@
+Stand Logistics v0.84.0 Desktop
+
+Novidades e correções:
+- Alertas: cabeçalho com estado do motor em direto, KPIs clicáveis, separadores rápidos de estado, cartões legíveis agrupados por severidade e contador de resultados.
+- Hoje: cartões métricos clicáveis em grelha responsiva, tipografia operacional melhorada em Faz agora / Feira em foco / Agenda / Notas e compatibilidade com tema escuro.
+- Feiras (página inicial): cabeçalho limpo com barra organizada de atalhos (Vistas vs. Modelos & Arquivo), KPIs clicáveis para filtrar por estado e contagem decrescente de dias na tabela.
+- Credenciação & Passes: upload direto de passes e documentos de montagem/expositor/viatura na própria tabela, sincronizados com a Central de Documentos e com a Ficha de Feira.
+- Montar — Ficha de Feira: instruções escritas à mão passam a ir sempre para o PDF, WhatsApp e HTML offline mesmo antes de clicar Guardar; botão de descarga direta dos anexos por trabalhador (⬇️ Docs) e listagem dos ficheiros no PDF.
+- Montar — Mapa de Horas de Subcontratados: adicionado botão × para remover uma pessoa da folha de horas e corrigido aviso falso de alterações por gravar ao guardar, remover ou filtrar.
+- Dossier Operacional: novo layout executivo A4 com todos os blocos (Transportes, Rent-a-car, Empilhadores/Vazios, Credenciação, Resumo Financeiro por rubrica/stand, Faturas, Índice de Documentos) e botão 📦 Dossier + Anexos (ZIP).

@@ -32,7 +32,7 @@ import {
   uiFilter,
 } from './local-store.js';
 import { closeModal, modal } from './modal.js';
-import { $, $$, __pl, activePageScope, current, user } from './state.js';
+import { $, $$, __pl, activePageScope, current, token, user } from './state.js';
 import { getUiPage } from './ui-pages.js';
 
 function commandUi() {
@@ -64,6 +64,7 @@ function commandUi() {
       rememberEntity,
       workerProfile,
       supplierProfile,
+      setUiFilter,
       getUser: () => user,
       getCurrent: () => current,
     }),
@@ -149,6 +150,7 @@ function fairProjectPage() {
       renderFairs,
       editFair,
       editProject,
+      getToken: () => token,
       getUser: () => user,
     }),
   );
@@ -156,6 +158,7 @@ function fairProjectPage() {
 export async function renderFairs(scope = activePageScope) {
   const page = await fairListPage();
   if (scope && !scope.active()) return;
+  import('../shell-prefs.js').then((m) => m.recordNavEntry({ kind: 'page', page: 'fairs' }));
   return page.renderFairs(scope);
 }
 async function editFair(id = '') {
@@ -167,6 +170,7 @@ export async function fairData(fid) {
 export async function openFairDetail(fid, scope = activePageScope) {
   const page = await fairProjectPage();
   if (scope && !scope.active()) return;
+  import('../shell-prefs.js').then((m) => m.recordNavEntry({ kind: 'fair', id: String(fid) }));
   return page.openFairDetail(fid, scope);
 }
 async function editProject(id = '', fairId = '') {
@@ -469,63 +473,31 @@ export async function renderSetup(scope = activePageScope) {
   return page.renderSetup(scope);
 }
 async function uploadEntityFile(entityType, entityId, extra = {}) {
-  modal(
-    `<div class="modal-head"><div><h3>Adicionar ficheiro</h3><small>Guardado localmente.</small></div><button class="btn" data-close>Fechar</button></div>` +
-      `<form id="entityUpload" class="form"><label class="full">Ficheiro<input id="efFile" type="file" required><small>Máximo 25 MB · upload por streaming, sem Base64.</small></label>` +
-      `<label class="full">Categoria<select id="efCat">` +
-      `<option value="Documento">Documento</option>` +
-      `<option value="Planta">Planta</option><option value="Proposta / Orçamento">Proposta / Orçamento</option><option value="Credencial / Acesso">Credencial / Acesso</option>` +
-      `<option value="Reserva / Viagem">Reserva / Viagem</option><option value="Alojamento">Alojamento</option>` +
-      `<option value="Contrato">Contrato</option><option value="Fatura / Comprovativo">Fatura / Comprovativo</option><option value="Outro">Outro</option>` +
-      `</select></label><div class="entity-upload-note full"><b>Como funciona</b><span>Seleciona o ficheiro e categoria.</span></div>` +
-      `<div class="modal-actions full"><button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Guardar ficheiro</button></div></form>`,
+  const { uploadEntityFileImpl } = await import('../entity-upload-modal.js');
+  return uploadEntityFileImpl(
+    {
+      $,
+      modal,
+      closeModal,
+      toast,
+      uploadAttachment,
+      getCurrent: () => current,
+      refreshers: {
+        workers: renderWorkers,
+        suppliers: renderSuppliers,
+        documents: renderDocuments,
+        travel: renderTravel,
+        money: renderMoney,
+      },
+      openFairDetail,
+    },
+    entityType,
+    entityId,
+    extra,
   );
-  $('#entityUpload').onsubmit = async (e) => {
-    e.preventDefault();
-    const f = $('#efFile').files[0];
-    if (!f) return;
-    if (f.size > 25 * 1024 * 1024) return toast('Máximo 25 MB');
-    await uploadAttachment(f, { entityType, entityId, category: $('#efCat').value, ...extra });
-    closeModal();
-    toast('Ficheiro guardado');
-    if (current === 'workers') renderWorkers();
-    else if (current === 'suppliers') renderSuppliers();
-    else if (current === 'documents') renderDocuments();
-    else if (current === 'travel') renderTravel();
-    else if (current === 'money') renderMoney();
-    else if (current === 'fairs' && entityType === 'fair') openFairDetail(entityId);
-  };
-}
-async function uploadDroppedFiles(files, entityType, entityId, extra = {}) {
-  const arr = [...files].filter(Boolean);
-  let done = 0;
-  for (const f of arr) {
-    if (f.size > 25 * 1024 * 1024) {
-      toast(`${f.name}: máximo 25 MB`);
-      continue;
-    }
-    await uploadAttachment(f, { entityType, entityId, category: 'Documento da Feira', ...extra });
-    done++;
-  }
-  if (done) toast(`${__pl(done, 'ficheiro guardado', 'ficheiros guardados')}`);
-  return done;
 }
 function bindFairDropzone(fid) {
-  const dz = $('#fairDropzone');
-  if (!dz) return;
-  for (const ev of ['dragenter', 'dragover'])
-    dz.addEventListener(ev, (e) => {
-      e.preventDefault();
-      dz.classList.add('drag');
-    });
-  for (const ev of ['dragleave', 'drop'])
-    dz.addEventListener(ev, (e) => {
-      e.preventDefault();
-      dz.classList.remove('drag');
-    });
-  dz.addEventListener('drop', async (e) => {
-    const n = await uploadDroppedFiles(e.dataTransfer.files, 'fair', fid, { fairId: fid });
-    if (n) openFairDetail(fid);
-  });
-  dz.onclick = () => $('#fairAddFile')?.click();
+  import('../entity-upload-modal.js').then((m) =>
+    m.bindFairDropzoneImpl({ $, toast, uploadAttachment, openFairDetail, pl: __pl }, fid),
+  );
 }

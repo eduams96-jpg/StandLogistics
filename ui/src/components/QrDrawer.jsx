@@ -8,21 +8,31 @@ export function QrDrawer({ open, fairId = '', fairName = '', onClose }) {
   const [bases, setBases] = useState([]);
   const [selectedBase, setSelectedBase] = useState('');
   const [copied, setCopied] = useState(false);
+  const [networkError, setNetworkError] = useState('');
+  const [copyError, setCopyError] = useState('');
 
   useEffect(() => {
     if (!open) return;
+    let alive = true;
+    setNetworkError('');
+    setCopyError('');
+    setCopied(false);
     const fallback = window.location.origin;
     api('/network')
       .then((res) => {
+        if (!alive) return;
         const list = [...(res?.lan || []), ...(res?.tailscale || []), res?.local || fallback].filter(Boolean);
         const unique = [...new Set(list)];
         setBases(unique);
         setSelectedBase(unique[0] || fallback);
       })
       .catch(() => {
+        if (!alive) return;
+        setNetworkError('Não foi possível obter os endereços da rede.');
         setBases([fallback]);
         setSelectedBase(fallback);
       });
+    return () => { alive = false; };
   }, [open]);
 
   const fullUrl = selectedBase
@@ -50,6 +60,9 @@ export function QrDrawer({ open, fairId = '', fairName = '', onClose }) {
           Aponta a câmara do telemóvel ao código QR abaixo para abrir diretamente o <b>Modo Terreno</b> no pavilhão.
         </p>
 
+        {networkError && <p role="alert" className="text-sm text-red-700">{networkError}</p>}
+        {copyError && <p role="alert" className="text-sm text-red-700">{copyError}</p>}
+        {fullUrl && !svg && <p role="alert" className="text-sm text-red-700">Não foi possível gerar o código QR para este endereço.</p>}
         {svg && (
           <div
             className="mx-auto w-fit p-4 bg-white border border-zinc-200 rounded-xl shadow-xs"
@@ -82,10 +95,16 @@ export function QrDrawer({ open, fairId = '', fairName = '', onClose }) {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => {
-              navigator.clipboard?.writeText(fullUrl);
-              setCopied(true);
-              setTimeout(() => setCopied(false), 1800);
+            disabled={!fullUrl}
+            onClick={async () => {
+              setCopyError('');
+              try {
+                await navigator.clipboard.writeText(fullUrl);
+                setCopied(true);
+                setTimeout(() => setCopied(false), 1800);
+              } catch {
+                setCopyError('Não foi possível copiar. Seleciona o endereço acima para o copiar manualmente.');
+              }
             }}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-zinc-900 text-white text-[12px] font-medium hover:bg-zinc-800 cursor-pointer"
           >

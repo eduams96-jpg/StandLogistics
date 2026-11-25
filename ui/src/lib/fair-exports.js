@@ -1,4 +1,7 @@
 import { fmtDate, euro } from './api.js';
+import { csvText } from './csv.js';
+import { active } from '../../../public/modules/fair-status/text.js';
+import { taskState } from '../../../public/modules/task-fields.js';
 
 function esc(s) {
   return String(s ?? '')
@@ -33,9 +36,9 @@ function slugify(s) {
 
 export function buildWhatsappBriefing(ws, computed) {
   const f = ws?.fair || {};
-  const projects = ws?.project || [];
-  const trucks = ws?.truck || [];
-  const hotels = ws?.accommodation || [];
+  const projects = active(ws?.project);
+  const trucks = active(ws?.truck);
+  const hotels = active(ws?.accommodation);
   const people = computed?.people?.pessoas || [];
 
   const lines = [
@@ -76,7 +79,7 @@ export function buildWhatsappBriefing(ws, computed) {
   if (hotels.length) {
     lines.push('', `*Alojamento*`);
     for (const h of hotels) {
-      lines.push(`• ${h.name || h.hotel} (${fmtDate(h.checkIn)} → ${fmtDate(h.checkOut)})`);
+      lines.push(`• ${h.name || h.hotel} (${fmtDate(h.checkIn ?? h.checkin)} → ${fmtDate(h.checkOut ?? h.checkout)})`);
     }
   }
 
@@ -87,7 +90,7 @@ export function exportCostsCsv(fair, money) {
   const rows = [['Rubrica', 'Orçamentado (€)', 'Adjudicado (€)', 'Gasto (€)', 'Saldo (€)']];
   for (const r of money?.rubricas || []) {
     rows.push([
-      r.rubrica,
+      csvText(r.rubrica),
       Number(r.orcamentado || 0).toFixed(2).replace('.', ','),
       Number(r.adjudicado || 0).toFixed(2).replace('.', ','),
       Number(r.gasto || 0).toFixed(2).replace('.', ','),
@@ -109,12 +112,12 @@ export function exportCostsCsv(fair, money) {
 
 export function exportOfflineBriefcaseHtml(ws, computed) {
   const f = ws?.fair || {};
-  const projects = ws?.project || [];
+  const projects = active(ws?.project);
   const people = computed?.people?.pessoas || [];
-  const trucks = ws?.truck || [];
-  const travels = ws?.travel || [];
-  const hotels = ws?.accommodation || [];
-  const tasks = ws?.task || [];
+  const trucks = active(ws?.truck);
+  const travels = active(ws?.travel);
+  const hotels = active(ws?.accommodation);
+  const tasks = active(ws?.task);
 
   const html = `<!doctype html>
 <html lang="pt">
@@ -133,6 +136,8 @@ export function exportOfflineBriefcaseHtml(ws, computed) {
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
   th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #f4f4f5; }
   th { color: #71717a; font-weight: 500; font-size: 11.5px; }
+  .travel-entry { margin-bottom: 4px; font-size: 13px; }
+  .task-entry { display: block; font-size: 13px; margin: 4px 0; }
   .btn { border: 1px solid #d4d4d8; background: #fff; border-radius: 6px; padding: 6px 12px; font-size: 12px; cursor: pointer; }
   @media print { body { background: #fff; } .wrap { border: none; margin: 0; } .btn { display: none; } }
 </style>
@@ -164,14 +169,14 @@ export function exportOfflineBriefcaseHtml(ws, computed) {
 
   <section>
     <h2>Viagens (${travels.length}) & Alojamento (${hotels.length})</h2>
-    ${travels.map((t) => `<div style="margin-bottom:4px;font-size:13px"><b>${esc(t.type || 'Viagem')}</b> · ${esc([t.origin, t.destination].filter(Boolean).join(' → '))} · ${esc(fmtDate(t.departureDate || t.date))} ${t.bookingRef ? `(${esc(t.bookingRef)})` : ''}</div>`).join('')}
-    ${hotels.map((h) => `<div style="margin-bottom:4px;font-size:13px"><b>${esc(h.name || h.hotel)}</b> · ${esc(fmtDate(h.checkIn))} → ${esc(fmtDate(h.checkOut))} (${esc(h.status || '—')})</div>`).join('')}
+    ${travels.map((t) => `<div class="travel-entry"><b>${esc(t.type || 'Viagem')}</b> · ${esc([t.origin, t.destination].filter(Boolean).join(' → '))} · ${esc(fmtDate(t.departureDate || t.date))} ${t.bookingRef ? `(${esc(t.bookingRef)})` : ''}</div>`).join('')}
+    ${hotels.map((h) => `<div class="travel-entry"><b>${esc(h.name || h.hotel)}</b> · ${esc(fmtDate(h.checkIn ?? h.checkin))} → ${esc(fmtDate(h.checkOut ?? h.checkout))} (${esc(h.status || '—')})</div>`).join('')}
     ${!travels.length && !hotels.length ? '<div class="sub">Sem viagens nem alojamento.</div>' : ''}
   </section>
 
   <section>
     <h2>Tarefas (${tasks.length})</h2>
-    ${tasks.length ? tasks.map((t) => `<label style="display:block;font-size:13px;margin:4px 0"><input type="checkbox" ${t.done ? 'checked' : ''} /> ${esc(t.title || t.name)}</label>`).join('') : '<div class="sub">Sem tarefas.</div>'}
+    ${tasks.length ? tasks.map((t) => `<label class="task-entry"><input type="checkbox" ${taskState(t) === 'Concluído' ? 'checked' : ''} /> ${esc(t.title || t.name)}</label>`).join('') : '<div class="sub">Sem tarefas.</div>'}
   </section>
 </div>
 </body>

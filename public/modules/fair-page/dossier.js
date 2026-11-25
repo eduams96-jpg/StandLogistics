@@ -79,9 +79,9 @@ export function createDossier(ctx, h) {
       `border:none;padding:8px 16px;border-radius:6px;font-weight:600;font-size:13px;cursor:pointer}.btn-print:hover{background:#1d4ed8}@media ` +
       `print{body{background:#fff}.no-print{display:none!important}.sheet-container{box-shadow:none;border-radius:0;padding:0;margin:0;max-width:100%}.sheet-sec{break-inside:avoid;` +
       `page-break-inside:avoid}@page{size:A4;margin:10mm 12mm}}</style></head><body>
-      <div class="sheet-container"><div class="no-print no-print-bar"><div><b>Ficha de Missão & Deslocação</b> · Formato de impressão e telemóvel</div><div><button class="btn-print"
+      <div class="sheet-container"><div class="no-print no-print-bar"><div><b>Ficha de Feira</b> · Formato de impressão e telemóvel</div><div><button class="btn-print"
       id="missionWhatsApp" style="background:#16a34a;margin-right:8px">📲 WhatsApp</button><button class="btn-print" id="missionPrint">Imprimir / Guardar PDF</button></div></div>
-<div class="sheet-header"><div class="sheet-brand">FICHA DE MISSÃO NO TERRENO</div><h1 class="sheet-title">${esc(f.name || 'Feira')}</h1>
+<div class="sheet-header"><div class="sheet-brand">FICHA DE FEIRA NO TERRENO</div><h1 class="sheet-title">${esc(f.name || 'Feira')}</h1>
   <p class="sheet-subtitle">${esc([f.venue, f.city, f.country].filter(Boolean).join(' · '))}</p>${f.address ? `<div class="sheet-address">📍 <b>Morada:</b> ${esc(f.address)}</div>` : ''}<div ` +
       `class="meta-strip">
   <div><small>Período de Missão</small><b>${fmtDate(b.start)} → ${fmtDate(b.end)}</b></div><div><small>Stands a Montar</small><b>${__pl(d.project.length, 'projeto', 'projetos')}</b></div>
@@ -272,15 +272,11 @@ ${
       )
     : ''
 }
-<div class="safety-box"><div class="safety-item">
-  <b>🦺 Equipamento de Proteção Individual (EPIs):</b><span>É obrigatório o uso permanente de calçado de segurança com biqueira de aço e colete de alta visibilidade durante todas as ` +
-      `fases de montagem e desmontagem.</span>
-  </div><div class="safety-item">
-  <b>🚛 Acessos e Carga / Descarga:</b><span>Respeitar rigorosamente as janelas horárias autorizadas pela feira para entrada e circulação de viaturas no pavilhão. Nunca deixar ferramentas e ` +
-      `materiais valiosos sem vigilância.</span>
-  </div><div class="safety-item">
-  <b>⚠️ Imprevistos e Emergências:</b><span>Qualquer anomalia estrutural, atraso de material ou incidente com a equipa deve ser imediatamente comunicado ao Chefe de Equipa no terreno.</span>
-  </div></div>
+${
+  f.missionInstructions
+    ? `<div class="leader-banner"><b>📝 Instruções específicas:</b><br>${esc(f.missionInstructions).replace(/\n/g, '<br>')}</div>`
+    : ''
+}
 <div style="margin-top:20px;text-align:right;font-size:11px;color:#94a3b8">Documento operacional gerado em ${new Date().toLocaleString('pt-PT')} · Stand Logistics Desktop</div>
 </div></body></html>`;
 

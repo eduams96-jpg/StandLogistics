@@ -24,7 +24,11 @@ import { saveDirectRubricAmount } from '../money/direct-amount.js';
 import { syncEntityAdjudicationCost } from '../money/adjudication.js';
 import { bindMoneySection } from './sections/finance-bind.js';
 import { bindPeopleBoard } from './sections/team-bind.js';
+import { bindCredentialsSection } from './sections/credentials-bind.js';
 import { bindTransportSection } from './sections/transport-bind.js';
+import { bindAdjudicationsSection } from './sections/adjudications-bind.js';
+import { syncStalePlateReminders } from '../capa-tasks.js';
+import { fairTopMetricsHtml, prepQuickNavHtml, bindFairDetailUx } from './detail-ux.js';
 import { openAttachment } from '../form-ux.js';
 import { __pl } from './pl.js';
 export function createFairDetail(ctx, h) {
@@ -213,8 +217,9 @@ export function createFairDetail(ctx, h) {
     const attendances = d.fair_attendance || [],
       closeout = (d.fair_closeout || [])[0] || null;
     const fst = fairStatus(d, { today, people }),
-      tab = initialTab(savedTab(fid), fst) || 'orcamentar',
-      capaRows = buildUnifiedCapaModel(f, d.task, d.requirement);
+      tab = initialTab(savedTab(fid), fst) || 'orcamentar';
+    await syncStalePlateReminders({ fairId: fid, fair: f, tasks: d.task, api }).catch(() => {});
+    const capaRows = buildUnifiedCapaModel(f, d.task, d.requirement);
     const v = {
       d,
       f,
@@ -246,23 +251,29 @@ export function createFairDetail(ctx, h) {
         id="fairBack">← Feiras</button><span class="tag">${esc(f.state || '—')}</span>${phaseTagHtml(fst.fase)}<h3>${esc(f.name || 'Feira')}</h3>
         <p>${esc([f.city, f.country, f.venue].filter(Boolean).join(' · '))} · ${fmtDate(b.start)} → ${fmtDate(b.end)}</p></div><div class="actions fair-head-actions"><button class="btn"
         id="fairNotesBtn" title="Bloco de Notas desta Feira">📝 Notas</button><button class="btn primary" id="fairEdit">Editar</button><details class="fair-more"><summary class="btn"
-        title="Mais ações da Feira">Mais ▾</summary><div class="fair-more-menu"><button class="btn" id="fairCloneQuick"
+        title="Mais ações da Feira">Mais ▾</summary><div class="fair-more-menu"><button class="btn" id="fairCompareEditions"
+        title="Comparar com edições anteriores e descarregar base de orçamento">Comparar edições</button><button class="btn" id="fairCloneQuick"
         title="Duplicar Feira para Nova Edição em segundos">🔄 Duplicar Edição</button><button class="btn" id="fairSaveTemplate">Guardar modelo</button><button class="btn"
         id="fairBulk">Operações em massa</button><button class="btn" id="fairDossier">Dossier / PDF</button>
         <hr>${fairActive(f) ? '<button class="btn danger" id="fairClose">Encerrar Feira</button>' : '<button class="btn primary" id="fairReopen">Reabrir Feira</button>'}</div></details></div></div>
     ${fairTabsHtml(fst, tab)}
+    ${fairTopMetricsHtml({ d, f, fst, T, today, esc, fmtDate, euro, pl: __pl })}
     <div class="fair-workspace-split">
       <div class="fair-workspace-main">
         ${phaseBarsHtml(fairActive(f))}
+        ${prepQuickNavHtml()}
         <div class="fair-detail-grid all"${fairPanelAttrs(tab)}>
           ${sectionsHtml(v)}
         </div>
       </div>
       <aside class="fair-workspace-rail">
         ${statusPanelHtml(fst, { esc, fmtDate })}
-        <div class="fair-detail-tools">${fairReviewNavHtml(fairReview, { esc })}<div class="fair-linked-actions"><button class="btn" id="fairOpenPlanning">Planeamento</button><button class="btn"
-          id="fairOpenProcurement">Compras</button><button class="btn" id="fairOpenFinanceTop">Dinheiro</button>
-          </div>${canEdit ? '<button class="btn" id="fairPreparationEdit">Critérios de preparação</button>' : ''}</div>
+        <div class="fair-detail-tools">${fairReviewNavHtml(fairReview, { esc })}<div
+          class="fair-linked-actions"><button class="btn" id="fairOpenPlanning">Planeamento</button><button
+          class="btn" id="fairOpenFinanceTop">Dinheiro</button><button
+          class="btn" id="fairOpenNotesRail">📝 Notas</button>${
+            canEdit ? '<button class="btn" id="fairPreparationEdit">Critérios de preparação</button>' : ''
+          }</div></div>
       </aside>
     </div></div>`;
     bindRoomingGrid($('#fairRoomingGrids'), {
@@ -294,9 +305,22 @@ export function createFairDetail(ctx, h) {
     if ($('#fairTripAdjMap'))
       $('#fairTripAdjMap').onclick = async () => {
         const m = await import('../trip-adjudication-map.js');
-        m.openTripAdjudicationMap(fid, { $, $$, esc, api, records, modal, toast, euro, openFairDetail });
+        m.openTripAdjudicationMap(fid, {
+          $,
+          $$,
+          esc,
+          api,
+          records,
+          modal,
+          toast,
+          euro,
+          fmtDate,
+          fairData,
+          openFairDetail,
+        });
       };
     bindStatusPanel($('#view'), { status: fst, fair: f, fmtDate, toast });
+    bindFairDetailUx($('#view'), fid, fst);
     const untrack = bindFairTabs($('.fair-page'), fid);
     bindPhaseBars($('.fair-page'), { toast });
     if ($('#fairQuickPoint')) $('#fairQuickPoint').onclick = () => h.fairQuickPoint(fid);
@@ -313,11 +337,12 @@ export function createFairDetail(ctx, h) {
     $('.fair-more-menu')?.addEventListener('click', (e) => {
       if (e.target.closest('button')) e.currentTarget.closest('details').open = false;
     });
-    if ($('#fairNotesBtn'))
-      $('#fairNotesBtn').onclick = async () => {
-        const m = await import('../notes-pad.js');
-        m.openNotesPadModal(ctx, fid);
-      };
+    const openNotes = async () => {
+      const m = await import('../notes-pad.js');
+      m.openNotesPadModal(ctx, fid);
+    };
+    if ($('#fairNotesBtn')) $('#fairNotesBtn').onclick = openNotes;
+    if ($('#fairOpenNotesRail')) $('#fairOpenNotesRail').onclick = openNotes;
     if ($('#fairExportCostsBtn'))
       $('#fairExportCostsBtn').onclick = () => exportFairCapaAndCostsCsv(f, capaRows, d, toast);
     $$('[data-rubric-stands]').forEach(
@@ -342,11 +367,6 @@ export function createFairDetail(ctx, h) {
         const m = await import('./proposals.js');
         m.openProcessDeliverySheet({ fair: f, team: d.fair_team || [], workers: d.workers || [] }, ctx);
       };
-    if ($('#fairStandProposalBtn'))
-      $('#fairStandProposalBtn').onclick = async () => {
-        const m = await import('./proposals.js');
-        m.openStandProposalFlow({ fair: f, projects: d.project || [] }, ctx);
-      };
     if ($('#fairFieldDashboardBtn'))
       $('#fairFieldDashboardBtn').onclick = async () => {
         const m = await import('../field-lead-dashboard.js');
@@ -357,23 +377,30 @@ export function createFairDetail(ctx, h) {
         const m = await import('../conflict-radar.js');
         m.openConflictRadarModal({ ...ctx, openFairDetail }, fid);
       };
+    if ($('#fairCompareEditions'))
+      $('#fairCompareEditions').onclick = async () => {
+        const m = await import('../edition-compare-modal.js');
+        await m.openEditionComparisonModal(fid, { ...ctx, canEdit });
+      };
     if ($('#fairCloneQuick')) $('#fairCloneQuick').onclick = () => h.duplicateFair(fid);
     $('#fairBack').onclick = () => {
       $('#pageTitle').textContent = 'Feiras';
       $('#crumb').textContent = 'Stand Logistics › Feiras';
       renderFairs();
     };
-    $('#fairMission').onclick = () => {
-      const w = window.open('about:blank', '_blank');
-      if (!w) return toast('Não foi possível abrir a ficha. Verifica se as janelas estão permitidas.');
-      w.document.write(printPlaceholderHtml('A preparar ficha de missão…'));
-      h.openFairMissionSheet(fid, w).catch((e) => {
-        try {
-          w.close();
-        } catch {}
-        toast('Não foi possível gerar a ficha de missão: ' + e.message);
-      });
-    };
+    if ($('#fairMission')) {
+      $('#fairMission').onclick = () => {
+        const w = window.open('about:blank', '_blank');
+        if (!w) return toast('Não foi possível abrir a ficha. Verifica se as janelas estão permitidas.');
+        w.document.write(printPlaceholderHtml('A preparar Ficha de Feira…'));
+        h.openFairMissionSheet(fid, w).catch((e) => {
+          try {
+            w.close();
+          } catch {}
+          toast('Não foi possível gerar a Ficha de Feira: ' + e.message);
+        });
+      };
+    }
     $('#fairDossier').onclick = () => {
       const w = window.open('about:blank', '_blank');
       if (!w) return toast('Não foi possível abrir o dossier. Verifica se as janelas estão permitidas.');
@@ -410,7 +437,6 @@ export function createFairDetail(ctx, h) {
     onAdd('fairAddTravel', () => h.fairQuickTravel(fid));
     $('#fairOpenFinance').onclick = () => goScoped('finance', fid);
     if ($('#fairOpenFinanceTop')) $('#fairOpenFinanceTop').onclick = () => goScoped('finance', fid);
-    if ($('#fairOpenProcurement')) $('#fairOpenProcurement').onclick = () => goScoped('procurement', fid);
     if ($('#fairOpenPlanning')) $('#fairOpenPlanning').onclick = () => goScoped('planning', fid);
     bindMoneySection(fid, ctx, d, openFairDetail);
     bindPeopleBoard(
@@ -419,15 +445,31 @@ export function createFairDetail(ctx, h) {
       d,
       openFairDetail,
     );
+    bindCredentialsSection(fid, ctx, d, openFairDetail);
     bindTransportSection(fid, { ...ctx, fairData }, d, openFairDetail);
+    bindAdjudicationsSection(
+      fid,
+      { ...ctx, fairData, openQuickTravel: h.fairQuickTravel },
+      d,
+      openFairDetail,
+    );
+    if ($('#fairForkliftsOpenBtn'))
+      $('#fairForkliftsOpenBtn').onclick = async () =>
+        (await import('../fair-venue-handling.js')).openVenueHandlingModal(fid, fairData, {
+          ...ctx,
+          openFairDetail,
+        });
     bindFairDropzone(fid);
     if ($('#fairAddTransportDoc')) $('#fairAddTransportDoc').onclick = () => h.fairQuickTransportDoc(fid, '');
     if ($('#fairCloseoutBtn'))
       $('#fairCloseoutBtn').onclick = () => h.fairCloseoutModal(fid, closeout, d.suppliers, d.truck);
+    if ($('#fairCredAddTruckBtn'))
+      $('#fairCredAddTruckBtn').onclick = () =>
+        import('../transport/truck-form.js').then((m) => m.openTruckForm(fid, h.tfCtx()));
     if ($('#fairOfflineBriefcase'))
       $('#fairOfflineBriefcase').onclick = async () => {
         const m = await import('../fair-offline-briefcase.js');
-        m.openOfflineBriefcaseModal(fid, fairData, ctx);
+        m.openOfflineBriefcaseModal(fid, fairData, { ...ctx, openFairDetail });
       };
     if ($('#fairCredMatrixBtn'))
       $('#fairCredMatrixBtn').onclick = async () => {
@@ -442,7 +484,7 @@ export function createFairDetail(ctx, h) {
     if ($('#fairSubTimesheetBtn'))
       $('#fairSubTimesheetBtn').onclick = async () => {
         const m = await import('../subcontractor-timesheet.js');
-        m.openSubcontractorTimesheetModal(fid, fairData, ctx);
+        m.openSubcontractorTimesheetModal(fid, fairData, { ...ctx, openFairDetail });
       };
     if ($('#fairRoomingList'))
       $('#fairRoomingList').onclick = async () => {
@@ -454,7 +496,7 @@ export function createFairDetail(ctx, h) {
     const root = $('#view'),
       click = async (e) => {
         const b = e.target.closest(
-          '[data-fair-setup-action],[data-fair-room],[data-stay-rooming],[data-truck-adjudicate],[data-stay-adjudicate],[data-travel-adjudicate]' +
+          '[data-fair-setup-action],[data-fair-room],[data-stay-rooming],[data-truck-adjudicate],[data-stay-adjudicate],[data-travel-adjudicate],[data-car-adjudicate]' +
             ',[data-truck-cargo],[data-truck-claim],[data-fair-project-clone],[data-fair-review],[data-fair-file],[data-fair-plan],[data-fair-file-del]' +
             ',[data-fair-worker],[data-fair-role],[data-fair-project-open],[data-fair-project-edit],[data-fair-point],[data-fair-contact]' +
             ',[data-fair-occurrence],[data-fair-truck],[data-truck-add-doc],[data-transport-doc-edit],[data-att-worker],[data-fair-stay],[data-fair-travel]' +
@@ -473,6 +515,7 @@ export function createFairDetail(ctx, h) {
         if (b.dataset.truckAdjudicate) return h.editFairTruck(b.dataset.truckAdjudicate, fid, true);
         if (b.dataset.stayAdjudicate) return h.editFairStay(b.dataset.stayAdjudicate, fid, true);
         if (b.dataset.travelAdjudicate) return editTravel(b.dataset.travelAdjudicate);
+        if (b.dataset.carAdjudicate) return $('#fairTripAdjMap')?.click();
         if (b.dataset.fairProjectClone) {
           const m = await import('../fair-offline-briefcase.js');
           return m.openCloneStandModal(b.dataset.fairProjectClone, fid, fairData, { ...ctx, openFairDetail });

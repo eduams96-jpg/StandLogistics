@@ -1,3 +1,4 @@
+import { esc, isoDay } from './core-ui.js';
 import { __pl } from './fair-page/pl.js';
 // Stand Logistics - Modo Terreno (Chefe de Equipa) + Modo Offline Resiliente
 const isBrowser = typeof window !== 'undefined' && typeof document !== 'undefined';
@@ -6,7 +7,9 @@ const queryFairId =
     ? new URLSearchParams(location.search).get('fairId') || ''
     : '';
 let token =
-  isBrowser && typeof localStorage !== 'undefined' ? localStorage.getItem('stand_logistics_token') || '' : '';
+  isBrowser && typeof localStorage !== 'undefined'
+    ? localStorage.getItem('slLiteToken') || localStorage.getItem('stand_logistics_token') || ''
+    : '';
 let currentFairId =
   queryFairId ||
   (isBrowser && typeof localStorage !== 'undefined' ? localStorage.getItem('sl_field_fair_id') || '' : '');
@@ -30,10 +33,8 @@ export function getOfflineQueue(storage = defaultStorage()) {
 }
 
 export function setOfflineQueue(list, storage = defaultStorage()) {
-  if (!storage) return;
-  try {
-    storage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(Array.isArray(list) ? list : []));
-  } catch {}
+  if (!storage) throw new Error('Armazenamento offline indisponível.');
+  storage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(Array.isArray(list) ? list : []));
 }
 
 export function enqueueOfflineAction(action, storage = defaultStorage()) {
@@ -63,20 +64,21 @@ export function enqueueOfflineAction(action, storage = defaultStorage()) {
 export async function flushOfflineQueue(apiFn, storage = defaultStorage()) {
   const queue = getOfflineQueue(storage);
   if (!queue.length) return { synced: 0, remaining: 0 };
-  const remaining = [];
   let synced = 0;
-  for (let i = 0; i < queue.length; i++) {
-    const item = queue[i];
+  for (const item of queue) {
+    if (!getOfflineQueue(storage).some((row) => row.id === item.id)) continue;
     try {
       await apiFn(item.path, { method: item.method, json: item.json, _bypassOfflineQueue: true });
-      synced++;
     } catch {
-      remaining.push(...queue.slice(i));
       break;
     }
+    setOfflineQueue(
+      getOfflineQueue(storage).filter((row) => row.id !== item.id),
+      storage,
+    );
+    synced++;
   }
-  setOfflineQueue(remaining, storage);
-  return { synced, remaining: remaining.length };
+  return { synced, remaining: getOfflineQueue(storage).length };
 }
 
 export function saveWorkspaceCache(fairId, workspace, storage = defaultStorage()) {
@@ -131,7 +133,7 @@ function updateNetStatusUI() {
 
 async function api(path, opt = {}) {
   const method = String(opt.method || 'GET').toUpperCase();
-  const isMutation = method !== 'GET' && !opt._bypassOfflineQueue;
+  const isMutation = method !== 'GET' && !opt._bypassOfflineQueue && opt.body === undefined;
   const isOfflineNow = typeof navigator !== 'undefined' && navigator.onLine === false;
 
   if (isMutation && isOfflineNow) {
@@ -140,7 +142,8 @@ async function api(path, opt = {}) {
     return { ok: true, queuedOffline: true };
   }
 
-  const headers = { 'content-type': 'application/json', ...(opt.headers || {}) };
+  const headers = { ...opt.headers };
+  if (opt.json !== undefined) headers['content-type'] = 'application/json';
   if (token) headers.authorization = `Bearer ${token}`;
   const reqInit = { ...opt, method, headers };
   if (opt.json !== undefined) {
@@ -149,23 +152,31 @@ async function api(path, opt = {}) {
   }
 
   try {
-    const res = await fetch('/api' + path, reqInit);
+    let res = await fetch('/api' + path, reqInit);
     if (res.status === 401) {
       const authRes = await fetch('/api/auth/desktop', { method: 'POST' })
         .then((r) => r.json())
         .catch(() => null);
       if (authRes?.token) {
         token = authRes.token;
-        if (typeof localStorage !== 'undefined') localStorage.setItem('stand_logistics_token', token);
+        if (typeof localStorage !== 'undefined') localStorage.setItem('slLiteToken', token);
         headers.authorization = `Bearer ${token}`;
-        return fetch('/api' + path, { ...reqInit, headers }).then((r) => r.json());
+        res = await fetch('/api' + path, reqInit);
       }
     }
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.message || 'Erro na comunicação');
+    const link = $('#fieldLogin');
+    if (link && res.status === 401) {
+      link.href = '/?fieldReturn=1&fairId=' + encodeURIComponent(currentFairId);
+      link.hidden = false;
+    }
+    if (!res.ok || data.ok === false)
+      throw Object.assign(new Error(data.error || data.message || 'Erro na comunicação'), {
+        status: res.status,
+      });
     return data;
   } catch (err) {
-    if (isMutation) {
+    if (isMutation && err instanceof TypeError) {
       enqueueOfflineAction({ path, method, json: opt.json });
       updateNetStatusUI();
       return { ok: true, queuedOffline: true };
@@ -188,7 +199,11 @@ async function syncOfflineNow() {
     if (res.synced > 0) {
       toast(`✓ ${__pl(res.synced, 'registo', 'registos')} offline sincronizado(s) com a sede!`);
       await loadFairData();
+    } else if (res.remaining) {
+      toast('Existem alterações pendentes. Toca no estado de rede para tentar novamente.');
     }
+  } catch (error) {
+    toast(error.message);
   } finally {
     isSyncing = false;
   }
@@ -200,6 +215,7 @@ function renderChecklist() {
   if (!container) return;
   const stageFilter = $('#checklistStageFilter')?.value || 'all';
   const items = (fairWorkspace?.fair_checklist || []).filter((item) => {
+    if (item.archived) return false;
     if (stageFilter === 'all') return true;
     return item.stage === stageFilter;
   });
@@ -212,11 +228,11 @@ function renderChecklist() {
   container.innerHTML = items
     .map(
       (it) => `
-    <div class="check-item ${it.checked ? 'done' : ''}" data-chk-id="${it.id}">
+    <div class="check-item ${it.checked ? 'done' : ''}" data-chk-id="${esc(it.id)}">
       <div class="check-box-lg">${it.checked ? '✓' : ''}</div>
       <div class="check-text">
-        <b>${it.title || 'Item'}</b>
-        <small>${[it.quantity, it.category, it.stage].filter(Boolean).join(' · ')}</small>
+        <b>${esc(it.title || 'Item')}</b>
+        <small>${esc([it.quantity, it.category, it.stage].filter(Boolean).join(' · '))}</small>
       </div>
     </div>
   `,
@@ -229,21 +245,31 @@ function renderChecklist() {
       const it = fairWorkspace.fair_checklist.find((x) => String(x.id) === String(id));
       if (!it) return;
       const nextChecked = !it.checked;
-      it.checked = nextChecked;
-      el.classList.toggle('done', nextChecked);
-      el.querySelector('.check-box-lg').textContent = nextChecked ? '✓' : '';
-      saveWorkspaceCache(currentFairId, fairWorkspace);
-      const r = await api(`/records/fair_checklist/${encodeURIComponent(id)}`, {
-        method: 'PATCH',
-        json: { checked: nextChecked, checkedAt: nextChecked ? new Date().toISOString() : '' },
-      });
-      toast(
-        r?.queuedOffline
-          ? 'Guardado offline · sincroniza ao ter rede'
-          : nextChecked
-            ? 'Item marcado como conferido'
-            : 'Item desmarcado',
-      );
+      if (el.dataset.saving) return;
+      el.dataset.saving = '1';
+      const workspace = fairWorkspace;
+      const fairId = currentFairId;
+      try {
+        const r = await api(`/records/fair_checklist/${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          json: { checked: nextChecked, checkedAt: nextChecked ? new Date().toISOString() : '' },
+        });
+        it.checked = nextChecked;
+        el.classList.toggle('done', nextChecked);
+        el.querySelector('.check-box-lg').textContent = nextChecked ? '✓' : '';
+        saveWorkspaceCache(fairId, workspace);
+        toast(
+          r.queuedOffline
+            ? 'Guardado offline · sincroniza ao ter rede'
+            : nextChecked
+              ? 'Item marcado como conferido'
+              : 'Item desmarcado',
+        );
+      } catch (error) {
+        toast(error.message);
+      } finally {
+        delete el.dataset.saving;
+      }
     };
   });
 }
@@ -286,10 +312,10 @@ function renderSubcontractors() {
     .map((s) => {
       const wid = String(s.workerId);
       return `
-      <div class="subcontractor-row" data-sub-wid="${wid}">
+      <div class="subcontractor-row" data-sub-wid="${esc(wid)}">
         <div class="subcontractor-head">
-          <b>${s.worker.name}</b>
-          <span>${s.worker.company || 'Subcontratado'}</span>
+          <b>${esc(s.worker.name)}</b>
+          <span>${esc(s.worker.company || 'Subcontratado')}</span>
         </div>
         <div class="sub-inputs">
           <select class="sub-status">
@@ -312,12 +338,12 @@ function renderMissionSummary() {
   const host = $('#missionSummary');
   if (!host || !fairWorkspace) return;
   const f = fairWorkspace.fair || {};
-  const projects = fairWorkspace.project || [];
-  const contacts = fairWorkspace.contact || [];
+  const projects = (fairWorkspace.project || []).filter((p) => !p.archived);
+  const contacts = (fairWorkspace.contact || []).filter((c) => !c.archived);
 
   host.innerHTML = `
-    <div class="fap-fair-name">${f.name || 'Feira'}</div>
-    <div class="fap-fair-place">📍 ${[f.venue, f.city, f.country].filter(Boolean).join(' · ')}</div>
+    <div class="fap-fair-name">${esc(f.name || 'Feira')}</div>
+    <div class="fap-fair-place">📍 ${esc([f.venue, f.city, f.country].filter(Boolean).join(' · '))}</div>
     
     <div class="fap-section-title">STANDS A MONTAR (${projects.length})</div>
     ${
@@ -325,8 +351,8 @@ function renderMissionSummary() {
         .map(
           (p) => `
       <div class="fap-card">
-        <b>${p.projectName || p.name}</b> · Hall: ${p.hall || '—'} · Stand: ${p.stand || '—'}
-        <br><small class="fap-client">${p.client || 'Sem cliente'}</small>
+        <b>${esc(p.projectName || p.name)}</b> · Hall: ${esc(p.hall || '—')} · Stand: ${esc(p.stand || '—')}
+        <br><small class="fap-client">${esc(p.client || 'Sem cliente')}</small>
       </div>
     `,
         )
@@ -340,9 +366,9 @@ function renderMissionSummary() {
           (c) => `
       <div class="ux-row-between fap-card">
         <div>
-          <b>${c.name}</b> (${c.role || 'Contacto'})
+          <b>${esc(c.name)}</b> (${esc(c.role || 'Contacto')})
         </div>
-        ${c.phone ? `<a href="tel:${c.phone}" class="fap-call">📞 Ligar</a>` : ''}
+        ${c.phone ? `<a href="tel:${esc(c.phone)}" class="fap-call">📞 Ligar</a>` : ''}
       </div>
     `,
         )
@@ -352,15 +378,19 @@ function renderMissionSummary() {
 }
 
 async function loadFairData() {
-  if (!currentFairId) return;
+  const fairId = currentFairId;
+  if (!fairId) return;
   try {
-    fairWorkspace = await api(`/fairs/${encodeURIComponent(currentFairId)}/workspace`);
-    saveWorkspaceCache(currentFairId, fairWorkspace);
+    const workspace = await api(`/fairs/${encodeURIComponent(fairId)}/workspace`);
+    saveWorkspaceCache(fairId, workspace);
+    if (currentFairId !== fairId) return;
+    fairWorkspace = workspace;
     renderChecklist();
     renderSubcontractors();
     renderMissionSummary();
-  } catch {
-    const cached = loadWorkspaceCache(currentFairId);
+  } catch (error) {
+    if (currentFairId !== fairId) return;
+    const cached = [401, 403].includes(error.status) ? null : loadWorkspaceCache(fairId);
     if (cached) {
       fairWorkspace = cached;
       renderChecklist();
@@ -403,7 +433,7 @@ export async function startFieldApp() {
   });
 
   const dateInput = $('#subAttDate');
-  if (dateInput) dateInput.value = new Date().toISOString().slice(0, 10);
+  if (dateInput) dateInput.value = isoDay(new Date());
 
   const stageFilter = $('#checklistStageFilter');
   if (stageFilter) stageFilter.onchange = renderChecklist;
@@ -411,43 +441,54 @@ export async function startFieldApp() {
   const saveSubBtn = $('#saveSubHoursBtn');
   if (saveSubBtn) {
     saveSubBtn.onclick = async () => {
-      const date = $('#subAttDate')?.value || new Date().toISOString().slice(0, 10);
+      const date = $('#subAttDate')?.value || isoDay(new Date());
       const rows = $$('#subcontractorsList .subcontractor-row');
-      let count = 0;
-      let queued = false;
-      for (const row of rows) {
-        const wid = row.dataset.subWid;
-        const status = row.querySelector('.sub-status')?.value || 'Presente';
-        const hours = Number(row.querySelector('.sub-hours')?.value || 0);
-        const extraHours = Number(row.querySelector('.sub-extra')?.value || 0);
+      if (!currentFairId || !rows.length || saveSubBtn.disabled) return;
+      const fairId = currentFairId;
+      saveSubBtn.disabled = true;
+      try {
+        let count = 0;
+        let queued = false;
+        for (const row of rows) {
+          const wid = row.dataset.subWid;
+          const status = row.querySelector('.sub-status')?.value || 'Presente';
+          const hours = Number(row.querySelector('.sub-hours')?.value || 0);
+          const extraHours = Number(row.querySelector('.sub-extra')?.value || 0);
 
-        const r = await api('/records/fair_attendance', {
-          method: 'POST',
-          json: {
-            fairId: currentFairId,
-            workerId: wid,
-            date,
-            status,
-            hours,
-            extraHours,
-            notes: 'Registo via Modo Terreno',
-          },
-        });
-        if (r?.queuedOffline) queued = true;
-        count++;
+          const r = await api('/records/fair_attendance', {
+            method: 'POST',
+            json: {
+              fairId,
+              workerId: wid,
+              date,
+              type: status,
+              status,
+              normalHours: hours,
+              hours,
+              extraHours,
+              notes: 'Registo via Modo Terreno',
+            },
+          });
+          if (r?.queuedOffline) queued = true;
+          count++;
+        }
+        toast(
+          queued
+            ? `Horas guardadas na fila offline (${count})`
+            : `Horas guardadas para ${__pl(count, 'subcontratado', 'subcontratados')}`,
+        );
+      } catch (error) {
+        toast(error.message);
+      } finally {
+        saveSubBtn.disabled = false;
       }
-      toast(
-        queued
-          ? `Horas guardadas na fila offline (${count})`
-          : `Horas guardadas para ${__pl(count, 'subcontratado', 'subcontratados')}`,
-      );
     };
   }
 
   // Registo de Ocorrências com Fotografia
   const photoInput = $('#occPhoto');
   const photoPreview = $('#occPhotoPreview');
-  let currentPhotoBase64 = '';
+  let pendingPhoto = null;
 
   if (photoInput && photoPreview) {
     photoInput.onchange = (e) => {
@@ -455,8 +496,7 @@ export async function startFieldApp() {
       if (!file) return;
       const reader = new FileReader();
       reader.onload = (evt) => {
-        currentPhotoBase64 = evt.target.result;
-        photoPreview.src = currentPhotoBase64;
+        photoPreview.src = evt.target.result;
         photoPreview.style.display = 'block';
       };
       reader.readAsDataURL(file);
@@ -471,44 +511,60 @@ export async function startFieldApp() {
       const type = $('#occType')?.value;
       const severity = $('#occSeverity')?.value;
 
+      const fairId = pendingPhoto?.fairId || currentFairId;
+      const file = pendingPhoto?.file || photoInput?.files?.[0];
+      if (!fairId) return toast('Seleciona uma feira antes de registar a ocorrência.');
+      if (file && !navigator.onLine)
+        return toast('A fotografia fica no formulário até recuperares a ligação.');
+      if (file && (!file.size || file.size > 25 * 1024 * 1024))
+        return toast('A fotografia deve ter entre 1 byte e 25 MB.');
+      const submit = occForm.querySelector('button[type="submit"]');
+      if (submit?.disabled) return;
+      if (submit) submit.disabled = true;
       try {
-        const r = await api('/records/occurrence', {
-          method: 'POST',
-          json: {
-            fairId: currentFairId,
-            type,
-            severity,
-            description: desc,
-            date: new Date().toISOString().slice(0, 10),
-            status: 'Aberta',
-          },
-        });
+        const r = pendingPhoto
+          ? {}
+          : await api('/records/occurrence', {
+              method: 'POST',
+              json: {
+                fairId,
+                type,
+                severity,
+                description: desc,
+                date: isoDay(new Date()),
+                status: 'Aberta',
+              },
+            });
 
-        if (photoInput?.files?.[0] && !r?.queuedOffline) {
-          const file = photoInput.files[0];
-          const formData = new FormData();
-          formData.append('file', file);
-          formData.append('entityType', 'fair');
-          formData.append('entityId', currentFairId);
-          formData.append('category', 'Ocorrência');
-
-          await fetch('/api/attachments', {
-            method: 'POST',
-            headers: { authorization: `Bearer ${token}` },
-            body: formData,
+        if (file) {
+          pendingPhoto = { fairId, file };
+          if (r.queuedOffline) return toast('Ocorrência em fila. Volta a enviar para guardar a fotografia.');
+          const params = new URLSearchParams({
+            entityType: 'fair',
+            entityId: fairId,
+            fairId,
+            category: 'Ocorrência',
+            fileName: file.name,
+            mimeType: file.type,
           });
+          await api('/attachments/raw?' + params, { method: 'POST', body: file });
+          pendingPhoto = null;
         }
 
         toast(
           r?.queuedOffline
             ? 'Ocorrência guardada na fila offline!'
-            : 'Ocorrência e fotografia enviadas para a sede!',
+            : file
+              ? 'Ocorrência e fotografia enviadas para a sede!'
+              : 'Ocorrência enviada para a sede!',
         );
         if ($('#occDesc')) $('#occDesc').value = '';
         if (photoInput) photoInput.value = '';
         if (photoPreview) photoPreview.style.display = 'none';
       } catch (err) {
         toast('Erro ao reportar ocorrência: ' + err.message);
+      } finally {
+        if (submit) submit.disabled = false;
       }
     };
   }
@@ -516,7 +572,7 @@ export async function startFieldApp() {
   const openMissionBtn = $('#openMissionFullBtn');
   if (openMissionBtn) {
     openMissionBtn.onclick = () => {
-      window.open(`/field.html`, '_blank');
+      window.open('/field.html?fairId=' + encodeURIComponent(currentFairId), '_blank', 'noopener');
     };
   }
 
@@ -538,7 +594,7 @@ export async function startFieldApp() {
       select.innerHTML = fairs
         .map(
           (f) =>
-            `<option value="${f.id}" ${f.id === currentFairId ? 'selected' : ''}>${f.name || 'Feira'} (${f.city || '—'})</option>`,
+            `<option value="${esc(f.id)}" ${f.id === currentFairId ? 'selected' : ''}>${esc(f.name || 'Feira')} (${esc(f.city || '—')})</option>`,
         )
         .join('');
       currentFairId = select.value;
@@ -551,6 +607,10 @@ export async function startFieldApp() {
     await loadFairData();
     await syncOfflineNow();
   } catch (err) {
+    if (err.status === 401) {
+      toast('Inicia sessão para aceder ao Modo Terreno.');
+      return;
+    }
     // Fallback offline para lista de feiras
     let cachedFairs = [];
     if (typeof localStorage !== 'undefined') {
@@ -563,7 +623,7 @@ export async function startFieldApp() {
       select.innerHTML = cachedFairs
         .map(
           (f) =>
-            `<option value="${f.id}" ${f.id === currentFairId ? 'selected' : ''}>${f.name || 'Feira'} (${f.city || '—'})</option>`,
+            `<option value="${esc(f.id)}" ${f.id === currentFairId ? 'selected' : ''}>${esc(f.name || 'Feira')} (${esc(f.city || '—')})</option>`,
         )
         .join('');
       currentFairId = select.value;

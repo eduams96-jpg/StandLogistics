@@ -14,11 +14,11 @@ const ORDER = [
   'capacity',
   'travel',
   'fleet',
-  'documents',
   'communications',
   'activity',
   'reports',
   'archive',
+  'control',
   'data',
   'settings',
 ];

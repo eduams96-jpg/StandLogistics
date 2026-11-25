@@ -49,10 +49,15 @@ export function createDataReportsPage(ctx) {
       await go('suppliers');
       return supplierProfile(x.entityId);
     }
+    if (x.entityType === 'document') {
+      setUiFilter('teamTab', 'people');
+      await go('team');
+      if (x.workerId) return workerProfile(x.workerId);
+      return;
+    }
     const page =
       {
         project: 'projects',
-        document: 'documents',
         travel: 'travel',
         task: 'planning',
         requirement: 'planning',
@@ -320,127 +325,44 @@ export function createDataReportsPage(ctx) {
       });
     }
     if (!pageActive()) return;
-    const first = await pageApi('/analytics');
+    const [{ renderAnalyticsDashboardHtml }, first] = await Promise.all([
+      import('./analytics-view.js'),
+      pageApi('/analytics'),
+    ]);
     if (!pageActive()) return;
-    const years = first.years || [String(new Date().getFullYear())],
+    const curYr = String(new Date().getFullYear());
+    const yearsSet = new Set(
+      [...(first.years || []), first.year || curYr, curYr].filter(Boolean).map(String),
+    );
+    const years = [...yearsSet].sort().reverse(),
       defaultYear = uiFilter('analyticsYear', first.year || years[0]),
-      load = async (y) => (y === first.year ? first : pageApi('/analytics?year=' + encodeURIComponent(y)));
-    $('#view').innerHTML = `<div class="page-head"><div><h3>Análises & Inteligência Operacional</h3>
-        <p>Custos, fornecedores, tendências, previsões indicativas e situações que merecem atenção.</p></div>
-        <div class="actions"><button class="btn" id="analyticsExport">Exportar CSV</button><select
-        id="analyticsYear">${years
-          .map(
-            (y) => `<option
-        ${String(y) === String(defaultYear) ? 'selected' : ''}>${y}</option>`,
-          )
-          .join('')}</select></div></div>
+      load = async (y) =>
+        String(y) === String(first.year) ? first : pageApi('/analytics?year=' + encodeURIComponent(y));
+    $('#view').innerHTML =
+      `<div class="page-head an-page-head"><div><h3>📊 Análises & Inteligência Operacional</h3>
+        <p>Visão executiva anual de orçamentos, custos, faturação, fornecedores, clientes e previsões por Feira.</p></div>
+        <div class="actions an-head-actions">
+          <div class="year-stepper an-year-stepper">
+            <button type="button" class="btn" id="anYearPrev" title="Ano anterior">‹</button>
+            <select id="analyticsYear" aria-label="Ano em análise">${years
+              .map(
+                (y) =>
+                  `<option value="${esc(y)}" ${String(y) === String(defaultYear) ? 'selected' : ''}>${esc(y)}</option>`,
+              )
+              .join('')}</select>
+            <button type="button" class="btn" id="anYearNext" title="Ano seguinte">›</button>
+          </div>
+          <button class="btn primary" id="analyticsExport">📊 Exportar CSV</button>
+        </div></div>
         <div id="analyticsHost"></div>`;
     let current = first;
     if (String(defaultYear) !== String(first.year)) current = await load(defaultYear);
-    const delta = (v) => (v == null ? '—' : `${v > 0 ? '+' : ''}${v.toFixed(1)}%`);
     const paint = async () => {
       const y = $('#analyticsYear').value;
       setUiFilter('analyticsYear', y);
       current = await load(y);
       if (!pageActive()) return;
-      const t = current.totals || {},
-        maxMonth = Math.max(1, ...(current.monthly || []).map((x) => x.spent + x.adjudicated)),
-        maxCat = Math.max(1, ...(current.categories || []).map((x) => x.total));
-      $('#analyticsHost').innerHTML = `
-    <div class="kpis"><div class="kpi">
-      <span>Feiras</span><b>${current.fairs?.length || 0}</b><small>${delta(current.yearChange?.fairs)} vs ${current.previousYear}</small>
-      </div><div class="kpi">
-      <span>Gasto</span><b>${euro(t.spent)}</b><small>${delta(current.yearChange?.spent)} vs ${current.previousYear}</small>
-      </div><div class="kpi"><span>Adjudicado</span><b>${euro(t.adjudicated)}</b></div><div class="kpi">
-      <span>Orçamento</span><b>${euro(t.budget)}</b></div><div class="kpi"><span>Saldo</span><b
-      class="${t.variance < 0 ? 'bad' : 'good'}">${euro(t.variance)}</b></div></div>
-    <div class="analytics-grid"><section class="card analytics-wide"><div class="card-head"><div>
-      <h4>Evolução mensal</h4><small>Gasto + adjudicado no ano selecionado</small></div></div><div
-      class="month-bars">${(current.monthly || [])
-        .map(
-          (x) => `<div>
-      <span>${new Date(2000, x.month - 1, 1).toLocaleDateString('pt-PT', { month: 'short' })}</span><div
-      class="bar-track"><i style="height:${Math.max(2, ((x.spent + x.adjudicated) / maxMonth) * 100)}%"></i>
-      </div><b>${euro(x.spent + x.adjudicated)}</b><small>${__pl(x.fairs, 'feira', 'feiras')}</small>
-      </div>`,
-        )
-        .join('')}</div></section>
-    <section class="card"><h4>Indicadores médios</h4><div class="detail-list"><div>
-      <span>Gasto médio / Feira</span><b>${euro(t.avgSpentPerFair)}</b></div><div>
-      <span>Gasto médio / Projeto</span><b>${euro(t.avgSpentPerProject)}</b></div><div>
-      <span>Projetos</span><b>${t.projects || 0}</b></div><div><span>Viagens</span><b>${t.travel || 0}</b>
-      </div><div>
-      <span>Amostra histórica</span><b>${__pl(current.historical?.sample || 0, 'Feira', 'Feiras')}</b></div>
-      </div></section>
-    <section class="card analytics-wide"><div class="card-head"><h4>Inteligência operacional</h4><span class="tag">${current.insights?.length || 0} sinal(is)</span></div><div class="insight-list">${
-      (current.insights || [])
-        .slice(0, 14)
-        .map(
-          (x, i) =>
-            `<div class="insight ${x.severity}">
-              <span>${x.severity === 'high' ? '!' : x.severity === 'medium' ? '•' : 'i'}</span><div>
-              <b>${esc(x.title)}</b><small>${esc(x.detail)}</small></div>${
-                x.fairId
-                  ? `<button class="btn"
-              data-insight-fair="${esc(x.fairId)}">Abrir Feira</button>`
-                  : ''
-              }</div>`,
-        )
-        .join('') ||
-      '<div class="empty good">Ainda não há sinais suficientes. À medida que utilizares o programa, esta área ganha contexto.</div>'
-    }</div></section>
-    <section class="card"><h4>Categorias de custo</h4><div class="rank-bars">${
-      (current.categories || [])
-        .slice(0, 10)
-        .map(
-          (x) =>
-            `<div><span>${esc(x.name)}</span><div><i style="width:${(x.total / maxCat) * 100}%"></i></div><b>${euro(x.total)}</b></div>`,
-        )
-        .join('') || '<div class="empty">Sem custos.</div>'
-    }</div></section>
-    <section class="card"><h4>Fornecedores</h4>${
-      (current.suppliers || [])
-        .slice(0, 10)
-        .map(
-          (x, i) =>
-            `<div class="report-rank"><span>${i + 1}</span><div>
-              <b>${esc(x.name)}</b><small>${__pl(x.fairs, 'Feira', 'Feiras')} · ${__pl(x.count, 'lançamento', 'lançamentos')}</small>
-              </div><strong>${euro(x.total)}</strong></div>`,
-        )
-        .join('') || '<div class="empty">Sem fornecedores com custos.</div>'
-    }</section>
-    <section class="card analytics-wide"><div class="card-head"><div>
-      <h4>Previsões indicativas de Feiras ativas</h4>
-      <small>Baseadas apenas no histórico existente; não substituem orçamento/adjudicações.</small></div>
-      </div><div class="forecast-table"><div class="forecast-row head">
-      <span>Feira</span><span>Comprometido</span><span>Estimativa</span><span>Orçamento</span><span>Confiança</span>
-      </div>${
-        (current.forecasts || [])
-          .map(
-            (x) =>
-              `<div class="forecast-row">
-      <span><b>${esc(x.name)}</b><small>${fmtDate(x.date)} · ${__pl(x.projects, 'projeto', 'projetos')}</small></span>` +
-              `<span>${euro(x.committed)}</span><span><b>${euro(x.estimate)}</b><small>${esc(x.basis)}</small></span><span
-      class="${x.deltaBudget != null && x.deltaBudget < 0 ? 'bad' : ''}">${x.budget ? euro(x.budget) : '—'}</span><span><span
-      class="tag">${esc(x.confidence)}</span><small>${__pl(x.sample, 'Feira', 'Feiras')} históricas</small></span>
-      </div>`,
-          )
-          .join('') || '<div class="empty">Ainda sem histórico suficiente para estimativas.</div>'
-      }</div>
-      </section>
-    <section class="card analytics-wide"><h4>Feiras · ${esc(current.year)}</h4><div class="table"><div
-      class="row head analytics-fair-row">
-      <span>Feira</span><span>Projetos / Equipa</span><span>Orçamento</span><span>Comprometido</span><span>Saldo</span>
-      </div>${
-        (current.fairs || [])
-          .map(
-            (x) => `<div class="row analytics-fair-row">
-      <span><b>${esc(x.name)}</b><small>${esc(x.city)} · ${fmtDate(x.date)}</small></span><span>${x.projects} / ${x.team}</span><span>${euro(x.budget)}</span><span>${euro(x.committed)}</span><span
-      class="${x.variance < 0 ? 'bad' : 'good'}">${euro(x.variance)}</span>
-      </div>`,
-          )
-          .join('') || '<div class="empty">Sem Feiras no ano.</div>'
-      }</div></section></div>`;
+      $('#analyticsHost').innerHTML = renderAnalyticsDashboardHtml(current, { esc, euro, fmtDate });
       $$('[data-insight-fair]').forEach(
         (b) =>
           (b.onclick = async () => {
@@ -449,6 +371,21 @@ export function createDataReportsPage(ctx) {
           }),
       );
     };
+    const stepYear = (deltaYear) => {
+      const curVal = Number($('#analyticsYear').value) || Number(curYr);
+      const nextVal = String(curVal + deltaYear);
+      const sel = $('#analyticsYear');
+      if (![...sel.options].some((o) => o.value === nextVal)) {
+        const opt = document.createElement('option');
+        opt.value = nextVal;
+        opt.textContent = nextVal;
+        sel.appendChild(opt);
+      }
+      sel.value = nextVal;
+      paint();
+    };
+    $('#anYearPrev').onclick = () => stepYear(-1);
+    $('#anYearNext').onclick = () => stepYear(1);
     $('#analyticsYear').onchange = paint;
     $('#analyticsExport').onclick = () => {
       const rows = [

@@ -7,17 +7,20 @@ import { Avatar } from '../components/Avatar.jsx';
 export function TodayPage({ user, onOpenFair }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     let alive = true;
     api('/operations/today?limit=50&days=7')
       .then((res) => alive && setData(res))
+      .catch((err) => alive && setError(err.message))
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
     };
   }, []);
 
+  if (error) return <div role="alert" className="p-8 text-sm text-red-700">{error}</div>;
   if (loading) return <div className="p-8 text-zinc-400 text-[12.5px]">A carregar Hoje…</div>;
   const fairs = data?.command?.fairs || [];
   const queue = data?.command?.queue || [];

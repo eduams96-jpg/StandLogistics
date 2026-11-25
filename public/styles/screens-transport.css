@@ -1,7 +1,8 @@
 /* Transporte e viagens: formulários de cotação, itinerários e estado das viagens. */
 .form.fqt-form{padding:16px}
-.form label.fqt-check-row{flex-direction:row;align-items:center;gap:8px}
-.form input.fqt-check{width:auto}
+.form label.fqt-check-row{display:inline-flex;flex-direction:row;align-items:center;gap:8px;cursor:pointer;padding:4px 0}
+.form input.fqt-check{width:16px;height:16px;min-height:16px;max-width:16px;padding:0;margin:0;flex:0 0 16px;border-radius:4px}
+.fqt-check-hint{color:#64748b;font-weight:400}
 .fqt-intro{font-size:12px;color:#64748b;margin-top:0}
 .tag.stv-state{font-size:10px}
 .modal-actions.ctv-actions{margin-top:14px}
@@ -13,3 +14,6 @@ textarea.ctv-agency-text{width:100%;font:12px monospace;padding:10px;border:1px 
 .ctv-table-scroll{max-height:400px;overflow-y:auto;border:1px solid #e2e8f0;border-radius:8px;background:#fff}
 table.ctv-table{margin:0;width:100%;font-size:12px}
 td.ctv-send-cell{text-align:right;white-space:nowrap}
+.modal-box:has(#tiModalHost){width:min(1180px,96vw)}
+.ctv-preview-box{margin-top:10px;padding:12px;border:1px solid #bfdbfe;border-radius:8px;background:#f8fafc}
+.ctv-preview-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}

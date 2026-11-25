@@ -23,12 +23,12 @@ export async function apiClient(server) {
   return { call, token };
 }
 
-async function launchChromium() {
+export async function launchChromium() {
   const { chromium } = await import('playwright');
   try {
-    return await chromium.launch();
+    return await chromium.launch({ channel: process.env.STAND_TEST_BROWSER_CHANNEL || undefined });
   } catch (error) {
-    if (/Executable doesn't exist|browserType\.launch/i.test(String(error?.message))) {
+    if (/Executable doesn't exist/i.test(String(error?.message))) {
       throw Error('Chromium do Playwright em falta. Corre: npx playwright install chromium');
     }
     throw error;

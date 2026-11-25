@@ -123,10 +123,7 @@ const waText = formatBriefcaseWhatsAppText({
   fair: { name: 'Anuga', city: 'Colónia' },
   project: [{ projectName: 'Stand A' }],
 });
-assert.ok(
-  waText.includes('MALA OPERACIONAL COMPLETA — Anuga'),
-  'Resumo WhatsApp da Mala Operacional inválido',
-);
+assert.ok(waText.includes('FICHA DE FEIRA — Anuga'), 'Resumo WhatsApp da Ficha de Feira inválido');
 
 // 7. QUALITY IMPACT: Capa da Feira, Entrega de Processo, Adjudicação Lousada, Proposta Stand e 8 Rubricas
 // 'Apuramento de Custos' na ficha → e2e ui-contracts.

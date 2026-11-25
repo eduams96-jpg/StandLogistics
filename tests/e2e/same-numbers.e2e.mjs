@@ -143,8 +143,13 @@ await e2e('Mesmos números: Quadro da equipa, fairPeople e fairStatus', async ({
   await page.locator(`#view [data-open-fair="${fairId}"]`).click();
   await showFairTab(page, 'tudo');
   const summary = await page.locator('[data-people-summary]').innerText();
+  const statusText = await page.locator('#fairStatusPanel').innerText();
   const num = (re) => Number(summary.match(re)?.[1] ?? 0);
-  assert(num(/(\d+) passes? por emitir/) === passes, `Resumo passes: "${summary}" (esperado ${passes})`);
+  const statusNum = (re) => Number(statusText.match(re)?.[1] ?? 0);
+  assert(
+    statusNum(/(\d+) passes? por emitir/) === passes,
+    `O que falta passes: "${statusText}" (esperado ${passes})`,
+  );
   assert(
     num(/(\d+) sem alojamento/) === semAloj,
     `Resumo sem alojamento: "${summary}" (esperado ${semAloj})`,

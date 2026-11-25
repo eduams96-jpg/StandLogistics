@@ -4,6 +4,7 @@ import { DATA_DIR, audit, backupNow } from '../db.mjs';
 import { APP_VERSION } from '../version.mjs';
 import {
   stageUpdatePackage,
+  MAX_PACKAGE_BYTES,
   currentUpdateStatus,
   clearStagedUpdate,
   stagedPackagePath,
@@ -86,14 +87,19 @@ export async function handleSystemRoutes(ctx, { req, res, url, p, method }) {
     if (!u) return;
     if (!requireAdmin(u, res)) return;
     try {
-      const r = stageUpdatePackage(await readJson(req));
+      const limit = 4 * Math.ceil(MAX_PACKAGE_BYTES / 3) + 4096;
+      const r = stageUpdatePackage(await readJson(req, limit));
       audit(u.id, 'system', 'update', 'stage_update', null, {
         version: r.summary?.version,
         file: r.originalName,
       });
       return jsonRes(res, 200, { ok: true, ...r });
     } catch (e) {
-      return bad(res, 400, e.message);
+      return bad(
+        res,
+        e.message === 'request_too_large' || e.message === 'update_package_too_large' ? 413 : 400,
+        e.message,
+      );
     }
   }
   if (p === '/api/update/clear' && method === 'POST') {

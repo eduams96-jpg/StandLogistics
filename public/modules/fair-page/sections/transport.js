@@ -110,16 +110,12 @@ const btn = (id, label, title, cls = '') =>
   `<button class="btn${cls}" id="${id}" title="${title}">${label}</button>`;
 
 function actions(canEdit) {
-  const more =
-    '<details class="fair-more"><summary class="btn">Mais ▾</summary><div class="fair-more-menu">' +
-    btn('fairCargoPlannerBtn', '📐 Plano LDM', 'Calculador 2D de LDM, Metros de Chão e Estiva LIFO') +
-    btn('fairVenueHandlingBtn', '🏗️ Empilhadores', 'Empilhadores, Time-Slots e Armazenamento de Vazios') +
-    btn('fairCargoClaimsBtn', '⚠️ Danos Carga', 'Registo de Danos, Avarias e Reservas no CMR') +
-    btn('fairFleetTimelineBtn', '📅 Frotas', 'Cronograma Global de Frotas & Trânsitos Multi-Feira') +
+  const directExtras =
     btn('fairFreightQuotesBtn', '💶 Cotações Frete', 'Comparador de Cotações de Frete & Custos') +
     btn('fairSecAdjudicationBtn', '✉️ Adjudicação', 'Quadro e e-mail de adjudicação do transporte') +
-    btn('fairSupportVansBtn', '🚐 Carrinhas de apoio', 'Gestão de Carrinhas de Apoio e Rotas de Equipa') +
-    '</div></details>';
+    btn('fairCargoPlannerBtn', '📐 Plano LDM', 'Calculador 2D de LDM, Metros de Chão e Estiva LIFO') +
+    btn('fairCargoClaimsBtn', '⚠️ Danos Carga', 'Registo de Danos, Avarias e Reservas no CMR') +
+    btn('fairFleetTimelineBtn', '📅 Frotas', 'Cronograma Global de Frotas & Trânsitos Multi-Feira');
   const panel = btn(
     'fairTransportPanelBtn',
     '🚚 Transporte',
@@ -130,7 +126,7 @@ function actions(canEdit) {
     ? btn('fairAddTruck', '+ Camião', 'Novo camião') +
       btn('fairAddTransportDoc', '+ Doc. Transporte', 'Novo documento')
     : '';
-  return panel + adds + more;
+  return panel + adds + directExtras;
 }
 
 // Avisos para quando o separador esconde todas as pernas (Preparar: só ida; Fechar: só volta). O CSS
@@ -143,7 +139,7 @@ export function transportSectionHtml(v) {
   const t = v.transport;
   const legs = ['ida', 'volta'].filter((l) => t.pernas[l].aplicavel).map((l) => legBlock(t.pernas[l], v));
   return (
-    `<section class="card tr-section" id="fairSecTransport" ${phaseAttr('fairSecTransport')}><div class="card-head">` +
+    `<section class="card fair-span2 tr-section" id="fairSecTransport" ${phaseAttr('fairSecTransport')}><div class="card-head">` +
     `<h4>Transportes</h4><div class="actions">${actions(v.canEdit)}</div></div>` +
     `${legs.join('')}${generalDocs(t, v)}${claimsLine(t)}${LEG_EMPTY}</section>`
   );

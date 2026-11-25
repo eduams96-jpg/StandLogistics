@@ -15,7 +15,7 @@ for (const rel of listSourceFiles(root).filter((f) => /^(public|app)\//.test(f))
   const text = fs.readFileSync(path.join(root, rel), 'utf8');
   const code = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1'); // sem comentários
   if (rel.startsWith('public/') && PROMPT.test(code)) errors.push(`${rel}: window.prompt`);
-  if (/\$\{[^{}`]{1,90}\} [A-Za-zÀ-ÿ]+\((s|es|ns|ões)\)/.test(text))
+  if (/\$\{[^{}`]{1,90}\} [A-Za-zÀ-ÿ]+\((s|es|is|ns|ões)\)/.test(text))
     errors.push(`${rel}: plural "(s)" depois de um número`);
   const usesPl = /(?<![\w$.])__pl\s*\(/.test(text);
   const hasPl = /(?:const|let|var|function)\s+__pl\b|import\s*\{[^}]*\b__pl\b[^}]*\}\s*from/.test(text);

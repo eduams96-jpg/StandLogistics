@@ -1,3 +1,4 @@
+import { taskDue, taskState } from '../public/modules/task-fields.js';
 import { n, date, activeFair } from './record-helpers.mjs';
 import { listRecords } from './db.mjs';
 import { automationEvents } from './automations.mjs';
@@ -32,57 +33,64 @@ function todayAgenda(source, { days = 7 } = {}) {
       severity: 'normal',
     });
   }
-  for (const t of source.travels || [])
+  for (const t of source.travels || []) {
+    const start = t.departureDate ?? t.date;
+    const origin = t.origin ?? t.from;
+    const destination = t.destination ?? t.to;
     add({
       id: `travel:${t.id}`,
       entityId: t.id,
       entityType: 'travel',
       type: 'travel',
-      date: t.date,
-      end: t.endDate || t.date,
+      date: start,
+      end: t.endDate || start,
       title: t.type || 'Viagem',
       fairId: t.fairId,
-      meta: [t.company, t.from && t.to ? `${t.from} → ${t.to}` : ''].filter(Boolean).join(' · '),
+      meta: [t.company, [origin, destination].filter(Boolean).join(' → ')].filter(Boolean).join(' · '),
       severity: 'normal',
     });
-  for (const a of source.stays || [])
+  }
+  for (const a of source.stays || []) {
+    const checkIn = a.checkIn ?? a.checkin;
+    const checkOut = a.checkOut ?? a.checkout;
     add({
       id: `stay:${a.id}`,
       entityId: a.id,
       entityType: 'accommodation',
       type: 'stay',
-      date: a.checkin,
-      end: a.checkout || a.checkin,
-      title: a.hotel || 'Alojamento',
+      date: checkIn,
+      end: checkOut || checkIn,
+      title: a.name || a.hotel || 'Alojamento',
       fairId: a.fairId,
-      meta: `${a.checkin || ''}${a.checkout && a.checkout !== a.checkin ? ` → ${a.checkout}` : ''}`,
+      meta: [...new Set([checkIn, checkOut].filter(Boolean))].join(' → '),
       severity: 'normal',
     });
+  }
   for (const t of source.trucks || [])
     add({
       id: `truck:${t.id}`,
       entityId: t.id,
       entityType: 'truck',
       type: 'truck',
-      date: t.date,
-      end: t.date,
-      title: t.company || 'Camião',
+      date: t.loadingDate ?? t.date,
+      end: t.arrivalDate || t.loadingDate || t.date,
+      title: t.carrier || t.supplierName || t.company || 'Camião',
       fairId: t.fairId,
       meta: [t.time, t.driver].filter(Boolean).join(' · '),
       severity: 'normal',
     });
   for (const t of source.tasks || [])
-    if (t.state !== 'Concluído')
+    if (!['Concluído', 'Não aplicável'].includes(taskState(t)))
       add({
         id: `task:${t.id}`,
         entityId: t.id,
         entityType: 'task',
         type: 'task',
-        date: t.due,
-        end: t.due,
+        date: taskDue(t),
+        end: taskDue(t),
         title: t.title || 'Tarefa',
         fairId: t.fairId,
-        meta: t.state || 'Por fazer',
+        meta: taskState(t),
         severity: 'attention',
       });
   for (const r of source.requirements || [])

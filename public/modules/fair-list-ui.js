@@ -4,8 +4,8 @@ import { fairActive } from './operational-runtime.js';
 import { createRenderWindow } from './render-window.js';
 import { measureUi } from './ui-performance.js';
 import { normalizeSearch, withSearch } from './search-index.js';
-import { askText } from './ask-dialog.js';
 import { __pl } from './fair-page/pl.js';
+import { createProjectsView } from './projects-view.js';
 export function createFairListPage(ctx) {
   const {
     $,
@@ -86,23 +86,32 @@ export function createFairListPage(ctx) {
     let lastRows = [];
     let viewMode = uiFilter('fairListMode', 'list');
     $('#view').innerHTML =
-      `<div class="page-head"><div><h3>Feiras</h3><p>Centro de entrada para toda a operação da Feira.</p>
-        </div><div class="actions"><button class="btn" id="fairGanttBtn"
-        title="Linha do tempo das Feiras">Linha do tempo</button><button class="btn" id="fairFleetTimelineTop"
-        title="Cronograma Global de Frotas">Frotas</button><button class="btn" id="fairFieldDashboardTop"
-        title="Painel do Encarregado de Terreno">👷 Terreno</button><button class="btn"
-        id="fairViewModeBtn">${viewMode === 'kanban' ? '📋 Vista Lista' : '📌 Vista Kanban'}</button><button
-        class="btn" id="fairArchiveShortcut">Arquivo (${closed.length})</button><button class="btn"
-        id="fairTemplates">🧩 Modelos</button><button class="btn"
-        id="fairFromTemplate">A partir de modelo</button>${canEdit ? '<button class="btn primary" id="newFair">+ Nova Feira</button>' : ''}</div>
-        </div>
-    <div class="kpis kpis4"><div class="kpi"><span>Ativas</span><b>${active.length}</b></div><div class="kpi">
-      <span>Em preparação</span><b>${active.filter((x) => x.state === 'Em preparação').length}</b></div><div
-      class="kpi"><span>Em curso</span><b>${active.filter((x) => x.state === 'Em curso').length}</b></div>
-      <div class="kpi"><span>Arquivadas</span><b>${closed.length}</b></div></div>
-    <div class="toolbar"><input id="fairQ" placeholder="Pesquisar Feira, cidade, país..."><select
-      id="fairState"><option value="active">Ativas</option><option value="all">Todas</option><option
-      value="closed">Concluídas</option>${unique(active.map((x) => x.state))
+      `<div class="page-head"><div><h3>Feiras</h3><p>Centro de comando de feiras, stands, equipas e logística.</p>` +
+      `</div><div class="actions"><button class="btn" id="fairViewModeBtn">${
+        viewMode === 'kanban' ? '📋 Vista Lista' : '📌 Vista Kanban'
+      }</button>${canEdit ? '<button class="btn primary" id="newFair">+ Nova Feira</button>' : ''}</div></div>` +
+      `<div class="kpis kpis4 fairs-kpis">` +
+      `<button type="button" class="kpi fairs-kpi-btn kpi-active" data-fair-kpi="active"><span>Ativas</span><b>${active.length}</b></button>` +
+      `<button type="button" class="kpi fairs-kpi-btn kpi-prep" data-fair-kpi="Em preparação"><span>Em preparação</span><b>${
+        active.filter((x) => x.state === 'Em preparação').length
+      }</b></button>` +
+      `<button type="button" class="kpi fairs-kpi-btn kpi-course" data-fair-kpi="Em curso"><span>Em curso</span><b>${
+        active.filter((x) => x.state === 'Em curso').length
+      }</b></button>` +
+      `<button type="button" class="kpi fairs-kpi-btn kpi-closed" data-fair-kpi="closed"><span>Arquivadas</span><b>${closed.length}</b></button></div>` +
+      `<div class="fairs-shortcuts-bar">` +
+      `<div class="fairs-shortcut-group"><span class="fairs-shortcut-label">Vistas</span>` +
+      `<button class="btn compact" id="fairGanttBtn" title="Linha do tempo das Feiras">📅 Linha do tempo</button>` +
+      `<button class="btn compact" id="fairFleetTimelineTop" title="Cronograma Global de Frotas">🚛 Frotas</button>` +
+      `<button class="btn compact" id="fairFieldDashboardTop" title="Painel do Encarregado de Terreno">👷 Terreno</button></div>` +
+      `<div class="fairs-shortcut-group"><span class="fairs-shortcut-label">Modelos &amp; Arquivo</span>` +
+      `<button class="btn compact" id="fairTemplates">🧩 Modelos</button>` +
+      `<button class="btn compact" id="fairFromTemplate">A partir de modelo</button>` +
+      `<button class="btn compact" id="fairArchiveShortcut">🗄️ Arquivo (${closed.length})</button></div></div>` +
+      `<div class="toolbar"><input id="fairQ" placeholder="Pesquisar Feira, cidade, país..."><select id="fairState">` +
+      `<option value="active">Ativas</option><option value="all">Todas</option><option value="closed">Concluídas</option>${unique(
+        active.map((x) => x.state),
+      )
         .filter(Boolean)
         .map((x) => `<option value="${esc(x)}">${esc(x)}</option>`)
         .join(
@@ -254,7 +263,26 @@ export function createFairListPage(ctx) {
     $('#fairTemplates').onclick = () => go('templates');
     $('#fairArchiveShortcut').onclick = () => go('archive');
     paintOnInput($('#fairQ'), paint);
-    $('#fairState').onchange = paint;
+    const syncFairKpis = () => {
+      const cur = $('#fairState').value;
+      $$('[data-fair-kpi]').forEach((b) => b.classList.toggle('active', b.dataset.fairKpi === cur));
+    };
+    $('#fairState').onchange = () => {
+      syncFairKpis();
+      paint();
+    };
+    $$('[data-fair-kpi]').forEach(
+      (b) =>
+        (b.onclick = () => {
+          const val = b.dataset.fairKpi;
+          const sel = $('#fairState');
+          const hasOpt = [...sel.options].some((o) => o.value === val);
+          sel.value = hasOpt ? val : 'active';
+          syncFairKpis();
+          paint();
+        }),
+    );
+    syncFairKpis();
     refreshTools();
     paint();
   }
@@ -333,7 +361,6 @@ export function createFairListPage(ctx) {
     const [
       { staffingNeedsEditorHtml, bindStaffingNeedsEditor, readStaffingNeeds },
       {
-        DEFAULT_VENUES,
         comboInputHtml,
         bindComboFields,
         rememberDynamicValue,
@@ -341,7 +368,15 @@ export function createFairListPage(ctx) {
         bindFairScheduleSection,
         readFairScheduleSection,
       },
-    ] = await Promise.all([loadUiModule('staffingPlanning'), import('./fair-form-helpers.js')]);
+      { loadVenueCatalog, upsertVenueCatalogEntry },
+      allFairs,
+    ] = await Promise.all([
+      loadUiModule('staffingPlanning'),
+      import('./fair-form-helpers.js'),
+      import('./venue-catalog.js'),
+      records('fair', { archived: 'all' }),
+    ]);
+    const catalog = await loadVenueCatalog(api, allFairs);
     const cfg = await getAppConfig().catch(() => null);
     const old = id
       ? (await api('/records/fair/' + encodeURIComponent(id))).item
@@ -352,11 +387,36 @@ export function createFairListPage(ctx) {
           ? `${date}T${time}`
           : date
         : ''; /* fAntStartDate fAntStartTime fBuildStartDate fBuildStartTime fEventStartDate fEventStartTime fDisStartDate fDisStartTime type="time" */
+    const coCombo = comboInputHtml({
+      id: 'fCountry',
+      category: 'countries',
+      value: old.country || '',
+      extraValues: catalog.countries(),
+      placeholder: 'Selecionar ou escrever país...',
+      esc,
+    });
+    const ciCombo = comboInputHtml({
+      id: 'fCity',
+      category: 'cities',
+      value: old.city || '',
+      extraValues: catalog.citiesFor(old.country || ''),
+      placeholder: 'Selecionar ou escrever cidade...',
+      esc,
+    });
+    const veCombo = comboInputHtml({
+      id: 'fVenue',
+      category: 'venues',
+      value: old.venue || '',
+      extraValues: catalog.venuesFor(old.country || '', old.city || ''),
+      placeholder: 'Selecionar ou escrever recinto...',
+      esc,
+    });
     modal(`<div class="modal-head"><h3>${id ? 'Editar Feira' : 'Nova Feira'}</h3><button class="btn" data-close>Fechar</button></div><form id="fairForm" class="form fair-form">
     <label class="full">Nome<input id="fName" value="${esc(old.name || '')}" required></label>
-    <label>País${comboInputHtml({ id: 'fCountry', category: 'countries', value: old.country || '', placeholder: 'Selecionar ou escrever país...', esc })}</label>
-    <label>Cidade${comboInputHtml({ id: 'fCity', category: 'cities', value: old.city || '', placeholder: 'Selecionar ou escrever cidade...', esc })}</label>
-    <label>Recinto${comboInputHtml({ id: 'fVenue', category: 'venues', value: old.venue || '', placeholder: 'Selecionar ou escrever recinto...', esc })}</label>
+    <label>País${coCombo}</label>
+    <label>Cidade${ciCombo}</label>
+    <label>Recinto${veCombo}</label>
+    <label class="full">Morada do Recinto<input id="fAddress" value="${esc(old.address || '')}" placeholder="Rua, n.º, código postal, cidade..."></label>
     <label>Estado<select
       id="fState">${['Em Orçamentação', 'Adjudicado', 'Em preparação', 'Em curso', 'Concluída']
         .map(
@@ -372,18 +432,58 @@ export function createFairListPage(ctx) {
       data-close>Cancelar</button>${!id ? '<button class="btn" data-again="1">Guardar + nova</button>' : ''}<button
       class="btn primary">Guardar</button></div></form>`);
     const form = $('#fairForm');
+    const refreshDependentDatalists = () => {
+      const co = $('#fCountry')?.value || '';
+      const ci = $('#fCity')?.value || '';
+      const dlCity = form.querySelector('[data-combo-field="cities"] datalist');
+      if (dlCity) {
+        dlCity.innerHTML = catalog
+          .citiesFor(co)
+          .map((x) => `<option value="${esc(x)}"></option>`)
+          .join('');
+      }
+      const dlVenue = form.querySelector('[data-combo-field="venues"] datalist');
+      if (dlVenue) {
+        dlVenue.innerHTML = catalog
+          .venuesFor(co, ci)
+          .map((x) => `<option value="${esc(x)}"></option>`)
+          .join('');
+      }
+    };
     bindComboFields(form, {
+      getItems: (cat) => {
+        if (cat === 'countries') return catalog.countries();
+        if (cat === 'cities') return catalog.citiesFor($('#fCountry')?.value || '');
+        if (cat === 'venues') return catalog.venuesFor($('#fCountry')?.value || '', $('#fCity')?.value || '');
+        return [];
+      },
       onSelect: (cat, val) => {
+        if (cat === 'countries' || cat === 'cities') refreshDependentDatalists();
         if (cat === 'venues') {
-          const hit = DEFAULT_VENUES.find((v) => v.venue.toLowerCase() === val.toLowerCase());
+          const hit = catalog.findVenue(val, $('#fCity')?.value || '', $('#fCountry')?.value || '');
           if (hit) {
-            if (!$('#fCity').value) $('#fCity').value = hit.city;
-            if (!$('#fCountry').value || ($('#fCountry').value === 'Portugal' && hit.country !== 'Portugal'))
-              $('#fCountry').value = hit.country;
+            if (hit.city && (!$('#fCity').value || cat === 'venues')) $('#fCity').value = hit.city;
+            if (hit.country) $('#fCountry').value = hit.country;
+            if (
+              hit.address &&
+              $('#fAddress') &&
+              (!$('#fAddress').value || $('#fAddress').dataset.auto === '1')
+            ) {
+              $('#fAddress').value = hit.address;
+              $('#fAddress').dataset.auto = '1';
+            }
+            refreshDependentDatalists();
           }
         }
       },
     });
+    $('#fCountry')?.addEventListener('change', refreshDependentDatalists);
+    $('#fCity')?.addEventListener('change', refreshDependentDatalists);
+    if ($('#fAddress')) {
+      $('#fAddress').addEventListener('input', () => {
+        $('#fAddress').dataset.auto = '0';
+      });
+    }
     bindFairScheduleSection(form);
     bindStaffingNeedsEditor(form);
     form.onsubmit = async (e) => {
@@ -397,14 +497,14 @@ export function createFairListPage(ctx) {
       rememberDynamicValue('cities', city);
       rememberDynamicValue('countries', country);
       rememberDynamicValue('venues', venue);
-      const hitVenue = DEFAULT_VENUES.find((v) => v.venue.toLowerCase() === venue.toLowerCase());
+      const hitVenue = catalog.findVenue(venue, city, country);
       const data = {
         ...old,
         name: $('#fName').value.trim(),
         city,
         country,
         venue,
-        address: old.address || hitVenue?.address || '',
+        address: $('#fAddress')?.value.trim() || hitVenue?.address || '',
         state,
         ...sched,
         staffingNeeds: readStaffingNeeds(form),
@@ -415,6 +515,13 @@ export function createFairListPage(ctx) {
       if (!validateFairSchedule(data)) return;
       if (id) await api('/records/fair/' + encodeURIComponent(id), { method: 'PATCH', json: data });
       else await api('/records/fair', { method: 'POST', json: data });
+      if (venue) {
+        await upsertVenueCatalogEntry(
+          api,
+          { country, city, venue, address: data.address },
+          catalog.entries,
+        ).catch(() => {});
+      }
       closeModal();
       toast('Feira guardada');
       if (again) return editFair();
@@ -423,233 +530,15 @@ export function createFairListPage(ctx) {
     guardFormSave(form, toast);
   }
 
-  async function editProject(id = '', fairId = '') {
-    const [fairs, old, atts] = await Promise.all([
-      records('fair', { archived: 'all' }),
-      id
-        ? api('/records/project/' + encodeURIComponent(id)).then((x) => x.item)
-        : Promise.resolve({ fairId }),
-      id
-        ? api('/attachments?entityType=project&entityId=' + encodeURIComponent(id))
-            .then((x) => x.items || [])
-            .catch(() => [])
-        : Promise.resolve([]),
-    ]);
-    modal(
-      `<div class="modal-head"><h3>${id ? 'Editar Projeto / Stand' : 'Novo Projeto / Stand'}</h3><button
-        class="btn" data-close>Fechar</button></div><form id="editProjectForm" class="form"><label
-        class="full">Feira<select id="epFair" required>${selectOptions(
-          fairs.filter((f) => fairActive(f) || String(f.id) === String(old.fairId)),
-          old.fairId,
-          (x) => x.name,
-        )}</select></label><label class="full">Nome<input id="epName"
-        value="${esc(old.projectName || old.name || '')}" required></label><label>Cliente<input id="epClient"
-        value="${esc(old.client || '')}"></label><label>Pavilhão<input id="epHall"
-        value="${esc(old.hall || '')}"></label><label>Stand<input id="epStand"
-        value="${esc(old.stand || '')}"></label><label
-        class="full">📐 Planta de Localização / Stand (PDF, Imagem)<input id="epPlanFile" type="file"
-        accept=".pdf,.png,.jpg,.jpeg,.webp,.dwg">${
-          atts.length
-            ? `<div
-        class="fls-attachments">${atts
-          .map(
-            (a) => `<span
-        class="plan-file">📄 ${esc(a.file_name)}<button type="button" class="btn compact primary"
-        data-ep-open="${esc(a.id)}">Abrir</button><button type="button" class="btn compact"
-        data-ep-dl="${esc(a.id)}">Descarregar</button></span>`,
-          )
-          .join('')}</div>`
-            : ''
-        }</label><label
-        class="full">Notas<textarea id="epNotes" rows="2">${esc(old.notes || '')}</textarea></label><div
-        class="modal-actions full"><button type="button" class="btn" data-close>Cancelar</button><button
-        class="btn primary">Guardar</button></div></form>`,
-    );
-    $$('[data-ep-dl]').forEach(
-      (b) =>
-        (b.onclick = () => downloadAuth('/attachments/' + encodeURIComponent(b.dataset.epDl) + '/download')),
-    );
-    $$('[data-ep-open]').forEach(
-      (b) =>
-        (b.onclick = () => openAuth('/attachments/' + encodeURIComponent(b.dataset.epOpen) + '/download')),
-    );
-    $('#editProjectForm').onsubmit = async (e) => {
-      e.preventDefault();
-      const data = {
-        ...old,
-        fairId: $('#epFair').value,
-        projectName: $('#epName').value.trim(),
-        client: $('#epClient').value.trim(),
-        hall: $('#epHall').value.trim(),
-        stand: $('#epStand').value.trim(),
-        notes: $('#epNotes').value.trim(),
-      };
-      if (!data.fairId || !data.projectName) return toast('Feira e nome do Projeto são obrigatórios.');
-      let savedId = id;
-      if (id) await api('/records/project/' + encodeURIComponent(id), { method: 'PATCH', json: data });
-      else {
-        const res = await api('/records/project', { method: 'POST', json: data });
-        savedId = res?.item?.id || '';
-      }
-      const file = $('#epPlanFile')?.files?.[0];
-      if (file && savedId && uploadAttachment) {
-        await uploadAttachment(file, {
-          entityType: 'project',
-          entityId: savedId,
-          fairId: data.fairId,
-          projectId: savedId,
-          category: 'Planta do Stand',
-        });
-        await api('/records/project/' + encodeURIComponent(savedId), {
-          method: 'PATCH',
-          json: { ...data, hasPlanFile: true, planFileName: file.name },
-        });
-      }
-      closeModal();
-      toast(file ? 'Projeto e Planta guardados' : 'Projeto guardado');
-      if (fairId || getCurrent() === 'fairs') openFairDetail(data.fairId);
-      else renderProjects();
-    };
-  }
-
-  async function duplicateProject(id) {
-    const old = (await api('/records/project/' + encodeURIComponent(id))).item,
-      name = await askText(
-        'Nome do projeto duplicado:',
-        `${old.projectName || old.name || 'Projeto'} · Cópia`,
-      );
-    if (!name) return;
-    const data = { ...old, id: undefined, projectName: name };
-    delete data.createdAt;
-    delete data.updatedAt;
-    await api('/records/project', { method: 'POST', json: data });
-    toast('Projeto duplicado');
-    renderProjects();
-  }
-
-  async function renderProjects(scope = null) {
-    scope = setScope(scope);
-    const [{ bulkActionBar, syncVisibleSelection, bindBulkSelection }, { projectGroupsHtml }] =
-      await Promise.all([loadUiModule('bulkTable'), loadUiModule('listTables')]);
-    const opt = scope?.signal ? { signal: scope.signal } : {},
-      [p, f, plans] = await Promise.all([
-        records('project', { archived: 'all' }, opt),
-        records('fair', { archived: 'all' }, opt),
-        api('/attachments?entityType=project')
-          .then((x) => x.items || [])
-          .catch(() => []),
-      ]);
-    if (!pageActive(scope)) return;
-    const fmap = new Map(f.map((x) => [String(x.id), x])),
-      planMap = new Map();
-    for (const a of plans) {
-      const k = String(a.entity_id ?? a.entityId ?? '');
-      if (k && !planMap.has(k)) planMap.set(k, a);
-    }
-    for (const x of p)
-      withSearch(x, x.projectName || x.name, x.client, fmap.get(String(x.fairId))?.name, x.hall, x.stand);
-    const selected = new Set(),
-      canEdit = getUser()?.role !== 'viewer';
-    $('#view').innerHTML = `<div class="page-head"><div><h3>Projetos / Stands</h3>
-        <p>Agrupados por Feira. Abre a planta, edita ou duplica cada stand.</p></div></div><div
-        class="toolbar project-toolbar"><input id="projectQ"
-        placeholder="Pesquisar projeto, cliente, Feira..."><select id="projectFair"><option
-        value="">Todas as Feiras</option>${f
-          .map(
-            (x) => `<option
-        value="${esc(x.id)}">${esc(x.name)}</option>`,
-          )
-          .join(
-            '',
-          )}</select>${canEdit ? '<button class="btn primary" id="newProject">+ Projeto</button>' : ''}</div>${canEdit ? '<div id="projectBulkHost"></div>' : ''}<div
-        id="projectGroups" class="project-groups"></div>`;
-    $('#projectQ').value = uiFilter('projectQ', '');
-    $('#projectFair').value = uiFilter('projectFair', '');
-    const refreshBulk = () => {
-      if (!canEdit) return;
-      const host = $('#projectBulkHost');
-      if (!host) return;
-      host.innerHTML = bulkActionBar({
-        count: selected.size,
-        noun: 'Projeto',
-        actions: [{ id: 'delete', label: 'Eliminar selecionados', tone: 'danger' }],
-      });
-      const btn = host.querySelector('[data-bulk-action="delete"]');
-      if (btn)
-        btn.onclick = async () => {
-          if (
-            !selected.size ||
-            !confirm(
-              `Eliminar ${__pl(selected.size, 'Projeto selecionado', 'Projetos selecionados')}? Os que tiverem registos associados serão mantidos.`,
-            )
-          )
-            return;
-          const r = await api('/projects/bulk-delete-safe', { method: 'POST', json: { ids: [...selected] } }),
-            deleted = r.deleted?.length || 0,
-            blocked = r.blocked?.length || 0;
-          toast(
-            `${__pl(deleted, 'Projeto eliminado', 'Projetos eliminados')}${blocked ? ` · ${__pl(blocked, 'mantido', 'mantidos')} por terem registos associados` : ''}`,
-          );
-          renderProjects(activeScope);
-        };
-    };
-    const paint = () => {
-      setUiFilter('projectQ', $('#projectQ').value);
-      setUiFilter('projectFair', $('#projectFair').value);
-      const q = normalizeSearch($('#projectQ').value),
-        fid = $('#projectFair').value;
-      const xs = p.filter((x) => (!fid || String(x.fairId) === fid) && (!q || x._search.includes(q)));
-      syncVisibleSelection(
-        selected,
-        xs.map((x) => x.id),
-      );
-      $('#projectGroups').innerHTML = projectGroupsHtml(xs, {
-        fmap,
-        planMap,
-        canEdit,
-        selected,
-        esc,
-        fmtDate,
-      });
-      if (canEdit) bindBulkSelection($('#projectGroups'), selected, { onChange: refreshBulk });
-      refreshBulk();
-      $('#projectGroups').onclick = async (e) => {
-        const plan = e.target.closest('[data-project-plan]'),
-          edit = e.target.closest('[data-project-edit]'),
-          dup = e.target.closest('[data-project-dup]'),
-          del = e.target.closest('[data-project-del]'),
-          fair = e.target.closest('[data-project-fair]');
-        if (plan)
-          return openAuth('/attachments/' + encodeURIComponent(plan.dataset.projectPlan) + '/download');
-        if (edit) return editProject(edit.dataset.projectEdit);
-        if (dup) return duplicateProject(dup.dataset.projectDup);
-        if (del) {
-          const id = del.dataset.projectDel;
-          if (!confirm('Eliminar Projeto? Esta ação fica registada no histórico.')) return;
-          const r = await api('/projects/bulk-delete-safe', { method: 'POST', json: { ids: [id] } }),
-            blocked = r.blocked?.[0];
-          if (blocked)
-            return toast(
-              `Não é possível eliminar: este Projeto tem ${__pl(blocked.dependencies, 'registo associado', 'registos associados')}.`,
-            );
-          toast('Projeto eliminado');
-          return renderProjects(activeScope);
-        }
-        if (fair) {
-          await go('fairs');
-          return openFairDetail(fair.dataset.projectFair);
-        }
-      };
-    };
-    paintOnInput($('#projectQ'), paint);
-    $('#projectFair').onchange = paint;
-    if ($('#newProject')) $('#newProject').onclick = () => editProject();
-    paint();
-  }
-
-  function newProject(fairs) {
-    return editProject('', fairs?.[0]?.id || '');
-  }
+  const projectsView = createProjectsView({
+    ...ctx,
+    openAuth,
+    fairActive,
+    setScope,
+    pageActive,
+    getActiveScope: () => activeScope,
+  });
+  const { editProject, renderProjects, newProject } = projectsView;
   return {
     renderFairs,
     editFair,

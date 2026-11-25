@@ -138,8 +138,11 @@ export function FairRecordDrawers({
             handleSubmit('project', e, (r) => ({
               ...r,
               fairId: fair.id,
-              areaM2: r.areaM2 ? Number(r.areaM2) : undefined,
-              saleValue: r.saleValue ? Number(r.saleValue) : undefined,
+              projectName: r.name,
+              clientName: r.client,
+              standNumber: r.stand,
+              areaM2: r.areaM2 === '' ? null : Number(r.areaM2),
+              saleValue: r.saleValue === '' ? null : Number(r.saleValue),
             }))
           }
           className="space-y-3"
@@ -158,7 +161,7 @@ export function FairRecordDrawers({
               <Input name="stand" defaultValue={editing?.stand || editing?.standNumber || ''} placeholder="B14" />
             </Field>
             <Field label="Área (m²)">
-              <Input type="number" step="0.5" name="areaM2" defaultValue={editing?.areaM2 || ''} placeholder="64" />
+              <Input type="number" step="0.5" name="areaM2" min={0} defaultValue={editing?.areaM2 ?? ''} placeholder="64" />
             </Field>
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -446,7 +449,10 @@ export function FairRecordDrawers({
             handleSubmit('travel', e, (r) => ({
               ...r,
               fairId: fair.id,
-              workerIds: r.workerId ? [r.workerId] : editing?.workerIds || [],
+              workerIds: r.workerId === undefined ? undefined : r.workerId
+                ? [...new Set([r.workerId, ...(editing?.workerIds || []).slice(1)])]
+                : [],
+              date: r.departureDate,
             }))
           }
           className="space-y-3"
@@ -512,6 +518,7 @@ export function FairRecordDrawers({
           onSubmit={(e) =>
             handleSubmit('accommodation', e, (r, fd) => ({
               name: r.name,
+              hotel: r.name,
               checkIn: r.checkIn,
               checkOut: r.checkOut,
               status: r.status,
@@ -705,7 +712,7 @@ export function FairRecordDrawers({
             handleSubmit('task', e, (r) => ({
               ...r,
               fairId: fair.id,
-              done: false,
+              state: 'Por fazer',
             }))
           }
           className="space-y-3"
@@ -715,7 +722,7 @@ export function FairRecordDrawers({
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Prazo">
-              <Input type="date" name="dueDate" />
+              <Input type="date" name="due" />
             </Field>
             <Field label="Prioridade">
               <Select name="priority" defaultValue="Normal">

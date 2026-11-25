@@ -2,13 +2,14 @@
 import { truckLeg } from '../transport/legs.js';
 
 export const PHASES = ['orcamentar', 'preparar', 'montar', 'feira', 'fechar'];
-export const TABS = [...PHASES, 'tudo'];
+export const TABS = [...PHASES, 'adjudicacoes', 'tudo'];
 export const TAB_LABELS = {
   orcamentar: 'Orçamentar',
   preparar: 'Preparar',
   montar: 'Montar',
   feira: 'Feira',
   fechar: 'Fechar',
+  adjudicacoes: '✓ Adjudicações',
   tudo: 'Ver tudo',
 };
 
@@ -18,17 +19,20 @@ export const SECTION_PHASES = {
   fairSecData: ['orcamentar'],
   fairSecProjects: ['orcamentar'],
   fairSecStaffing: ['preparar'],
-  fairSecTeam: ['preparar', 'montar'],
+  fairSecTeam: ['preparar'],
+  fairSecCredentials: ['preparar'],
   fairSecTasks: ['preparar'],
   fairSecDocs: ['preparar'],
   fairSecStayTravel: ['preparar'],
   fairSecTravel: ['preparar'],
   fairSecContacts: ['feira'],
   fairSecOccurrences: ['feira'],
-  fairSecTransport: ['preparar', 'fechar'],
-  fairSecAttendance: ['montar', 'feira'],
+  fairSecTransport: ['preparar'],
+  fairSecForklifts: ['preparar'],
+  fairSecAttendance: ['montar'],
   fairSecFinance: ['orcamentar', 'fechar'],
   fairSecCloseout: ['fechar'],
+  fairSecAdjudications: ['adjudicacoes'],
 };
 
 export function phaseAttr(sectionId) {
@@ -40,9 +44,9 @@ export function phaseAttr(sectionId) {
 // move = o próprio botão passa a viver na barra; proxy = botão data-phase-click que clica no original.
 export const PHASE_ACTIONS = {
   orcamentar: [
-    { id: 'fairStandProposalBtn', label: 'Proposta ao cliente', kind: 'proxy' },
     { id: 'fairFreightQuotesBtn', label: 'Cotações de frete', kind: 'proxy' },
     { id: 'fairTripAdjMap', label: 'Voos e hotel em cotação', kind: 'proxy' },
+    { id: 'fairCompareEditions', label: 'Comparar edições', kind: 'proxy' },
   ],
   preparar: [
     {
@@ -52,8 +56,6 @@ export const PHASE_ACTIONS = {
       kind: 'move',
       primary: true,
     },
-    { id: 'fairCredMatrixBtn', label: 'Credenciação', kind: 'proxy' },
-    { id: 'fairTransportPanelBtn', label: '🚚 Transporte', kind: 'proxy' },
     {
       id: 'fairConflictsBtn',
       label: 'Conflitos',
@@ -63,31 +65,20 @@ export const PHASE_ACTIONS = {
   ],
   montar: [
     {
-      id: 'fairFieldDashboardBtn',
-      label: '👷 Painel de Terreno',
-      title: 'Painel do Encarregado de Terreno / Modo Dia de Montagem',
-      kind: 'move',
-    },
-    {
       id: 'fairOfflineBriefcase',
-      label: 'Mala Offline',
-      title: 'Mala Offline (PDF, WhatsApp ou Painel com Botões)',
+      label: '📋 Ficha de Feira',
+      title: 'Ficha de Feira completa (PDF, WhatsApp, HTML offline, instruções e documentos por trabalhador)',
       kind: 'move',
+      primary: true,
     },
-    { id: 'fairMission', label: 'Ficha de Missão', kind: 'move' },
     {
       id: 'fairProcessDeliveryBtn',
       label: 'Entrega Processo',
       title: 'Folha de Entrega de Processo para Assinatura dos Montadores',
       kind: 'move',
     },
-    { id: 'fairVenueHandlingBtn', label: '🏗️ Empilhadores / Time-slots', kind: 'proxy' },
-    { id: 'fairCargoClaimsBtn', label: 'Danos de carga', kind: 'proxy' },
   ],
-  feira: [
-    { id: 'fairNotesBtn', label: 'Notas', kind: 'proxy' },
-    { id: 'fairAddOccurrence', label: '+ Ocorrência', kind: 'proxy' },
-  ],
+  feira: [{ id: 'fairNotesBtn', label: 'Notas', kind: 'proxy' }],
   fechar: [
     { id: 'fairCloseoutBtn', label: '📋 Pós-Feira', kind: 'move' },
     { id: 'fairFinanceDetail', label: 'Faturas e custos', kind: 'proxy' },

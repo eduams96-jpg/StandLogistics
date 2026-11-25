@@ -1,14 +1,14 @@
 import { useEffect, useState, useMemo } from 'react';
 import { Calendar, ChevronRight, AlertTriangle, Users, Truck } from 'lucide-react';
-import { api, fmtDate } from '../lib/api.js';
+import { api, dateOnly, fmtDate } from '../lib/api.js';
 import { detectConflicts } from '../lib/conflicts.js';
 import { Avatar } from '../components/Avatar.jsx';
 import { Badge } from '../components/Badge.jsx';
 
 function toMs(d) {
   if (!d) return null;
-  const s = String(d).slice(0, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
+  const s = dateOnly(d);
+  if (!s) return null;
   return new Date(`${s}T00:00:00Z`).getTime();
 }
 
@@ -17,13 +17,14 @@ export function PlanningPage({ onOpenFair }) {
   const [team, setTeam] = useState([]);
   const [trucks, setTrucks] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     let alive = true;
     Promise.all([
       api('/records/fair'),
-      api('/records/fair_team').catch(() => ({ items: [] })),
-      api('/records/truck').catch(() => ({ items: [] })),
+      api('/records/fair_team'),
+      api('/records/truck'),
     ])
       .then(([fRes, tmRes, trRes]) => {
         if (!alive) return;
@@ -31,6 +32,7 @@ export function PlanningPage({ onOpenFair }) {
         setTeam(tmRes.items || []);
         setTrucks(trRes.items || []);
       })
+      .catch((err) => alive && setError(err.message))
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
@@ -74,6 +76,7 @@ export function PlanningPage({ onOpenFair }) {
     return { rangeStart: min, totalSpan: span, months: ms };
   }, [rows]);
 
+  if (error) return <div role="alert" className="p-8 text-sm text-red-700">Planeamento indisponível. {error}</div>;
   const pct = (ms) => Math.max(0, Math.min(100, ((ms - rangeStart) / totalSpan) * 100));
 
   return (

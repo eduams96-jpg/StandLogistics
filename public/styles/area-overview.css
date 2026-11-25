@@ -2,6 +2,9 @@
 .area-overview-card {
   margin-bottom: 14px;
   overflow: auto;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
 }
 .area-overview-head {
   display: flex;
@@ -11,6 +14,7 @@
 }
 .area-overview-head h4 {
   margin: 0;
+  font-size: 13.5px;
 }
 .area-overview-body {
   margin-top: 8px;
@@ -25,7 +29,7 @@ table.area-overview {
 }
 .area-overview th,
 .area-overview td {
-  padding: 6px 8px;
+  padding: 7px 10px;
   border-top: 1px solid #eef2f6;
   text-align: left;
   white-space: nowrap;
@@ -33,8 +37,13 @@ table.area-overview {
 .area-overview th {
   border-top: 0;
   color: #64748b;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  font-weight: 700;
+}
+.area-overview tbody tr:hover td {
+  background: #f8fafc;
 }
 .area-overview .num {
   text-align: center;
@@ -60,7 +69,171 @@ table.area-overview {
   text-decoration: underline;
 }
 
-/* Página Transportes (command-ui.js renderFleet) */
+/* Página Viagens — Código cromático por tipo de viagem e estados */
+.travel-kpis .travel-kpi-all { border-top: 3px solid #2563eb; }
+.travel-kpis .travel-kpi-pending { border-top: 3px solid #e11d48; }
+.travel-kpis .travel-kpi-done { border-top: 3px solid #16a34a; }
+.travel-kpis .travel-kpi-fairs { border-top: 3px solid #7c3aed; }
+.travel-kpis small { display: block; font-size: 11px; color: #64748b; margin-top: 3px; }
+.travel-type-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+.travel-chip-filter {
+  appearance: none;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.1s, box-shadow 0.12s;
+}
+.travel-chip-filter:hover { transform: translateY(-1px); }
+.travel-chip-filter.tone-ida { border-color: #7dd3fc; background: #f0f9ff; color: #0369a1; }
+.travel-chip-filter.tone-volta { border-color: #d8b4fe; background: #faf5ff; color: #6b21a8; }
+.travel-chip-filter.tone-car { border-color: #fcd34d; background: #fffbeb; color: #b45309; }
+.travel-chip-filter.active {
+  box-shadow: 0 0 0 2px #1e293b;
+}
+.travel-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.travel-toolbar input { flex: 1 1 220px; }
+.travel-color-table .travel-row:not(.head) {
+  border-left: 4px solid #cbd5e1;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.travel-color-table .travel-row.travel-tone-ida { border-left-color: #0284c7; }
+.travel-color-table .travel-row.travel-tone-volta { border-left-color: #7c3aed; }
+.travel-color-table .travel-row.travel-tone-car { border-left-color: #d97706; }
+.travel-color-table .travel-row.travel-tone-other { border-left-color: #0d9488; }
+.travel-color-table .travel-row.travel-tone-ida:hover { background: #f0f9ff; }
+.travel-color-table .travel-row.travel-tone-volta:hover { background: #faf5ff; }
+.travel-color-table .travel-row.travel-tone-car:hover { background: #fffbeb; }
+.travel-type-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  margin-bottom: 4px;
+  width: fit-content;
+}
+.travel-type-pill.tone-ida { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
+.travel-type-pill.tone-volta { background: #f3e8ff; color: #6b21a8; border: 1px solid #e9d5ff; }
+.travel-type-pill.tone-car { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+.travel-type-pill.tone-other { background: #ccfbf1; color: #0f766e; border: 1px solid #99f6e4; }
+.travel-people-chips, .travel-status-stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+.travel-person-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 7px;
+  background: #f1f5f9;
+  color: #1e293b;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.travel-color-table .travel-status {
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+}
+.travel-color-table .travel-status.done,
+.travel-color-table .travel-status.ok {
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #bbf7d0;
+}
+.travel-color-table .travel-status.mid,
+.travel-color-table .travel-status.warn {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fde68a;
+}
+.travel-color-table .travel-status.pending,
+.travel-color-table .travel-status.bad {
+  background: #ffe4e6;
+  color: #be123c;
+  border: 1px solid #fecdd3;
+}
+.travel-comm-pill {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+.travel-comm-pill.adj { background: #ecfdf5; color: #047857; }
+.travel-comm-pill.quote { background: #f8fafc; color: #64748b; border: 1px solid #e2e8f0; }
+.travel-route-pill {
+  display: inline-block;
+  margin: 3px 0 2px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #eff6ff;
+  color: #1e40af;
+  font-size: 11.5px;
+  font-weight: 700;
+  width: fit-content;
+}
+
+/* Página Transportes (command-ui.js renderFleet — Rework v0.89.0) */
+.fleet-kpis {
+  margin-bottom: 12px;
+}
+.fleet-kpis .kpi {
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.12s;
+}
+.fleet-kpis .fleet-kpi-total { border-top: 3.5px solid #1d4ed8; background: linear-gradient(180deg, #ffffff, #f8fbff); }
+.fleet-kpis .fleet-kpi-adj { border-top: 3.5px solid #15803d; background: linear-gradient(180deg, #ffffff, #f6fef9); }
+.fleet-kpis .fleet-kpi-pending { border-top: 3.5px solid #d97706; background: linear-gradient(180deg, #ffffff, #fffdf7); }
+.fleet-kpis .fleet-kpi-missing { border-top: 3.5px solid #e11d48; background: linear-gradient(180deg, #ffffff, #fff9fa); }
+.fleet-kpis small {
+  display: block;
+  font-size: 11px;
+  color: #64748b;
+  margin-top: 3px;
+}
+.fleet-tools-strip {
+  margin-bottom: 14px;
+  padding: 11px 16px;
+  background: linear-gradient(135deg, #0f172a, #1e293b);
+  border: 1px solid #0f172a;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+}
+.fleet-tools-label {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #e2e8f0;
+}
+.fleet-tools-strip .fleet-tool-btn {
+  border-color: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.96);
+  color: #0f172a;
+  font-weight: 700;
+}
+.fleet-tools-strip .fleet-tool-btn.ldm { border-left: 3px solid #2563eb; }
+.fleet-tools-strip .fleet-tool-btn.quotes { border-left: 3px solid #16a34a; }
+.fleet-tools-strip .fleet-tool-btn.claims { border-left: 3px solid #e11d48; }
 .fleet-actions {
   display: flex;
   gap: 8px;
@@ -68,27 +241,226 @@ table.area-overview {
   flex-wrap: wrap;
 }
 #transportFairSelect {
+  flex: 1 1 230px;
   padding: 7px 10px;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  font-weight: 600;
+  border: 1px solid #475569;
+  border-radius: 8px;
+  font-weight: 700;
+  color: #0f172a;
+  background-color: #fff;
 }
-.fleet-kpis {
+.fleet-trucks {
+  padding: 16px;
+  border-radius: 14px;
+}
+.fleet-trucks-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.fleet-trucks-head h4 {
+  margin: 0 0 2px;
+}
+.fleet-trucks-toolbar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.fleet-trucks-toolbar input {
+  min-width: 230px;
+}
+.fleet-fair-group {
+  border: 1px solid #94a3b8;
+  border-radius: 12px;
+  overflow: hidden;
   margin-bottom: 16px;
+  background: #ffffff;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05);
 }
-.fleet-kpis .kpi {
-  cursor: pointer;
+.fleet-fair-group:last-child {
+  margin-bottom: 0;
+}
+.fleet-fair-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 11px 16px;
+  background: linear-gradient(135deg, #1e293b, #0f172a);
+  border-bottom: 1px solid #0f172a;
+  color: #ffffff;
+}
+.fleet-fair-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.fleet-fair-title,
+.fleet-fair-title b {
+  font-size: 14.5px;
+  color: #ffffff !important;
+}
+.fleet-fair-meta small {
+  color: #cbd5e1;
+  font-size: 11.5px;
+}
+.fleet-fair-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.fleet-fair-badges .btn {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: #cbd5e1;
+  font-weight: 700;
+}
+.fleet-mini-pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+}
+.fleet-mini-pill.ida { background: #dbeafe; color: #1e40af; }
+.fleet-mini-pill.volta { background: #ede9fe; color: #5b21b6; }
+.fleet-mini-pill.eur { background: #dcfce7; color: #166534; }
+.fleet-trucks .table {
+  border: 0;
+  border-radius: 0;
 }
 .fleet-trucks .row {
-  grid-template-columns: 1.3fr 1.2fr 1fr 1.1fr 0.9fr 1.2fr;
+  grid-template-columns: 1.05fr 1.3fr 1.1fr 1.05fr 0.95fr 1.5fr;
   align-items: center;
+  gap: 10px;
 }
+.fleet-trucks .row:not(.head) {
+  content-visibility: visible;
+  border-left: 5px solid #1d4ed8;
+  background: #f8fbff;
+}
+.fleet-truck-row.leg-volta {
+  border-left-color: #6d28d9 !important;
+  background: #fbf9ff !important;
+}
+.fleet-truck-row {
+  transition: background 0.12s;
+}
+.fleet-truck-row:hover {
+  background: #eff6ff !important;
+}
+.fleet-truck-row.leg-volta:hover {
+  background: #f3e8ff !important;
+}
+.fleet-col-leg, .fleet-col-carrier, .fleet-col-plate, .fleet-col-fair, .fleet-col-cost {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.fleet-leg-pill {
+  display: inline-block;
+  width: fit-content;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.fleet-leg-pill.ida { background: #1d4ed8; color: #ffffff; }
+.fleet-leg-pill.volta { background: #6d28d9; color: #ffffff; }
+.fleet-plate-badge {
+  display: inline-block;
+  width: fit-content;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #0f172a;
+  color: #ffffff;
+  letter-spacing: 0.04em;
+}
+.fleet-plate-missing {
+  display: inline-block;
+  width: fit-content;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #ffe4e6;
+  color: #be123c;
+  border: 1px solid #fda4af;
+}
+.fleet-driver { color: #334155; font-size: 11.5px; font-weight: 600; }
+.fleet-driver.missing { color: #94a3b8; font-style: italic; font-weight: 400; }
+.fleet-state-pill {
+  display: inline-block;
+  width: fit-content;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+}
+.fleet-state-pill.adj { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+.fleet-state-pill.quote { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+.fleet-state-pill.plan { background: #e2e8f0; color: #334155; border: 1px solid #cbd5e1; }
 .fleet-trucks .row.head span:last-child {
   text-align: right;
 }
 .fleet-row-actions {
   display: flex;
-  gap: 4px;
+  gap: 5px;
   justify-content: flex-end;
+  align-items: center;
   flex-wrap: wrap;
 }
+
+/* Modal Global de Cotações de Frete (Todas as Feiras) */
+.modal-box:has(.gfq-modal-root) { width: min(1140px, 95vw); max-height: 92vh; }
+.gfq-modal-root { display: flex; flex-direction: column; gap: 12px; }
+.gfq-modal-head { margin-bottom: 0; }
+.gfq-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.gfq-kpi { padding: 10px 14px; border-radius: 12px; background: #fff; border: 1px solid #e2e8f0; border-top: 3.5px solid #2563eb; }
+.gfq-kpi.tone-green { border-top-color: #16a34a; }
+.gfq-kpi.tone-amber { border-top-color: #d97706; }
+.gfq-kpi.tone-slate { border-top-color: #64748b; }
+.gfq-kpi span { display: block; font-size: 10.5px; font-weight: 800; text-transform: uppercase; color: #64748b; }
+.gfq-kpi b { display: block; font-size: 18px; color: #0f172a; margin: 2px 0; font-variant-numeric: tabular-nums; }
+.gfq-kpi small { font-size: 11px; color: #64748b; }
+.gfq-toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 10px 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; }
+.gfq-toolbar input { flex: 1 1 240px; }
+.gfq-groups-host { display: flex; flex-direction: column; gap: 14px; max-height: 54vh; overflow-y: auto; padding-right: 2px; }
+.gfq-fair-card { border: 1px solid #94a3b8; border-radius: 12px; overflow: hidden; background: #fff; }
+.gfq-fair-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; background: linear-gradient(135deg, #0f172a, #1e293b); color: #fff; }
+.gfq-fair-head b { font-size: 14px; color: #fff; display: block; }
+.gfq-fair-head small { color: #cbd5e1; font-size: 11.5px; }
+.gfq-fair-head-right { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.gfq-count-pill { padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; background: rgba(255, 255, 255, 0.14); color: #fff; }
+.gfq-count-pill.adj { background: #dcfce7; color: #166534; }
+.gfq-table-wrap { overflow-x: auto; }
+.gfq-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.gfq-table th { background: #f8fafc; color: #475569; font-size: 10.5px; font-weight: 800; text-transform: uppercase; padding: 8px 12px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+.gfq-table th.num, .gfq-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.gfq-table td { padding: 9px 12px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+.gfq-table tr:last-child td { border-bottom: 0; }
+.gfq-table td small { display: block; color: #64748b; font-size: 11px; margin-top: 2px; }
+.gfq-row-adj td { background: #f0fdf4; }
+.gfq-best-tag { display: inline-block; padding: 1px 7px; border-radius: 999px; background: #dbeafe; color: #1d4ed8; font-size: 10.5px; font-weight: 800; margin-left: 4px; }
+.gfq-leg-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 800; }
+.gfq-leg-pill.ida { background: #e0f2fe; color: #0369a1; }
+.gfq-leg-pill.volta { background: #ede9fe; color: #5b21b6; }
+.gfq-leg-pill.both { background: #dcfce7; color: #166534; }
+.gfq-status-pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; }
+.gfq-status-pill.adj { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+.gfq-status-pill.pending { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+.gfq-status-pill.bad { background: #ffe4e6; color: #be123c; }
+.gfq-td-actions { text-align: right; white-space: nowrap; }
+.gfq-empty-cell { text-align: center; padding: 16px !important; color: #64748b; }
+.gfq-pick-box { padding: 14px; border: 1px solid #cbd5e1; border-radius: 12px; background: #f8fafc; display: grid; gap: 10px; }
+@media (max-width: 900px) { .gfq-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

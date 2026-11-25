@@ -4,6 +4,7 @@ import { enhanceView, pageErrorHtml, watchIconButtons } from './modules/runtime-
 import {
   applyDensity,
   applyNavState,
+  applyTheme,
   refreshHeaderPrefs,
   rememberPage,
   showShortcuts,
@@ -62,6 +63,7 @@ import {
   renderArchive,
   renderCapacity,
   renderCommunications,
+  renderControl,
   renderData,
   renderPlanning,
   renderReports,
@@ -87,6 +89,12 @@ import {
 window.addEventListener?.('storage', (e) => (e?.key ? jsonLocalCache.delete(e.key) : jsonLocalCache.clear()));
 bindHooks({ go });
 async function ensureOnboarding() {
+  const params = new URLSearchParams(location.search);
+  if (params.get('fieldReturn') === '1') {
+    const fairId = params.get('fairId') || '';
+    location.replace(fairId ? `/field.html?fairId=${encodeURIComponent(fairId)}` : '/field.html');
+    return;
+  }
   const cfg = await getAppConfig().catch(() => null);
   if (cfg?.onboardingCompleted) return go('today');
   return go('setup');
@@ -125,7 +133,9 @@ $('#frPassword')?.addEventListener('input', () => {
   h.dataset.strength = score >= 4 ? 'strong' : score >= 3 ? 'medium' : 'weak';
   h.textContent =
     p.length < 10
-      ? 'Faltam ' + (10 - p.length) + ' caracter(es).'
+      ? 10 - p.length === 1
+        ? 'Falta 1 carácter.'
+        : 'Faltam ' + (10 - p.length) + ' caracteres.'
       : score >= 4
         ? 'Password forte.'
         : score >= 3
@@ -239,6 +249,21 @@ if ($('#headerNotesBtn'))
     const m = await import('./modules/notes-pad.js');
     m.openNotesPadModal({ $, $$, esc, fmtDate, api, records, modal, closeModal, toast });
   };
+if ($('#themeBtn'))
+  $('#themeBtn').onclick = () =>
+    import('./modules/shell-prefs.js').then((p) => p.toggleTheme(applyTheme, toast));
+if ($('#headerBackBtn'))
+  $('#headerBackBtn').onclick = () =>
+    import('./modules/shell-prefs.js').then((p) =>
+      p.goBackNav(async (entry) => {
+        if (entry.kind === 'fair') {
+          await go('fairs');
+          await openFairDetail(entry.id);
+        } else {
+          await go(entry.page);
+        }
+      }),
+    );
 if ($('#densityBtn')) $('#densityBtn').onclick = () => toggleDensity();
 if ($('#navCollapse')) $('#navCollapse').onclick = () => toggleNav();
 if ($('#shortcutsBtn')) $('#shortcutsBtn').onclick = () => showShortcuts();
@@ -304,6 +329,7 @@ function enhanceStaticUi() {
     const el = $('#' + id);
     if (el && !el.getAttribute('aria-label')) el.setAttribute('aria-label', label);
   }
+  applyTheme();
 }
 enhanceStaticUi();
 async function boot() {
@@ -376,6 +402,7 @@ async function go(page) {
   setActivePageScope(scope);
   setCurrent(page);
   rememberPage(page);
+  import('./modules/shell-prefs.js').then((m) => m.recordNavEntry({ kind: 'page', page }));
   $$('#nav button').forEach((x) => {
     const active = x.dataset.page === page;
     x.classList.toggle('active', active);
@@ -426,6 +453,7 @@ async function go(page) {
         data: renderData,
         reports: renderReports,
         archive: renderArchive,
+        control: renderControl,
         setup: renderSetup,
         settings: renderSettings,
       }[page] || renderToday;

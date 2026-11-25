@@ -134,7 +134,7 @@ await e2e('Blocos Por feira nas Viagens e nos Transportes', async ({ server, api
     `"O que falta" sem "1 pessoa sem voo de volta": ${panelText}`,
   );
 
-  // Transportes: Exporiva com Ida "✓ teste" e Sem matrícula 1; a Volta abre o separador Fechar.
+  // Transportes: Exporiva com Ida "✓ teste" e Sem matrícula 1; a Volta abre o separador Preparar.
   await openArea(page, 'fleet');
   const ida = norm(await cell(page, 'ao_ex', 'ida').innerText());
   assert(ida.includes('✓ teste'), `Ida da Exporiva: ${ida}`);
@@ -148,7 +148,7 @@ await e2e('Blocos Por feira nas Viagens e nos Transportes', async ({ server, api
     'Transportes: seletor não destaca a linha',
   );
   await cell(page, 'ao_ex', 'volta').locator('button').click();
-  await page.locator('.fair-page[data-tab="fechar"]').waitFor({ state: 'attached' });
+  await page.locator('.fair-page[data-tab="preparar"]').waitFor({ state: 'attached' });
   assert(await inViewport(page, '#fairSecTransport'), '#fairSecTransport não está à vista');
 
   // Recolher, recarregar → continua recolhido.

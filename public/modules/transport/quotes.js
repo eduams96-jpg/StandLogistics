@@ -42,9 +42,11 @@ export function buildFreightQuotesModel({ transportDocs = [], fair = {}, budget 
   const quotes = docs.map((d) => {
     const exportPrice = Number(d.exportPrice || 0);
     const importPrice = Number(d.importPrice || 0);
-    const rawBase = Number(d.priceBase || d.amount || 0);
+    const rawBase = Number(d.priceBase || d.priceTotal || d.amount || 0);
     const priceBase = exportPrice + importPrice > 0 ? exportPrice + importPrice : rawBase;
-    const ldm = Number(d.ldm || (String(d.vehicleType || '').includes('13.6') ? 13.6 : 0));
+    const rawLdm = Number(d.ldm || 0);
+    const ldmMatch = String(d.vehicleType || '').match(/(\d+(?:[.,]\d+)?)\s*LDM/i);
+    const ldm = rawLdm > 0 ? rawLdm : ldmMatch ? Number(ldmMatch[1].replace(',', '.')) : 0;
     const transitDays = Number(d.transitDays || d.estimatedTransitDays || 0);
     const waitingHourCost = Number(d.waitingHourCost || 0);
     const freeWaitingHours = Number(d.freeWaitingHours || 2);
@@ -53,6 +55,7 @@ export function buildFreightQuotesModel({ transportDocs = [], fair = {}, budget 
     const surchargePct = Math.max(0, Number(d.surchargePct || 0));
     const surchargeValue = Math.round(priceBase * surchargePct) / 100;
     const priceTotal = Math.round((priceBase + surchargeValue) * 100) / 100;
+    const pricePerLdm = ldm > 0 && priceTotal > 0 ? round2(priceTotal / ldm) : null;
     const totalCommitted = priceTotal + actualExtraCosts;
 
     return {
@@ -70,6 +73,7 @@ export function buildFreightQuotesModel({ transportDocs = [], fair = {}, budget 
       surchargePct,
       surchargeValue,
       priceTotal,
+      pricePerLdm,
       tollsIncluded: d.tollsIncluded !== false,
       transitDays,
       waitingHourCost,
@@ -89,6 +93,16 @@ export function buildFreightQuotesModel({ transportDocs = [], fair = {}, budget 
 
   const validQuotes = quotes.filter((q) => q.priceTotal > 0);
   const minPrice = validQuotes.length ? Math.min(...validQuotes.map((q) => q.priceTotal)) : 0;
+  const candidateQuotes = validQuotes.filter((q) => q.status !== 'Recusada' && q.status !== 'Expirada');
+  const pool = candidateQuotes.length ? candidateQuotes : validQuotes;
+  const bestQuote = [...pool].sort((a, b) => {
+    if (Math.abs(a.priceTotal - b.priceTotal) > 0.01) return a.priceTotal - b.priceTotal;
+    if (Math.abs((b.ldm || 0) - (a.ldm || 0)) > 0.01) return (b.ldm || 0) - (a.ldm || 0);
+    const ta = a.transitDays > 0 ? a.transitDays : 9999;
+    const tb = b.transitDays > 0 ? b.transitDays : 9999;
+    return ta - tb;
+  })[0];
+  const bestQuoteId = bestQuote ? bestQuote.id : '';
   const minTransit = validQuotes.filter((q) => q.transitDays > 0).length
     ? Math.min(...validQuotes.filter((q) => q.transitDays > 0).map((q) => q.transitDays))
     : 0;
@@ -105,6 +119,7 @@ export function buildFreightQuotesModel({ transportDocs = [], fair = {}, budget 
     quotes,
     awardedQuote,
     minPrice,
+    bestQuoteId,
     minTransit,
     transportBudget,
     totalQuotes: quotes.length,

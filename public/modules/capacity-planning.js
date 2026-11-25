@@ -335,30 +335,41 @@ export function filterCapacityRows(rows = [], filters = {}) {
   );
 }
 
-export function capacityOverviewHtml(model, { esc = safe } = {}) {
+export function capacityOverviewHtml(model) {
   const peak = model.peakMonth || {},
     risk = model.riskFairs || [],
     unstaffed = risk.filter((x) => x.unstaffed).length,
     gaps = risk.reduce((n, x) => n + Number(x.gapTotal || 0), 0),
     unplanned = risk.filter((x) => !x.hasPlan).length;
   return `<div class="capacity-forecast-kpis">
-    <article><span>Trabalhadores ativos</span><b>${model.workers.length}</b><small>${model.calendarFree30.length} sem Feira/indisponibilidade nos próximos 30 dias</small></article>
-    <article class="${model.overloadedWorkerMonths ? 'attention' : ''}">
-      <span>Sobrecargas</span><b>${model.overloadedWorkerMonths}</b><small>${__pl(model.attentionWorkerMonths, 'mês', 'meses')}-pessoa em atenção</small>
-      </article>
-    <article class="${risk.length ? 'attention' : ''}">
-      <span>Feiras a rever</span><b>${risk.length}</b><small>${__pl(gaps, 'vaga', 'vagas')} em falta · ${unplanned} sem plano · ${unstaffed} sem equipa</small>
-      </article>
-    <article><span>Pico anual</span><b>${monthName(model.year, peak.month ?? 0, 'long')}</b><small>${Math.round((peak.utilization || 0) * 100)}% da capacidade operacional estimada</small></article>
-  </div>
-  <div class="capacity-month-forecast"
+    <article class="cap-kpi-workers">
+      <span>Trabalhadores ativos</span><b>${model.workers.length}</b>
+      <small>${model.calendarFree30.length} livres nos próximos 30 dias</small>
+    </article>
+    <article class="cap-kpi-overload ${model.overloadedWorkerMonths ? 'attention' : ''}">
+      <span>Sobrecargas no ano</span><b>${model.overloadedWorkerMonths}</b>
+      <small>${__pl(model.attentionWorkerMonths, 'mês', 'meses')}-pessoa em atenção</small>
+    </article>
+    <article class="cap-kpi-risk ${risk.length ? 'attention' : ''}">
+      <span>Feiras a rever</span><b>${risk.length}</b>
+      <small>${__pl(gaps, 'vaga', 'vagas')} em falta · ${unplanned} sem plano · ${unstaffed} sem equipa</small>
+    </article>
+    <article class="cap-kpi-peak">
+      <span>Pico anual</span><b>${monthName(model.year, peak.month ?? 0, 'long')}</b>
+      <small>${Math.round((peak.utilization || 0) * 100)}% da capacidade estimada</small>
+    </article>
+  </div>`;
+}
+
+export function capacityMonthStripHtml(model) {
+  return `<div class="capacity-month-forecast"
     aria-label="Previsão mensal de capacidade">${model.months
       .map(
         (x) =>
           `<button
     data-capacity-month="${x.month}"
     class="${x.state}"><span>${monthName(model.year, x.month)}</span><b>${Math.round(x.utilization * 100)}%</b>` +
-          `<small>${x.scheduled} dias · ${x.overloaded} sobrecarga${x.overloaded === 1 ? '' : 's'}</small><i
+          `<small>${x.scheduled}d${x.overloaded ? ` · ${x.overloaded} sobr.` : ''}</small><i
     style="--capacity-load:${Math.min(1.25, x.utilization)}"></i></button>`,
       )
       .join('')}</div>`;
@@ -367,7 +378,7 @@ export function capacityOverviewHtml(model, { esc = safe } = {}) {
 export function capacityInsightsHtml(model, { esc = safe } = {}) {
   const risk = model.riskFairs || [];
   return `<div class="capacity-predictive-grid capacity-insights">
-    <section class="card"><div class="card-head"><div><b>Cobertura próxima</b><small>Necessidade planeada vs. disponibilidade real</small></div></div><div class="capacity-risk-list">${
+    <section class="card"><div class="card-head"><div><b>🛡️ Cobertura próxima</b><small>Necessidade planeada vs. disponibilidade real</small></div></div><div class="capacity-risk-list">${
       risk
         .slice(0, 6)
         .map(
@@ -390,15 +401,26 @@ export function capacityInsightsHtml(model, { esc = safe } = {}) {
         .join('') ||
       '<div class="empty compact">Nenhuma Feira próxima com falhas de cobertura detetadas.</div>'
     }</div><p class="capacity-footnote">* Candidatos livres no calendário, com função, competências e certificações compatíveis com as vagas em falta.</p></section>
-    <section class="card"><div class="card-head"><div><b>Capacidade livre</b><small>Janela dos próximos 30 dias</small></div></div><div class="capacity-free-workers">${
-      model.calendarFree30
-        .slice(0, 10)
-        .map(
-          (w) =>
-            `<button data-capacity-worker="${esc(w.id)}"><b>${esc(w.name || 'Trabalhador')}</b><small>${esc(w.role || w.workerType || '')}</small></button>`,
-        )
-        .join('') || '<div class="empty compact">Sem trabalhadores totalmente livres nesta janela.</div>'
-    }</div>${model.calendarFree30.length > 10 ? `<small class="capacity-more">+ ${__pl(model.calendarFree30.length - 10, 'trabalhador', 'trabalhadores')}</small>` : ''}</section>
+    <section class="card">
+      <div class="card-head"><div>
+        <b>✅ Capacidade livre (30 dias)</b>
+        <small>${model.calendarFree30.length} trabalhadores disponíveis sem sobreposição</small>
+      </div></div>
+      <div class="capacity-free-workers capacity-free-grid">${
+        model.calendarFree30
+          .slice(0, 14)
+          .map(
+            (w) =>
+              `<button data-capacity-worker="${esc(w.id)}"><span>` +
+              `<b>${esc(w.name || 'Trabalhador')}</b>` +
+              `<small>${esc(w.role || w.workerType || '')}</small></span></button>`,
+          )
+          .join('') || '<div class="empty compact">Sem trabalhadores totalmente livres nesta janela.</div>'
+      }</div>${
+        model.calendarFree30.length > 14
+          ? `<small class="capacity-more">+ ${__pl(model.calendarFree30.length - 14, 'trabalhador', 'trabalhadores')}</small>`
+          : ''
+      }</section>
   </div>`;
 }
 

@@ -43,7 +43,12 @@ export async function spawnServer({ dataDir, env = {} }) {
     if (child.exitCode !== null) throw Error(`O servidor terminou ao arrancar:\n${logs}`);
     try {
       if ((await fetch(`${apiUrl}/health`)).ok) break;
-    } catch {}
+    } catch (error) {
+      if (error.cause?.code === 'EACCES') {
+        child.kill();
+        throw new Error('Ligação ao servidor local recusada pelo ambiente de teste.', { cause: error });
+      }
+    }
     if (i === 149) {
       child.kill();
       throw Error(`O servidor não respondeu em 15 s:\n${logs}`);

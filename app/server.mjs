@@ -37,6 +37,7 @@ import { handleAttachmentRoutes } from './routes/attachment-routes.mjs';
 import { handleRecordRoutes } from './routes/record-routes.mjs';
 
 const PUBLIC_DIR = path.join(ROOT, 'public');
+const V2_DIR = path.join(PUBLIC_DIR, 'v2');
 let shuttingDown = false;
 const staticCache = new Map();
 const APP_MIGRATIONS = runAppMigrations();
@@ -76,11 +77,28 @@ async function staticFile(req, res, url) {
   } catch {
     return send(res, 400, 'Bad request', { 'Content-Type': 'text/plain' });
   }
+  if (rel === '/favicon.ico') {
+    const ico = path.join(ROOT, 'assets', 'StandLogistics.ico');
+    if (fs.existsSync(ico)) {
+      return send(res, 200, await fsp.readFile(ico), {
+        'Content-Type': 'image/x-icon',
+        'Cache-Control': 'public, max-age=300',
+      });
+    }
+    return send(res, 204, '', { 'Cache-Control': 'public, max-age=300' });
+  }
   if (rel === '/' || !rel || rel === '/index.html') {
-    rel = process.env.STAND_CLASSIC_UI === '1' ? '/classic.html' : '/v2/index.html';
+    rel = '/index.html';
   }
   const full = path.resolve(PUBLIC_DIR, '.' + rel),
     inside = full === PUBLIC_DIR || full.startsWith(PUBLIC_DIR + path.sep);
+  const v2Path = path.relative(V2_DIR, full);
+  if (!path.isAbsolute(v2Path) && v2Path !== '..' && !v2Path.startsWith('..' + path.sep)) {
+    if (v2Path === '' || v2Path.toLowerCase() === 'index.html') {
+      return send(res, 302, '', { Location: '/' + url.search, 'Cache-Control': 'no-store' });
+    }
+    return send(res, 404, 'Not found', { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' });
+  }
   if (!inside || !fs.existsSync(full)) return send(res, 404, 'Not found', { 'Content-Type': 'text/plain' });
   const st = fs.statSync(full);
   if (st.isDirectory()) return send(res, 404, 'Not found', { 'Content-Type': 'text/plain' });
@@ -93,7 +111,6 @@ async function staticFile(req, res, url) {
   const noStore =
     DESKTOP_MODE ||
     rel === '/index.html' ||
-    rel === '/v2/index.html' ||
     rel === '/classic.html' ||
     rel === '/field.html' ||
     rel.endsWith('.js') ||
@@ -122,11 +139,6 @@ async function gracefulShutdown(reason = 'signal') {
   shuttingDown = true;
   console.log(`[shutdown] ${reason}`);
   try {
-    db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
-  } catch (e) {
-    console.warn('[shutdown checkpoint]', e.message);
-  }
-  try {
     fs.rmSync(CONTROL_FILE, { force: true });
   } catch (e) {
     console.warn('[shutdown control]', e.message);
@@ -134,6 +146,11 @@ async function gracefulShutdown(reason = 'signal') {
   const force = setTimeout(() => process.exit(0), 3500);
   force.unref();
   server.close(() => {
+    try {
+      db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+    } catch (error) {
+      console.warn('[shutdown checkpoint]', error.message);
+    }
     try {
       db.close();
     } catch {}

@@ -5,9 +5,13 @@ export function createCloseExport(ctx, h) {
   const fairReadiness = (...args) => h.fairReadiness(...args);
   const openFairDetail = (...args) => h.openFairDetail(...args);
   async function closeFair(fid) {
-    if (!confirm('Encerrar esta Feira e criar um snapshot no Arquivo?')) return;
     const d = await fairData(fid),
-      r = fairReadiness(d),
+      fileCount = (d.files || []).length;
+    const msg = fileCount
+      ? `Encerrar esta Feira, arquivar snapshot e descarregar ZIP com ${__pl(fileCount, 'documento', 'documentos')}?`
+      : 'Encerrar esta Feira e criar um snapshot no Arquivo?';
+    if (!confirm(msg)) return;
+    const r = fairReadiness(d),
       snapshot = {
         fair: d.fair,
         projects: d.project,
@@ -23,6 +27,7 @@ export function createCloseExport(ctx, h) {
         occurrences: d.occurrence,
         rfqs: d.rfq,
         invoices: d.invoice,
+        transportDocs: d.fair_transport_doc,
         files: d.files,
         closedAt: new Date().toISOString(),
       },
@@ -45,7 +50,31 @@ export function createCloseExport(ctx, h) {
       method: 'PATCH',
       json: { ...d.fair, state: 'Concluída', isClosed: true, closedAt: new Date().toISOString() },
     });
-    toast('Feira encerrada e arquivada');
+    if (fileCount > 0) {
+      try {
+        const slug = String(d.fair?.name || 'feira')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '');
+        const b = await api('/attachments/bundle-ticket', {
+          method: 'POST',
+          json: { fairId: fid, name: `documentos-${slug || 'feira'}` },
+        });
+        if (b?.ticket) {
+          const a = document.createElement('a');
+          a.href = `/api/attachments/bundle-download?ticket=${encodeURIComponent(b.ticket)}`;
+          a.download = '';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        }
+      } catch {}
+    }
+    toast(
+      fileCount ? 'Feira encerrada, arquivada e documentos guardados em ZIP' : 'Feira encerrada e arquivada',
+    );
     go('archive');
   }
   async function reopenFair(fid) {

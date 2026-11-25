@@ -5,6 +5,7 @@ import {
   ExternalLink,
   RefreshCw,
   CheckCircle2,
+  AlertTriangle,
   Upload,
   RotateCcw,
   Users,
@@ -12,13 +13,14 @@ import {
   Mail,
   Send,
 } from 'lucide-react';
-import { api, fmtDate } from '../lib/api.js';
+import { fileToBase64 } from '../lib/file-base64.js';
+import { api, fmtDate, setToken } from '../lib/api.js';
 import { Badge } from '../components/Badge.jsx';
 import { Avatar } from '../components/Avatar.jsx';
 import { Drawer } from '../components/Drawer.jsx';
 import { Field, Input, Select, DrawerActions } from '../components/FormFields.jsx';
 
-export function SettingsPage() {
+export function SettingsPage({ isAdmin }) {
   const [health, setHealth] = useState(null);
   const [backups, setBackups] = useState([]);
   const [updateStatus, setUpdateStatus] = useState(null);
@@ -26,6 +28,7 @@ export function SettingsPage() {
   const [autoStatus, setAutoStatus] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState('');
   const [msg, setMsg] = useState('');
   const [userDrawer, setUserDrawer] = useState(false);
   const [smtpDrawer, setSmtpDrawer] = useState(false);
@@ -33,12 +36,13 @@ export function SettingsPage() {
 
   const load = useCallback(() => {
     setLoading(true);
+    setLoadError('');
     Promise.all([
-      api('/health').catch(() => null),
-      api('/backups').catch(() => ({ items: [] })),
-      api('/update/status').catch(() => null),
-      api('/users').catch(() => ({ items: [] })),
-      api('/automations/status').catch(() => null),
+      api('/health'),
+      api('/backups'),
+      api('/update/status'),
+      isAdmin ? api('/users') : null,
+      api('/automations/status'),
     ])
       .then(([h, b, u, us, au]) => {
         setHealth(h);
@@ -47,8 +51,9 @@ export function SettingsPage() {
         setUsers(us?.items || []);
         setAutoStatus(au);
       })
+      .catch((error) => setLoadError(error.message))
       .finally(() => setLoading(false));
-  }, []);
+  }, [isAdmin]);
 
   useEffect(() => {
     load();
@@ -78,7 +83,13 @@ export function SettingsPage() {
     setBusy(true);
     setMsg('');
     try {
-      await api('/backup/restore', { method: 'POST', json: { name } });
+      const result = await api('/backup/restore', { method: 'POST', json: { name } });
+      if (result.requiresLogin) {
+        setToken('');
+        window.alert('Backup restaurado. A aplicação vai voltar a abrir para restabelecer a sessão.');
+        window.location.reload();
+        return;
+      }
       setMsg(`Backup "${name}" restaurado com sucesso.`);
       load();
     } catch (e) {
@@ -95,15 +106,10 @@ export function SettingsPage() {
     setBusy(true);
     setMsg('');
     try {
-      const buf = await file.arrayBuffer();
-      const bytes = new Uint8Array(buf);
-      let binary = '';
-      for (let i = 0; i < bytes.length; i += 8192) {
-        binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
-      }
+      if (file.size > 64 * 1024 * 1024) throw new Error('O pacote excede o limite de 64 MB.');
       const res = await api('/update/stage', {
         method: 'POST',
-        json: { filename: file.name, dataBase64: btoa(binary) },
+        json: { fileName: file.name, dataBase64: await fileToBase64(file) },
       });
       setMsg(`Pacote v${res?.summary?.version || ''} validado e pronto a instalar.`);
       load();
@@ -163,16 +169,16 @@ export function SettingsPage() {
           host: fd.get('host'),
           port: Number(fd.get('port') || 587),
           user: fd.get('user'),
-          pass: fd.get('pass') || undefined,
-          from: fd.get('from'),
+          password: fd.get('pass') || undefined,
+          from: fd.get('from').trim() || fd.get('user').trim(),
           secure: fd.get('secure') === 'on',
         },
       });
       await api('/automations/rules', {
         method: 'PUT',
         json: {
-          weeklySummaryEnabled: fd.get('weeklySummaryEnabled') === 'on',
-          recipients: fd.get('recipients') || '',
+          weeklyEmail: fd.get('weeklySummaryEnabled') === 'on',
+          notificationEmail: fd.get('recipients').trim(),
         },
       });
       setSmtpDrawer(false);
@@ -189,7 +195,8 @@ export function SettingsPage() {
     setBusy(true);
     setMsg('');
     try {
-      await api('/automations/weekly-send', { method: 'POST' });
+      const result = await api('/automations/weekly-send', { method: 'POST' });
+      if (!result.sent) throw new Error(result.error || 'O resumo semanal não foi enviado.');
       setMsg('Resumo semanal enviado por email.');
       load();
     } catch (err) {
@@ -201,9 +208,10 @@ export function SettingsPage() {
 
   return (
     <div className="flex-1 overflow-y-auto divide-y divide-zinc-100">
+      {loadError && <div role="alert" className="mx-6 mt-4 text-sm text-red-700">{loadError}</div>}
       {msg && (
-        <div className="mx-6 mt-4 px-3.5 py-2.5 rounded-md bg-emerald-50 border border-emerald-200/70 text-[12px] text-emerald-800 flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 shrink-0" />
+        <div role={msg.startsWith('Erro') ? 'alert' : 'status'} className={'mx-6 mt-4 px-3.5 py-2.5 rounded-md border text-[12px] flex items-center gap-2 ' + (msg.startsWith('Erro') ? 'bg-red-50 border-red-200 text-red-800' : 'bg-emerald-50 border-emerald-200/70 text-emerald-800')}>
+          {msg.startsWith('Erro') ? <AlertTriangle className="w-4 h-4 shrink-0" /> : <CheckCircle2 className="w-4 h-4 shrink-0" />}
           <span>{msg}</span>
         </div>
       )}
@@ -222,7 +230,7 @@ export function SettingsPage() {
             <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-zinc-200 bg-white text-[12px] font-medium text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950 cursor-pointer">
               <Upload className="w-3.5 h-3.5" />
               Carregar .slupdate
-              <input type="file" accept=".slupdate" onChange={handleStageUpdate} className="hidden" />
+              <input type="file" accept=".slupdate" disabled={busy || !isAdmin} onChange={handleStageUpdate} className="hidden" />
             </label>
           </div>
         </div>
@@ -240,9 +248,18 @@ export function SettingsPage() {
             <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
+                disabled={busy || !isAdmin}
                 onClick={async () => {
-                  await api('/update/clear', { method: 'POST' });
-                  load();
+                  setBusy(true);
+                  try {
+                    await api('/update/clear', { method: 'POST' });
+                    setMsg('');
+                    load();
+                  } catch (error) {
+                    setMsg('Erro ao limpar a atualização: ' + error.message);
+                  } finally {
+                    setBusy(false);
+                  }
                 }}
                 className="px-2.5 py-1.5 rounded-md border border-blue-200 text-[12px] text-blue-800 hover:bg-blue-100 cursor-pointer"
               >
@@ -250,7 +267,7 @@ export function SettingsPage() {
               </button>
               <button
                 type="button"
-                disabled={busy}
+                disabled={busy || !isAdmin}
                 onClick={handleInstallUpdate}
                 className="px-3 py-1.5 rounded-md bg-zinc-900 text-white text-[12px] font-medium hover:bg-zinc-800 cursor-pointer"
               >
@@ -303,7 +320,7 @@ export function SettingsPage() {
           </div>
           <button
             type="button"
-            disabled={busy}
+            disabled={busy || !isAdmin}
             onClick={handleBackup}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-zinc-900 text-white text-[12px] font-medium hover:bg-zinc-800 disabled:opacity-50 cursor-pointer"
           >
@@ -336,7 +353,7 @@ export function SettingsPage() {
                     <td className="py-2 pr-4 text-right">
                       <button
                         type="button"
-                        disabled={busy}
+                        disabled={busy || !isAdmin}
                         onClick={() => handleRestore(b.name)}
                         className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-zinc-200 text-[11px] text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 cursor-pointer"
                       >
@@ -364,6 +381,7 @@ export function SettingsPage() {
           </div>
           <button
             type="button"
+            disabled={!isAdmin}
             onClick={() => setUserDrawer(true)}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-zinc-200 bg-white text-[12px] font-medium text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950 cursor-pointer"
           >
@@ -430,7 +448,7 @@ export function SettingsPage() {
             {autoStatus?.smtp?.configured && (
               <button
                 type="button"
-                disabled={busy}
+                disabled={busy || !isAdmin}
                 onClick={handleSendWeekly}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-zinc-200 bg-white text-[12px] font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer"
               >
@@ -440,6 +458,7 @@ export function SettingsPage() {
             )}
             <button
               type="button"
+              disabled={!isAdmin}
               onClick={() => setSmtpDrawer(true)}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-zinc-200 bg-white text-[12px] font-medium text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950 cursor-pointer"
             >
@@ -478,7 +497,7 @@ export function SettingsPage() {
               </Field>
             </div>
             <Field label="Porta">
-              <Input type="number" name="port" defaultValue={autoStatus?.smtp?.port || 587} />
+              <Input type="number" name="port" min={1} max={65535} defaultValue={autoStatus?.smtp?.port || 587} />
             </Field>
           </div>
           <Field label="Utilizador / Email de envio" required>
@@ -493,7 +512,7 @@ export function SettingsPage() {
           <Field label="Destinatários do Resumo Semanal (separados por vírgula)">
             <Input
               name="recipients"
-              defaultValue={autoStatus?.rules?.recipients || ''}
+              defaultValue={autoStatus?.rules?.notificationEmail || ''}
               placeholder="direcao@empresa.pt, logistica@empresa.pt"
             />
           </Field>
@@ -506,7 +525,7 @@ export function SettingsPage() {
               <input
                 type="checkbox"
                 name="weeklySummaryEnabled"
-                defaultChecked={!!autoStatus?.rules?.weeklySummaryEnabled}
+                defaultChecked={!!autoStatus?.rules?.weeklyEmail}
               />
               Ativar envio automático do resumo semanal
             </label>

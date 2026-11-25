@@ -23,7 +23,7 @@ await e2e('Adjudicar camião com valor', async ({ api, open }) => {
   const { page, consoleErrors } = await open();
   await openFair(page, fair.id);
   await addTruck(page, { supplierId: supplier.id, cost: 2650 });
-  await page.locator('[data-truck-adjudicate]').click();
+  await page.locator('#fairSecTransport [data-truck-adjudicate]').click();
   await page.locator('#modal button.primary', { hasText: 'Guardar' }).click();
   await page.locator('#modal').waitFor({ state: 'detached' });
   await page.locator('#fairSecTransport').getByText('Adjudicado').first().waitFor();

@@ -1,4 +1,6 @@
 import { fmtDate } from './api.js';
+import { csvText } from './csv.js';
+import { active } from '../../../public/modules/fair-status/text.js';
 
 function esc(s) {
   return String(s ?? '')
@@ -8,7 +10,8 @@ function esc(s) {
     .replaceAll('"', '&quot;');
 }
 
-export function openTruckManifestPrint(fair, truck, projects = []) {
+export function openTruckManifestPrint(fair, truck, allProjects = []) {
+  const projects = active(allProjects);
   const win = window.open('', '_blank', 'width=900,height=700');
   if (!win) return;
   const html = `<!doctype html>
@@ -28,16 +31,21 @@ export function openTruckManifestPrint(fair, truck, projects = []) {
   th { background: #f4f4f5; font-size: 11.5px; text-transform: uppercase; color: #52525b; }
   .sigs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 48px; }
   .sig { border-top: 1px solid #18181b; padding-top: 6px; font-size: 12px; color: #52525b; }
+  .heading { display: flex; justify-content: space-between; align-items: flex-start; }
+  .print-btn { padding: 7px 14px; border: 1px solid #18181b; background: #18181b; color: #fff; border-radius: 6px; cursor: pointer; }
+  .stands-title { font-size: 13px; text-transform: uppercase; color: #52525b; margin-top: 20px; }
+  .load { width: 90px; }
+  .unload { width: 100px; }
   @media print { button { display: none; } }
 </style>
 </head>
 <body>
-  <div style="display:flex;justify-content:space-between;align-items:flex-start">
+  <div class="heading">
     <div>
       <h1>Manifesto de Carga / Packing List</h1>
       <div class="sub">${esc(fair?.name)} · ${esc([fair?.venue, fair?.city, fair?.country].filter(Boolean).join(' · '))}</div>
     </div>
-    <button onclick="window.print()" style="padding:7px 14px;border:1px solid #18181b;background:#18181b;color:#fff;border-radius:6px;cursor:pointer">Imprimir A4</button>
+    <button type="button" class="print-btn">Imprimir A4</button>
   </div>
 
   <div class="grid">
@@ -49,9 +57,9 @@ export function openTruckManifestPrint(fair, truck, projects = []) {
     <div><div class="lbl">Estado</div><div class="val">${esc(truck?.status || 'Confirmado')}</div></div>
   </div>
 
-  <h2 style="font-size:13px;text-transform:uppercase;color:#52525b;margin-top:20px">Stands de Destino (${projects.length})</h2>
+  <h2 class="stands-title">Stands de Destino (${projects.length})</h2>
   <table>
-    <thead><tr><th>Stand / Projeto</th><th>Cliente</th><th>Pavilhão / Localização</th><th style="width:90px">Carga OK</th><th style="width:100px">Descarga OK</th></tr></thead>
+    <thead><tr><th>Stand / Projeto</th><th>Cliente</th><th>Pavilhão / Localização</th><th class="load">Carga OK</th><th class="unload">Descarga OK</th></tr></thead>
     <tbody>
       ${
         projects.length
@@ -75,18 +83,19 @@ export function openTruckManifestPrint(fair, truck, projects = []) {
 </html>`;
   win.document.write(html);
   win.document.close();
+  win.document.querySelector('.print-btn')?.addEventListener('click', () => win.print());
 }
 
 export function exportAttendanceCsv(fair, attendance = []) {
   const rows = [['Colaborador', 'Data', 'Tipo', 'Horas Normais', 'Horas Extra', 'Notas']];
-  for (const a of attendance) {
+  for (const a of active(attendance)) {
     rows.push([
-      a.workerName || '—',
+      csvText(a.workerName || '—'),
       fmtDate(a.date),
-      a.type || 'Normal',
+      csvText(a.type || a.status || 'Normal'),
       Number(a.normalHours ?? a.hours ?? 0).toFixed(1).replace('.', ','),
       Number(a.extraHours ?? 0).toFixed(1).replace('.', ','),
-      a.notes || '',
+      csvText(a.notes),
     ]);
   }
   const csv = '\uFEFF' + rows.map((r) => r.map((c) => `"${String(c).replaceAll('"', '""')}"`).join(';')).join('\r\n');

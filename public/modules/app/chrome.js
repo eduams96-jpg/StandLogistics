@@ -29,6 +29,7 @@ export const titles = {
   datahealth: 'Dados',
   reports: 'Análises',
   archive: 'Arquivo',
+  control: 'Controlo Excel',
   imports: 'Dados',
   migration: 'Dados',
   files: 'Dados',
@@ -119,4 +120,14 @@ export function paintOnInput(el, fn) {
   const wrapped = frameCoalesce(fn);
   el.oninput = wrapped;
   return wrapped;
+}
+export function applyTheme() {
+  const dark = localStorage.getItem('slLiteTheme') === 'dark';
+  document.body.classList.toggle('theme-dark', dark);
+  const b = $('#themeBtn');
+  if (b) {
+    b.textContent = dark ? '☀' : '☾';
+    b.setAttribute('aria-pressed', String(dark));
+    b.title = dark ? 'Alternar para modo claro' : 'Alternar para modo escuro';
+  }
 }

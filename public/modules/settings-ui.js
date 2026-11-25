@@ -1,5 +1,6 @@
 import { guardFormSave } from './form-save.js';
 import { uiPerfSnapshot } from './ui-performance.js';
+import { loadVenueCatalog, renderVenueCatalogCardHtml, bindVenueCatalogCard } from './venue-catalog.js';
 import { __pl } from './fair-page/pl.js';
 export function createSettingsPage(ctx) {
   const {
@@ -77,6 +78,7 @@ export function createSettingsPage(ctx) {
     user = getUser();
     desktopLocalMode = getDesktopLocalMode();
     const workspace = await readApi('/ui/workspace/settings');
+    const venueCatalog = await loadVenueCatalog(api, workspace.fairs || [], workspace.venueCatalog || []);
     if (!pageActive()) return;
     const n = workspace.network || {},
       diag = workspace.diagnostics || {},
@@ -340,7 +342,17 @@ export function createSettingsPage(ctx) {
           .join('')}</div>`
             : '<p class="settings-note">Ainda não há medições suficientes nesta sessão.</p>'
         }</section>
+      ${renderVenueCatalogCardHtml(venueCatalog.entries, { esc, canEdit: user?.role !== 'viewer' })}
     </div>`;
+    bindVenueCatalogCard($('#view'), {
+      api,
+      esc,
+      modal,
+      closeModal,
+      toast,
+      entries: venueCatalog.entries,
+      onChanged: () => renderSettings(activeScope),
+    });
     $('#diagRefresh').onclick = () => renderSettings();
     if ($('#backupNow'))
       $('#backupNow').onclick = async () => {

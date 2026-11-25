@@ -95,16 +95,21 @@ export function showFairTab(page, tab, fairId) {
   } catch {}
 }
 
-// Camiões de volta escondidos em Preparar, de ida em Fechar (styles/fair-page.css): separador que mostra cada perna.
+// Camiões de volta escondidos em Preparar (aparecem em Ver tudo): separador que mostra cada perna.
 const LEG_HIDDEN_IN = { volta: 'preparar', ida: 'fechar' };
-const LEG_TAB = { volta: 'fechar', ida: 'preparar' };
+const LEG_TAB = { volta: 'tudo', ida: 'preparar' };
 
 // Garante que `el` fica visível na ficha: se o separador ativo o esconde, muda para `prefer` (se o elemento
 // existir nessa fase) ou para a primeira fase do elemento. Sem elemento (secção que esta feira não tem), muda
 // para `prefer`. Em "Ver tudo" não muda nada.
 export function revealFairElement(el, prefer) {
   const page = el ? el.closest('.fair-page') : document.querySelector('.fair-page');
-  if (!page || page.dataset.tab === 'tudo') return;
+  if (!page) return;
+  if (el) {
+    el.classList?.remove('sec-collapsed');
+    el.closest('.sec-collapsed')?.classList.remove('sec-collapsed');
+  }
+  if (page.dataset.tab === 'tudo') return;
   const show = (tab) => showFairTab(page, tab, page.dataset.fairId);
   if (!el) {
     if (PHASES.includes(prefer) && prefer !== page.dataset.tab) show(prefer);

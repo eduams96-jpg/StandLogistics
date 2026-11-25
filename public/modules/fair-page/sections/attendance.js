@@ -47,15 +47,14 @@ export function attendanceSectionHtml(v) {
   const summary = has
     ? `${pl(unique(attendances.map((x) => x.workerId)).length, 'pessoa', 'pessoas')} · ` +
       `${pl(attDays, 'dia registado', 'dias registados')}`
-    : 'Horas apontadas no Mapa de Horas de Subcontratados';
+    : 'Folha A4 para apontamento manual e assinaturas na feira (subcontratados da equipa aparecem automaticamente)';
   const body = has
     ? bodyHtml(v)
-    : '<div class="empty helpful">Sem horas apontadas. Abre o ⏱️ Mapa de Horas para apontar os subcontratados ' +
-      'e os dias na Feira.</div>';
+    : '<div class="empty helpful">Os subcontratados marcados na Equipa aparecem automaticamente no ⏱️ Mapa de Horas para imprimir a folha A4 de assinaturas em branco.</div>';
   return (
-    `<section class="card ${has ? '' : 'fair-empty-section'}" id="fairSecAttendance" ${phaseAttr('fairSecAttendance')}>` +
-    `<div class="card-head"><div><h4>Presenças & Horas (Subcontratados)</h4><small>${summary}</small></div>` +
-    `<div class="actions"><button class="btn" id="fairSubTimesheetBtn" title="Mapa de Horas de Subcontratados">` +
-    `⏱️ Mapa de Horas</button></div></div>${body}</section>`
+    `<section class="card fair-span2 ${has ? '' : 'fair-empty-section'}" id="fairSecAttendance" ${phaseAttr('fairSecAttendance')}>` +
+    `<div class="card-head"><div><h4>⏱️ Mapa de Horas de Subcontratados</h4><small>${summary}</small></div>` +
+    `<div class="actions"><button class="btn primary" id="fairSubTimesheetBtn" title="Folha A4 de Horas & Assinaturas de Subcontratados">` +
+    `⏱️ Folha de Horas (Subcontratados)</button></div></div>${body}</section>`
   );
 }

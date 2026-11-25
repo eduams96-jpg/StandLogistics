@@ -181,13 +181,13 @@ await e2e('Página Dinheiro', async ({ api, open }) => {
   );
   assert((await activeTab(page)) === 'inv', 'Depois de gravar saiu do separador Faturas');
 
-  // (f) goScoped('procurement', fid) pelo botão "Compras" da ficha: Pedidos com #rfqFair = fid.
+  // (f) goScoped('finance', fid) pelo botão "Dinheiro" da ficha: Custos com #finFair = fid.
   await goPage(page, 'fairs');
   await page.locator(`#view [data-open-fair="${a.id}"]`).click();
-  await page.locator('#fairOpenProcurement').click();
-  await waitTab(page, 'rfq');
-  await page.locator('#rfqTable').waitFor();
-  assert((await page.locator('#rfqFair').inputValue()) === String(a.id), 'Pedidos sem #rfqFair da feira');
+  await page.locator('#fairOpenFinanceTop').click();
+  await waitTab(page, 'cost');
+  await page.locator('#costTable').waitFor();
+  assert((await page.locator('#finFair').inputValue()) === String(a.id), 'Dinheiro sem #finFair da feira');
 
   // (g) Saltos por tipo de registo (pesquisa global): uma fatura abre Faturas, mesmo com Pedidos guardado.
   await page.locator('#globalSearch').click();

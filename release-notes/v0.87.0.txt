@@ -1,0 +1,7 @@
+Stand Logistics v0.87.0 Desktop
+- Correção do atalho "Volta" no quadro Por feira em Transportes para abrir diretamente Preparar -> Transportes.
+- Atalhos de alertas documentais, pesquisa global (Ctrl+K) e Saúde dos Dados abrem Equipa & Disponibilidade já no separador Documentação.
+- Definições consolidadas num único pedido ao servidor (/api/ui/workspace/settings inclui o catálogo de recintos).
+- Uniformização visual e filtros rápidos (KPIs e Limpar) em Comunicação, Atividade, Análises, Arquivo e Controlo; suavização visual do botão Terreno na barra superior.
+- Legibilidade reforçada (10px–11.5px) e suporte completo a tema escuro nas previsões de qualificações e ferramentas de tabela.
+- Separação preventiva da vista de Projetos (projects-view.js) e do modal de upload (entity-upload-modal.js) para maior folga no arranque e nos limites de ficheiros.

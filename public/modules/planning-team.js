@@ -110,9 +110,18 @@ export function planningMonthHtml(events = [], cursor = new Date(), { esc = safe
           other = d.getMonth() !== m,
           today = date === iso(new Date());
         return `<div class="calendar-day ${other ? 'other' : ''} ${today ? 'today' : ''}"><span>${d.getDate()}</span>${ev
-          .slice(0, 4)
+          .slice(0, 6)
           .map((e) => eventButton(e, esc))
-          .join('')}${ev.length > 4 ? `<small>+${ev.length - 4}</small>` : ''}</div>`;
+          .join('')}${
+          ev.length > 6
+            ? `<div class="calendar-day-extra">${ev
+                .slice(6)
+                .map((e) => eventButton(e, esc))
+                .join('')}</div><button type="button" class="calendar-more-btn" data-plan-day-more="${
+                ev.length - 6
+              }">+${ev.length - 6} mais</button>`
+            : ''
+        }</div>`;
       })
       .join('')}</div>`;
 }
@@ -203,14 +212,29 @@ export function teamPeopleHtml(items = [], { esc = safe, fmtDate = (x) => x, can
           : w._status === 'attention'
             ? 'Atenção'
             : 'Crítico';
-  return `<div class="team-list"><div class="team-list-head">
-    <span>Estado</span><span>Pessoa</span><span>Vínculo</span><span>Próxima Feira</span><span>Alertas</span><span></span>
+  const initials = (name) =>
+    String(name || 'P')
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((s) => s[0]?.toUpperCase() || '')
+      .join('');
+  return `<div class="team-list"><div class="team-list-head team-list-head-v2">
+    <span>Estado</span><span>Pessoa & Função</span><span>Vínculo</span><span>Documentação</span><span>Próxima Feira & Alertas</span><span>Ações</span>
     </div>${items
       .map(
-        (w) => `<div class="team-list-row ${esc(w.archived ? 'muted' : w._status)}"><span
-    class="team-state">${label(w)}</span><button class="link-btn team-name" data-team-worker="${esc(w.id)}"
-    title="Abrir ficha"><b>${esc(w.name)}</b><small>${esc(w.role || '—')}</small></button><span
-    class="team-bond">${esc(w.workerType || 'Interno')}${w.company ? `<small>${esc(w.company)}</small>` : ''}</span>${
+        (w) => `<div class="team-list-row team-list-row-v2 ${esc(w.archived ? 'muted' : w._status)}"><span
+    class="team-state">${label(w)}</span><button class="link-btn team-person-cell" data-team-worker="${esc(w.id)}"
+    title="Abrir perfil e documentação"><span class="team-avatar ${w.workerType === 'Externo' ? 'ext' : 'int'}">${esc(
+      initials(w.name),
+    )}</span><span class="team-person-copy"><b>${esc(w.name)}</b><small>${esc(w.role || 'Sem função')}</small></span></button><span
+    class="team-bond"><span class="team-bond-pill ${w.workerType === 'Externo' ? 'ext' : 'int'}">${esc(
+      w.workerType || 'Interno',
+    )}</span>${w.company ? `<small>${esc(w.company)}</small>` : ''}</span><span><button type="button"
+    class="team-doc-pill ${esc(w._docState || 'ok')}" data-team-worker="${esc(w.id)}"
+    title="Gerir identificação e documentos no perfil">🪪 ${esc(w._docLabel || 'Ver perfil')}${
+      w._extraDocsCount ? ` · +${w._extraDocsCount}` : ''
+    }</button></span><span class="team-ops-col">${
       w._next
         ? `<button
     class="link-btn team-next-link"
@@ -227,10 +251,11 @@ export function teamPeopleHtml(items = [], { esc = safe, fmtDate = (x) => x, can
         ? `<span
     class="bad">⚠ ${__pl(w._conflicts.length, 'conflito', 'conflitos')}</span>`
         : ''
-    }</span><span
-    class="row-actions">${
+    }</span></span><span
+    class="row-actions"><button type="button" class="btn compact" data-team-worker="${esc(w.id)}"
+    title="Abrir perfil e documentação">Perfil</button>${
       canEdit
-        ? `<button class="icon-btn" title="Editar"
+        ? `<button class="icon-btn" title="Editar dados"
     data-team-worker-edit="${esc(w.id)}">✎</button>${
       !w.archived
         ? `<button class="icon-btn"

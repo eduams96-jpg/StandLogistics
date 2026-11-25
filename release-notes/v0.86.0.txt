@@ -1,0 +1,6 @@
+Stand Logistics v0.86.0 Desktop
+- Projetos: remoção direta de anexos/plantas no modal de edição, "+ Projeto" no cabeçalho e 4 KPIs clicáveis (Total, Com planta, Sem planta, Feiras).
+- Dinheiro & Comparativo Multi-Feira: cabeçalho mais limpo com faixa de atalhos de criação e KPIs com acentuação semântica; modal Comparativo Multi-Feira & Rubricas com KPIs globais, filtro de pesquisa e derrapagem, coluna de % de uso, totais no rodapé e impressão direta.
+- Fornecedores: 4 KPIs clicáveis e filtro dinâmico por categoria e perfil.
+- Planeamento, Equipa & Documentação: Documentação fundida como separador dentro de Equipa & Disponibilidade (com KPIs clicáveis e upload funcional), remoção do item redundante do menu lateral e tipografia legível (11px–13.5px).
+- Capacidade Anual, Viagens & Transportes: grelha de Capacidade em cartão dedicado e tema escuro completo; 4 KPIs clicáveis em Viagens; Transportes com barra de ferramentas limpa e pesquisa/filtro em tempo real na tabela de camiões.

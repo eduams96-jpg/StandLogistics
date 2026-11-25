@@ -50,6 +50,8 @@ const sources = [
   'public/styles/screens-settings.css',
   'public/styles/screens-fair.css',
   'public/styles/theme-twenty.css',
+  'public/styles/editions-control.css',
+  'public/styles/theme-dark.css',
 ];
 const chunks = ['/* Stand Logistics runtime CSS bundle. Generated; edit source files, not this file. */'];
 for (const rel of sources) {

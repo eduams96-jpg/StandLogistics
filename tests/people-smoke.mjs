@@ -59,7 +59,13 @@ const full = {
 const by = (p, nome) => p.pessoas.find((x) => x.nome === nome);
 
 // Helpers
-assert.deepEqual(BADGE_STATUSES, ['Por pedir', 'Submetido no Portal', 'Emitido / Entregue', 'Não aplicável']);
+assert.deepEqual(BADGE_STATUSES, [
+  'Por pedir',
+  'Pedido',
+  'Submetido no Portal',
+  'Emitido / Entregue',
+  'Não aplicável',
+]);
 assert.ok(badgeDone('Emitido / Entregue') && badgeDone('Não aplicável'));
 assert.ok(!badgeDone('') && !badgeDone('Por pedir') && !badgeDone('Submetido no Portal'));
 assert.deepEqual(TRAVEL_DONE, ['Confirmada', 'Emitida', 'Confirmada / Emitida']);

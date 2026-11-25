@@ -13,42 +13,50 @@ import {
 } from '../public/modules/fair-page/phases.js';
 
 assert.deepEqual(PHASES, ['orcamentar', 'preparar', 'montar', 'feira', 'fechar']);
-assert.deepEqual(TABS, [...PHASES, 'tudo']);
+assert.deepEqual(TABS, [...PHASES, 'adjudicacoes', 'tudo']);
 assert.equal(TAB_LABELS.orcamentar, 'Orçamentar');
+assert.equal(TAB_LABELS.adjudicacoes, '✓ Adjudicações');
 assert.equal(TAB_LABELS.tudo, 'Ver tudo');
 for (const t of TABS) assert.ok(TAB_LABELS[t], t);
 
 const table = {
   orcamentar: ['fairSecContext', 'fairSecTimeline', 'fairSecData', 'fairSecProjects'],
-  preparar: ['fairSecStaffing', 'fairSecTasks', 'fairSecDocs', 'fairSecStayTravel', 'fairSecTravel'],
+  preparar: [
+    'fairSecStaffing',
+    'fairSecTeam',
+    'fairSecCredentials',
+    'fairSecTasks',
+    'fairSecDocs',
+    'fairSecStayTravel',
+    'fairSecTravel',
+    'fairSecTransport',
+    'fairSecForklifts',
+  ],
+  montar: ['fairSecAttendance'],
   feira: ['fairSecContacts', 'fairSecOccurrences'],
+  adjudicacoes: ['fairSecAdjudications'],
 };
 for (const [fase, ids] of Object.entries(table)) {
   for (const id of ids) assert.deepEqual(SECTION_PHASES[id], [fase], id);
 }
-assert.deepEqual(SECTION_PHASES.fairSecTeam, ['preparar', 'montar']);
-assert.deepEqual(SECTION_PHASES.fairSecTransport, ['preparar', 'fechar']);
-assert.deepEqual(SECTION_PHASES.fairSecAttendance, ['montar', 'feira']);
 assert.deepEqual(SECTION_PHASES.fairSecFinance, ['orcamentar', 'fechar']);
 assert.deepEqual(SECTION_PHASES.fairSecCloseout, ['fechar']);
-assert.equal(Object.keys(SECTION_PHASES).length, 16);
+assert.equal(Object.keys(SECTION_PHASES).length, 19);
 
-assert.equal(phaseAttr('fairSecAttendance'), 'data-phases="montar feira"');
-assert.equal(phaseAttr('fairSecTransport'), 'data-phases="preparar fechar"');
+assert.equal(phaseAttr('fairSecAttendance'), 'data-phases="montar"');
+assert.equal(phaseAttr('fairSecTransport'), 'data-phases="preparar"');
 assert.equal(phaseAttr('fairSecContext'), 'data-phases="orcamentar"');
 assert.throws(() => phaseAttr('x'), Error);
 
 const ids = Object.values(PHASE_ACTIONS).flatMap((l) => l.map((a) => a.id));
 assert.equal(new Set(ids).size, ids.length);
-assert.equal(ids.length, 18);
+assert.equal(ids.length, 11);
 for (const f of PHASES)
   for (const a of PHASE_ACTIONS[f]) assert.ok(['move', 'proxy'].includes(a.kind) && a.label, a.id);
 assert.deepEqual(
   PHASE_ACTIONS.preparar.map((a) => [a.id, a.kind]),
   [
     ['fairCapaBtn', 'move'],
-    ['fairCredMatrixBtn', 'proxy'],
-    ['fairTransportPanelBtn', 'proxy'],
     ['fairConflictsBtn', 'move'],
   ],
 );
@@ -69,6 +77,7 @@ assert.deepEqual(
     montar: 0,
     feira: 0,
     fechar: 1,
+    adjudicacoes: 0,
     tudo: 3,
   },
 );

@@ -37,7 +37,7 @@ await e2e('A11y: separadores da ficha', async ({ api, open }) => {
     };
   });
   assert(info.role === 'tablist' && info.label, `tablist em falta: ${JSON.stringify(info)}`);
-  assert(info.n === 6 && info.selected === 1 && info.tabbable === 1, `Separadores: ${JSON.stringify(info)}`);
+  assert(info.n === 7 && info.selected === 1 && info.tabbable === 1, `Separadores: ${JSON.stringify(info)}`);
   assert(info.controlsOk, 'aria-controls não aponta para um tabpanel');
   assert(info.panelLabelled, 'O tabpanel não está ligado (aria-labelledby) ao separador ativo');
 
@@ -178,7 +178,7 @@ await e2e('A11y: janela centrada e pergunta', async ({ api, open }) => {
   await opener.focus();
   await opener.press('Enter');
   await page.locator('#modal').waitFor();
-  await page.waitForTimeout(100);
+  await page.waitForFunction(() => !!document.activeElement?.closest('#modal'), null, { timeout: 2000 });
   assert(await insideModal(page), 'Janela centrada: o foco não foi para a janela');
   for (let i = 0; i < 40; i++) {
     await page.keyboard.press('Tab');

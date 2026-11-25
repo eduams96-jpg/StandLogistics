@@ -7,7 +7,8 @@ import { buildFreightQuotesModel } from './quotes.js';
 import { fairTransport } from './fair-transport.js';
 import { awardQuote } from './award.js';
 import { renderAdjudicationEditor } from './adjudication-editor.js';
-import { formatFreightQuoteWhatsAppText, openQuoteEditor, openExtraCostsEditor } from './quote-form.js';
+import { openQuoteEditor, openExtraCostsEditor } from './quote-form.js';
+import { syncTransportRemoval } from '../capa-tasks.js';
 
 const STEPS = [
   ['cotacoes', '1 · Cotações'],
@@ -15,6 +16,16 @@ const STEPS = [
   ['camioes', '3 · Camiões'],
 ];
 const LEG = { ida: '↗ Ida', volta: '↙ Volta' };
+const STATUS_CLS = {
+  adjudicada: 'tp-status-adjudicada',
+  adjudicado: 'tp-status-adjudicada',
+  recebida: 'tp-status-recebida',
+  recebido: 'tp-status-recebida',
+  recusada: 'tp-status-recusada',
+  recusado: 'tp-status-recusada',
+  expirada: 'tp-status-expirada',
+  expirado: 'tp-status-expirada',
+};
 const same = (a, b) => String(a) === String(b);
 
 function stepsHtml(passo) {
@@ -36,33 +47,38 @@ function stepsHtml(passo) {
   return `<nav class="tp-nav">${nav.join('')}</nav>${blocks.join('')}`;
 }
 
-function quoteRow(q, { esc, euro, fmtDate, minPrice, picked }) {
+function quoteRow(q, { esc, euro, fmtDate, minPrice, bestQuoteId, picked }) {
   const awarded = q.status === 'Adjudicada';
   const id = esc(q.id);
-  const best = q.priceTotal > 0 && q.priceTotal === minPrice ? ' <span class="tag ok">Melhor</span>' : '';
+  const isBest = bestQuoteId ? same(q.id, bestQuoteId) : q.priceTotal > 0 && q.priceTotal === minPrice;
+  const best = isBest ? ' <span class="tag ok">Melhor</span>' : '';
+  const perLdm = q.pricePerLdm ? `<br><small class="tp-muted">${euro(q.pricePerLdm)}/LDM</small>` : '';
   const extra =
     q.actualExtraCosts > 0 ? `<br><small class="tp-bad">+${euro(q.actualExtraCosts)} extra</small>` : '';
   const phone = q.contactPhone
     ? `<br><small><a href="tel:${esc(q.contactPhone)}">📞 ${esc(q.contactPhone)}</a></small>`
     : '';
-  const ldm = /grup/i.test(q.vehicleType) && q.ldm ? ` · 📐 ${q.ldm} LDM` : '';
+  const ldm = q.ldm && !String(q.vehicleType).includes(String(q.ldm)) ? ` · 📐 ${q.ldm} LDM` : '';
   const legs = q.pernas.map((l) => LEG[l]).join(' + ');
   const pick = awarded
     ? `<button type="button" class="btn compact" data-quote-pick="${id}">✉️ Quadro</button>` +
       `<button type="button" class="btn compact" data-extra-costs="${id}" title="Registar desvios reais">€ Desvios</button>`
     : `<button type="button" class="btn compact primary" data-quote-pick="${id}">✓ Escolher</button>`;
   const cls = [awarded ? 'tp-awarded' : '', same(q.id, picked) ? 'tp-picked' : ''].filter(Boolean).join(' ');
+  const stKey = String(q.status || '')
+    .trim()
+    .toLowerCase();
+  const stCls = STATUS_CLS[stKey] || (awarded ? 'tp-status-adjudicada' : '');
   return (
     `<tr${cls ? ` class="${cls}"` : ''}><td><b>${esc(q.carrier)}</b>${phone}</td>` +
     `<td>${esc(q.vehicleType)}${ldm}<br><small class="tp-muted">${legs}</small></td>` +
     `<td>${q.exportPrice ? euro(q.exportPrice) : '—'}</td>` +
     `<td>${q.voltaIncluida ? 'incluída' : q.importPrice ? euro(q.importPrice) : '—'}</td>` +
     `<td>${q.surchargePct ? `${q.surchargePct}%` : '—'}</td>` +
-    `<td><b>${euro(q.priceTotal)}</b>${best}${extra}</td>` +
+    `<td><b>${euro(q.priceTotal)}</b>${best}${perLdm}${extra}</td>` +
     `<td>${q.validUntil ? esc(fmtDate(q.validUntil)) : '—'}</td>` +
-    `<td><span class="tag${awarded ? ' ok' : ''}">${esc(q.status)}</span></td>` +
+    `<td><span class="tag ${stCls}">${esc(q.status)}</span></td>` +
     `<td><div class="tp-actions">${pick}` +
-    `<button type="button" class="btn compact" data-wa-quote="${id}" title="Partilhar WhatsApp">📲</button>` +
     `<button type="button" class="icon-btn" data-edit-quote="${id}" title="Editar">✎</button>` +
     `<button type="button" class="icon-btn danger" data-del-quote="${id}" title="Eliminar">×</button></div></td></tr>`
   );
@@ -97,7 +113,9 @@ function quotesHtml(model, v) {
   ]
     .map((h) => `<th>${h}</th>`)
     .join('');
-  const rows = model.quotes.map((q) => quoteRow(q, { ...v, minPrice: model.minPrice })).join('');
+  const rows = model.quotes
+    .map((q) => quoteRow(q, { ...v, minPrice: model.minPrice, bestQuoteId: model.bestQuoteId }))
+    .join('');
   return `${summary}<div class="tp-table-wrap"><table class="tp-quotes"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
@@ -161,12 +179,12 @@ export async function openTransportPanel(fid, ctx, { passo = 'cotacoes', quoteId
     h?.scrollIntoView({ block: 'start' });
     h?.focus({ preventScroll: true });
   };
-  const emailOf = (q) =>
-    !q
-      ? ''
-      : q.contactEmail ||
-        suppliers.find((s) => (q.supplierId && same(s.id, q.supplierId)) || s.name === q.carrier)?.email ||
-        '';
+  const emailOf = (q) => {
+    if (!q) return '';
+    if (q.contactEmail) return q.contactEmail;
+    const sup = suppliers.find((s) => (q.supplierId && same(s.id, q.supplierId)) || s.name === q.carrier);
+    return sup?.email || sup?.contacts?.find((c) => c?.email)?.email || '';
+  };
 
   const compute = () => {
     model = buildFreightQuotesModel({
@@ -282,14 +300,10 @@ export async function openTransportPanel(fid, ctx, { passo = 'cotacoes', quoteId
       renderAdj();
       return scrollTo('adjudicacao');
     }
-    const q = findQuote(ds.editQuote || ds.extraCosts || ds.waQuote || ds.delQuote || '');
+    const q = findQuote(ds.editQuote || ds.extraCosts || ds.delQuote || '');
     if (!q) return;
     if (ds.editQuote) return openQuoteEditor({ ...editorEnv(), quote: q });
     if (ds.extraCosts) return openExtraCostsEditor({ ...editorEnv(), quote: q, raw: raw(q.id) });
-    if (ds.waQuote) {
-      const text = formatFreightQuoteWhatsAppText({ fair, quote: q });
-      return window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(text), '_blank');
-    }
     const awardedQuote = q.status === 'Adjudicada';
     const ask = awardedQuote
       ? 'Eliminar esta cotação adjudicada? O custo dela em Custos também é eliminado e os camiões ligados deixam de estar adjudicados.'
@@ -310,6 +324,7 @@ export async function openTransportPanel(fid, ctx, { passo = 'cotacoes', quoteId
           });
       }
       await api('/records/fair_transport_doc/' + encodeURIComponent(q.id), { method: 'DELETE' });
+      if (awardedQuote) await syncTransportRemoval({ fairId: fid, api }).catch(() => {});
       toast('Cotação eliminada');
       const wasPicked = same(q.id, picked);
       if (wasPicked) picked = '';

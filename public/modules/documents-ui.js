@@ -25,7 +25,38 @@ export function createDocumentsPage(ctx) {
     closeModal,
     getUser,
   } = ctx;
-  async function renderDocuments(scope = null) {
+  let lastScope = null;
+  let lastOpts = {};
+  async function promptQuickUpload(workerId, category = 'Documento') {
+    const { uploadBinaryAttachment } = await import('./attachment-upload.js');
+    modal(
+      `<div class="modal-head"><h3>📎 Anexar documento (${esc(category)})</h3><button class="btn" data-close>Fechar</button></div>` +
+        `<form id="docQuickUploadForm" class="form"><label class="full">Ficheiro (PDF, Imagem)` +
+        `<input id="docQuickFile" type="file" required></label>` +
+        `<div class="modal-actions full"><button type="button" class="btn" data-close>Cancelar</button>` +
+        `<button class="btn primary">Carregar</button></div></form>`,
+    );
+    $('#docQuickUploadForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const file = $('#docQuickFile')?.files?.[0];
+      if (!file) return toast('Seleciona um ficheiro.');
+      if (file.size > 25 * 1024 * 1024) return toast('Máximo 25 MB');
+      const token = ctx.getToken?.() || localStorage.getItem('slLiteToken') || '';
+      await uploadBinaryAttachment(
+        file,
+        { entityType: 'worker', entityId: workerId, workerId, category },
+        token ? { token } : {},
+      );
+      closeModal();
+      toast('Ficheiro anexado');
+      renderDocuments(lastScope, lastOpts);
+    };
+  }
+  async function renderDocuments(scope = null, opts = {}) {
+    lastScope = scope;
+    lastOpts = opts || {};
+    const hostEl = opts?.host || $('#view');
+    const embedded = Boolean(opts?.embedded && opts?.host);
     const opt = scope?.signal ? { signal: scope.signal } : {},
       [
         { bulkActionBar, syncVisibleSelection, bindBulkSelection },
@@ -132,16 +163,24 @@ export function createDocumentsPage(ctx) {
         maxSize: 180,
       });
     let lastRows = [];
-    $('#view').innerHTML = `<div class="page-head"><div><h3>Documentação</h3>
+    const headerHtml = embedded
+      ? `<div class="dcm-embedded-bar"><div><b>Documentação & Validades</b> <small>Identificação, validades e ficheiros anexados dos trabalhadores.</small></div>${
+          canEdit ? '<button class="btn primary" id="newDoc">+ Documento</button>' : ''
+        }</div>`
+      : `<div class="page-head"><div><h3>Documentação</h3>
         <p>Controlo transversal de identificação, validades e ficheiros anexados dos trabalhadores.</p>
-        </div>${canEdit ? '<button class="btn primary" id="newDoc">+ Documento</button>' : ''}</div>
-      <div class="kpis"><div class="kpi"><span>Em dia</span><b>${counts.ok}</b></div><div class="kpi">
-        <span>A caducar ≤30d</span><b>${counts.soon}</b></div><div class="kpi">
-        <span>Caducados</span><b>${counts.expired}</b></div><div class="kpi">
-        <span>Dados em falta</span><b>${counts.missing}</b></div><div class="kpi"><span
-        class="${noUploadCount ? 'bad' : ''}">⚠️ Sem ficheiro</span><b
-        class="${noUploadCount ? 'bad' : 'good'}">${noUploadCount}</b><small>Sem upload anexado</small></div>
-        </div>
+        </div>${canEdit ? '<button class="btn primary" id="newDoc">+ Documento</button>' : ''}</div>`;
+    hostEl.innerHTML = `${headerHtml}
+      <div class="kpis dcm-kpis" id="docKpis">
+        <button type="button" class="kpi fairs-kpi-btn kpi-course" data-doc-kpi="ok"><span>Em dia</span><b>${counts.ok}</b></button>
+        <button type="button" class="kpi fairs-kpi-btn kpi-prep" data-doc-kpi="soon"><span>A caducar ≤30d</span><b class="${counts.soon ? 'warn' : ''}">${counts.soon}</b></button>
+        <button type="button" class="kpi fairs-kpi-btn kpi-closed" data-doc-kpi="expired"><span>Caducados</span><b class="${counts.expired ? 'bad' : ''}">${counts.expired}</b></button>
+        <button type="button" class="kpi fairs-kpi-btn kpi-active" data-doc-kpi="missing"><span>Dados em falta</span><b>${counts.missing}</b></button>
+        <button type="button" class="kpi fairs-kpi-btn kpi-prep" data-doc-kpi="no_upload">
+          <span class="${noUploadCount ? 'bad' : ''}">⚠️ Sem ficheiro</span>
+          <b class="${noUploadCount ? 'bad' : 'good'}">${noUploadCount}</b><small>Sem upload anexado</small>
+        </button>
+      </div>
       ${
         noUploadCount
           ? `<div class="issue warning ux-row-between dcm-upload-warning">
@@ -161,9 +200,9 @@ export function createDocumentsPage(ctx) {
         value="">Todos os tipos</option>${unique(rows.map((x) => x.type))
           .sort()
           .map((x) => `<option>${esc(x)}</option>`)
-          .join(
-            '',
-          )}</select></div><div id="docTableTools"></div>${canEdit ? '<div id="docBulkHost"></div>' : ''}<div class="table" id="docTable"></div><div id="docWindow"></div>`;
+          .join('')}</select><button type="button" class="btn" id="docClear">Limpar</button></div>
+          <div id="docTableTools"></div>${canEdit ? '<div id="docBulkHost"></div>' : ''}
+          <div class="table" id="docTable"></div><div id="docWindow"></div>`;
     $('#docQ').value = uiFilter('docQ', '');
     $('#docStatus').value = uiFilter('docStatus', '');
     $('#docType').value = uiFilter('docType', '');
@@ -217,7 +256,7 @@ export function createDocumentsPage(ctx) {
         for (const id of [...selected])
           await api('/records/document/' + encodeURIComponent(id), { method: 'DELETE' });
         toast(`${__pl(selected.size, 'documento eliminado', 'documentos eliminados')}`);
-        renderDocuments();
+        renderDocuments(lastScope, lastOpts);
       });
     };
     paint = () => {
@@ -227,6 +266,7 @@ export function createDocumentsPage(ctx) {
       setUiFilter('docQ', $('#docQ').value);
       setUiFilter('docStatus', st);
       setUiFilter('docType', tp);
+      $$('#docKpis [data-doc-kpi]').forEach((b) => b.classList.toggle('active', b.dataset.docKpi === st));
       let xs = rows.filter(
         (r) =>
           (!st ||
@@ -272,22 +312,36 @@ export function createDocumentsPage(ctx) {
           worker = e.target.closest('[data-doc-worker]'),
           edit = e.target.closest('[data-doc-edit]'),
           del = e.target.closest('[data-doc-del]');
-        if (up && uploadEntityFile)
-          return uploadEntityFile('worker', up.dataset.docUpload, {
-            workerId: up.dataset.docUpload,
-            category: up.dataset.docCat || 'Documento',
-          });
+        if (up)
+          return uploadEntityFile
+            ? uploadEntityFile('worker', up.dataset.docUpload, {
+                workerId: up.dataset.docUpload,
+                category: up.dataset.docCat || 'Documento',
+              })
+            : promptQuickUpload(up.dataset.docUpload, up.dataset.docCat || 'Documento');
         if (worker) return editWorker(worker.dataset.docWorker);
         if (edit) return editDocument(edit.dataset.docEdit, active);
         if (del && confirm('Eliminar este documento?')) {
           await api('/records/document/' + encodeURIComponent(del.dataset.docDel), { method: 'DELETE' });
-          renderDocuments();
+          renderDocuments(lastScope, lastOpts);
         }
       };
     };
     paintOnInput($('#docQ'), paint);
     $('#docStatus').onchange = paint;
     $('#docType').onchange = paint;
+    if ($('#docClear'))
+      $('#docClear').onclick = () => {
+        setFilters({ q: '', status: '', type: '' });
+        paint();
+      };
+    $$('#docKpis [data-doc-kpi]').forEach((b) => {
+      b.onclick = () => {
+        const k = b.dataset.docKpi || '';
+        $('#docStatus').value = $('#docStatus').value === k ? '' : k;
+        paint();
+      };
+    });
     if ($('#newDoc')) $('#newDoc').onclick = () => editDocument('', active);
     refreshTools();
     paint();
@@ -330,6 +384,7 @@ export function createDocumentsPage(ctx) {
             workerId: old.workerId,
             category: old.type || 'Documento',
           });
+        else promptQuickUpload(old.workerId, old.type || 'Documento');
       };
     $('#docForm').onsubmit = async (e) => {
       e.preventDefault();
@@ -347,17 +402,32 @@ export function createDocumentsPage(ctx) {
         ? await api('/records/document/' + encodeURIComponent(id), { method: 'PATCH', json: data })
         : await api('/records/document', { method: 'POST', json: data });
       const savedDoc = res?.item || data;
-      if (upFile && uploadAttachment) {
-        await uploadAttachment(upFile, {
-          entityType: 'document',
-          entityId: savedDoc.id || id,
-          workerId: data.workerId,
-          category: data.type || 'Documento',
-        });
+      if (upFile) {
+        if (uploadAttachment) {
+          await uploadAttachment(upFile, {
+            entityType: 'document',
+            entityId: savedDoc.id || id,
+            workerId: data.workerId,
+            category: data.type || 'Documento',
+          });
+        } else {
+          const { uploadBinaryAttachment } = await import('./attachment-upload.js');
+          const token = ctx.getToken?.() || localStorage.getItem('slLiteToken') || '';
+          await uploadBinaryAttachment(
+            upFile,
+            {
+              entityType: 'document',
+              entityId: savedDoc.id || id,
+              workerId: data.workerId,
+              category: data.type || 'Documento',
+            },
+            token ? { token } : {},
+          );
+        }
       }
       closeModal();
       toast(upFile ? 'Documento e ficheiro guardados' : 'Documento guardado');
-      renderDocuments();
+      renderDocuments(lastScope, lastOpts);
     };
   }
   return { renderDocuments, editDocument };

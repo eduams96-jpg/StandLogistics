@@ -66,6 +66,8 @@ export function roomingGridHtml(
       ${String(p.id) === String(sel) ? 'selected' : ''}>${esc(p.name || 'Trabalhador')}${assigned.has(String(p.id)) && String(p.id) !== String(sel) ? ' ✓' : ''}</option>`,
       )
       .join('')}`;
+  const totalRows = rooms.reduce((n, r) => n + Math.max(roomSlots(r.type), r.workerIds.length), 0) || 1;
+  let firstHotelCell = true;
   const body = rooms
     .map((r, ri) => {
       const slots = Math.max(roomSlots(r.type), r.workerIds.length);
@@ -73,6 +75,10 @@ export function roomingGridHtml(
         const wid = r.workerIds[si] || '';
         const dt = personDates(stay, r, wid);
         const changed = wid && (dt.checkin !== (stay.checkin || '') || dt.checkout !== (stay.checkout || ''));
+        const hotelCell = firstHotelCell
+          ? `<td rowspan="${totalRows}" class="rg-hotel-cell">${esc(stay.hotel || 'Hotel')}</td>`
+          : '';
+        firstHotelCell = false;
         return `<tr class="${si === 0 ? 'rg-first' : ''} ${ri % 2 ? 'rg-odd' : ''}" data-rg-room="${esc(r.id)}" data-rg-slot="${si}">
         <td class="rg-name"><select data-rg-person aria-label="Pessoa">${options(wid)}</select></td>
         ${
@@ -87,11 +93,13 @@ export function roomingGridHtml(
         }
         <td class="${changed ? 'rg-changed' : ''}"><input type="date" data-rg-in value="${esc(wid ? dt.checkin : '')}" ${wid ? '' : 'disabled'} aria-label="Check-in"></td>
         <td class="${changed ? 'rg-changed' : ''}"><input type="date" data-rg-out value="${esc(wid ? dt.checkout : '')}" ${wid ? '' : 'disabled'} aria-label="Check-out"></td>
+        ${hotelCell}
         ${si === 0 ? `<td rowspan="${slots}" class="rg-del"><button type="button" class="icon-btn danger" data-rg-del title="Remover quarto">×</button></td>` : ''}
       </tr>`;
       }).join('');
     })
     .join('');
+  const grandVal = total || Number(stay.costAmount) || 0;
   return (
     `<div class="rg-hotel" data-rg-stay="${esc(stay.id)}">
     <div class="rg-head">
@@ -102,7 +110,7 @@ export function roomingGridHtml(
     }</span>
         </div>
       <span class="tag ${isAdj ? 'ok' : 'warn'}">${isAdj ? 'Adjudicado' : 'Em cotação'}</span>
-      <b class="rg-total" title="${total ? 'Soma dos quartos' : 'Valor do alojamento'}">${total ? euro(total) : Number(stay.costAmount) > 0 ? euro(stay.costAmount) : ''}</b>
+      <b class="rg-total" title="${total ? 'Soma dos quartos' : 'Valor do alojamento'}">${grandVal > 0 ? euro(grandVal) : ''}</b>
       <div class="row-actions">${
         !isAdj
           ? `<button class="btn compact primary"
@@ -117,10 +125,10 @@ export function roomingGridHtml(
         data-fair-delete="accommodation|${esc(stay.id)}|Alojamento">×</button></div>
     </div>
     <table class="rg-table">
-      <thead><tr><th>Name</th><th>Valor</th><th>Room</th><th>Check-in</th><th>Check-out</th><th></th></tr></thead>
+      <thead><tr><th>Name</th><th>Hotel (€)</th><th>Room</th><th>Check-in</th><th>Check-out</th><th>Hotel</th><th></th></tr></thead>
       <tbody>${
         body ||
-        `<tr><td colspan="6"
+        `<tr><td colspan="7"
         class="rg-empty">Sem quartos. ${
           stayPeople.length
             ? `Usa "Sugerir quartos" para ` +
@@ -129,6 +137,7 @@ export function roomingGridHtml(
         } + Twin / + Single.</td>
         </tr>`
       }</tbody>
+      <tfoot><tr class="rg-tfoot"><th scope="row">Hotel</th><td class="rg-tfoot-total">${grandVal > 0 ? euro(grandVal) : '0,00 €'}</td><td colspan="5"></td></tr></tfoot>
     </table>
     <div class="rg-foot">
       <button type="button" class="btn compact" data-rg-add="TWIN">+ Twin</button>
@@ -251,8 +260,11 @@ export function bindRoomingGrid(root, ctx) {
     } else if (el.matches('[data-rg-price]')) {
       room.price = el.value === '' ? '' : Number(el.value);
       const t = roomsTotal(st.rooms);
-      const totalEl = root.querySelector(`[data-rg-stay="${CSS.escape(id)}"] .rg-total`);
+      const box = root.querySelector(`[data-rg-stay="${CSS.escape(id)}"]`);
+      const totalEl = box?.querySelector('.rg-total');
       if (totalEl) totalEl.textContent = t ? ctx.euro(t) : '';
+      const tfootEl = box?.querySelector('.rg-tfoot-total');
+      if (tfootEl) tfootEl.textContent = ctx.euro(t);
       save(id);
     } else if (el.matches('[data-rg-in],[data-rg-out]')) {
       const wid = room.workerIds[slot];

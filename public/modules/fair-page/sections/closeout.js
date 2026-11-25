@@ -19,7 +19,7 @@ export function closeoutSectionHtml({ closeout, esc, fmtDate }) {
   if (!closeout) return '';
   const when = fmtDate(closeout.closedAt?.slice?.(0, 10) || closeout.createdAt?.slice?.(0, 10));
   return (
-    `<section class="card fair-secondary" id="fairSecCloseout" ${phaseAttr('fairSecCloseout')}><div class="card-head">` +
+    `<section class="card fair-span2 fair-secondary" id="fairSecCloseout" ${phaseAttr('fairSecCloseout')}><div class="card-head">` +
     `<div><h4>📋 Encerramento Pós-Feira</h4><small>Registado em ${when}</small></div>` +
     `<button class="btn" id="fairCloseoutEdit">Editar</button></div>` +
     noteHtml('Lições aprendidas:', closeout.lessonsLearned, esc) +

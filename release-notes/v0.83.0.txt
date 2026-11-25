@@ -1,0 +1,6 @@
+Stand Logistics v0.83.0
+- Catálogo persistente País → Cidade → Recinto + Morada: filtros em cascata ao criar/editar Feira, gravação automática de novos recintos/moradas e cartão de gestão/edição em Definições.
+- Preparar: Cobertura Planeada e Equipa lado a lado em ecrãs largos, removida a coluna Passe duplicada em Equipa, removido o bloco de atalhos abaixo de Capa da Feira e adicionado "+ Registar Viatura" em Credenciação & Passes.
+- Montar — Ficha de Feira unificada: fusão da Mala Offline e Ficha de Missão numa única "📋 Ficha de Feira", sem painel amarelo EPI, com quadro de Instruções à mão, documentação por trabalhador para WhatsApp e limpeza dos botões redundantes (Painel de Terreno, Empilhadores, Danos de Carga, Equipa).
+- Folha de Horas de Subcontratados: colunas e rodapé atualizados ("Assinatura do Trabalhador" e "Assinatura Responsável"), intervalo de dias para impressão em branco e explicação clara da deteção automática dos subcontratados atribuídos à equipa.
+- Feira, Fechar e Adjudicações: removidos "+ Ocorrência" do topo de Feira, "Presenças" de Feira e "Transportes" de Fechar; ao encerrar uma Feira com documentos é descarregado automaticamente o ZIP com todos os anexos; maior espaçamento nos blocos de ✓ Adjudicações.
