@@ -1,0 +1,29 @@
+Stand Logistics v0.90.0 Desktop — Notas da Versão (correções da auditoria técnica)
+
+1. Dinheiro seguro:
+   • Adjudicar, desadjudicar e eliminar viagens, alojamentos, camiões, cotações de frete e rent-a-car tratam o custo ligado no servidor, numa só operação.
+   • Um custo que já tem fatura nunca é apagado: fica no Dinheiro como «Gasto», sem ligação.
+   • Eliminar em Viagens ou Transportes já não deixa custos órfãos.
+   • Análises, Central de Adjudicações e Dinheiro mostram os mesmos números (arquivados não contam; «Gasto» não conta como adjudicado).
+
+2. Moeda da empresa:
+   • Os valores aparecem na moeda escolhida na configuração inicial (EUR, GBP ou USD).
+
+3. Edições ao mesmo tempo:
+   • Se duas pessoas (ou duas janelas) alteram campos diferentes do mesmo registo, ficam as duas alterações.
+   • Se alteram o mesmo campo, a segunda gravação é recusada com uma mensagem clara.
+
+4. Confirmações e impressão:
+   • Ao eliminar, a confirmação diz o que acontece aos custos ligados e aos anexos.
+   • Mapa de Controlo em A4: cabeçalho da tabela repetido em cada página e numeração «Página X de Y».
+
+5. Ficheiros:
+   • ZIP da Mala da Feira com uma pasta por stand/entidade; ficheiros com o mesmo nome já não se perdem.
+   • Anexos de uma entidade eliminada deixam de aparecer (ficam guardados nos backups).
+
+6. Segurança, arranque e backups:
+   • A app só aceita ligações do próprio PC; o acesso pela rede liga-se em Definições.
+   • A app abre logo e o backup diário corre em segundo plano.
+   • Retenção de backups por tipo (diários, semanais, mensais) e só os 3 últimos pontos de reversão de atualizações (liberta espaço no disco).
+   • O atualizador volta a tentar quando o antivírus ou o Explorador seguram ficheiros por instantes.
+   • Ficheiros antigos que já não fazem parte da app são removidos ao atualizar.
