@@ -9,6 +9,22 @@ const num = (v) => {
 };
 const round2 = (n) => Math.round(n * 100) / 100;
 
+// Preços por noite: { 'AAAA-MM-DD': { TIPO: número } }; só entram datas válidas e preços positivos.
+function normalizeOverrides(raw) {
+  const out = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [night, byType] of Object.entries(raw)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(night) || !byType || typeof byType !== 'object') continue;
+    const row = {};
+    for (const [t, v] of Object.entries(byType)) {
+      const type = t.toUpperCase();
+      if (RATE_TYPES.includes(type) && num(v) > 0) row[type] = num(v);
+    }
+    if (Object.keys(row).length) out[night] = row;
+  }
+  return out;
+}
+
 export function normalizeRates(raw = {}) {
   const r = raw && typeof raw === 'object' ? raw : {};
   return {
@@ -17,15 +33,19 @@ export function normalizeRates(raw = {}) {
     DOUBLE: num(r.DOUBLE ?? r.double),
     TRIPLE: num(r.TRIPLE ?? r.triple),
     tax: num(r.tax ?? r.touristTax),
+    overrides: normalizeOverrides(r.overrides),
+    taxMaxNights: Math.floor(num(r.taxMaxNights)),
   };
 }
 
 export const hasRates = (rates) => RATE_TYPES.some((t) => normalizeRates(rates)[t] > 0);
 
-// Tarifa do quarto: DOUBLE sem tarifa própria usa a de TWIN.
-export function rateFor(type, rates) {
+// Tarifa do quarto: DOUBLE sem tarifa própria usa a de TWIN; o preço editado de uma noite tem prioridade.
+export function rateFor(type, rates, night) {
   const r = normalizeRates(rates);
   const t = String(type || '').toUpperCase();
+  const o = night ? r.overrides[String(night).slice(0, 10)]?.[t] : 0;
+  if (o) return o;
   return r[t] || (t === 'DOUBLE' ? r.TWIN : 0);
 }
 
@@ -51,13 +71,16 @@ export function roomNights(room = {}) {
   return [...set].sort();
 }
 
-// Pessoas no quarto em cada noite (para a taxa turística).
-function guestsOnNight(room, night) {
+// Pessoas no quarto em cada noite (para a taxa turística). Com maxNights > 0 só contam as primeiras
+// maxNights noites da estadia de cada pessoa.
+function guestsOnNight(room, night, maxNights = 0) {
   const filled = (room.slots || []).filter((s) => s.workerId || s.name);
   const list = filled.length ? filled : room.slots || [];
-  return (
-    list.filter((s) => nightsBetween(s.checkin, s.checkout).includes(night)).length || (list.length ? 0 : 1)
-  );
+  const count = list.filter((s) => {
+    const i = nightsBetween(s.checkin, s.checkout).indexOf(night);
+    return i >= 0 && (!maxNights || i < maxNights);
+  }).length;
+  return count || (list.length ? 0 : 1);
 }
 
 export function roomCost(room = {}, rates = {}) {
@@ -67,8 +90,8 @@ export function roomCost(room = {}, rates = {}) {
   let stay = 0,
     tax = 0;
   for (const n of nights) {
-    stay += rate;
-    tax += r.tax * guestsOnNight(room, n);
+    stay += rateFor(room.type, r, n);
+    tax += r.tax * guestsOnNight(room, n, r.taxMaxNights);
   }
   return { nights: nights.length, rate, stay: round2(stay), tax: round2(tax), total: round2(stay + tax) };
 }
@@ -84,8 +107,8 @@ export function nightlyBreakdown(rooms = [], rates = {}) {
     for (const room of rooms) {
       if (!roomNights(room).includes(night)) continue;
       const t = String(room.type).toUpperCase();
-      byType[t] = round2((byType[t] || 0) + rateFor(t, r));
-      tax += r.tax * guestsOnNight(room, night);
+      byType[t] = round2((byType[t] || 0) + rateFor(t, r, night));
+      tax += r.tax * guestsOnNight(room, night, r.taxMaxNights);
     }
     const total = round2(Object.values(byType).reduce((s, v) => s + v, 0) + tax);
     return { night, byType, tax: round2(tax), total };

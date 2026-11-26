@@ -216,6 +216,7 @@ export async function openRoundTripTravelModal(fid, ctx, { onlyWorkerIds } = {})
           <label>TWIN €/noite<input id="rtRateTWIN" type="number" step="0.01" min="0" placeholder="130.00"></label>
           <label>TRIPLE €/noite<input id="rtRateTRIPLE" type="number" step="0.01" min="0" placeholder="0.00"></label>
           <label>Taxa turística €/pessoa/noite<input id="rtRateTax" type="number" step="0.01" min="0" placeholder="0.00"></label>
+          <label>Máx. noites com taxa<input id="rtRateTaxMax" type="number" step="1" min="0" placeholder="todas" title="Vazio = todas as noites; senão só as primeiras N noites de cada pessoa"></label>
           <div class="rth-btns">
             <button type="button" class="btn compact primary" id="rtApplyRates" title="Preço de cada quarto = noites × tarifa + taxa turística">Calcular preços dos quartos</button>
             <button type="button" class="btn compact" id="rtShowNights">📅 Noite a noite</button>

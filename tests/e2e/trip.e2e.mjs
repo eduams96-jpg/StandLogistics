@@ -152,3 +152,70 @@ for (const mode of ['lateral', 'janela'])
     assert(await page.locator('#rtForm').isVisible(), 'A janela fechou apesar de recusar');
     assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
   });
+
+// v0.93 (1.10/1.11): preço por noite editável e taxa turística limitada às primeiras N noites.
+await e2e('Hotel: preço por noite editável e máx. noites com taxa', async ({ api, open }) => {
+  const fair = await createFair(api);
+  const w = await createWorker(api, { name: 'Rui Teste' });
+  await assignToFair(api, fair.id, w.id);
+  const { page, consoleErrors } = await open();
+  await goPage(page, 'fairs');
+  await page.locator(`#view [data-open-fair="${fair.id}"]`).click();
+  await showFairTab(page, 'tudo');
+  await openFromStatusPanel(page, 'Sem viagens registadas');
+  const form = page.locator('#rtForm');
+  await form.waitFor();
+  await form.locator('#rtRateSINGLE').fill('65');
+  await form.locator('#rtRateTax').fill('2');
+  await form.locator('#rtRateTaxMax').fill('2');
+  await form.locator('#rtAddSingle').click();
+  const room = form.locator('[data-rth-room]').first();
+  await room.locator('[data-rth-in]').first().fill(isoInDays(30));
+  await room.locator('[data-rth-in]').first().dispatchEvent('change');
+  await room.locator('[data-rth-out]').first().fill(isoInDays(34));
+  await room.locator('[data-rth-out]').first().dispatchEvent('change');
+  await form.locator('#rtShowNights').click();
+  const cells = page.locator('#rtNightsHost [data-rth-night]');
+  await cells.first().waitFor();
+  assert((await cells.count()) === 4, `Noites na tabela: ${await cells.count()}`);
+  const footTotal = async () => (await page.locator('#rtNightsHost tfoot th').nth(3).innerText()).trim();
+  const before = await footTotal();
+  await cells.nth(1).fill('90');
+  await cells.nth(1).press('Tab');
+  await page.waitForFunction(() => document.querySelector('#rtNightsHost [data-rth-night].is-changed'));
+  const after = await footTotal();
+  assert(before !== after, `O total não mudou (${before} → ${after})`);
+  // Total = 3×65 + 90 + taxa 2 noites × 2 € = 289 €
+  assert(/289/.test(after), `Total esperado 289 €, veio ${after}`);
+  let saved;
+  for (let i = 0; i < 40; i++) {
+    saved = (await api.call(`/records/fair/${fair.id}`)).item?.hotelRates;
+    if (saved?.overrides && Object.keys(saved.overrides).length) break;
+    await page.waitForTimeout(100);
+  }
+  assert(saved?.taxMaxNights === 2, `taxMaxNights gravado: ${JSON.stringify(saved)}`);
+  const night = Object.keys(saved.overrides)[0];
+  assert(saved.overrides[night].SINGLE === 90, `Override gravado: ${JSON.stringify(saved)}`);
+
+  // Fechar (descartando o quadro) e reabrir: o valor editado mantém-se e «Repor» volta à tarifa base.
+  page.on('dialog', (d) => d.accept());
+  await page.locator('#modal [data-close]').first().click();
+  await form.waitFor({ state: 'detached' });
+  await page.locator('#fairAddTravel').click();
+  await form.waitFor();
+  assert((await form.locator('#rtRateTaxMax').inputValue()) === '2', 'Máx. noites não persistiu');
+  await form.locator('#rtAddSingle').click();
+  const room2 = form.locator('[data-rth-room]').first();
+  await room2.locator('[data-rth-in]').first().fill(isoInDays(30));
+  await room2.locator('[data-rth-in]').first().dispatchEvent('change');
+  await room2.locator('[data-rth-out]').first().fill(isoInDays(34));
+  await room2.locator('[data-rth-out]').first().dispatchEvent('change');
+  await form.locator('#rtShowNights').click();
+  const changed = page.locator('#rtNightsHost [data-rth-night].is-changed');
+  await changed.first().waitFor();
+  assert((await changed.first().inputValue()) === '90', 'O preço da noite não persistiu');
+  await page.locator('#rtNightsHost [data-rth-reset]').first().click();
+  await page.waitForFunction(() => !document.querySelector('#rtNightsHost [data-rth-night].is-changed'));
+  assert(/264/.test(await footTotal()), `Total depois de repor: ${await footTotal()}`);
+  assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
+});

@@ -1623,6 +1623,8 @@ tr.rth-adj-on td{background:#f0fdf4}
 .rth-nights-table .num{text-align:right;font-variant-numeric:tabular-nums}
 .rth-nights-table thead th{position:sticky;top:0;background:#f8fafc;font-size:10.5px;text-transform:uppercase}
 .rth-nights-table tfoot th{background:#f1f5f9}
+.rth-night-input{width:78px;padding:2px 4px;font-size:12px;text-align:right;border:1px solid #e2e8f0;border-radius:6px;background:#fff}
+.rth-night-input.is-changed{background:#fef9c3;border-color:#eab308;font-weight:600}
 
 /* source: /styles/fair-status-panel.css */
 /* Painel "O que falta" no topo da ficha da Feira (fair-status-panel.js). Grelha e semáforo reutilizam .cm-*. */
