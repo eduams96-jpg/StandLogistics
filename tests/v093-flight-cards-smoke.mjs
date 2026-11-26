@@ -133,3 +133,34 @@ assert.equal(sum.withoutRet.length, 2);
 assert.equal(sum.rooms, 2);
 assert.equal(sum.total, 480 + 300);
 console.log('v093-flight-cards-smoke OK');
+
+// Polimento: estado por pessoa, preço 0 explícito, volta, voos diferentes.
+{
+  const mk = (id, wid, price, st) =>
+    rec({
+      id,
+      workerIds: [wid],
+      passengerStatus: { [wid]: st },
+      passengerPrices: price ? { [wid]: price } : {},
+      costAmount: price,
+    });
+  const cs = cardsFromTravels([mk('m1', 'a', 150, 'Por tratar'), mk('m2', 'b', 0, 'Emitida')]);
+  const m = mergeCards(cs, ['m1', 'm2']);
+  assert.equal(m[0].passengerPrices.b, 0);
+  assert.equal(cardTotal(m[0]), 150);
+  const g = legsFromCards(m)[0].groups[0];
+  assert.equal(g.passengerStatus.b, 'Emitida');
+  assert.equal(g.legTotal, 150);
+  assert.equal(g.passengerPrices.b, undefined);
+  const rg = legsFromCards(cards)[1].groups[0];
+  assert.equal(rg.flightNumber, 'TP124');
+  assert.equal(rg.origin, 'FRA');
+  assert.equal(rg.destination, 'LIS');
+  assert.deepEqual(rg.workerIds, ['a', 'b', 'c']);
+  assert.equal(rg.legTotal, 480);
+  assert.deepEqual(
+    mergeableGroups(cardsFromTravels([one('d1', 'a', 150), one('d2', 'b', 150, { flightNumber: 'TP999' })])),
+    [],
+  );
+}
+console.log('v093-flight-cards-smoke polish OK');

@@ -188,7 +188,7 @@ export async function persistRoundTripBoard({
     const isAdj = g.adjudicated;
     const passengerStatus = Object.fromEntries(
       g.workerIds.map((id) => {
-        const oldSt = prev?.passengerStatus?.[id];
+        const oldSt = g.passengerStatus?.[id] ?? prev?.passengerStatus?.[id];
         if (isAdj) return [id, oldSt && oldSt !== 'Por tratar' ? oldSt : 'Emitida'];
         return [
           id,

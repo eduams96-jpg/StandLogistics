@@ -59,7 +59,6 @@ export function cardsFromTravels(travels = []) {
       workerIds,
       passengerStatus: { ...(t.passengerStatus || {}) },
       adjudicated: t.status === 'Adjudicado',
-      costLinked: num(t.adjudicatedCost) > 0 || Boolean(t.costId),
     });
   }
   return cards;
@@ -91,9 +90,10 @@ export function legsFromCards(cards = []) {
           arrivalTime: c.arrivalTime,
           adjudicated: Boolean(c.adjudicated),
           workerIds: [...c.workerIds],
+          passengerStatus: { ...(c.passengerStatus || {}) },
           baggage: { ...(c.baggage || {}) },
           passengerPrices,
-          legTotal: cardTotal({ ...c, passengerPrices }),
+          legTotal: cardTotal(c),
         };
       }),
   }));
@@ -102,10 +102,11 @@ export function legsFromCards(cards = []) {
 const norm = (v) => str(v).toLowerCase();
 const flightKey = (c) => [c.leg, c.date, c.flightNumber, c.origin, c.destination].map(norm).join('|');
 
+// Juntáveis: mesmo leg, data, nº de voo e rota, nenhum adjudicado.
 export function mergeableGroups(cards = []) {
   const by = new Map();
   for (const c of cards) {
-    if (c.adjudicated || c.costLinked) continue;
+    if (c.adjudicated) continue;
     const k = flightKey(c);
     if (!by.has(k)) by.set(k, []);
     by.get(k).push(c.id);
@@ -132,12 +133,8 @@ export function mergeCards(cards = [], ids = []) {
   }
   const price = mode(Object.values(perWorker).filter((p) => p > 0));
   const passengerPrices = {};
-  for (const [w, p] of Object.entries(perWorker)) if (p > 0 && p !== price) passengerPrices[w] = p;
+  for (const [w, p] of Object.entries(perWorker)) if (p !== price) passengerPrices[w] = p;
   const uniq = (key) => [...new Set(picked.map((c) => str(c[key])).filter(Boolean))];
-  const absorbedRecordIds = picked
-    .slice(1)
-    .map((c) => c.recordId)
-    .filter(Boolean);
   const mergedCard = {
     ...first,
     company: uniq('company').join(' / '),
@@ -148,7 +145,6 @@ export function mergeCards(cards = [], ids = []) {
     baggage,
     workerIds,
     passengerStatus,
-    absorbedRecordIds,
   };
   const out = [];
   for (const c of cards) {
@@ -181,7 +177,6 @@ export function inverseCards(cards = []) {
       workerIds: [...c.workerIds],
       passengerStatus: {},
       adjudicated: false,
-      costLinked: false,
     }));
 }
 
