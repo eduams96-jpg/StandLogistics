@@ -349,12 +349,20 @@ export function createFairListPage(ctx) {
     table.onclick = (e) => {
       const open = e.target.closest('[data-open-fair]'),
         dup = e.target.closest('[data-dup-fair]'),
-        edit = e.target.closest('[data-edit-fair]');
+        edit = e.target.closest('[data-edit-fair]'),
+        del = e.target.closest('[data-delete-fair]');
+      if (del) return deleteFair(items.find((x) => String(x.id) === del.dataset.deleteFair));
       if (open) return openFairDetail(open.dataset.openFair);
       if (dup) return duplicateFair(dup.dataset.dupFair);
       if (edit) return editFair(edit.dataset.editFair);
     };
     return xs;
+  }
+
+  async function deleteFair(fair) {
+    if (!fair) return;
+    const { deleteFairFlow } = await import('./fair-delete-ui.js');
+    if (await deleteFairFlow(fair, { api, toast })) renderFairs();
   }
 
   async function editFair(id = '') {

@@ -57,7 +57,8 @@ export function createArchivePage(ctx) {
                 fairActive(f)
                   ? ''
                   : `<button
-              class="btn" data-archive-reopen="${esc(a.fairId)}">Reabrir</button>`
+              class="btn" data-archive-reopen="${esc(a.fairId)}">Reabrir</button><button
+              class="btn danger" data-archive-delete="${esc(a.fairId)}">Eliminar</button>`
               }</div></article>`;
           })
           .join('') || '<div class="empty">Ainda não existem snapshots.</div>';
@@ -66,6 +67,15 @@ export function createArchivePage(ctx) {
         (b) => (b.onclick = () => openEditionComparison(b.dataset.archiveCompare)),
       );
       $$('[data-archive-reopen]').forEach((b) => (b.onclick = () => reopenFair(b.dataset.archiveReopen)));
+      $$('[data-archive-delete]').forEach(
+        (b) =>
+          (b.onclick = async () => {
+            const fair = fm.get(String(b.dataset.archiveDelete));
+            if (!fair) return;
+            const { deleteFairFlow } = await import('./fair-delete-ui.js');
+            if (await deleteFairFlow(fair, { api, toast })) renderArchive();
+          }),
+      );
     };
     paintOnInput($('#archiveQ'), paint);
     if ($('#archiveClear'))

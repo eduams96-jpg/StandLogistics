@@ -95,7 +95,9 @@ export function fairListTable(
           canEdit
             ? `<button class="btn"
         data-dup-fair="${esc(f.id)}">Duplicar</button><button class="btn"
-        data-edit-fair="${esc(f.id)}">Editar</button>`
+        data-edit-fair="${esc(f.id)}">Editar</button>${
+          fairActive(f) ? '' : `<button class="btn danger" data-delete-fair="${esc(f.id)}">Eliminar</button>`
+        }`
             : ''
         }`,
             })[id] || '',
