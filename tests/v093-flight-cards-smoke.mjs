@@ -9,6 +9,7 @@ import {
   boardSummary,
   flightChanged,
   cardKey,
+  validDateTime,
 } from '../public/modules/flight-cards.js';
 import { groupTravelLegs } from '../public/modules/travel-leg-groups.js';
 import { persistRoundTripBoard, sameRecord } from '../public/modules/travel-roundtrip-sync.js';
@@ -331,3 +332,13 @@ console.log('v093-flight-cards-smoke review OK');
   assert.deepEqual(done, []);
 }
 console.log('v093-flight-cards-smoke round3 OK');
+
+// round4: datas/horas bem formadas mas impossíveis não rebentam e não cabem num campo de data/hora.
+for (const v of ['2026-13-01', '2026-02-32', '2026-00-10', '2026-02-30', '2025-02-29', '8:35', 'x']) {
+  assert.equal(validDateTime('date', v), false, v);
+}
+for (const v of ['2026-02-28', '2028-02-29', '2026-12-31']) assert.equal(validDateTime('date', v), true, v);
+for (const v of ['25:00', '12:60', '24:00', '8:35', '12:00:60'])
+  assert.equal(validDateTime('time', v), false, v);
+for (const v of ['00:00', '23:59', '10:30:15']) assert.equal(validDateTime('time', v), true, v);
+console.log('v093-flight-cards-smoke round4 OK');

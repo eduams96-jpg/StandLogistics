@@ -8,6 +8,7 @@ import {
   boardSummary,
   flightChanged,
   shownTotal,
+  validDateTime,
   inverseCards,
   mergeCards,
   mergeableGroups,
@@ -52,17 +53,12 @@ const viaOf = (c) =>
     .trim();
 const opt = (value, label, sel) =>
   `<option value="${esc(value)}"${String(value) === String(sel ?? '') ? ' selected' : ''}>${esc(label)}</option>`;
-// Um valor antigo que um campo de data/hora não aceita (ex.: «8:35») fica num campo de texto, para não se perder.
-const FORMAT = { date: /^\d{4}-\d{2}-\d{2}$/, time: /^\d{2}:\d{2}(:\d{2})?$/ };
-// Bem formado mas impossível (2026-02-30, 25:00) também não cabe num campo de data/hora.
-const VALID = {
-  date: (v) => FORMAT.date.test(v) && new Date(`${v}T12:00:00Z`).toISOString().slice(0, 10) === v,
-  time: (v) => FORMAT.time.test(v) && v.split(':').every((n, i) => Number(n) < (i ? 60 : 24)),
-};
+// Um valor antigo que um campo de data/hora não aceita (ex.: «8:35», «2026-13-01», «25:00») fica num
+// campo de texto, para não se perder.
 const field = (label, key, value, attrs = '') => {
   const kind = /type="(date|time)"/.exec(attrs)?.[1];
   const v = String(value ?? '');
-  const safe = kind && v && !VALID[kind](v) ? attrs.replace(`type="${kind}"`, 'type="text"') : attrs;
+  const safe = kind && v && !validDateTime(kind, v) ? attrs.replace(`type="${kind}"`, 'type="text"') : attrs;
   return `<label class="fc-f fc-f-${key}">${label}<input data-fc="${key}" value="${esc(v)}" ${safe}></label>`;
 };
 

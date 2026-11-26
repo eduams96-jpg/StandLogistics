@@ -27,6 +27,20 @@ function mode(values) {
   return best ?? 0;
 }
 
+// Um campo de data/hora só aceita valores reais: «2026-13-01», «2026-02-30» ou «25:00» ficam em texto.
+// Verifica os números (sem Date, que rebenta com «2026-13-01»).
+export function validDateTime(kind, v) {
+  const s = String(v ?? '');
+  if (kind === 'date') {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+    if (!m) return false;
+    const [y, mo, d] = m.slice(1).map(Number);
+    return mo >= 1 && mo <= 12 && d >= 1 && d <= new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  }
+  const m = /^(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(s);
+  return Boolean(m) && Number(m[1]) < 24 && Number(m[2]) < 60 && Number(m[3] ?? 0) < 60;
+}
+
 export function cardsFromTravels(travels = []) {
   const cards = [];
   for (const t of travels) {

@@ -375,6 +375,23 @@ await e2e(
       passengerStatus: { [a]: 'Por tratar', [b]: 'Por tratar' },
       status: 'Em Cotação',
     });
+    // Datas bem formadas mas impossíveis (mês 13, dia 32, mês 00): o quadro abre e voltam iguais.
+    const bad = [];
+    for (const [i, d] of ['13-01', '02-32', '00-10'].entries()) {
+      bad.push(
+        await post('travel', {
+          fairId: fair.id,
+          type: 'Voo Ida',
+          date: `${year}-${d}`,
+          flightNumber: `TP9${i}`,
+          origin: 'Porto',
+          destination: 'Milão',
+          workerIds: [b],
+          passengerStatus: { [b]: 'Por tratar' },
+          status: 'Em Cotação',
+        }),
+      );
+    }
     const car = await post('fair_transport_doc', {
       fairId: fair.id,
       docType: 'support_van',
@@ -392,11 +409,18 @@ await e2e(
         (await api.call(`/records/travel/${back.id}`)).item,
         (await api.call(`/records/cost/${cost.id}`)).item,
         (await api.call(`/records/fair_transport_doc/${car.id}`)).item,
+        ...(await Promise.all(bad.map(async (t) => (await api.call(`/records/travel/${t.id}`)).item))),
       ]);
     const before = await snap();
     const { page, consoleErrors } = await open();
     const form = await openBoard(page, fair);
     await card(form, 'ret').waitFor();
+    for (const d of ['13-01', '02-32', '00-10']) {
+      assert(
+        (await form.locator(`input[data-fc="date"][type="text"][value="${year}-${d}"]`).count()) === 1,
+        `Data ${year}-${d} não ficou num campo de texto`,
+      );
+    }
     await form.getByRole('button', { name: 'Guardar deslocação' }).click();
     await form.waitFor({ state: 'detached' });
     await page.getByText('Nada para gravar').first().waitFor();
