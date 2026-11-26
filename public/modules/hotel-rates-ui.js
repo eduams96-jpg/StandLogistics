@@ -3,41 +3,44 @@
 import { hasRates, normalizeRates } from './hotel-rates.js';
 import { formatMoney } from './money/currency.js';
 
-export async function setupHotelRates({ $, api, records, esc, toast, fid, euro }) {
-  // Tarifa por noite do hotel (fair.hotelRates). Sem tarifa nesta feira: usa a da edição anterior (mesmo nome).
-  const fairRec = (await api('/records/fair/' + encodeURIComponent(fid)).catch(() => null))?.item || {};
-  const sameName = (a, b) =>
-    String(a || '')
-      .normalize('NFD')
-      .replace(/[̀-ͯ]/g, '')
-      .replace(/\b(19|20)\d{2}\b/g, '')
-      .trim()
-      .toLowerCase() ===
-    String(b || '')
-      .normalize('NFD')
-      .replace(/[̀-ͯ]/g, '')
-      .replace(/\b(19|20)\d{2}\b/g, '')
-      .trim()
-      .toLowerCase();
-  let rateSource = '';
-  let initialRates = hasRates(fairRec.hotelRates) ? normalizeRates(fairRec.hotelRates) : null;
-  if (!initialRates) {
-    const prev = ((await records('fair', { archived: 'all' }).catch(() => [])) || [])
-      .filter((f) => String(f.id) !== String(fid) && sameName(f.name, fairRec.name) && hasRates(f.hotelRates))
-      .sort((a, b) => String(b.eventStart || '').localeCompare(String(a.eventStart || '')))[0];
-    if (prev) {
-      initialRates = normalizeRates(prev.hotelRates);
-      rateSource = `Tarifas da edição anterior (${prev.eventStart ? String(prev.eventStart).slice(0, 4) : prev.name}) — confirma os valores.`;
-    }
-  }
+export function setupHotelRates({ $, api, records, esc, toast, fid, euro }) {
   const RATE_INPUTS = {
     SINGLE: '#rtRateSINGLE',
     TWIN: '#rtRateTWIN',
     TRIPLE: '#rtRateTRIPLE',
     tax: '#rtRateTax',
   };
-  for (const [k, sel] of Object.entries(RATE_INPUTS)) if (initialRates?.[k]) $(sel).value = initialRates[k];
-  if (rateSource) $('#rtRatesNote').textContent = rateSource;
+  // Carrega em segundo plano (não atrasa o preenchimento do quadro); só preenche campos ainda vazios.
+  const loadInitial = async () => {
+    // Tarifa por noite do hotel (fair.hotelRates). Sem tarifa nesta feira: usa a da edição anterior (mesmo nome).
+    const fairRec = (await api('/records/fair/' + encodeURIComponent(fid)).catch(() => null))?.item || {};
+    // Mesmo nome sem acentos nem ano: «Exporiva 2027» = «Exporiva 2028».
+    const nameKey = (x) =>
+      String(x || '')
+        .normalize('NFD')
+        .replace(/\p{M}/gu, '')
+        .replace(/\b(19|20)\d{2}\b/g, '')
+        .trim()
+        .toLowerCase();
+    const sameName = (a, b) => nameKey(a) === nameKey(b);
+    let rateSource = '';
+    let initialRates = hasRates(fairRec.hotelRates) ? normalizeRates(fairRec.hotelRates) : null;
+    if (!initialRates) {
+      const prev = ((await records('fair', { archived: 'all' }).catch(() => [])) || [])
+        .filter(
+          (f) => String(f.id) !== String(fid) && sameName(f.name, fairRec.name) && hasRates(f.hotelRates),
+        )
+        .sort((a, b) => String(b.eventStart || '').localeCompare(String(a.eventStart || '')))[0];
+      if (prev) {
+        initialRates = normalizeRates(prev.hotelRates);
+        rateSource = `Tarifas da edição anterior (${prev.eventStart ? String(prev.eventStart).slice(0, 4) : prev.name}) — confirma os valores.`;
+      }
+    }
+    for (const [k, sel] of Object.entries(RATE_INPUTS))
+      if (initialRates?.[k] && $(sel) && !$(sel).value) $(sel).value = initialRates[k];
+    if (rateSource) $('#rtRatesNote').textContent = rateSource;
+  };
+  loadInitial().catch(() => {});
   const readRates = () =>
     normalizeRates(Object.fromEntries(Object.entries(RATE_INPUTS).map(([k, sel]) => [k, $(sel)?.value])));
   const nightsRef = { draft: null };

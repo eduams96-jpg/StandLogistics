@@ -114,7 +114,7 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
         `· ${completedCount}/${activeItems.length} concluídos · Alíneas com Data Limite ` +
         `sincronizam com 🔔 Alertas e ⚡ Hoje</small>
       </div>
-      <button class="btn" type="button" id="qiCapaCloseBtn">Fechar</button>
+      <button class="btn" type="button" id="qiCapaCloseBtn" data-close>Fechar</button>
     </div>
 
     <div class="qcp-bg-p12-18-bb-flex">

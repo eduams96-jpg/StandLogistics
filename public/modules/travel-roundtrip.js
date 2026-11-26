@@ -402,7 +402,7 @@ export async function openRoundTripTravelModal(fid, ctx, { onlyWorkerIds } = {})
     );
   };
 
-  const hotelRates = await setupHotelRates({ $, api, records, esc, toast, fid, euro });
+  const hotelRates = setupHotelRates({ $, api, records, esc, toast, fid, euro });
   const hotelDraft = buildHotelDraftController({
     host: $('#rtHotelTableHost'),
     people,

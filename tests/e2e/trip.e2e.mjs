@@ -27,6 +27,8 @@ await e2e('Nova Deslocação adjudicada', async ({ api, open }) => {
   await fill('out.date', isoInDays(28));
   await fill('out.from', 'OPO');
   await fill('out.to', 'CDG');
+  // v0.92: o quadro abre só com a Ida à vista; «Ida + Volta» mostra as duas.
+  await form.locator('[data-rt-legview="all"]').click();
   await fill('ret.flight', 'TP433');
   await fill('ret.date', isoInDays(34));
   await fill('ret.from', 'CDG');
@@ -47,6 +49,8 @@ await e2e('Nova Deslocação adjudicada', async ({ api, open }) => {
   await form.getByRole('button', { name: 'Guardar deslocação' }).click();
   await form.waitFor({ state: 'detached' });
 
+  // Espera a ficha redesenhada (o hotel já aparece no Alojamento) antes de reabrir.
+  await page.locator('#fairSecStay').getByText('Hôtel Ibis Roissy').first().waitFor();
   // Reabrir mostra os valores pré-preenchidos (sem reset).
   await page.locator('#fairAddTravel').click();
   await form.waitFor();

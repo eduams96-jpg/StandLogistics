@@ -2048,6 +2048,7 @@ progress.fs-progress::-webkit-progress-value {
   }
 }
 .fair-page .fair-detail-grid section,
+.fair-page .fair-detail-grid .stv-part,
 .fair-page .fair-detail-grid [data-leg],
 .fair-page #fairStatusPanel {
   scroll-margin-top: calc(var(--fair-top) + var(--fair-head-h, 64px) + 48px);
