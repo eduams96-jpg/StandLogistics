@@ -44,9 +44,11 @@ try {
   // 1. preload: expõe standDesktop e abre anexos pelo processo principal.
   const exposed = {};
   const invoked = [];
+  const mainWorld = [];
   loadWithStubs(path.join(root, 'desktop', 'preload.cjs'), {
     contextBridge: { exposeInMainWorld: (name, api) => (exposed[name] = api) },
     ipcRenderer: { invoke: (...a) => (invoked.push(a), Promise.resolve()) },
+    webFrame: { executeJavaScript: (code) => mainWorld.push(code) },
   });
   assert.ok(exposed.standDesktop, 'preload não expõe standDesktop');
   await exposed.standDesktop.openAttachment('http://127.0.0.1:1/api/attachments/download?t=x');
@@ -54,6 +56,12 @@ try {
     'desktop:open-attachment',
     'http://127.0.0.1:1/api/attachments/download?t=x',
   ]);
+  // v0.93 (1.13): depois de um confirm nativo a página pede ao processo principal o foco do teclado.
+  assert.equal(mainWorld.length, 1, 'preload não preparou os diálogos nativos');
+  const page = { confirm: (m) => m === 'sim?', standDesktop: exposed.standDesktop };
+  new Function('window', mainWorld[0])(page);
+  assert.equal(page.confirm('sim?'), true, 'confirm deixou de devolver a resposta');
+  assert.deepEqual(invoked.at(-1), ['desktop:refocus']);
 
   // 2. main: segunda instância sai logo.
   let quit = 0;
@@ -156,7 +164,12 @@ try {
     assert.equal(shortcuts[0].file, lnk);
     assert.equal(shortcuts[0].opts.icon, icon);
   }
-  for (const ch of ['desktop:open-attachment', 'desktop:open-external', 'desktop:open-data'])
+  for (const ch of [
+    'desktop:open-attachment',
+    'desktop:open-external',
+    'desktop:open-data',
+    'desktop:refocus',
+  ])
     assert.ok(handles.includes(ch), `canal ${ch} em falta`);
   console.log(
     'PASS',

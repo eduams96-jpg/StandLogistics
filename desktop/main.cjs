@@ -591,6 +591,15 @@ ipcMain.handle('desktop:open-external', (_e, url) =>
   safeExternal(url) ? shell.openExternal(url) : Promise.reject(new Error('blocked_url')),
 );
 ipcMain.handle('desktop:show-login-file', () => shell.showItemInFolder(paths().login));
+// v0.93 (1.13): depois de um alert/confirm nativo (Windows) a janela só volta a receber teclado se perder
+// e ganhar o foco do sistema; só quando ainda é a janela ativa (não rouba o foco a outro programa).
+ipcMain.handle('desktop:refocus', (e) => {
+  const win = BrowserWindow.fromWebContents(e.sender);
+  if (!win || win.isDestroyed() || !win.isFocused()) return false;
+  win.blur();
+  win.focus();
+  return true;
+});
 // Rascunho de e-mail (.eml com X-Unsent) gerado pela app: grava numa pasta temporária e abre no programa de e-mail.
 ipcMain.handle('desktop:open-email-draft', async (_e, eml, filename) => {
   if (typeof eml !== 'string' || !eml || eml.length > 15 * 1024 * 1024) throw new Error('invalid_eml');
