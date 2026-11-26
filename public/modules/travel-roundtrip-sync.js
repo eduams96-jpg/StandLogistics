@@ -54,6 +54,8 @@ export async function persistRoundTripBoard({
   const { costAmount, company, supplierId, ref, hotel, hotelIn, hotelOut, hotelCost } = fields;
   const ids = [...new Set(rawRows.map((r) => String(r.workerId)).filter(Boolean))];
   const done = [];
+  let written = 0;
+  let removed = 0;
   const usedTravelIds = new Set();
   const staged = [];
 
@@ -103,6 +105,7 @@ export async function persistRoundTripBoard({
     // Cartão igual ao registo: não se reescreve o registo nem o custo ligado.
     const prevCard = g.fromCards && prev ? cardsFromTravels([prev])[0] : null;
     if (prevCard && g.cardKey && g.cardKey === cardKey(prevCard)) continue;
+    written++;
     // Pessoas e preços iguais (mudou outro campo): o custo e os preços do registo ficam exatos (sem cêntimos a menos).
     const samePrice =
       prevCard &&
@@ -180,8 +183,11 @@ export async function persistRoundTripBoard({
   }
   for (const oldTr of activeTravels.filter((x) => !usedTravelIds.has(String(x.id)))) {
     await api('/records/travel/' + encodeURIComponent(oldTr.id), { method: 'DELETE' });
+    removed++;
   }
-  if (staged.length) done.push(staged.length === 1 ? '1 voo' : `${staged.length} voos`);
+  // Só conta o que foi mesmo escrito (cartões iguais ao registo não se gravam).
+  if (written) done.push(written === 1 ? '1 voo' : `${written} voos`);
+  if (removed) done.push(removed === 1 ? '1 voo eliminado' : `${removed} voos eliminados`);
 
   const desiredHotels = hotelPayloads.length
     ? hotelPayloads

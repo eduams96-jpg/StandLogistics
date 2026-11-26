@@ -221,11 +221,20 @@ await e2e(
     const { fair, people } = await setup(api);
     const ids = people.map((w) => w.id);
     const post = async (type, json) => (await api.call(`/records/${type}`, { method: 'POST', json })).item;
+    // Agência arquivada e mala com um valor antigo: fora das listas, mas não podem perder-se ao gravar.
+    const oldAgency = await post('supplier', {
+      name: 'Agência Antiga',
+      categories: ['Agência de Viagens'],
+      archived: true,
+    });
     const ida = await post('travel', {
       fairId: fair.id,
       type: 'Voo Ida',
       date: OUT_DATE,
       flightNumber: 'TP432',
+      supplierId: oldAgency.id,
+      company: 'TAP',
+      passengerBaggage: { [ids[0]]: 'Mala 23 kg' },
       origin: 'Porto',
       destination: 'Paris Orly',
       workerIds: ids,
@@ -266,8 +275,12 @@ await e2e(
       await card(form, 'ret').locator(`[data-fc-on="${ids[0]}"]`).isChecked(),
       'O registo só com workerId perdeu a pessoa',
     );
+    // 100 € / 3 pessoas: o cartão e o resumo mostram o valor do registo (100,00), não 99,99.
+    await card(form, 'out').locator('[data-fc-total]').getByText('100,00').waitFor();
+    assert(/100,00/.test(await form.locator('#rtSummary').innerText()), 'O resumo não mostra 100,00 €');
     await form.getByRole('button', { name: 'Guardar deslocação' }).click();
     await form.waitFor({ state: 'detached' });
+    await page.getByText('Nada para gravar').first().waitFor();
     await page.waitForTimeout(300);
     assert((await snap()) === before, 'Gravar sem mexer alterou voos ou o custo ligado');
 

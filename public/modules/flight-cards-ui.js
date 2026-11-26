@@ -6,8 +6,8 @@ import { TRAVEL_STATUSES } from './operational-runtime.js';
 import { BAGGAGE_OPTIONS, BAGGAGE_SHORT, composeStopoverText } from './travel-leg-groups.js';
 import {
   boardSummary,
-  cardTotal,
   flightChanged,
+  shownTotal,
   inverseCards,
   mergeCards,
   mergeableGroups,
@@ -71,14 +71,15 @@ function personHtml(c, w) {
   const name = esc(w.name || 'Trabalhador');
   const st = c.passengerStatus?.[id] || 'Por tratar';
   const bag = c.baggage?.[id] || '';
+  const bags = BAGGAGE_OPTIONS.includes(bag) || !bag ? BAGGAGE_OPTIONS : [...BAGGAGE_OPTIONS, bag];
   const own = c.passengerPrices && Object.hasOwn(c.passengerPrices, id) ? c.passengerPrices[id] : '';
   return (
     `<div class="fc-person${on ? ' on' : ''}" data-fc-person="${esc(id)}">` +
     `<label class="fc-person-name"><input type="checkbox" data-fc-on="${esc(id)}"${on ? ' checked' : ''}> ${name}</label>` +
     `<select data-fc-st="${esc(id)}" aria-label="Estado (${name})">${statusOptions(st)}</select>` +
-    `<select data-fc-bag="${esc(id)}" aria-label="Mala (${name})">${opt('', 'Mala —', bag)}${BAGGAGE_OPTIONS.map(
-      (b) => opt(b, BAGGAGE_SHORT[b] || b, bag),
-    ).join('')}</select>` +
+    `<select data-fc-bag="${esc(id)}" aria-label="Mala (${name})">${opt('', 'Mala —', bag)}${bags
+      .map((b) => opt(b, BAGGAGE_SHORT[b] || b, bag))
+      .join('')}</select>` +
     `<input type="number" step="0.01" min="0" data-fc-pp="${esc(id)}" value="${esc(own)}" ` +
     `aria-label="Preço próprio (${name})" title="Preço só desta pessoa (vazio = preço do voo)">` +
     `</div>`
@@ -102,7 +103,10 @@ function cardHtml(c, s) {
   const leg = LEG[c.leg];
   const locked = c.recordId && s.locked.has(String(c.recordId));
   const via = viaOf(c);
-  const sups = `${opt('', 'Sem agência', c.supplierId)}${s.suppliers.map((x) => opt(x.id, x.name, c.supplierId)).join('')}`;
+  // Agência que já não está na lista (arquivada, outra categoria) continua escolhida: gravar sem mexer não a apaga.
+  const known = s.suppliers.some((x) => String(x.id) === String(c.supplierId));
+  const extra = c.supplierId && !known ? opt(c.supplierId, s.supplierName(c.supplierId), c.supplierId) : '';
+  const sups = `${opt('', 'Sem agência', c.supplierId)}${s.suppliers.map((x) => opt(x.id, x.name, c.supplierId)).join('')}${extra}`;
   const people = s.peopleFor(c);
   return (
     `<article class="fc-card fc-${c.leg}${c.adjudicated ? ' is-adj' : ''}${locked ? ' is-locked' : ''}" ` +
@@ -211,7 +215,7 @@ function paintStatus(host, cards) {
     if (!el) continue;
     const n = c.workerIds.length;
     el.querySelector('[data-fc-total]').textContent =
-      `${n} ${n === 1 ? 'pessoa' : 'pessoas'} · ${euro(cardTotal(c))}`;
+      `${n} ${n === 1 ? 'pessoa' : 'pessoas'} · ${euro(shownTotal(c, c.recordId ? s.originals.get(String(c.recordId)) : null))}`;
     el.classList.toggle('is-adj', c.adjudicated);
     const orig = c.recordId && s.locked.has(String(c.recordId)) ? s.originals.get(String(c.recordId)) : null;
     const warn = el.querySelector('[data-fc-warn]');
@@ -379,6 +383,7 @@ export function renderFlightCards(
     team = [],
     workers = [],
     suppliers = [],
+    allSuppliers = suppliers,
     locked = new Set(),
     onChange = () => {},
     notify = () => {},
@@ -390,6 +395,10 @@ export function renderFlightCards(
     team,
     names,
     suppliers,
+    supplierName: (id) => {
+      const sup = allSuppliers.find((x) => String(x.id) === String(id));
+      return sup ? `${sup.name}${sup.archived ? ' (arquivada)' : ''}` : 'Agência fora da lista';
+    },
     locked,
     originals: new Map(cards.filter((c) => c.recordId).map((c) => [String(c.recordId), c])),
     onChange,

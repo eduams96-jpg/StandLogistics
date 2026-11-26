@@ -1,5 +1,5 @@
 // Tabela interativa de Hotel no formato Excel com adjudicação individual por quarto
-// Colunas: NAME | HOTEL (€) | ROOM | CHECK-IN | CHECK-OUT | NOME DO HOTEL | ADJ. | ×
+// Colunas: Nome | Preço (€) | Quarto | Check-in | Check-out | Hotel | Adj. | ×
 import { ROOM_TYPES, roomSlots, suggestRooms } from './rooming-grid.js';
 import { formatMoney } from './money/currency.js';
 import { hasPricing, nightlyBreakdown, roomCost } from './hotel-rates.js';
@@ -134,8 +134,8 @@ export function buildHotelDraftController({
 
     host.innerHTML =
       `<table class="rg-table rth-table">` +
-      `<thead><tr><th>NAME</th><th>HOTEL (€)</th><th>ROOM</th><th>CHECK-IN</th><th>CHECK-OUT</th>` +
-      `<th>NOME DO HOTEL</th><th title="Adjudicado">ADJ.</th><th></th></tr></thead>` +
+      `<thead><tr><th>Nome</th><th>Preço (€)</th><th>Quarto</th><th>Check-in</th><th>Check-out</th>` +
+      `<th>Hotel</th><th title="Adjudicado">Adj.</th><th></th></tr></thead>` +
       `<tbody>${bodyHtml}</tbody>` +
       `<tfoot><tr class="rth-tfoot"><th scope="row">Hotel</th>` +
       `<td class="rth-tfoot-total">${esc(formatEur(totalShown))}</td>` +

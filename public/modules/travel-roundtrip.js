@@ -6,7 +6,14 @@ import { buildHotelDraftController } from './travel-hotel-draft.js';
 import { setupHotelRates } from './hotel-rates-ui.js';
 import { buildCarDraftController } from './travel-car-draft.js';
 import { persistRoundTripBoard, invoicedFlightChanges, invoicedTravelIds } from './travel-roundtrip-sync.js';
-import { boardSummary, cardKey, cardTotal, cardsFromTravels, legsFromCards } from './flight-cards.js';
+import {
+  boardSummary,
+  cardKey,
+  cardTotal,
+  cardsFromTravels,
+  legsFromCards,
+  shownTotal,
+} from './flight-cards.js';
 import {
   FC_INVOICED_WARN,
   addFlightCard,
@@ -141,7 +148,8 @@ export async function openRoundTripTravelModal(fid, ctx, { onlyWorkerIds, leg } 
   const needsInvoices = () =>
     activeTravels.some((t) => t.status === 'Adjudicado' && linkedTravel.has(String(t.id)));
   const invoices = needsInvoices() ? await records('invoice') : [];
-  const originalKeys = new Map(cardsFromTravels(activeTravels).map((c) => [c.recordId, cardKey(c)]));
+  const originalCards = new Map(cardsFromTravels(activeTravels).map((c) => [c.recordId, c]));
+  const originalKeys = new Map([...originalCards].map(([id, c]) => [id, cardKey(c)]));
 
   const assigned = new Set(team.filter((x) => !x.archived).map((x) => String(x.workerId)));
   const people = workers
@@ -189,7 +197,10 @@ export async function openRoundTripTravelModal(fid, ctx, { onlyWorkerIds, leg } 
     const s = boardSummary(cards, [...assigned], roomCount());
     const hotelCost = Number($('#rtHotelCost')?.value || 0);
     const carCost = carDraft.readCars().reduce((n, c) => n + c.cost, 0);
-    const total = Math.round((s.total + hotelCost + carCost) * 100) / 100;
+    // Voos: o valor do registo enquanto pessoas e preços não mudam (100 € / 3 pessoas mostra 100, não 99,99).
+    const flights =
+      Math.round(cards.reduce((n, c) => n + shownTotal(c, originalCards.get(c.recordId)), 0) * 100) / 100;
+    const total = Math.round((flights + hotelCost + carCost) * 100) / 100;
     const item = (txt, bad) => `<span class="rt-sum-item${bad ? ' is-bad' : ''}">${txt}</span>`;
     $('#rtSummary').innerHTML =
       item(`<b>${s.people}</b> ${s.people === 1 ? 'pessoa' : 'pessoas'}`) +
@@ -197,7 +208,7 @@ export async function openRoundTripTravelModal(fid, ctx, { onlyWorkerIds, leg } 
       item(`<b>${s.withoutOut.length}</b> sem ida`, s.withoutOut.length) +
       item(`<b>${s.withoutRet.length}</b> sem volta`, s.withoutRet.length) +
       item(`<b>${s.rooms}</b> ${s.rooms === 1 ? 'quarto' : 'quartos'}`) +
-      item(`Voos ${euro(s.total)}`) +
+      item(`Voos ${euro(flights)}`) +
       `<span class="rt-sum-item rt-sum-total" title="Voos + hotel + rent-a-car">Total <b>${euro(total)}</b></span>`;
   }
 
@@ -221,6 +232,7 @@ export async function openRoundTripTravelModal(fid, ctx, { onlyWorkerIds, leg } 
     team: people,
     workers,
     suppliers: travelSup,
+    allSuppliers: suppliers,
     locked: invoicedTravelIds({ travels: activeTravels, costs, invoices }),
     notify: toast,
     onChange: (cards) => {
@@ -343,6 +355,14 @@ export async function openRoundTripTravelModal(fid, ctx, { onlyWorkerIds, leg } 
     e.preventDefault();
     say('');
     let cards = cardsNow().filter((c) => !emptyCard(c));
+    // Voo faturado primeiro: um voo faturado não pode ser oferecido para eliminar por ter ficado sem pessoas.
+    const fresh = needsInvoices() ? await records('invoice') : [];
+    const blocked = invoicedFlightChanges({ cards, travels: activeTravels, costs, invoices: fresh });
+    if (blocked.length) {
+      setTab('voos');
+      focusFlightCard(flightsHost, blocked[0].id);
+      return say(FC_INVOICED_WARN);
+    }
     // Um voo sem ninguém marcado não se grava vazio: pergunta se é para eliminar.
     const nobody = cards.filter((c) => !c.workerIds.length);
     if (nobody.length) {
@@ -359,13 +379,6 @@ export async function openRoundTripTravelModal(fid, ctx, { onlyWorkerIds, leg } 
         return say('Marca as pessoas do voo ou elimina-o (×).');
       }
       cards = cards.filter((c) => c.workerIds.length);
-    }
-    const fresh = needsInvoices() ? await records('invoice') : [];
-    const blocked = invoicedFlightChanges({ cards, travels: activeTravels, costs, invoices: fresh });
-    if (blocked.length) {
-      setTab('voos');
-      focusFlightCard(flightsHost, blocked[0].id);
-      return say(FC_INVOICED_WARN);
     }
     const legs = legsFromCards(cards);
     const hotel = $('#rtHotel').value.trim();
@@ -436,7 +449,7 @@ export async function openRoundTripTravelModal(fid, ctx, { onlyWorkerIds, leg } 
     });
     delete box.dataset.dirty;
     closeModal();
-    toast(done.length ? `Guardado: ${done.join(', ')}` : 'Deslocações atualizadas');
+    toast(done.length ? `Guardado: ${done.join(', ')}` : 'Nada para gravar');
     openFairDetail(fid);
   };
 }

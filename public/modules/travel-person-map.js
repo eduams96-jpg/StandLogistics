@@ -3,7 +3,7 @@
 
 const isIda = (t) => /ida|partida/i.test(String(t.type || ''));
 const isVolta = (t) => /volta|regresso|retorno/i.test(String(t.type || ''));
-const paxIds = (t) => (t.workerIds || [t.workerId]).filter(Boolean).map(String);
+const paxIds = (t) => (t.workerIds?.length ? t.workerIds : [t.workerId]).filter(Boolean).map(String);
 
 function stayFor(stays, wid) {
   for (const s of stays) {

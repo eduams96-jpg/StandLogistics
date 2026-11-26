@@ -72,6 +72,7 @@ export function cardsFromTravels(travels = []) {
       workerIds,
       passengerStatus: { ...(t.passengerStatus || {}) },
       adjudicated: t.status === 'Adjudicado',
+      costAmount: num(t.costAmount),
     });
   }
   return cards;
@@ -81,6 +82,13 @@ const personPrice = (card, w) => num(own(card.passengerPrices, w) ? card.passeng
 
 export function cardTotal(card) {
   return round2((card.workerIds || []).reduce((s, w) => s + personPrice(card, w), 0));
+}
+
+// Valor a mostrar: o do registo enquanto as pessoas e os preços forem os mesmos (é o que fica gravado).
+export function shownTotal(card, before) {
+  return before && !flightChanged(before, card) && num(before.costAmount) > 0
+    ? round2(num(before.costAmount))
+    : cardTotal(card);
 }
 
 // Mudaram as pessoas ou o preço de alguma delas (o que mexe no custo ligado)?
