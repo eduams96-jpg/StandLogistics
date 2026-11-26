@@ -46,11 +46,17 @@ async function seed(api) {
     eventEnd: isoInDays(33),
   });
   const w = await createWorker(api);
+  const w2 = await createWorker(api);
   await assignToFair(api, fairA.id, w.id);
+  await api.call('/records/project', {
+    method: 'POST',
+    json: { id: 'ao_proj', fairId: fairA.id, projectName: 'Stand Alfa' },
+  });
   await api.call('/records/travel', {
     method: 'POST',
     json: {
       fairId: fairA.id,
+      projectId: 'ao_proj',
       type: 'Voo Ida',
       date: isoInDays(29),
       workerIds: [w.id],
@@ -83,6 +89,8 @@ async function seed(api) {
     ['truck', { id: 'ao_t', fairId: 'ao_ex', company: '', status: 'Em Cotação' }],
   ])
     await api.call(`/records/${type}`, { method: 'POST', json });
+  // Feira só com avisos (equipa sem viagens): tem de aparecer como grupo vazio.
+  await assignToFair(api, 'ao_ex', w2.id);
   return { fairA };
 }
 
@@ -119,8 +127,22 @@ await e2e('Blocos Por feira nas Viagens e nos Transportes', async ({ server, api
     `Viagens: chips: ${chips.join('|')}`,
   );
   // Grupo da feira com nome e aviso; a feira sem viagens não aparece.
-  assert((await page.locator('[data-travel-group]').count()) === 1, 'Viagens: devia haver 1 grupo');
   const group = page.locator(`[data-travel-group="${fairA.id}"]`);
+  assert((await page.locator('[data-travel-group]').count()) === 2, 'Viagens: devia haver 2 grupos');
+  // Feira com avisos mas sem viagens: grupo só com cabeçalho, avisos e contagens.
+  const empty = page.locator('[data-travel-group="ao_ex"]');
+  const emptyHead = norm(await empty.locator('.fair-group-head').innerText());
+  assert(emptyHead.includes('Exporiva') && emptyHead.includes('0 viagens'), `Grupo vazio: ${emptyHead}`);
+  assert(emptyHead.includes('1 pessoa'), `Grupo vazio sem pessoas: ${emptyHead}`);
+  assert(
+    (await empty.locator('.fair-group-badge', { hasText: '1 sem ida' }).count()) === 1,
+    'Grupo vazio sem «1 sem ida»',
+  );
+  assert((await empty.locator('.travel-row').count()) === 0, 'Grupo vazio com linhas');
+  // Só há uma linha de cabeçalhos de colunas na lista.
+  assert((await page.locator('.travel-row.head:visible').count()) === 1, 'Cabeçalhos de colunas repetidos');
+  // O projeto da viagem continua à vista dentro do grupo.
+  assert(norm(await group.innerText()).includes('Stand Alfa'), 'Projeto da viagem não aparece no grupo');
   assert(
     norm(await group.locator('.fair-group-head').innerText()).includes('Feira Árvore'),
     'Grupo sem nome',
@@ -157,6 +179,10 @@ await e2e('Blocos Por feira nas Viagens e nos Transportes', async ({ server, api
   let overviewRequests = 0;
   page.on('request', (r) => r.url().includes('/api/areas/overview') && overviewRequests++);
   await page.locator('#travelFair').selectOption(fairA.id);
+  assert(
+    await until(page, async () => (await page.locator('[data-travel-group]').count()) === 1),
+    'Filtro de feira devia deixar 1 grupo',
+  );
   await page.locator('[data-travel-type-chip="volta"]').click();
   assert(
     await until(page, async () => (await page.locator('[data-travel-group]').count()) === 0),
@@ -184,6 +210,11 @@ await e2e('Blocos Por feira nas Viagens e nos Transportes', async ({ server, api
     panelText.includes('1 pessoa sem voo de volta'),
     `"O que falta" sem "1 pessoa sem voo de volta": ${panelText}`,
   );
+  // O aviso do grupo vazio também abre a ficha dessa feira na equipa.
+  await goPage(page, 'travel');
+  await page.locator('[data-travel-group="ao_ex"] .fair-group-badge').first().click();
+  await page.locator('.fair-page[data-tab="preparar"]').waitFor({ state: 'attached' });
+  assert(await inViewport(page, '#fairSecTeam'), 'Grupo vazio: #fairSecTeam não está à vista');
 
   // Transportes: Exporiva com Ida "✓ teste" e Sem matrícula 1; a Volta abre o separador Preparar.
   await openArea(page, 'fleet');
@@ -245,8 +276,8 @@ await e2e('Blocos Por feira nas Viagens e nos Transportes', async ({ server, api
   );
   await goPage(viewer.page, 'travel');
   assert(
-    await until(viewer.page, async () => (await viewer.page.locator('[data-travel-group]').count()) === 1),
-    'Viewer travel: sem grupo',
+    await until(viewer.page, async () => (await viewer.page.locator('[data-travel-group]').count()) === 2),
+    'Viewer travel: sem grupos',
   );
   assert(viewer.consoleErrors.length === 0, `Erros de consola (viewer): ${viewer.consoleErrors.join(' | ')}`);
 });

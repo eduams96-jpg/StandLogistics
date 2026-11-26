@@ -3846,7 +3846,7 @@ table.area-overview {
 }
 .travel-toolbar input { flex: 1 1 220px; }
 .travel-group { margin-bottom: 10px; border: 1px solid #e2e8f0; border-radius: 10px; overflow: auto; background: #fff; }
-.travel-group ~ .travel-group .row.head { display: none; }
+.travel-group .row.head.head-repeat { display: none; }
 .travel-group .row.head { border-radius: 0; }
 .fair-group-head {
   display: flex;

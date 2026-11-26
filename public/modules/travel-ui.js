@@ -138,8 +138,10 @@ export function createTravelPage(ctx) {
         visible: visible.some((id) => id !== 'actions') ? visible : [...visible, 'date'],
       };
     };
-    const groupedTravelHtml = (rows) => {
+    const groupRank = (t) => overviewOrder.get(String(t.fairId || '')) ?? 1e6;
+    const groupedTravelHtml = (rows, allRows, emptyFairs = []) => {
       const tableOpts = {
+        projectInInfo: true,
         esc,
         fmtDate,
         fairMap: fm,
@@ -151,12 +153,18 @@ export function createTravelPage(ctx) {
         canEdit,
         selected,
       };
-      if (!rows.length) return travelTable([], tableOpts);
+      if (!rows.length && !emptyFairs.length) return travelTable([], tableOpts);
       const groups = new Map();
+      for (const f of emptyFairs) groups.set(f.id, []);
       for (const t of rows) {
         const key = String(t.fairId || '');
         if (!groups.has(key)) groups.set(key, []);
         groups.get(key).push(t);
+      }
+      const counts = new Map();
+      for (const t of allRows) {
+        const k = String(t.fairId || '');
+        counts.set(k, (counts.get(k) || 0) + 1);
       }
       const name = (key) => fm.get(key)?.name || 'Sem feira';
       const keys = [...groups.keys()].sort(
@@ -164,6 +172,7 @@ export function createTravelPage(ctx) {
           (overviewOrder.get(a) ?? 1e6) - (overviewOrder.get(b) ?? 1e6) ||
           name(a).localeCompare(name(b), 'pt'),
       );
+      let headShown = false;
       return keys
         .map((key) => {
           const ov = overviewById.get(key),
@@ -173,12 +182,19 @@ export function createTravelPage(ctx) {
                 id: key,
                 name: name(key),
                 dates: ov ? datesText(ov.start, ov.end) : '',
-                meta: __pl(list.length, 'viagem', 'viagens'),
+                meta: [
+                  ov ? __pl(Number(ov.people?.pessoas) || 0, 'pessoa', 'pessoas') : '',
+                  __pl(counts.get(key) ?? list.length, 'viagem', 'viagens'),
+                ]
+                  .filter(Boolean)
+                  .join(' · '),
                 badges: ov ? fairGroupBadges(ov) : [],
                 esc,
               })
             : '<div class="fair-group-head"><b class="fair-group-name">Sem feira</b></div>';
-          return `<section class="travel-group" data-travel-group="${esc(key)}">${head}${travelTable(list, tableOpts)}</section>`;
+          const table = list.length ? travelTable(list, { ...tableOpts, hideHead: headShown }) : '';
+          if (list.length) headShown = true;
+          return `<section class="travel-group" data-travel-group="${esc(key)}">${head}${table}</section>`;
         })
         .join('');
     };
@@ -340,7 +356,16 @@ export function createTravelPage(ctx) {
         status: (x) => x._statuses.join(' '),
         info: (x) => `${x.company || ''} ${x.ref || ''}`,
       });
+      // Viagens da mesma feira ficam juntas (a janela de renderização corta a lista já agrupada).
+      xs = xs
+        .map((x, i) => [x, i])
+        .sort((a, b) => groupRank(a[0]) - groupRank(b[0]) || a[1] - b[1])
+        .map(([x]) => x);
       lastRows = xs;
+      // Feiras com avisos mas sem viagens mostram-se como grupo vazio (só sem pesquisa/estado/tipo).
+      const withRows = new Set(xs.map((x) => String(x.fairId || ''))),
+        emptyFairs =
+          q || st || tp ? [] : overviewFairs.filter((f) => (!fid || f.id === fid) && !withRows.has(f.id));
       const windowKey = JSON.stringify([
           q,
           fid,
@@ -351,10 +376,14 @@ export function createTravelPage(ctx) {
           (tableState.visible || []).join(','),
         ]),
         shown = renderWindow.slice(xs, windowKey);
-      $('#travelTable').innerHTML = measureUi('travel:table', () => groupedTravelHtml(shown), {
-        rows: shown.length,
-        total: xs.length,
-      });
+      $('#travelTable').innerHTML = measureUi(
+        'travel:table',
+        () => groupedTravelHtml(shown, xs, emptyFairs),
+        {
+          rows: shown.length,
+          total: xs.length,
+        },
+      );
       const windowHost = $('#travelWindow');
       if (windowHost) {
         windowHost.innerHTML = renderWindow.controlsHtml(xs.length, { label: 'viagens' });

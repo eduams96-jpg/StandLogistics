@@ -113,15 +113,18 @@ export function travelTable(
     state,
     canEdit = true,
     selected = new Set(),
+    projectInInfo = false,
+    hideHead = false,
   } = {},
 ) {
   const cols = visibleColumns(TRAVEL_COLUMNS, state),
     grid = tableGrid(TRAVEL_COLUMNS, state, { select: canEdit });
-  const head = `<div class="row head travel-row configurable ${canEdit ? 'has-select' : ''}"
+  const head = `<div class="row head travel-row configurable ${canEdit ? 'has-select' : ''}${hideHead ? ' head-repeat' : ''}"
     style="grid-template-columns:${grid}">${canEdit ? selectionHead({}) : ''}${cols.map((c) => `<span>${esc(c.label)}</span>`).join('')}</div>`;
   const body = items
     .map((t) => {
       const ids = (t.workerIds || [t.workerId]).filter(Boolean),
+        projectName = projectInInfo ? projectMap.get(String(t.projectId))?.projectName : '',
         people = ids.map((id) => workerMap.get(String(id))?.name || 'Trabalhador'),
         statuses = ids.map((id) => statusNormalized((t.passengerStatus || {})[String(id)] || 'Por tratar')),
         tm = travelTypeMeta(t.type),
@@ -156,7 +159,9 @@ export function travelTable(
               }</span></div>`,
               info: `<b>${esc(t.company || '—')}</b>${
                 route ? `<span class="travel-route-pill">${esc(route)}</span>` : ''
-              }<small>${esc([t.flightNumber, t.ref].filter(Boolean).join(' · '))}</small>`,
+              }<small>${esc([t.flightNumber, t.ref].filter(Boolean).join(' · '))}</small>${
+                projectName ? `<small>🏗️ ${esc(projectName)}</small>` : ''
+              }`,
               actions: canEdit
                 ? `<button
         class="btn" data-travel-edit="${esc(t.id)}">Editar</button><button class="btn danger"
