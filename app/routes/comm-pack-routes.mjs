@@ -1,0 +1,189 @@
+// Pacote por pessoa (v0.93 2C): POST /api/comm/packs/:fairId/:workerId junta a documentação da pessoa num
+// PDF e devolve-o (pdf), envia-o por SMTP (email) ou devolve um .eml com o PDF anexado (eml).
+import fs from 'node:fs';
+import path from 'node:path';
+import { db, FILES_DIR, getRecord, listRecords, upsertRecord, audit } from '../db.mjs';
+import { safeName } from '../attachment-helpers.mjs';
+import { buildPackPdf } from '../comm-pack-pdf.mjs';
+import { buildMimeMessage, sendMail, smtpStatus } from '../smtp.mjs';
+import {
+  DOC_KINDS,
+  DOC_KIND_LABELS,
+  packForPerson,
+  packDocLabels,
+  recordPeople,
+} from '../../public/modules/comm-packs.js';
+
+const MAX_INPUT_BYTES = 60 * 1024 * 1024;
+const MAX_ITEMS = 80;
+const MAX_PAGES = 300;
+const CHANNELS = { pdf: 'pacote', email: 'smtp', eml: 'mailto' };
+const str = (v) => String(v ?? '').trim();
+
+function fairAttachments(fairId, entityIds) {
+  const ids = [...new Set(entityIds.map(String).filter(Boolean))];
+  const inIds = ids.length
+    ? ` OR (entity_type IN ('travel','accommodation','project') AND entity_id IN (${ids.map(() => '?').join(',')}))`
+    : '';
+  const rows = db
+    .prepare(
+      `SELECT * FROM attachments WHERE archived=0 AND (fair_id=? OR (entity_type='fair' AND entity_id=?)${inIds}) ORDER BY created_at`,
+    )
+    .all(fairId, fairId, ...ids);
+  // Nunca anexos de outra feira, mesmo pendurados num registo desta.
+  return rows.filter((a) => !a.fair_id || String(a.fair_id) === fairId);
+}
+
+// Só ficheiros dentro da pasta de dados (o caminho vem da base, nunca do pedido).
+function readAttachment(a) {
+  const full = path.resolve(FILES_DIR, String(a.relative_path || ''));
+  if (!full.startsWith(FILES_DIR + path.sep)) return { error: 'caminho inválido' };
+  try {
+    const st = fs.statSync(full);
+    if (!st.isFile()) return { error: 'ficheiro em falta' };
+    return { full, size: st.size };
+  } catch {
+    return { error: 'ficheiro em falta' };
+  }
+}
+
+export async function handleCommPackRoutes(ctx, { req, res, p, method }) {
+  const m = p.match(/^\/api\/comm\/packs\/([^/]+)\/([^/]+)$/);
+  if (!m || method !== 'POST') return false;
+  const { jsonRes, bad, readJson, auth, requireWrite, send } = ctx;
+  const u = auth(req, res);
+  if (!u) return;
+  if (!requireWrite(u, res)) return;
+  let fairId, workerId;
+  try {
+    fairId = decodeURIComponent(m[1]);
+    workerId = decodeURIComponent(m[2]);
+  } catch {
+    return bad(res, 400, 'bad_request');
+  }
+  const b = (await readJson(req)) || {};
+  const channel = str(b.channel || 'pdf');
+  if (!Object.hasOwn(CHANNELS, channel)) return bad(res, 400, 'channel_invalid');
+  const fair = getRecord('fair', fairId);
+  if (!fair) return bad(res, 404, 'fair_not_found');
+  const worker = getRecord('worker', workerId);
+  if (!worker) return bad(res, 404, 'worker_not_found');
+  const team = listRecords('fair_team', { fairId }),
+    travels = listRecords('travel', { fairId }),
+    stays = listRecords('accommodation', { fairId }),
+    projects = listRecords('project', { fairId });
+  const inTeam = team.some((t) => str(t.workerId) === workerId);
+  const inRecords = [...travels, ...stays].some((r) => recordPeople(r).includes(workerId));
+  if (!inTeam && !inRecords) return bad(res, 403, 'worker_not_in_fair');
+
+  const include = Array.isArray(b.include)
+    ? b.include.map(String).filter((k) => DOC_KINDS.includes(k))
+    : DOC_KINDS;
+  const exclude = Array.isArray(b.exclude) ? b.exclude.map(String) : [];
+  const attachments = fairAttachments(
+    fairId,
+    [...travels, ...stays, ...projects].map((r) => r.id),
+  );
+  const workerIds = new Set(team.map((t) => str(t.workerId)));
+  const workers = [...workerIds].map((id) => getRecord('worker', id)).filter(Boolean);
+  const pack = packForPerson({
+    workerId,
+    fair,
+    travels,
+    stays,
+    attachments,
+    team,
+    workers,
+    include,
+    exclude,
+  });
+  pack.items = pack.items.slice(0, MAX_ITEMS);
+  const byId = new Map(attachments.map((a) => [String(a.id), a]));
+  const files = [],
+    skipped = [];
+  let total = 0;
+  for (const it of pack.items) {
+    const a = byId.get(it.attId),
+      f = readAttachment(a);
+    if (f.error) {
+      skipped.push({ id: it.attId, name: it.fileName, reason: f.error });
+      continue;
+    }
+    if (total + f.size > MAX_INPUT_BYTES) {
+      skipped.push({ id: it.attId, name: it.fileName, reason: 'excede o limite de 60 MB do pacote' });
+      continue;
+    }
+    total += f.size;
+    files.push({ id: it.attId, name: it.fileName, mime: a.mime_type, bytes: fs.readFileSync(f.full) });
+  }
+  const built = await buildPackPdf({
+    infoLines: include.includes('info') ? pack.info.lines : [],
+    files,
+    maxPages: MAX_PAGES,
+  });
+  skipped.push(...built.skipped);
+  const skippedIds = new Set(skipped.map((s) => s.id));
+  const sentItems = pack.items.filter((it) => !skippedIds.has(it.attId));
+  const docs = packDocLabels({ items: sentItems }, include);
+  const fileName = `${str(worker.name) || 'Pessoa'}.pdf`;
+  const subject = str(b.subject) || `Documentação — ${str(fair.name) || 'Feira'}`;
+  const text =
+    str(b.text) ||
+    `Olá ${str(worker.name)},\n\nSegue em anexo a tua documentação para ${str(fair.name)}` +
+      ` (${docs.join(', ') || DOC_KIND_LABELS.info}).\n`;
+  const pdf = Buffer.from(built.pdf);
+  const attachment = { filename: fileName, contentType: 'application/pdf', content: pdf };
+  const summary = { items: sentItems, missing: pack.missing, skipped };
+
+  if (channel === 'email') {
+    if (!smtpStatus().configured) return bad(res, 400, 'smtp_not_configured');
+    if (!str(worker.email)) return bad(res, 400, 'worker_email_required');
+    try {
+      await sendMail({ to: worker.email, subject, text, attachments: [attachment] });
+    } catch (e) {
+      audit(u.id, 'email', str(worker.email), 'send_email_failed', null, { subject, error: e.message });
+      return bad(res, 400, e.deliveryUncertain ? 'smtp_delivery_uncertain' : e.message);
+    }
+  }
+  upsertRecord(
+    'communication_log',
+    {
+      channel: CHANNELS[channel],
+      pack: true,
+      fairId,
+      workerId,
+      recipientName: str(worker.name),
+      to: channel === 'pdf' ? str(worker.phone) || str(worker.email) : str(worker.email),
+      subject,
+      templateName: 'Pacote por pessoa',
+      docs,
+      createdAt: new Date().toISOString(),
+    },
+    u.id,
+  );
+  if (channel === 'email') return jsonRes(res, 200, { ok: true, sent: true, ...summary });
+  const info = encodeURIComponent(JSON.stringify(summary));
+  if (channel === 'eml') {
+    const eml = buildMimeMessage({
+      from: smtpStatus().from,
+      to: str(worker.email),
+      subject,
+      text,
+      attachments: [attachment],
+      extraHeaders: ['X-Unsent: 1'],
+    });
+    return send(res, 200, eml, {
+      'Content-Type': 'message/rfc822; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Pack-Info': info,
+    });
+  }
+  const safe = safeName(fileName),
+    fallback = safe.replace(/[^\x20-\x7e]/g, '_');
+  return send(res, 200, pdf, {
+    'Content-Type': 'application/pdf',
+    'Content-Disposition': `attachment; filename="${fallback}"; filename*=UTF-8''${encodeURIComponent(fileName)}`,
+    'Cache-Control': 'no-store',
+    'X-Pack-Info': info,
+  });
+}

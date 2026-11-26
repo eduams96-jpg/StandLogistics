@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+import { RUNTIME_NODE_MODULES } from './lib/runtime-files.mjs';
 const root = path.resolve(import.meta.dirname, '..'),
   out = path.resolve(process.env.STAND_RELEASE_WORK),
   version = process.env.STAND_RELEASE_VERSION;
@@ -29,6 +30,13 @@ for (const name of [
   'VERSION.txt',
 ])
   fs.cpSync(path.join(root, name), path.join(app, name), { recursive: true });
+// Dependências de execução: só os ficheiros usados (pdf-lib: bundle UMD que já inclui pako, tslib e
+// @pdf-lib/*). Lista fechada em tools/lib/runtime-files.mjs; o release-guards-smoke recusa o resto.
+for (const name of RUNTIME_NODE_MODULES) {
+  if (!fs.existsSync(path.join(root, name))) throw Error(`Dependência em falta (npm ci): ${name}`);
+  fs.mkdirSync(path.dirname(path.join(app, name)), { recursive: true });
+  fs.copyFileSync(path.join(root, name), path.join(app, name));
+}
 for (const name of ['app/version.mjs', 'public/index.html', 'package.json', 'VERSION.txt']) {
   const file = path.join(app, name);
   fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replaceAll(sourceVersion, version));

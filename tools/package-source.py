@@ -28,10 +28,12 @@ def main():
     assert (source / "desktop/installer/payload.zip").read_bytes() == payload.read_bytes()
     assert (source / "desktop/installer/main.go").read_bytes() == (release / "installer/main.go").read_bytes()
     excluded = {"build", "data", "backups", "updates", "node_modules", "__pycache__", ".git"}
+    # Dependências de execução que o pacote leva (pdf-lib) também entram no ZIP de código.
+    runtime = {item["path"] for item in package["files"] if item["path"].startswith("node_modules/")}
     files = []
     for p in sorted(source.rglob("*")):
         rel = p.relative_to(source)
-        if p.is_file() and not any(part in excluded or part.startswith(".tmp") for part in rel.parts):
+        if p.is_file() and (rel.as_posix() in runtime or not any(part in excluded or part.startswith(".tmp") for part in rel.parts)):
             files.append((p, rel.as_posix()))
     manifest = [{"path": name, "size": p.stat().st_size, "sha256": sha(p.read_bytes())} for p, name in files]
     output.mkdir(parents=True, exist_ok=True)

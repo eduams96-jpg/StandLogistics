@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA_DIR = process.env.STAND_DATA_DIR
@@ -236,7 +237,85 @@ async function connect(c) {
     throw e;
   }
 }
-export async function sendMail({ to, subject, text, cc = '', replyTo = '' }) {
+// Assunto/nomes com acentos: encoded-words RFC 2047 (cada uma ≤ 75 caracteres, sem partir caracteres).
+function encodeWords(value) {
+  const v = cleanHeader(value);
+  if (/^[\x20-\x7e]*$/.test(v)) return v;
+  const words = [];
+  let chunk = '';
+  for (const ch of v) {
+    if (Buffer.byteLength(chunk + ch) > 45) {
+      words.push(chunk);
+      chunk = '';
+    }
+    chunk += ch;
+  }
+  if (chunk) words.push(chunk);
+  return words.map((w) => `=?UTF-8?B?${Buffer.from(w).toString('base64')}?=`).join('\r\n ');
+}
+const base64Lines = (buf) =>
+  (
+    Buffer.from(buf)
+      .toString('base64')
+      .match(/.{1,76}/g) || []
+  ).join('\r\n');
+function dispositionName(name) {
+  const clean = cleanHeader(name).replace(/["\\]/g, '_') || 'anexo';
+  const ascii = clean.replace(/[^\x20-\x7e]/g, '_');
+  return ascii === clean
+    ? `filename="${ascii}"`
+    : `filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(clean)}`;
+}
+// Mensagem RFC 822 completa (CRLF). Também serve de .eml (extraHeaders: X-Unsent para abrir como rascunho).
+export function buildMimeMessage({
+  from = '',
+  to = '',
+  cc = '',
+  replyTo = '',
+  subject = '',
+  text = '',
+  attachments = [],
+  extraHeaders = [],
+  date = new Date(),
+} = {}) {
+  const body = String(text || '').replace(/\r?\n/g, '\r\n');
+  const headers = [
+    from ? `From: ${cleanHeader(from)}` : '',
+    `To: ${cleanHeader(to)}`,
+    cc ? `Cc: ${cleanHeader(cc)}` : '',
+    replyTo ? `Reply-To: ${cleanHeader(replyTo)}` : '',
+    `Subject: ${encodeWords(subject)}`,
+    ...extraHeaders.map(cleanHeader),
+    'MIME-Version: 1.0',
+    `Date: ${date.toUTCString()}`,
+  ].filter(Boolean);
+  const textHeaders = ['Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: 8bit'];
+  const files = (attachments || []).filter((a) => a && a.content);
+  if (!files.length) return [...headers, ...textHeaders].join('\r\n') + '\r\n\r\n' + body;
+  const boundary = `=_sl_${randomBytes(12).toString('hex')}`;
+  const parts = [
+    textHeaders.join('\r\n') + '\r\n\r\n' + body,
+    ...files.map((a) => {
+      const type = cleanHeader(a.contentType || 'application/octet-stream').replace(/[^\w.+/-]/g, '');
+      return (
+        [
+          `Content-Type: ${type}`,
+          'Content-Transfer-Encoding: base64',
+          `Content-Disposition: attachment; ${dispositionName(a.filename)}`,
+        ].join('\r\n') +
+        '\r\n\r\n' +
+        base64Lines(a.content)
+      );
+    }),
+  ];
+  return (
+    [...headers, `Content-Type: multipart/mixed; boundary="${boundary}"`].join('\r\n') +
+    '\r\n\r\nThis is a multi-part message in MIME format.\r\n' +
+    parts.map((p) => `--${boundary}\r\n${p}\r\n`).join('') +
+    `--${boundary}--\r\n`
+  );
+}
+export async function sendMail({ to, subject, text, cc = '', replyTo = '', attachments = [] }) {
   const c = cfg(true);
   if (!(c.host && c.port && c.user && c.pass && c.from)) throw new Error('smtp_not_configured');
   const recipients = [to, cc]
@@ -252,24 +331,9 @@ export async function sendMail({ to, subject, text, cc = '', replyTo = '' }) {
     await cli.send(`MAIL FROM:<${cleanHeader(c.from)}>`);
     for (const r of recipients) await cli.send(`RCPT TO:<${cleanHeader(r)}>`);
     await cli.send('DATA');
-    const headers = [
-        `From: ${cleanHeader(c.from)}`,
-        `To: ${cleanHeader(to)}`,
-        cc ? `Cc: ${cleanHeader(cc)}` : '',
-        replyTo ? `Reply-To: ${cleanHeader(replyTo)}` : '',
-        `Subject: ${cleanHeader(subject)}`,
-        'MIME-Version: 1.0',
-        'Content-Type: text/plain; charset=UTF-8',
-        'Content-Transfer-Encoding: 8bit',
-        `Date: ${new Date().toUTCString()}`,
-      ]
-        .filter(Boolean)
-        .join('\r\n'),
-      body = String(text || '')
-        .replace(/(^|\r?\n)\./g, '$1..')
-        .replace(/\r?\n/g, '\r\n');
+    const message = buildMimeMessage({ from: c.from, to, cc, replyTo, subject, text, attachments });
     const accepted = cli.response();
-    cli.socket.write(headers + '\r\n\r\n' + body + '\r\n.\r\n');
+    cli.socket.write(message.replace(/(^|\r\n)\./g, '$1..') + '\r\n.\r\n');
     try {
       await accepted;
     } catch (e) {

@@ -41,6 +41,7 @@ import { handleOperationsRoutes } from './routes/operations-routes.mjs';
 import { handleAttachmentRoutes } from './routes/attachment-routes.mjs';
 import { handleRecordRoutes } from './routes/record-routes.mjs';
 import { handleFairDeleteRoutes } from './routes/fair-delete-routes.mjs';
+import { handleCommPackRoutes } from './routes/comm-pack-routes.mjs';
 
 const PUBLIC_DIR = path.join(ROOT, 'public');
 const V2_DIR = path.join(PUBLIC_DIR, 'v2');
@@ -61,6 +62,7 @@ async function api(req, res, url) {
   if ((await handleOperationsRoutes(ctx, rq)) !== false) return;
   if ((await handleAttachmentRoutes(ctx, rq)) !== false) return;
   if ((await handleFairDeleteRoutes(ctx, rq)) !== false) return;
+  if ((await handleCommPackRoutes(ctx, rq)) !== false) return;
   if ((await handleRecordRoutes(ctx, rq)) !== false) return;
   return bad(res, 404, 'api_not_found');
 }
