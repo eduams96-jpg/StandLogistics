@@ -18,7 +18,7 @@ function normalizeOverrides(raw) {
     const row = {};
     for (const [t, v] of Object.entries(byType)) {
       const type = t.toUpperCase();
-      if (RATE_TYPES.includes(type) && num(v) > 0) row[type] = num(v);
+      if (RATE_TYPES.includes(type) && round2(num(v)) > 0) row[type] = round2(num(v));
     }
     if (Object.keys(row).length) out[night] = row;
   }
@@ -37,6 +37,12 @@ export function normalizeRates(raw = {}) {
     taxMaxNights: Math.floor(num(r.taxMaxNights)),
   };
 }
+
+// Há algum preço (tarifa base ou preço editado de uma noite) com que calcular quartos.
+export const hasPricing = (rates) => {
+  const r = normalizeRates(rates);
+  return hasRates(r) || Object.keys(r.overrides).length > 0;
+};
 
 export const hasRates = (rates) => RATE_TYPES.some((t) => normalizeRates(rates)[t] > 0);
 

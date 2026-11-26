@@ -1,6 +1,6 @@
 // Quadro de Deslocações › Hotel: tarifa por noite (fair.hotelRates), tabela noite a noite e gravação na feira.
 // Sem tarifa nesta feira usa a da edição anterior com o mesmo nome.
-import { hasRates, normalizeRates, rateFor } from './hotel-rates.js';
+import { hasPricing, hasRates, normalizeRates, rateFor } from './hotel-rates.js';
 import { formatMoney } from './money/currency.js';
 
 export function setupHotelRates({ $, api, records, esc, toast, fid, euro }) {
@@ -96,6 +96,13 @@ export function setupHotelRates({ $, api, records, esc, toast, fid, euro }) {
           '',
         )}${tax ? `<th class="num">${money(b.totals.tax)}</th>` : ''}<th class="num">${money(b.totals.total)}</th><th></th></tr></tfoot></table>`;
   };
+  // Aviso junto ao botão «Calcular»: os preços por noite mudaram mas os quartos ainda não foram recalculados.
+  const markStale = () => {
+    const el = $('#rtRatesStale');
+    if (el)
+      el.textContent =
+        'Preços por noite alterados — carrega em Calcular preços dos quartos para atualizar os quartos.';
+  };
   const bindNights = () => {
     const host = $('#rtNightsHost');
     if (!host || host.dataset.bound) return;
@@ -112,6 +119,7 @@ export function setupHotelRates({ $, api, records, esc, toast, fid, euro }) {
       if (Object.keys(row).length) overrides[night] = row;
       else delete overrides[night];
       saveRates();
+      markStale();
       paintNights();
     });
     host.addEventListener('click', (e) => {
@@ -119,6 +127,7 @@ export function setupHotelRates({ $, api, records, esc, toast, fid, euro }) {
       if (!b) return;
       delete overrides[b.dataset.rthReset];
       saveRates();
+      markStale();
       paintNights();
     });
   };
@@ -148,8 +157,9 @@ export function setupHotelRates({ $, api, records, esc, toast, fid, euro }) {
       }),
     );
     $('#rtApplyRates').onclick = () => {
-      if (!hasRates(readRates())) return toast('Indica a tarifa por noite (SINGLE, TWIN ou TRIPLE).');
+      if (!hasPricing(readRates())) return toast('Indica a tarifa por noite (SINGLE, TWIN ou TRIPLE).');
       const n = hotelDraft.applyRates({ force: true });
+      if ($('#rtRatesStale')) $('#rtRatesStale').textContent = '';
       saveRates();
       toast(
         n

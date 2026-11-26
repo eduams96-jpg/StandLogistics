@@ -2,7 +2,7 @@
 // Colunas: NAME | HOTEL (€) | ROOM | CHECK-IN | CHECK-OUT | NOME DO HOTEL | ADJ. | ×
 import { ROOM_TYPES, roomSlots, suggestRooms } from './rooming-grid.js';
 import { formatMoney } from './money/currency.js';
-import { hasRates, nightlyBreakdown, roomCost } from './hotel-rates.js';
+import { hasPricing, nightlyBreakdown, roomCost } from './hotel-rates.js';
 
 export function buildHotelDraftController({
   host,
@@ -147,9 +147,9 @@ export function buildHotelDraftController({
   // Preço automático de um quarto quando há tarifa por noite e o preço não foi escrito à mão.
   const autoPrice = (room) => {
     const rates = getRates();
-    if (!room || room.priceManual || !hasRates(rates)) return;
+    if (!room || room.priceManual || !hasPricing(rates)) return;
     const c = roomCost(room, rates);
-    if (!c.nights || !c.rate) return;
+    if (!c.nights || !c.stay) return;
     room.price = c.total;
     const inp = host?.querySelector(`[data-rth-room="${CSS.escape(room.id)}"] [data-rth-price]`);
     if (inp) inp.value = c.total;
@@ -402,12 +402,12 @@ export function buildHotelDraftController({
   // Quartos com preço escrito à mão (priceManual) não mudam.
   const applyRates = ({ force = false } = {}) => {
     const rates = getRates();
-    if (!hasRates(rates)) return 0;
+    if (!hasPricing(rates)) return 0;
     let n = 0;
     for (const r of rooms) {
       if (r.priceManual && !force) continue;
       const c = roomCost(r, rates);
-      if (!c.nights || !c.rate) continue;
+      if (!c.nights || !c.stay) continue;
       r.price = c.total;
       if (force) r.priceManual = false;
       n++;

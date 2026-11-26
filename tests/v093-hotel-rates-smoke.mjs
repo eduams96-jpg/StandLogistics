@@ -1,5 +1,12 @@
 import assert from 'node:assert/strict';
-import { nightlyBreakdown, normalizeRates, rateFor, roomCost } from '../public/modules/hotel-rates.js';
+import {
+  hasPricing,
+  hasRates,
+  nightlyBreakdown,
+  normalizeRates,
+  rateFor,
+  roomCost,
+} from '../public/modules/hotel-rates.js';
 
 // v0.93 (1.10/1.11): preço por noite editável e taxa turística limitada às primeiras N noites de cada pessoa.
 const r = { SINGLE: 65, tax: 2, overrides: { '2027-06-05': { SINGLE: 90 } }, taxMaxNights: 7 };
@@ -41,4 +48,17 @@ assert.equal(
   150,
 );
 assert.equal(rateFor('DOUBLE', { TWIN: 130 }, '2027-06-05'), 130);
+// Arredondamento a cêntimos e tipo sem tarifa base mas com preços por noite.
+assert.equal(
+  normalizeRates({ overrides: { '2027-06-05': { SINGLE: 90.456, TWIN: 0.001 } } }).overrides['2027-06-05']
+    .SINGLE,
+  90.46,
+);
+assert.equal(
+  normalizeRates({ overrides: { '2027-06-05': { TWIN: 0.001 } } }).overrides['2027-06-05'],
+  undefined,
+);
+const onlyOv = { overrides: { '2027-06-05': { SINGLE: 90 }, '2027-06-06': { SINGLE: 80 } } };
+assert.ok(!hasRates(onlyOv) && hasPricing(onlyOv) && !hasPricing({ tax: 2 }));
+assert.deepEqual(roomCost(single, onlyOv), { nights: 15, rate: 0, stay: 170, tax: 0, total: 170 });
 console.log('v093-hotel-rates smoke OK');

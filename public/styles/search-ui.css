@@ -464,3 +464,4 @@ tr.rth-adj-on td{background:#f0fdf4}
 .rth-nights-table tfoot th{background:#f1f5f9}
 .rth-night-input{width:78px;padding:2px 4px;font-size:12px;text-align:right;border:1px solid #e2e8f0;border-radius:6px;background:#fff}
 .rth-night-input.is-changed{background:#fef9c3;border-color:#eab308;font-weight:600}
+#rtRatesStale:not(:empty){display:block;color:#b45309;font-weight:600}

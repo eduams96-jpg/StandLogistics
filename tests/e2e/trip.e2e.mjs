@@ -184,6 +184,10 @@ await e2e('Hotel: preço por noite editável e máx. noites com taxa', async ({ 
   await cells.nth(1).press('Tab');
   await page.waitForFunction(() => document.querySelector('#rtNightsHost [data-rth-night].is-changed'));
   const after = await footTotal();
+  assert(
+    /Calcular preços dos quartos/.test(await form.locator('#rtRatesStale').innerText()),
+    'Falta o aviso para recalcular os quartos',
+  );
   assert(before !== after, `O total não mudou (${before} → ${after})`);
   // Total = 3×65 + 90 + taxa 2 noites × 2 € = 289 €
   assert(/289/.test(after), `Total esperado 289 €, veio ${after}`);

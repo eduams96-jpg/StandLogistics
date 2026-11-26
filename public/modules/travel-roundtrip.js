@@ -221,6 +221,7 @@ export async function openRoundTripTravelModal(fid, ctx, { onlyWorkerIds } = {})
             <button type="button" class="btn compact primary" id="rtApplyRates" title="Preço de cada quarto = noites × tarifa + taxa turística">Calcular preços dos quartos</button>
             <button type="button" class="btn compact" id="rtShowNights">📅 Noite a noite</button>
           </div>
+          <small class="rth-rates-note" id="rtRatesStale" role="status"></small>
           <small class="rth-rates-note" id="rtRatesNote"></small>
         </div>
         <div id="rtNightsHost" class="rth-nights hidden"></div>
