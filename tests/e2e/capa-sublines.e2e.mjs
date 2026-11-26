@@ -38,11 +38,17 @@ e2e('Capa: sublinhas recuadas e link na linha', async ({ api, open }) => {
     for (let i = 0; i < 2; i++)
       assert((await fieldsOf(subs.nth(i))).includes(f), `Sublinha ${i} sem campo ${f}`);
   assert(motherFields.includes('label') && motherFields.includes('due'), 'Mãe sem campos');
-  const pad = (loc) => loc.evaluate((e) => parseFloat(getComputedStyle(e).paddingLeft));
+  const pad = (row) =>
+    row.locator('.qcp-label-cell').evaluate((e) => parseFloat(getComputedStyle(e).paddingLeft));
+  const dueX = (row) =>
+    row.locator('[data-capa-field="due"]').evaluate((e) => e.getBoundingClientRect().left);
   const pm = await pad(mother);
+  const xm = await dueX(mother);
   for (let i = 0; i < 2; i++) {
     const ps = await pad(subs.nth(i));
-    assert(ps >= pm + 20, `Recuo da sublinha ${i}: ${ps} vs ${pm}`);
+    assert(ps >= pm + 20, `Recuo da descrição da sublinha ${i}: ${ps} vs ${pm}`);
+    const xs = await dueX(subs.nth(i));
+    assert(Math.abs(xs - xm) <= 2, `Data limite da sublinha ${i} desalinhada: ${xs} vs ${xm}`);
   }
   // Valores: antiga abre com campos vazios e estado derivado de done; nova mantém os seus.
   const val = (row, f) => row.locator(`[data-capa-field="${f}"]`).inputValue();
@@ -74,7 +80,7 @@ e2e('Capa: sublinhas recuadas e link na linha', async ({ api, open }) => {
     'Depois de colar, deixa de estar vazio',
   );
   // Gravar e confirmar persistência (link normalizado + subItems com os novos campos).
-  await page.locator('#qiCapaSaveBtn').click({ force: true });
+  await page.locator('#qiCapaSaveBtn').click();
   await page.locator('#qiCapaSaveBtn:not(.primary)').waitFor();
   const tasks = (await api.call('/records/task')).items;
   const t = tasks.find((x) => x.title === 'Tarefa com sublinhas');

@@ -290,6 +290,7 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
       const btn = $('#qiCapaSaveBtn');
       if (btn) {
         btn.disabled = !n || saving;
+        if (!btn.disabled) btn.removeAttribute('aria-disabled');
         btn.classList.toggle('primary', !!n);
         btn.textContent = n ? `💾 Guardar alterações (${n})` : '💾 Guardar alterações';
       }
