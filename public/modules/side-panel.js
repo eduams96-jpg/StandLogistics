@@ -9,7 +9,7 @@ export const WIDE_SELECTORS = [
   '#tamHost', // Mapa de Adjudicação de viagens
   '#addQuoteBtn', // Comparador de Cotações de Frete
   '#rlModalHost', // Rooming List
-  '#npHost', // Bloco de Notas & Apontamentos
+  '#npHost', // Bloco de Notas
   '#rtForm', // Nova Deslocação · voos, hotel e rent-a-car
   '#tiModalHost', // Agência de Viagens, Cotações & Itinerários
 ];

@@ -6,4 +6,5 @@ contextBridge.exposeInMainWorld('standDesktop', {
   openExternal: (url) => ipcRenderer.invoke('desktop:open-external', url),
   showLoginFile: () => ipcRenderer.invoke('desktop:show-login-file'),
   openAttachment: (url) => ipcRenderer.invoke('desktop:open-attachment', url),
+  openEmailDraft: (eml, filename) => ipcRenderer.invoke('desktop:open-email-draft', eml, filename),
 });

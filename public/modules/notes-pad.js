@@ -1,5 +1,53 @@
 // Stand Logistics — Bloco de Notas Operacional (Persistente em SQLite)
 import { isActiveFair } from './fair-status/active.js';
+import { openPrintableHtmlWindow } from './money/export.js';
+
+// Resumo A4 de todas as notas (ou só das da feira filtrada), agrupadas por feira; fixadas primeiro.
+export function notesSummaryHtml(
+  notes = [],
+  fairMap = new Map(),
+  { esc, filterName = '', today = new Date() } = {},
+) {
+  const groups = new Map();
+  for (const n of notes) {
+    const key = fairMap.get(String(n.fairId || ''))?.name || 'Notas gerais';
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(n);
+  }
+  const names = [...groups.keys()].sort((a, b) =>
+    a === 'Notas gerais' ? 1 : b === 'Notas gerais' ? -1 : a.localeCompare(b, 'pt'),
+  );
+  const body = names
+    .map(
+      (name) =>
+        `<h2>${esc(name)}</h2>` +
+        groups
+          .get(name)
+          .map(
+            (n) =>
+              `<section class="note"><h3>${n.pinned ? '📌 ' : ''}${esc(n.title || 'Sem título')}</h3>` +
+              `<small>Atualizada: ${esc(String(n.updatedAt || '').slice(0, 10) || '—')}</small>` +
+              `<div class="txt">${esc(n.content || '') || '<i>Nota vazia</i>'}</div></section>`,
+          )
+          .join(''),
+    )
+    .join('');
+  return `<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>Resumo de Notas</title><style>
+    body{font-family:Inter,Segoe UI,Arial,sans-serif;color:#0f172a;padding:24px;font-size:12px}
+    h1{font-size:18px;margin:0 0 4px}h2{font-size:14px;margin:22px 0 8px;padding-bottom:4px;border-bottom:2px solid #0f172a}
+    h3{font-size:12.5px;margin:0}small{color:#64748b;font-size:10px}
+    .note{border:1px solid #e2e8f0;border-radius:6px;padding:8px 10px;margin:0 0 8px;break-inside:avoid}
+    .txt{white-space:pre-wrap;margin-top:6px;line-height:1.45}
+    .no-print{display:flex;justify-content:flex-end;margin-bottom:14px}
+    .no-print button{padding:9px 18px;background:#0f172a;color:#fff;border:0;border-radius:6px;font-weight:700;cursor:pointer}
+    @media print{body{padding:0}.no-print{display:none}}
+  </style></head><body>
+  <div class="no-print"><button>🖨️ Imprimir</button></div>
+  <h1>Resumo de Notas${filterName ? ` · ${esc(filterName)}` : ''}</h1>
+  <small>${notes.length} ${notes.length === 1 ? 'nota' : 'notas'} · ${today.toLocaleDateString('pt-PT')}</small>
+  ${body || '<p>Sem notas.</p>'}
+  </body></html>`;
+}
 
 export async function openNotesPadModal(ctx, initialFairId = '', initialNoteId = '', onChanged = null) {
   const { $, $$, esc, fmtDate, api, records, modal, toast } = ctx;
@@ -80,7 +128,7 @@ export async function openNotesPadModal(ctx, initialFairId = '', initialNoteId =
               <b class="npd-fs12p5-c-o-to">${n.pinned ? '📌 ' : ''}${esc(n.title || 'Sem título')}</b>
             </div>
             ${fName ? `<small class="npd-blk-c-fs10p5-mt2">🌍 ${esc(fName)}</small>` : ''}
-            <small class="npd-blk-c-fs10p5-mt22">${esc((n.content || '').slice(0, 48) || 'Nota vazia...')}</small>
+            <small class="npd-blk-c-fs10p5-mt22">${esc((n.content || '').slice(0, 160) || 'Nota vazia...')}</small>
           </button>`;
         })
         .join('') ||
@@ -128,10 +176,13 @@ export async function openNotesPadModal(ctx, initialFairId = '', initialNoteId =
     host.innerHTML = `
       <div class="modal-head">
         <div>
-          <h3>📝 Bloco de Notas & Apontamentos</h3>
+          <h3>📝 Bloco de Notas</h3>
           <small>Guarda notas rápidas, lembretes de telefone, medidas e apontamentos por feira ou gerais.</small>
         </div>
-        <button type="button" class="btn" id="npCloseBtn">Fechar</button>
+        <div class="npd-flex-gap8">
+          <button type="button" class="btn" id="npPrintBtn" title="Imprimir um resumo das notas do filtro atual">🖨️ Imprimir resumo</button>
+          <button type="button" class="btn" id="npCloseBtn">Fechar</button>
+        </div>
       </div>
       <div class="npd-grid-gtc-gap14-mh">
         <div class="npd-br-pr-flex-column">
@@ -159,7 +210,7 @@ export async function openNotesPadModal(ctx, initialFairId = '', initialNoteId =
               current.id ? '' : 'disabled'
             }>🗑️</button>
           </div>
-          <textarea id="npContent" rows="13"
+          <textarea id="npContent" rows="10"
             placeholder="Escreve aqui os teus apontamentos, contactos temporários, medidas, lembretes..."
             class="npd-f-w100pc-p12-bd">${esc(current.content || '')}</textarea>
           <div class="npd-flex-between-aicenter">
@@ -228,6 +279,17 @@ export async function openNotesPadModal(ctx, initialFairId = '', initialNoteId =
       }, 600);
     };
 
+    if ($('#npPrintBtn')) {
+      $('#npPrintBtn').onclick = async () => {
+        if (hasPending) await saveCurrent(true).catch(() => null);
+        const list = filterFair ? notes.filter((n) => String(n.fairId || '') === String(filterFair)) : notes;
+        const html = notesSummaryHtml(list, fairMap, {
+          esc,
+          filterName: filterFair ? fairMap.get(String(filterFair))?.name || '' : '',
+        });
+        openPrintableHtmlWindow(html, toast);
+      };
+    }
     if ($('#npCloseBtn')) {
       $('#npCloseBtn').onclick = async () => {
         clearTimeout(autoTimer);

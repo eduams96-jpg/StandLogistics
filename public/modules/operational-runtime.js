@@ -85,6 +85,9 @@ export function alertLabel(s) {
 }
 const alertKey = (...parts) => parts.map((x) => String(x ?? '').replace(/[^a-zA-Z0-9:_-]+/g, '_')).join(':');
 
+// Tarefas e requisitos no mapa mostram a feira entre parênteses: «Pedir planta (Exporiva)».
+const withFairName = (title, fairName) => (fairName ? `${title} (${fairName})` : title);
+
 export function planningEvents(d) {
   const ev = [],
     wm = new Map(d.workers.map((x) => [String(x.id), x])),
@@ -180,7 +183,7 @@ export function planningEvents(d) {
         type: 'task',
         date: t.due,
         end: t.due,
-        title: t.title || 'Tarefa',
+        title: withFairName(t.title || 'Tarefa', fm.get(String(t.fairId))?.name),
         fairId: t.fairId,
         meta: t.state || 'Por fazer',
         severity: 'attention',
@@ -194,7 +197,7 @@ export function planningEvents(d) {
         type: 'requirement',
         date: r.due,
         end: r.due,
-        title: r.title || 'Requisito',
+        title: withFairName(r.title || 'Requisito', fm.get(String(r.fairId))?.name),
         fairId: r.fairId,
         meta: r.state || 'Por tratar',
         severity: 'attention',

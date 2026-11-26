@@ -131,7 +131,7 @@ assert.ok(waText.includes('FICHA DE FEIRA — Anuga'), 'Resumo WhatsApp da Ficha
 assert.equal(RUBRICS.length, 8, 'Devem existir 8 rubricas oficiais de custo');
 assert.ok(QI_DEFAULT_ADDRESS.address.includes('Lousada'), 'Morada oficial de Lousada em falta');
 assert.equal(QI_DEFAULT_ADDRESS.loadingCutoffTime, '16:00', 'Horário limite de carga deve ser 16:00');
-assert.equal(QI_CAPA_ITEMS.length, 19, 'Checklist da Capa deve conter 19 itens estruturados');
+assert.equal(QI_CAPA_ITEMS.length, 30, 'Checklist da Capa deve conter 30 itens estruturados');
 
 const emailMinuta = generateTransportAdjudicationEmail({
   fair: { name: 'Anuga', city: 'Colónia' },

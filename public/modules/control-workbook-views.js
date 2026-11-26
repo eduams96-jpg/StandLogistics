@@ -191,11 +191,7 @@ export function renderPaymentsWallHtml(rows, today, { esc, euro, fmtDate, canEdi
       const isOver = ctrlOverdue(row, today);
       const currentStatus = row.status || 'Por confirmar';
       const rowCls = isOver ? 'is-overdue' : currentStatus === 'Pago' ? 'is-paid' : '';
-      const detail = `${
-        row.paymentDetails
-          ? `<details class="ctrl-pay-details"><summary>Dados de pagamento</summary><div>${esc(row.paymentDetails)}</div></details>`
-          : ''
-      }${row.notes ? `<p class="ctrl-row-notes">${esc(row.notes)}</p>` : ''}`;
+      const manual = !/^(inv|cost):/.test(String(row.id || ''));
       const statusEl = canEdit
         ? `<select class="ctrl-pay-select st-${currentStatus.toLowerCase().replace(/\s+/g, '-')}" data-ctrl-pay="${esc(
             row.id,
@@ -205,12 +201,23 @@ export function renderPaymentsWallHtml(rows, today, { esc, euro, fmtDate, canEdi
           ).join('')}</select>`
         : `<span class="ctrl-pay-tag">${esc(currentStatus)}</span>`;
       const badge = isOver ? '<span class="ctrl-overdue">⚠️ Vencido</span>' : '';
+      const actions = canEdit
+        ? `<td class="ctrl-pay-actions">${
+            manual
+              ? `<button type="button" class="icon-btn" title="Editar" data-ctrl-pay-edit="${esc(row.id)}">✎</button>` +
+                `<button type="button" class="icon-btn" title="Apagar" data-ctrl-pay-del="${esc(row.id)}">🗑</button>`
+              : '<small class="muted" title="Vem das faturas/adjudicações da Feira">app</small>'
+          }</td>`
+        : '';
       return (
-        `<tr class="ctrl-wall-row ${rowCls}"><td class="ctrl-date-col"><b>${fmtDate(ctrlDateOf(row))}</b></td>` +
+        `<tr class="ctrl-wall-row ${rowCls}">` +
         `<td><b>🌍 ${esc(row.fairName || '—')}</b></td>` +
-        `<td><b class="ctrl-subject-name">${esc(ctrlSummary(row))}</b>${detail}</td>` +
+        `<td><b class="ctrl-subject-name">${esc(ctrlSummary(row))}</b></td>` +
         `<td class="ctrl-amount-col"><b>${esc(String(ctrlMoney(row, euro)))}</b></td>` +
-        `<td><div class="ctrl-pay-cell">${statusEl}${badge}</div></td></tr>`
+        `<td class="ctrl-date-col"><b>${fmtDate(ctrlDateOf(row)) || '—'}</b></td>` +
+        `<td class="ctrl-pay-text">${esc(row.paymentDetails || '')}</td>` +
+        `<td class="ctrl-pay-text">${esc(row.notes || '')}</td>` +
+        `<td><div class="ctrl-pay-cell">${statusEl}${badge}</div></td>${actions}</tr>`
       );
     })
     .join('');
@@ -223,10 +230,12 @@ export function renderPaymentsWallHtml(rows, today, { esc, euro, fmtDate, canEdi
     `<div class="good"><span>Pago (${paidRows.length})</span><b>${euro(sum(paidRows))}</b></div>` +
     `</div>` +
     `<div class="card ctrl-table-card"><header class="ctrl-board-banner">` +
-    `<div><h4>💳 Mapa de Pagamentos & Faturas a Liquidar</h4>` +
-    `<small>Sincronizado automaticamente com Faturas e Adjudicações das Feiras.</small></div>` +
+    `<div><h4>💳 Pagamentos Pendentes</h4>` +
+    `<small>Registados à mão no Controlo.</small></div>` +
     `</header><div class="ctrl-table-wrap"><table class="ctrl-table ctrl-wall-table">` +
-    `<thead><tr><th>Vencimento</th><th>Feira</th><th>Fornecedor / Fatura / Serviço</th><th class="num">Valor</th><th>Estado</th></tr></thead>` +
+    `<thead><tr><th>Feira</th><th>Serviço</th><th class="num">Valor</th><th>Data Limite</th><th>Dados Pagamento</th><th>Observações</th><th>Estado</th>${
+      canEdit ? '<th></th>' : ''
+    }</tr></thead>` +
     `<tbody>${body}</tbody></table></div></div>`
   );
 }

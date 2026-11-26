@@ -111,6 +111,7 @@
  "public/modules/delete-confirm.js",
  "public/modules/documents-ui.js",
  "public/modules/edition-compare-modal.js",
+ "public/modules/email-draft.js",
  "public/modules/email-signature.js",
  "public/modules/entity-upload-modal.js",
  "public/modules/execution-polish.js",

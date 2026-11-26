@@ -535,7 +535,7 @@ export function createPlanningTeamPage(ctx) {
         status,
       };
     });
-    $('#view').innerHTML = `<div class="page-head"><div><h3>Equipa & Disponibilidade</h3>
+    $('#view').innerHTML = `<div class="page-head"><div><h3>Equipa</h3>
         <p>Pessoas, documentação no perfil individual, cobertura próxima, ocupação e indisponibilidades.</p>
         </div><div class="actions">${
           canEdit
@@ -549,7 +549,7 @@ export function createPlanningTeamPage(ctx) {
         type="button" class="kpi fairs-kpi-btn kpi-prep" data-team-kpi="attention">
         <span>Atenção</span><b
         class="${person.some((x) => x._status === 'attention') ? 'warn' : ''}">${person.filter((x) => x._status === 'attention').length}</b>
-        </button><button type="button" class="kpi fairs-kpi-btn kpi-closed" data-team-kpi="critical"><span>Críticos / indisponíveis</span><b
+        </button><button type="button" class="kpi fairs-kpi-btn kpi-critical" data-team-kpi="critical"><span>Críticos / indisponíveis</span><b
         class="${person.some((x) => x._status === 'critical') ? 'bad' : ''}">${person.filter((x) => x._status === 'critical').length}</b>
         </button></div>
     <div class="proc-tabs team-tabs"><button data-team-tab="people"

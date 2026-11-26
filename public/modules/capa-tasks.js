@@ -3,61 +3,89 @@
 export const QI_CAPA_ITEMS = [
   // 1. Documentação
   { id: 'doc_forms', group: 'Documentação', label: 'Formulários da Feira submetidos' },
-  { id: 'doc_anticipation', group: 'Documentação', label: 'Pedido de Antecipação de montagem aprovado' },
+  { id: 'doc_anticipation', group: 'Documentação', label: 'Pedido de Antecipação' },
   // 2. Camiões
-  {
-    id: 'truck_contract',
-    group: 'Camiões & Logística',
-    label: 'Contratação e adjudicação de Camião efetuada',
-  },
-  {
-    id: 'truck_load_factory',
-    group: 'Camiões & Logística',
-    label: 'Carga nas instalações de Lousada (até às 16h / Lacrado)',
-  },
-  { id: 'truck_unload_fair', group: 'Camiões & Logística', label: 'Descarga do camião no pavilhão da feira' },
-  {
-    id: 'truck_reload_fair',
-    group: 'Camiões & Logística',
-    label: 'Carregamento do camião no final da desmontagem',
-  },
-  {
-    id: 'truck_unload_factory',
-    group: 'Camiões & Logística',
-    label: 'Descarga de retorno nas instalações de Lousada',
-  },
-  // 3. Requisições de Recinto
-  { id: 'req_forklift', group: 'Requisições do Recinto', label: 'Requisição de Empilhador no pavilhão' },
-  {
-    id: 'req_storage',
-    group: 'Requisições do Recinto',
-    label: 'Requisição de Armazenamento de Vazios / Caixas',
-  },
-  {
-    id: 'req_electric',
-    group: 'Requisições do Recinto',
-    label: 'Requisição de Eletricidade e Quadro elétrico',
-  },
-  {
-    id: 'req_rigging',
-    group: 'Requisições do Recinto',
-    label: 'Requisição de Pontos de Suspensão / Rigging',
-  },
+  { id: 'truck_contract', group: 'Camiões', label: 'Adjudicação de transporte' },
+  { id: 'truck_load_factory', group: 'Camiões', label: 'Carga nas nossas instalações de Lousada' },
+  { id: 'truck_unload_fair', group: 'Camiões', label: 'Descarga do camião no pavilhão da feira' },
+  { id: 'truck_reload_fair', group: 'Camiões', label: 'Carregamento do camião no final da desmontagem' },
+  { id: 'truck_unload_factory', group: 'Camiões', label: 'Descarga nas nossas instalações' },
+  // 3. Logística em Feira
+  { id: 'req_forklift', group: 'Logística em Feira', label: 'Requisição de Empilhador' },
+  { id: 'req_storage', group: 'Logística em Feira', label: 'Requisição de Armazenamento' },
+  { id: 'req_electric', group: 'Logística em Feira', label: 'Requisição de Eletricidade' },
+  { id: 'req_rigging', group: 'Logística em Feira', label: 'Requisição de Pontos de Suspensão' },
   // 4. Equipamentos
   { id: 'eq_rent_lift', group: 'Equipamentos', label: 'Aluguer do manual lift / porta-paletes elétrico' },
-  { id: 'eq_pickup_lift', group: 'Equipamentos', label: 'Levantamento do manual lift no local' },
+  { id: 'eq_pickup_lift', group: 'Equipamentos', label: 'Levantamento do manual lift' },
   { id: 'eq_return_lift', group: 'Equipamentos', label: 'Devolução do manual lift' },
   // 5. Passes & Acessos
   { id: 'pass_truck_build', group: 'Passes & Acessos', label: 'Passe de Camião — Montagem' },
   { id: 'pass_truck_dis', group: 'Passes & Acessos', label: 'Passe de Camião — Desmontagem' },
-  { id: 'pass_parking', group: 'Passes & Acessos', label: 'Cartões / Passes de Estacionamento' },
+  { id: 'pass_parking', group: 'Passes & Acessos', label: 'Passes de Estacionamento' },
   {
     id: 'pass_team_build',
     group: 'Passes & Acessos',
     label: 'Credenciais de Equipa — Montagem / Desmontagem',
   },
   { id: 'pass_team_expo', group: 'Passes & Acessos', label: 'Passes de Expositor — Feira' },
+  // 6. Viagens – Hotel – Mobilidade
+  ...[
+    ['staff', 'Funcionários'],
+    ['board', 'Direção'],
+    ['graphics', 'Gráficos'],
+  ].flatMap(([key, who]) => [
+    { id: `trip_flights_${key}`, group: 'Viagens – Hotel – Mobilidade', label: `Marcação Viagens – ${who}` },
+    { id: `trip_hotel_${key}`, group: 'Viagens – Hotel – Mobilidade', label: `Marcação Hotel – ${who}` },
+    { id: `trip_car_${key}`, group: 'Viagens – Hotel – Mobilidade', label: `Marcação Rent a Car – ${who}` },
+  ]),
+  // 7. Vários
+  {
+    id: 'misc_pallet_files',
+    group: 'Vários',
+    label: 'Criação pasta / ficheiros para o embalamento apontar as paletes',
+  },
+  { id: 'misc_client_samples', group: 'Vários', label: 'Amostras dos clientes' },
 ];
+
+// Nomes usados até à v0.90 — tarefas já criadas com estes títulos/grupos passam a mostrar os novos.
+export const QI_CAPA_LEGACY_LABELS = {
+  doc_anticipation: ['Pedido de Antecipação de montagem aprovado'],
+  truck_contract: ['Contratação e adjudicação de Camião efetuada'],
+  truck_load_factory: ['Carga nas instalações de Lousada (até às 16h / Lacrado)'],
+  truck_unload_factory: ['Descarga de retorno nas instalações de Lousada'],
+  req_forklift: ['Requisição de Empilhador no pavilhão'],
+  req_storage: ['Requisição de Armazenamento de Vazios / Caixas'],
+  req_electric: ['Requisição de Eletricidade e Quadro elétrico'],
+  req_rigging: ['Requisição de Pontos de Suspensão / Rigging'],
+  eq_pickup_lift: ['Levantamento do manual lift no local'],
+  pass_parking: ['Cartões / Passes de Estacionamento'],
+};
+
+export const QI_CAPA_LEGACY_GROUPS = {
+  'Camiões & Logística': 'Camiões',
+  'Requisições do Recinto': 'Logística em Feira',
+};
+
+export function normalizeCapaGroup(group) {
+  return QI_CAPA_LEGACY_GROUPS[group] || group;
+}
+
+// Uma tarefa corresponde a uma alínea-padrão pelo id, pelo título atual ou por um título antigo.
+export function taskMatchesCapaDef(task, def) {
+  if (!task || !def) return false;
+  if (task.qiCapaId) return task.qiCapaId === def.id;
+  const title = String(task.title || '');
+  return title === def.label || (QI_CAPA_LEGACY_LABELS[def.id] || []).includes(title);
+}
+
+// Título a mostrar: se a tarefa ainda tem o título antigo da alínea, mostra o novo.
+export function capaDisplayLabel(task, def) {
+  const title = String(task?.title || '');
+  if (!title) return def?.label || '';
+  if (def && (QI_CAPA_LEGACY_LABELS[def.id] || []).includes(title)) return def.label;
+  return title;
+}
 
 export const PLATE_REMINDER_CAPA_ID = 'truck_plate_driver';
 const PLATE_PREFIX = 'Pedir matrícula do reboque e contacto do motorista';
@@ -144,7 +172,7 @@ export async function completeCapaItem({ fairId, capaId, api }) {
   const def = QI_CAPA_ITEMS.find((x) => x.id === capaId);
   if (!def || !fairId) return null;
   const tasks = (await api('/records/task?fairId=' + encodeURIComponent(fairId)))?.items || [];
-  const t = tasks.find((x) => !x.archived && (x.qiCapaId === def.id || x.title === def.label));
+  const t = tasks.find((x) => !x.archived && taskMatchesCapaDef(x, def));
   if (t && ['Concluído', 'Não aplicável'].includes(t.state)) return t;
   const done = { state: 'Concluído', completedAt: new Date().toISOString(), qiCapaId: def.id };
   if (t)
@@ -176,8 +204,10 @@ export async function syncTransportRemoval({ fairId, api }) {
     if (t.qiCapaId === PLATE_REMINDER_CAPA_ID || String(t.title || '').startsWith(PLATE_PREFIX)) {
       ops.push(api('/records/task/' + encodeURIComponent(t.id), { method: 'DELETE' }).catch(() => {}));
     } else if (
-      t.qiCapaId === 'truck_contract' ||
-      t.title === 'Contratação e adjudicação de Camião efetuada'
+      taskMatchesCapaDef(
+        t,
+        QI_CAPA_ITEMS.find((x) => x.id === 'truck_contract'),
+      )
     ) {
       if (t.state === 'Concluído') {
         ops.push(

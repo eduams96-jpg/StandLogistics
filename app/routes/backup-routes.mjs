@@ -1,5 +1,9 @@
+import fs from 'node:fs';
 import path from 'node:path';
+import { randomBytes } from 'node:crypto';
+import { crc32File, streamZipFiles } from '../zip-stream.mjs';
 import {
+  BACKUP_DIR,
   db,
   parse,
   audit,
@@ -13,8 +17,58 @@ import {
 import { dataHealthReport, analyticsReport } from '../intelligence.mjs';
 import { attachmentRow } from '../attachment-helpers.mjs';
 
+// Ficheiros de uma pasta de backup (base de dados + anexos + backup.json) para o ZIP de exportação.
+async function backupZipEntries(name) {
+  const root = path.join(BACKUP_DIR, name);
+  const out = [];
+  const walk = async (dir, rel) => {
+    for (const d of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, d.name),
+        relName = rel ? `${rel}/${d.name}` : d.name;
+      if (d.isDirectory()) await walk(full, relName);
+      else if (d.isFile())
+        out.push({
+          name: `${name}/${relName}`,
+          full,
+          size: fs.statSync(full).size,
+          crc: await crc32File(full),
+        });
+    }
+  };
+  await walk(root, '');
+  return out;
+}
+
 export async function handleBackupRoutes(ctx, { req, res, url, p, method }) {
-  const { jsonRes, bad, readJson, auth, requireAdmin, requireLocalInDesktop } = ctx;
+  const { jsonRes, bad, readJson, auth, requireAdmin, requireLocalInDesktop, downloadTickets } = ctx;
+  // Exportar um backup (ZIP) para guardar onde se quiser: pen, NAS, nuvem.
+  if (p === '/api/backup/download-ticket' && method === 'POST') {
+    const u = auth(req, res);
+    if (!u) return;
+    if (!requireAdmin(u, res)) return;
+    const b = await readJson(req);
+    const name = String(b.name || '');
+    if (!listBackups().some((x) => x.name === name)) return bad(res, 404, 'backup_not_found');
+    const ticket = randomBytes(24).toString('hex');
+    downloadTickets.set(ticket, {
+      kind: 'backup',
+      payload: { name },
+      userId: u.id,
+      expiresAt: Date.now() + 60000,
+    });
+    return jsonRes(res, 200, { ok: true, ticket, expiresIn: 60 });
+  }
+  if (p === '/api/backup/download' && method === 'GET') {
+    const ticket = String(url.searchParams.get('ticket') || ''),
+      entry = downloadTickets.get(ticket);
+    if (!entry || entry.kind !== 'backup' || entry.expiresAt < Date.now())
+      return bad(res, 404, 'download_ticket_invalid');
+    downloadTickets.delete(ticket);
+    const name = entry.payload.name;
+    if (!listBackups().some((x) => x.name === name)) return bad(res, 404, 'backup_not_found');
+    const entries = await backupZipEntries(name);
+    return streamZipFiles(res, entries, `StandLogistics-backup-${name.slice(0, 19)}.zip`);
+  }
   if (p === '/api/backup' && method === 'POST') {
     const u = auth(req, res);
     if (!u) return;

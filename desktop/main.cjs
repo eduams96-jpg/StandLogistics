@@ -416,30 +416,28 @@ async function createWindow() {
     mainWindow.focus();
   });
   mainWindow.webContents.once('did-finish-load', () => {
-    const p = paths(),
-      pkg = readPackage();
     try {
-      fs.writeFileSync(
-        p.ready,
-        JSON.stringify(
-          {
-            ok: true,
-            version: pkg.version,
-            pid: process.pid,
-            port: backendPort,
-            at: new Date().toISOString(),
-          },
-          null,
-          2,
-        ),
-      );
+      const pkg = writeReadySignal();
+      log(`Janela pronta · v${pkg.version}`);
     } catch (e) {
       log('Não foi possível confirmar o arranque: ' + e.message);
       return showFatal(e);
     }
-    log(`Janela pronta · v${pkg.version}`);
   });
   mainWindow.loadURL(`http://127.0.0.1:${backendPort}`);
+}
+// Sinal de arranque saudável lido pelo atalho (/start) e pelo atualizador.
+function writeReadySignal() {
+  const pkg = readPackage();
+  fs.writeFileSync(
+    paths().ready,
+    JSON.stringify(
+      { ok: true, version: pkg.version, pid: process.pid, port: backendPort, at: new Date().toISOString() },
+      null,
+      2,
+    ),
+  );
+  return pkg;
 }
 function showFatal(error) {
   const p = paths();
@@ -476,6 +474,22 @@ ipcMain.handle('desktop:open-external', (_e, url) =>
   safeExternal(url) ? shell.openExternal(url) : Promise.reject(new Error('blocked_url')),
 );
 ipcMain.handle('desktop:show-login-file', () => shell.showItemInFolder(paths().login));
+// Rascunho de e-mail (.eml com X-Unsent) gerado pela app: grava numa pasta temporária e abre no programa de e-mail.
+ipcMain.handle('desktop:open-email-draft', async (_e, eml, filename) => {
+  if (typeof eml !== 'string' || !eml || eml.length > 15 * 1024 * 1024) throw new Error('invalid_eml');
+  const base =
+    path
+      .basename(String(filename || 'Email'))
+      .replace(/\.eml$/i, '')
+      .replace(/[<>:"/\\|?*\x00-\x1f]/g, '_')
+      .slice(0, 120) || 'Email';
+  const dir = fs.mkdtempSync(path.join(app.getPath('temp'), 'stand-logistics-mail-'));
+  const file = path.join(dir, `${base}.eml`);
+  fs.writeFileSync(file, eml, 'utf8');
+  const err = await shell.openPath(file);
+  if (err) throw new Error(err);
+  return true;
+});
 // Abre um anexo no programa predefinido do Windows (PDF, imagem, DWG…): só aceita URLs de download do próprio servidor local.
 ipcMain.handle(
   'desktop:open-attachment',
@@ -525,6 +539,13 @@ function registerAppLifecycle() {
       if (mainWindow.isMinimized()) mainWindow.restore();
       mainWindow.show();
       mainWindow.focus();
+      // O atalho apaga o sinal e espera por um novo: com o programa já aberto, confirma-o aqui
+      // (antes dava «não confirmou um arranque saudável em 45 segundos»).
+      try {
+        if (backendPort) writeReadySignal();
+      } catch (e) {
+        log('Não foi possível confirmar o arranque (segunda instância): ' + e.message);
+      }
       try {
         mainWindow.webContents.reloadIgnoringCache();
       } catch {}

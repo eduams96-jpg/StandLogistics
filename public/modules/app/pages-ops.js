@@ -306,6 +306,9 @@ function controlWorkbookPage() {
     file64,
     downloadText,
     csvCell,
+    modal,
+    closeModal,
+    records,
     getUser: () => user,
   }));
 }

@@ -268,6 +268,12 @@ export function createFairDetail(ctx, h) {
       </div>
       <aside class="fair-workspace-rail">
         ${statusPanelHtml(fst, { esc, fmtDate })}
+        ${
+          f.notes
+            ? `<section class="card fair-notes-card" id="fairNotesCard"><h4>📝 Notas da Feira</h4>` +
+              `<div class="fair-notes-text">${esc(f.notes)}</div></section>`
+            : ''
+        }
         <div class="fair-detail-tools">${fairReviewNavHtml(fairReview, { esc })}<div
           class="fair-linked-actions"><button class="btn" id="fairOpenPlanning">Planeamento</button><button
           class="btn" id="fairOpenFinanceTop">Dinheiro</button><button

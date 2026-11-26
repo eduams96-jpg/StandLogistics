@@ -124,7 +124,8 @@ export function createTodayPage(ctx) {
       `Operações em massa</button><button class="btn primary" id="todayQuick">＋ Registo rápido</button>` +
       `<div class="today-switch"><button class="${todayHorizon === 1 ? 'active' : ''}" data-horizon="1">` +
       `Hoje</button><button class="${todayHorizon === 3 ? 'active' : ''}" data-horizon="3">3 dias</button>` +
-      `<button class="${todayHorizon === 7 ? 'active' : ''}" data-horizon="7">7 dias</button></div></div></div>
+      `<button class="${todayHorizon === 7 ? 'active' : ''}" data-horizon="7">7 dias</button>` +
+      `<button class="${todayHorizon === 30 ? 'active' : ''}" data-horizon="30">30 dias</button></div></div></div>
     <div class="today-summary-bar">
       <button type="button" class="today-stat-link today-kpi-action" data-today-route="fairs">
         <span class="today-stat-label">Feiras hoje</span>
@@ -230,7 +231,7 @@ export function createTodayPage(ctx) {
         <section class="today-table-card" id="todayNotesCard">
           <div class="today-table-head">
             <div>
-              <h4>📝 Notas & Apontamentos</h4>
+              <h4>📝 Bloco de Notas</h4>
               <small>${__pl(todayNotes.length, 'nota ativa', 'notas ativas')}</small>
             </div>
             <div class="actions compact">

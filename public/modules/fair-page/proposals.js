@@ -48,7 +48,7 @@ export function generateProcessDeliverySheetHtml({ fair = {}, team = [], workers
     </div>
     <div style="text-align:right">
       <div style="font-weight:700;font-size:13px">${new Date().toLocaleDateString('pt-PT')}</div>
-      <small style="color:#64748b">Controlo de Saída de Obra</small>
+      
     </div>
   </div>
 

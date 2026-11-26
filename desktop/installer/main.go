@@ -690,22 +690,21 @@ func startInstalled(dir, data string) error {
 		return e
 	}
 	exe := filepath.Join(dir, "Stand Logistics.exe")
-	quote := func(s string) string { return "'" + strings.ReplaceAll(s, "'", "''") + "'" }
 	started := time.Now().UTC()
 	ready := filepath.Join(data, "desktop-ready.json")
 	_ = os.Remove(ready)
-	if runtime.GOOS == "windows" {
-		script := "Start-Process -FilePath " + quote(exe) + " -WorkingDirectory " + quote(dir) + " -WindowStyle Hidden -ErrorAction Stop | Out-Null"
-		if e := powershell(script); e != nil {
-			return e
-		}
-	} else {
-		cmd := exec.Command(exe)
-		cmd.Dir = dir
-		if e := cmd.Start(); e != nil {
-			return e
+	// Arranque direto (sem PowerShell): o programa é uma aplicação de janelas, por isso não abre consola.
+	cmd := exec.Command(exe)
+	cmd.Dir = dir
+	for _, entry := range os.Environ() {
+		if !strings.EqualFold(strings.SplitN(entry, "=", 2)[0], "ELECTRON_RUN_AS_NODE") {
+			cmd.Env = append(cmd.Env, entry)
 		}
 	}
+	if e := cmd.Start(); e != nil {
+		return e
+	}
+	_ = cmd.Process.Release()
 	until := time.Now().Add(45 * time.Second)
 	for time.Now().Before(until) {
 		b, e := os.ReadFile(ready)

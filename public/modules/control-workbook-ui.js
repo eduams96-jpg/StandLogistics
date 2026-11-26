@@ -14,6 +14,8 @@ const TABS = {
   quotes: { icon: '🚛', label: 'Transportes' },
 };
 const KINDS = ['Passageiro', 'Camião', 'Carrinha'];
+// Pagamentos inseridos à mão (ou importados do Excel) — os da app têm id «inv:…» ou «cost:…».
+const isManualPayment = (row) => !/^(inv|cost):/.test(String(row?.id || ''));
 
 function localToday() {
   return new Intl.DateTimeFormat('sv-SE').format(new Date());
@@ -24,8 +26,23 @@ function printDatePt() {
 }
 
 export function createControlWorkbookPage(ctx) {
-  const { $, $$, api, esc, euro, fmtDate, toast, downloadText, csvCell, getUser } = ctx;
+  const {
+    $,
+    $$,
+    api,
+    esc,
+    euro,
+    fmtDate,
+    toast,
+    downloadText,
+    csvCell,
+    getUser,
+    modal,
+    closeModal,
+    records,
+  } = ctx;
   const state = {
+    appPayments: false,
     active: 'agenda',
     data: null,
     busy: false,
@@ -51,6 +68,7 @@ export function createControlWorkbookPage(ctx) {
           (!state.fair || row.fairName === state.fair) &&
           (state.active !== 'agenda' || !state.kind || row.kind === state.kind) &&
           (!state.onlyPending || state.active !== 'payments' || row.status === 'Pendente') &&
+          (state.active !== 'payments' || state.appPayments || isManualPayment(row)) &&
           [
             row.fairName,
             summary(row),
@@ -120,14 +138,15 @@ export function createControlWorkbookPage(ctx) {
       ];
     } else if (state.active === 'payments') {
       table = [
-        ['Vencimento', 'Feira', 'Serviço / Fornecedor', 'Valor', 'Estado', 'Notas'],
+        ['Feira', 'Serviço', 'Valor', 'Data Limite', 'Dados Pagamento', 'Observações', 'Estado'],
         ...rows.map((r) => [
-          r.dueDate || '',
           r.fairName || '',
           summary(r),
           r.amount ?? '',
-          r.status || 'Por confirmar',
+          r.dueDate || '',
+          r.paymentDetails || '',
           r.notes || '',
+          r.status || 'Por confirmar',
         ]),
       ];
     } else {
@@ -190,7 +209,9 @@ export function createControlWorkbookPage(ctx) {
 
     const counts = {
       agenda: (state.data?.agenda || []).filter((r) => !r.hidden).length,
-      payments: (state.data?.payments || []).filter((r) => !r.hidden).length,
+      payments: (state.data?.payments || []).filter(
+        (r) => !r.hidden && (state.appPayments || isManualPayment(r)),
+      ).length,
       quotes: (state.data?.quotes || []).filter((r) => !r.hidden).length,
     };
 
@@ -217,7 +238,10 @@ export function createControlWorkbookPage(ctx) {
       state.active === 'payments'
         ? `<label class="ctrl-check"><input type="checkbox" id="controlOnlyPending" ${
             state.onlyPending ? 'checked' : ''
-          }> Só pendentes</label>`
+          }> Só pendentes</label>` +
+          `<label class="ctrl-check" title="Faturas e adjudicações registadas nas Feiras"><input type="checkbox" id="controlAppPayments" ${
+            state.appPayments ? 'checked' : ''
+          }> Incluir faturas/adjudicações da app</label>`
         : '';
 
     const emptyHtml =
@@ -227,7 +251,7 @@ export function createControlWorkbookPage(ctx) {
             state.active === 'agenda'
               ? 'Os voos, alugueres de viatura, cargas/descargas de camiões e carrinhas registados nas Feiras aparecem automaticamente aqui.'
               : state.active === 'payments'
-                ? 'As faturas e adjudicações financeiras registadas nas Feiras aparecem automaticamente neste mapa.'
+                ? 'Usa «+ Pagamento» para registar um pagamento pendente (Feira, Serviço, Valor, Data limite, Dados de pagamento e Observações).'
                 : 'As cotações de frete e camiões adjudicados aparecem automaticamente comparados por Feira e Transportadora.'
           }</p></div>`
         : '';
@@ -242,7 +266,10 @@ export function createControlWorkbookPage(ctx) {
       `<div class="page-head ctrl-page-head"><div><h3>📋 Controlo de feiras</h3>` +
       `<p>Mapas automáticos de viagens, cargas/descargas de camiões, pagamentos e fretes prontos para afixar.</p></div>` +
       `<div class="actions">` +
-      `<button type="button" class="btn primary" id="controlPrintBtn" ${!rows.length ? 'disabled' : ''}>🖨️ Imprimir Mapa</button>` +
+      (state.active === 'payments' && canEdit
+        ? `<button type="button" class="btn primary" id="controlNewPayment">+ Pagamento</button>`
+        : '') +
+      `<button type="button" class="btn ${state.active === 'payments' && canEdit ? '' : 'primary'}" id="controlPrintBtn" ${!rows.length ? 'disabled' : ''}>🖨️ Imprimir Mapa</button>` +
       `<button type="button" class="btn" id="controlExportCsv" ${!rows.length ? 'disabled' : ''}>Exportar CSV</button>` +
       `</div></div>` +
       `${state.error ? `<div class="issue error" role="alert">${esc(state.error)}</div>` : ''}` +
@@ -310,7 +337,84 @@ export function createControlWorkbookPage(ctx) {
     }
   }
 
+  async function openPaymentForm(row = null) {
+    const fairs = (await records('fair').catch(() => [])).filter((f) => !f.archived);
+    const v = row || { status: 'Pendente' };
+    const known = fairs.some((f) => String(f.id) === String(v.fairId || ''));
+    const fairOptions =
+      `<option value="">Escolher Feira…</option>` +
+      fairs
+        .map(
+          (f) =>
+            `<option value="${esc(f.id)}" ${String(f.id) === String(v.fairId || '') ? 'selected' : ''}>${esc(f.name)}</option>`,
+        )
+        .join('') +
+      (!known && v.fairName ? `<option value="" selected>${esc(v.fairName)}</option>` : '');
+    modal(
+      `<div class="modal-head"><h3>${row ? 'Editar pagamento' : 'Novo pagamento pendente'}</h3>` +
+        `<button class="btn" data-close>Fechar</button></div>` +
+        `<form id="ctrlPayForm" class="form" autocomplete="off">` +
+        `<label>Feira<select id="cpFair">${fairOptions}</select></label>` +
+        `<label>Serviço<input id="cpService" value="${esc(v.service || v.subject || '')}" required placeholder="Ex.: Eletricidade do stand"></label>` +
+        `<label>Valor (€)<input id="cpAmount" inputmode="decimal" value="${esc(v.amount ?? '')}" placeholder="0,00"></label>` +
+        `<label>Data Limite<input id="cpDue" type="date" value="${esc(v.dueDate || '')}"></label>` +
+        `<label class="full">Dados Pagamento<textarea id="cpDetails" rows="2" placeholder="IBAN, referência MB, entidade...">${esc(v.paymentDetails || '')}</textarea></label>` +
+        `<label class="full">Observações<textarea id="cpNotes" rows="2">${esc(v.notes || '')}</textarea></label>` +
+        `<label>Estado<select id="cpStatus">${['Pendente', 'Por confirmar', 'Pago', 'Cancelado']
+          .map((s) => `<option ${s === (v.status || 'Pendente') ? 'selected' : ''}>${s}</option>`)
+          .join('')}</select></label>` +
+        `<div class="modal-actions full"><button type="button" class="btn" data-close>Cancelar</button>` +
+        `<button class="btn primary">Guardar</button></div></form>`,
+    );
+    const form = $('#ctrlPayForm');
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const fairSel = $('#cpFair');
+      const json = {
+        fairId: fairSel.value,
+        fairName: fairSel.value ? '' : row?.fairName || '',
+        service: $('#cpService').value,
+        amount: $('#cpAmount').value,
+        dueDate: $('#cpDue').value,
+        paymentDetails: $('#cpDetails').value,
+        notes: $('#cpNotes').value,
+        status: $('#cpStatus').value,
+      };
+      if (!json.fairId && !json.fairName) return toast('Escolhe a Feira.');
+      try {
+        await api('/control/payments' + (row ? '/' + encodeURIComponent(row.id) : ''), {
+          method: row ? 'PUT' : 'POST',
+          json,
+        });
+        closeModal();
+        state.data = await api('/control');
+        toast(row ? 'Pagamento atualizado.' : 'Pagamento registado.');
+        paint();
+      } catch (err) {
+        toast('Erro: ' + (err?.message || err));
+      }
+    };
+  }
+
   function bindTableEvents() {
+    $$('[data-ctrl-pay-edit]').forEach((btn) => {
+      btn.onclick = () => {
+        const row = (state.data?.payments || []).find((r) => String(r.id) === btn.dataset.ctrlPayEdit);
+        if (row) openPaymentForm(row).catch((e) => setErr(e));
+      };
+    });
+    $$('[data-ctrl-pay-del]').forEach((btn) => {
+      btn.onclick = () => {
+        const row = (state.data?.payments || []).find((r) => String(r.id) === btn.dataset.ctrlPayDel);
+        if (!row || !confirm(`Apagar o pagamento «${summary(row)}» (${row.fairName || 'sem feira'})?`))
+          return;
+        runAction(async () => {
+          await api('/control/payments/' + encodeURIComponent(row.id), { method: 'DELETE' });
+          state.data = await api('/control');
+          toast('Pagamento apagado.');
+        });
+      };
+    });
     $$('[data-ctrl-pay]').forEach((sel) => {
       sel.onchange = () => {
         const payId = sel.dataset.ctrlPay;
@@ -342,6 +446,7 @@ export function createControlWorkbookPage(ctx) {
         state.filter = '';
         state.fair = '';
         state.onlyPending = false;
+        state.appPayments = false;
         state.kind = '';
         paint();
       };
@@ -358,6 +463,15 @@ export function createControlWorkbookPage(ctx) {
       filterEl.oninput = () => {
         state.filter = filterEl.value;
         paintTableOnly();
+      };
+    }
+    const newPayBtn = $('#controlNewPayment');
+    if (newPayBtn) newPayBtn.onclick = () => openPaymentForm().catch((e) => setErr(e));
+    const appPayEl = $('#controlAppPayments');
+    if (appPayEl) {
+      appPayEl.onchange = () => {
+        state.appPayments = appPayEl.checked;
+        paint();
       };
     }
     const pendingEl = $('#controlOnlyPending');

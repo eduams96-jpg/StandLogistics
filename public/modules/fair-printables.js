@@ -449,18 +449,6 @@ export async function openRoomingListModal(fid, stayId = '', fairDataFn, ctx) {
         });
         const div = document.createElement('div');
         div.innerHTML = html;
-        try {
-          await navigator.clipboard.write([
-            new ClipboardItem({
-              'text/html': new Blob([html], { type: 'text/html' }),
-              'text/plain': new Blob([div.innerText], { type: 'text/plain' }),
-            }),
-          ]);
-        } catch {
-          try {
-            await navigator.clipboard.writeText(div.innerText);
-          } catch {}
-        }
         const stay = currentStayId
           ? stays.find((x) => String(x.id) === String(currentStayId))
           : stays.length === 1
@@ -470,8 +458,14 @@ export async function openRoomingListModal(fid, stayId = '', fairDataFn, ctx) {
           stay &&
           (d.suppliers || []).find((x) => String(x.id) === String(stay.supplierId) || x.name === stay.hotel);
         const to = sup?.email || stay?.email || '';
-        location.href = `mailto:${encodeURIComponent(to).replace(/%40/g, '@')}?subject=${encodeURIComponent(roomingEmailSubject(d.fair, stay))}`;
-        toast('E-mail copiado: cola (Ctrl+V) na mensagem nova');
+        const { openEmailDraft } = await import('./email-draft.js');
+        await openEmailDraft({
+          to,
+          subject: roomingEmailSubject(d.fair, stay),
+          html,
+          text: div.innerText,
+          toast,
+        });
       };
     }
     const waBtn = $('#rlWhatsAppBtn');

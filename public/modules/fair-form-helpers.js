@@ -214,14 +214,13 @@ export function comboInputHtml({
   extraValues = [],
   esc = safe,
 } = {}) {
-  const listId = `dl_${category}_${id || Math.random().toString(36).slice(2, 7)}`;
+  // Só a lista própria (combo-dropdown): um <datalist> nativo aparecia por trás a repetir as mesmas opções.
   const items = getDynamicList(category, [value, ...extraValues]);
   return `<div class="combo-field" data-combo-field="${esc(category)}">
-    <input ${id ? `id="${esc(id)}"` : ''} ${dataAttr} list="${esc(listId)}" value="${esc(value || '')}"
+    <input ${id ? `id="${esc(id)}"` : ''} ${dataAttr} value="${esc(value || '')}"
       placeholder="${esc(placeholder || 'Selecionar ou escrever...')}" ${required ? 'required' : ''}
       autocomplete="off">
     <button type="button" class="combo-arrow-btn" data-combo-toggle title="Ver opções disponíveis" tabindex="-1">▾</button>
-    <datalist id="${esc(listId)}">${items.map((x) => `<option value="${esc(x)}"></option>`).join('')}</datalist>
     <div class="combo-dropdown hidden" data-combo-menu>
       ${items.map((x) => `<button type="button" class="combo-option" data-combo-val="${esc(x)}">${esc(x)}</button>`).join('')}
     </div>

@@ -411,7 +411,7 @@ export function createFairListPage(ctx) {
       placeholder: 'Selecionar ou escrever recinto...',
       esc,
     });
-    modal(`<div class="modal-head"><h3>${id ? 'Editar Feira' : 'Nova Feira'}</h3><button class="btn" data-close>Fechar</button></div><form id="fairForm" class="form fair-form">
+    modal(`<div class="modal-head"><h3>${id ? 'Editar Feira' : 'Nova Feira'}</h3><button class="btn" data-close>Fechar</button></div><form id="fairForm" class="form fair-form" autocomplete="off">
     <label class="full">Nome<input id="fName" value="${esc(old.name || '')}" required></label>
     <label>País${coCombo}</label>
     <label>Cidade${ciCombo}</label>

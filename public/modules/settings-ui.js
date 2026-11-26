@@ -169,7 +169,8 @@ export function createSettingsPage(ctx) {
       <section class="card"><div class="card-head"><h4>Backups</h4>${
         user?.role === 'admin'
           ? '<div ' +
-            'class="actions"><button class="btn" id="verifyBackup">Verificar último</button><button class="btn ' +
+            'class="actions"><button class="btn" id="verifyBackup">Verificar último</button>' +
+            '<button class="btn" id="exportBackupNow" title="Cria um backup e descarrega-o num ZIP para guardar numa pen, NAS ou nuvem">⬇ Exportar cópia</button><button class="btn ' +
             'primary" id="backupNow">Criar agora</button></div>'
           : ''
       }</div><p
@@ -194,8 +195,9 @@ export function createSettingsPage(ctx) {
                 `· ${x.healthy === true ? '✓ saudável' : x.healthy === false ? '⚠ atenção' : 'não verificado'}</small>
                 </div>${
                   user?.role === 'admin'
-                    ? `<button class="btn ${i === 0 ? '' : 'danger'}"
-                data-restore-backup="${esc(x.name)}">Restaurar</button>`
+                    ? `<span class="backup-row-actions"><button class="btn" title="Descarregar este backup (ZIP)"
+                data-export-backup="${esc(x.name)}">⬇ Exportar</button><button class="btn ${i === 0 ? '' : 'danger'}"
+                data-restore-backup="${esc(x.name)}">Restaurar</button></span>`
                     : ''
                 }</div>`,
             )
@@ -393,6 +395,33 @@ export function createSettingsPage(ctx) {
         await api('/backup', { method: 'POST' });
         toast('Backup criado');
         renderSettings();
+      };
+    const exportBackup = async (name) => {
+      try {
+        const r = await api('/backup/download-ticket', { method: 'POST', json: { name } });
+        const a = document.createElement('a');
+        a.href = `/api/backup/download?ticket=${encodeURIComponent(r.ticket)}`;
+        a.rel = 'noopener';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        toast('A descarregar o backup (ZIP): escolhe onde o guardar.');
+      } catch (e) {
+        toast('Erro ao exportar o backup: ' + (e?.message || e));
+      }
+    };
+    $$('[data-export-backup]').forEach((b) => (b.onclick = () => exportBackup(b.dataset.exportBackup)));
+    if ($('#exportBackupNow'))
+      $('#exportBackupNow').onclick = async () => {
+        toast('A criar backup…');
+        try {
+          await api('/backup', { method: 'POST' });
+          const list = await api('/backups');
+          const newest = list.items?.[0]?.name;
+          if (newest) await exportBackup(newest);
+        } catch (e) {
+          toast('Erro ao criar o backup: ' + (e?.message || e));
+        }
       };
     if ($('#verifyBackup'))
       $('#verifyBackup').onclick = async () => {

@@ -1,11 +1,13 @@
-import { QI_CAPA_ITEMS } from '../capa-tasks.js';
+import { QI_CAPA_ITEMS, taskMatchesCapaDef, capaDisplayLabel, normalizeCapaGroup } from '../capa-tasks.js';
 
 export const QI_CAPA_GROUPS = [
   'Documentação',
-  'Camiões & Logística',
-  'Requisições do Recinto',
+  'Camiões',
+  'Logística em Feira',
   'Equipamentos',
   'Passes & Acessos',
+  'Viagens – Hotel – Mobilidade',
+  'Vários',
   'Outros Pontos Operacionais',
 ];
 
@@ -18,15 +20,17 @@ export function buildUnifiedCapaModel(fair = {}, tasks = [], requirements = []) 
 
   for (const def of QI_CAPA_ITEMS) {
     if (removedIds.has(def.id)) continue;
-    const t = (tasks || []).find((x) => !x.archived && (x.qiCapaId === def.id || x.title === def.label));
+    const t = (tasks || []).find(
+      (x) => !x.archived && !usedTaskIds.has(String(x.id)) && taskMatchesCapaDef(x, def),
+    );
     if (t) usedTaskIds.add(String(t.id));
     rows.push({
       key: t ? `task:${t.id}` : `def:${def.id}`,
       qiCapaId: def.id,
       recordType: 'task',
       recordId: t?.id || '',
-      group: t?.group || def.group,
-      label: t?.title || def.label,
+      group: normalizeCapaGroup(t?.group) || def.group,
+      label: t ? capaDisplayLabel(t, def) : def.label,
       state: t?.state || 'Por fazer',
       handledBy: t?.handledBy || 'Nós',
       due: t?.due || '',
@@ -43,7 +47,7 @@ export function buildUnifiedCapaModel(fair = {}, tasks = [], requirements = []) 
       qiCapaId: t.qiCapaId || '',
       recordType: 'task',
       recordId: t.id,
-      group: t.group || 'Outros Pontos Operacionais',
+      group: normalizeCapaGroup(t.group) || 'Outros Pontos Operacionais',
       label: t.title || 'Tarefa',
       state: t.state || 'Por fazer',
       handledBy: t.handledBy || 'Nós',
@@ -61,7 +65,7 @@ export function buildUnifiedCapaModel(fair = {}, tasks = [], requirements = []) 
       qiCapaId: '',
       recordType: 'requirement',
       recordId: r.id,
-      group: r.group || 'Requisições do Recinto',
+      group: normalizeCapaGroup(r.group) || 'Logística em Feira',
       label: r.title || 'Requisito',
       state: r.state || 'Por tratar',
       handledBy: r.handledBy || 'Nós',

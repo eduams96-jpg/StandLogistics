@@ -142,7 +142,7 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
           <div class="qcp-grid-gap6">
             <div class="qcp-grid-gtc-gap8-fs10p5">
               <span>Estado</span>
-              <span>Alínea / Descrição (editável)</span>
+              <span>Alínea / Descrição</span>
               <span>Quem Trata</span>
               <span>Data Limite</span>
               <span>Notas</span>

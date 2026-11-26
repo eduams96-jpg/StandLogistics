@@ -15,7 +15,7 @@ export const titles = {
   subcontractors: 'Subcontratados',
   projects: 'Projetos',
   planning: 'Planeamento',
-  team: 'Equipa & Disponibilidade',
+  team: 'Equipa',
   capacity: 'Capacidade Anual',
   templates: 'Modelos',
   workers: 'Trabalhadores',

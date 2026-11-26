@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { atomicMutation, getRecord, listRecords, upsertRecord } from './db.mjs';
+import { atomicMutation, deleteRecord, getRecord, listRecords, upsertRecord } from './db.mjs';
 import { buildFreightQuotesModel } from '../public/modules/transport/quotes.js';
 import { readControlWorkbook } from './control-xlsx.mjs';
 
@@ -237,6 +237,59 @@ export function setControlStatus(id, status, userId) {
   const row = getRecord(CONTROL_TYPES.payments, rawId);
   if (!row) throw new Error('Registo de pagamento inexistente.');
   return upsertRecord(CONTROL_TYPES.payments, { ...row, status }, userId, 'set_payment_status');
+}
+
+// Pagamento pendente inserido à mão no Controlo: Feira · Serviço · Valor · Data limite · Dados pagamento · Observações.
+export function saveManualPayment(id, body = {}, userId = null) {
+  const text = (v, max = 2000) =>
+    String(v ?? '')
+      .trim()
+      .slice(0, max);
+  const fairId = text(body.fairId, 80);
+  const fair = fairId ? getRecord('fair', fairId) : null;
+  if (fairId && !fair) throw new Error('Feira inexistente.');
+  const fairName = fair?.name || text(body.fairName, 200);
+  const service = text(body.service, 300);
+  if (!fairName) throw new Error('Indica a Feira.');
+  if (!service) throw new Error('Indica o Serviço.');
+  const rawAmount = String(body.amount ?? '')
+    .replace(/\s/g, '')
+    .replace(',', '.');
+  const value = rawAmount === '' ? null : Number(rawAmount);
+  if (value !== null && !Number.isFinite(value)) throw new Error('Valor inválido.');
+  const dueDate = text(body.dueDate, 10);
+  if (dueDate && !/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) throw new Error('Data limite inválida.');
+  const status = text(body.status, 30) || 'Pendente';
+  if (!PAYMENT_STATUSES.has(status)) throw new Error('Estado de pagamento inválido.');
+  let base = { group: 'payments', sheet: 'Manual', manual: true };
+  if (id) {
+    const row = getRecord(CONTROL_TYPES.payments, String(id));
+    if (!row) throw new Error('Registo de pagamento inexistente.');
+    base = row;
+  }
+  return upsertRecord(
+    CONTROL_TYPES.payments,
+    {
+      ...base,
+      fairId: fair?.id || '',
+      fairName,
+      service,
+      amount: value,
+      dueDate,
+      paymentDetails: text(body.paymentDetails),
+      notes: text(body.notes),
+      status,
+      issue: '',
+    },
+    userId,
+    id ? 'update_manual_payment' : 'create_manual_payment',
+  );
+}
+
+export function deleteManualPayment(id, userId = null) {
+  const row = getRecord(CONTROL_TYPES.payments, String(id || ''));
+  if (!row) throw new Error('Registo de pagamento inexistente.');
+  return deleteRecord(CONTROL_TYPES.payments, row.id, userId);
 }
 
 export function controlWorkspace(canSeePaymentDetails) {

@@ -873,3 +873,20 @@ span.fair-state-pill.tone-closed {
   flex-wrap: wrap;
   margin: 0 0 10px;
 }
+.fair-notes-card {
+  margin-top: 10px;
+  padding: 12px 14px;
+}
+.fair-notes-card h4 {
+  margin: 0 0 6px;
+  font-size: 13px;
+}
+.fair-notes-text {
+  white-space: pre-line;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--sl-text, #0f172a);
+  max-height: 220px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}

@@ -194,12 +194,12 @@ nav button:hover svg.nav-ico {
   color: var(--sl-text);
 }
 
-.nav-collapsed nav button {
+.nav-collapsed #nav button {
   justify-content: center;
   padding: 8px;
 }
 
-.nav-collapsed nav button span:not(.nav-badge) {
+.nav-collapsed #nav button span:not(.nav-badge) {
   display: none;
 }
 

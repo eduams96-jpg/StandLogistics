@@ -46,6 +46,7 @@ a.fap-call{
 .fairs-kpi-btn.kpi-prep{border-top:3px solid #f59e0b}
 .fairs-kpi-btn.kpi-course{border-top:3px solid #16a34a}
 .fairs-kpi-btn.kpi-closed{border-top:3px solid #64748b}
+.fairs-kpi-btn.kpi-critical{border-top:3px solid #dc2626}
 .fairs-kpi-btn:hover{border-color:#93c5fd;box-shadow:0 4px 12px rgba(37,99,235,.08)}
 .fairs-kpi-btn.active{border-color:#2563eb;box-shadow:0 0 0 2px rgba(37,99,235,.15)}
 .fairs-shortcuts-bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;background:var(--sl-surface-soft,#f8fafc);border:1px solid var(--sl-border,#e2e8f0);border-radius:10px;margin:0 0 12px}

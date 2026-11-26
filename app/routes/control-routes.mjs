@@ -5,7 +5,14 @@ import {
   setEditionClosed,
 } from '../operations-editions.mjs';
 import { budgetWorkbook } from '../edition-xlsx.mjs';
-import { controlWorkspace, importControl, previewControl, setControlStatus } from '../control-workbook.mjs';
+import {
+  controlWorkspace,
+  deleteManualPayment,
+  importControl,
+  previewControl,
+  saveManualPayment,
+  setControlStatus,
+} from '../control-workbook.mjs';
 
 const MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
@@ -19,7 +26,13 @@ export async function handleControlRoutes(ctx, { req, res, url, p, method }) {
   const preview = p === '/api/control/preview' && method === 'POST';
   const importing = p === '/api/control/import' && method === 'POST';
   const payment = method === 'PATCH' && /^\/api\/control\/payments\/([^/]+)$/.exec(p);
+  const manualCreate = method === 'POST' && p === '/api/control/payments';
+  const manualEdit = method === 'PUT' && /^\/api\/control\/payments\/([^/]+)$/.exec(p);
+  const manualDelete = method === 'DELETE' && /^\/api\/control\/payments\/([^/]+)$/.exec(p);
   if (
+    !manualCreate &&
+    !manualEdit &&
+    !manualDelete &&
     !closing &&
     !edition &&
     !unlink &&
@@ -48,7 +61,18 @@ export async function handleControlRoutes(ctx, { req, res, url, p, method }) {
         'Cache-Control': 'no-store',
       });
     }
+    if (manualDelete)
+      return jsonRes(res, 200, {
+        ok: true,
+        item: deleteManualPayment(decodeURIComponent(manualDelete[1]), user.id),
+      });
     const body = await readJson(req, 8 * 1024 * 1024);
+    if (manualCreate) return jsonRes(res, 200, { ok: true, item: saveManualPayment('', body, user.id) });
+    if (manualEdit)
+      return jsonRes(res, 200, {
+        ok: true,
+        item: saveManualPayment(decodeURIComponent(manualEdit[1]), body, user.id),
+      });
     if (closing)
       return jsonRes(res, 200, { ok: true, item: setEditionClosed(body.fairId, body.closed, user.id) });
     if (edition)

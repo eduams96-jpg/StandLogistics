@@ -1,0 +1,34 @@
+Stand Logistics v0.91.0 Desktop — Notas da Versão (feedback de utilização, bloco A)
+
+1. Capa da Feira e Folha de Entrega de Processo:
+   • Nomes mais curtos: «Pedido de Antecipação», «Adjudicação de transporte», «Carga nas nossas instalações de Lousada», «Descarga nas nossas instalações», «Requisição de Empilhador / Armazenamento / Eletricidade / Pontos de Suspensão», «Levantamento do manual lift», «Passes de Estacionamento».
+   • Grupos renomeados: «Camiões» e «Logística em Feira».
+   • Novo grupo «Viagens – Hotel – Mobilidade» (Marcação Viagens / Hotel / Rent a Car para Funcionários, Direção e Gráficos).
+   • Novo grupo «Vários» (Criação pasta / ficheiros para o embalamento apontar as paletes; Amostras dos clientes).
+   • Tarefas já criadas com os nomes antigos passam a mostrar os novos.
+   • Retirados «Controlo de Saída de Obra» (Folha de Entrega) e «(editável)» (Capa).
+
+2. Preparar:
+   • «Equipa & Disponibilidade» passa a «Equipa»; cartão «Críticos / indisponíveis» com borda vermelha; colunas da tabela alinhadas com o cabeçalho.
+   • Planeamento: Antecipação em azul claro, Montagem em azul escuro, Feira em verde e Desmontagem em vermelho; tarefas no mapa com a feira entre parênteses.
+
+3. Hoje, Notas e Projetos:
+   • Agenda com «30 dias».
+   • «Bloco de Notas» (sem «& Apontamentos»): lista de notas mais larga, campo de texto mais pequeno e botão «Imprimir resumo».
+   • Botão «+ Projeto» alinhado com «Por Feira» / «Por Cliente».
+
+4. Controlo — Pagamentos Pendentes:
+   • Botão «+ Pagamento» para registar à mão: Feira, Serviço, Valor, Data Limite, Dados Pagamento e Observações (editar e apagar em cada linha).
+   • As faturas/adjudicações da app só aparecem se ligares «Incluir faturas/adjudicações da app».
+
+5. Feiras:
+   • As notas escritas ao criar/editar a feira aparecem na página da feira («Notas da Feira»).
+   • Nova Feira: já não aparece uma lista por trás dos campos País / Cidade / Recinto / Morada.
+   • Ao recolher a barra lateral com uma feira aberta, já não fica uma faixa branca a tapar o ecrã.
+
+6. E-mail:
+   • «Abrir e-mail» (adjudicação de transporte e rooming list) abre um rascunho completo no programa de e-mail, com texto, tabela e logótipo — já não é preciso colar.
+
+7. Sistema:
+   • Backups: botão «Exportar cópia» e «Exportar» em cada backup — descarrega um ZIP para guardar numa pen, NAS ou nuvem.
+   • Abrir o programa quando já está aberto deixa de dar «Programa não confirmou um arranque saudável em 45 segundos».

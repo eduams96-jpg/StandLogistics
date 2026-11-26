@@ -15,6 +15,7 @@ import {
 import { buildAdjudicationEml, emlFilename } from './adjudication-eml.js';
 import { readEmailSignature } from '../email-signature.js';
 import { openPrintableHtmlWindow } from '../money/export.js';
+import { openEmailDraft } from '../email-draft.js';
 
 let cachedLogoDataUri = '';
 let logoFetchPromise = null;
@@ -307,9 +308,18 @@ pequeno e cinzento (aviso legal).</small></details>
         $('#adjMailBtn').textContent = '✉️ Abrir e-mail';
       }
       await save();
-      await copyEmail();
-      location.href = `mailto:${encodeURIComponent(to).replace(/%40/g, '@')}?subject=${encodeURIComponent(subject)}`;
-      toast('O corpo do e-mail está copiado: cola (Ctrl+V) na mensagem nova');
+      if (!logoSrc) {
+        const uri = await ensureCompanyLogoDataUri();
+        if (uri) logoSrc = uri;
+      }
+      await openEmailDraft({
+        to,
+        subject,
+        html: outlookHtml(),
+        text: $('#adjEmailPreview').innerText,
+        logoDataUri: logoSrc,
+        toast,
+      });
     };
     $('#adjPrintBtn').onclick = () => {
       read();

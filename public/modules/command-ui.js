@@ -363,7 +363,7 @@ export function createCommandUi(ctx) {
         },
         { label: 'Feiras', terms: 'feiras operacao eventos', run: () => go('fairs') },
         {
-          label: 'Equipa & Disponibilidade',
+          label: 'Equipa',
           terms: 'equipa trabalhadores disponibilidade conflitos',
           run: () => go('team'),
         },
