@@ -1,4 +1,5 @@
 import { __pl } from './fair-page/pl.js';
+import { buildControlWallHtml } from './control-wall-html.js';
 
 const STATUSES = ['Por confirmar', 'Pendente', 'Pago', 'Cancelado'];
 
@@ -270,27 +271,9 @@ export function renderMainTableHtml(state, rows, today, { esc, euro, fmtDate, ca
   return renderAgendaWallHtml(rows, { esc, fmtDate });
 }
 
-export function openControlWallPrint({
-  state,
-  rows,
-  tabLabel,
-  todayIso,
-  printedAt,
-  esc,
-  euro,
-  fmtDate,
-  toast,
-}) {
-  const contentHtml = renderMainTableHtml(state, rows, todayIso, {
-    esc,
-    euro,
-    fmtDate,
-    canEdit: false,
-  });
-  const w = window.open('about:blank', '_blank');
-  if (!w) return toast('Permite a abertura de janelas para imprimir o mapa.');
-  // Texto para content: do CSS (rodapé de página): sem aspas, barras nem '<' que fechem o <style>.
-  const cssText = (v) => String(v ?? '').replace(/[\\"<>\n\r]/g, ' ');
+// Mapa de Controlo pronto a imprimir: HTML completo (usado na janela de impressão e no «Guardar PDF» do Desktop).
+export function buildControlWallPage({ state, rows, tabLabel, todayIso, printedAt, esc, euro, fmtDate }) {
+  const contentHtml = renderMainTableHtml(state, rows, todayIso, { esc, euro, fmtDate, canEdit: false });
   const fairSub = state.fair ? ` · Feira: ${esc(state.fair)}` : ' · Todas as Feiras';
   // Pagamentos Pendentes não é para afixação: cabeçalho compacto, sem «Stand Logistics · Todas as Feiras».
   const isPayments = state.active === 'payments';
@@ -302,75 +285,22 @@ export function openControlWallPrint({
       <div><h1>📋 ${esc(tabLabel || 'Controlo Operacional')}</h1><p>Stand Logistics${fairSub} · ${count}</p></div>
       <div class="wall-meta"><b>MAPA PARA AFIXAÇÃO</b><br>Impresso em <b>${printedAt}</b></div>
     </div>`;
-  const barTitle = isPayments ? esc(tabLabel) : `Mapa de Afixação · ${esc(tabLabel)}`;
+  return buildControlWallHtml({
+    title: `Mapa de Controlo · ${esc(tabLabel)}`,
+    barTitle: isPayments ? esc(tabLabel) : `Mapa de Afixação · ${esc(tabLabel)}`,
+    headHtml,
+    contentHtml,
+    tabLabel,
+    printedAt,
+    esc,
+  });
+}
+
+export function openControlWallPrint({ toast, ...opts }) {
+  const w = window.open('about:blank', '_blank');
+  if (!w) return toast('Permite a abertura de janelas para imprimir o mapa.');
   w.document.open();
-  w.document.write(`<!doctype html><html lang="pt"><head><meta charset="utf-8">
-    <title>Mapa de Controlo · ${esc(tabLabel)}</title>
-    <style>
-      body{font:12px "Segoe UI",system-ui,Arial,sans-serif;color:#0f172a;margin:0;padding:22px 26px 46px;background:#fff}
-      .no-print{display:flex;justify-content:space-between;align-items:center;background:#0f172a;color:#fff;padding:10px 16px;border-radius:8px;margin-bottom:16px}
-      .no-print button{background:#2563eb;color:#fff;border:0;padding:8px 16px;border-radius:6px;font-weight:700;cursor:pointer}
-      .wall-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #0f172a;padding-bottom:10px;margin-bottom:14px}
-      .wall-head h1{margin:0 0 3px;font-size:21px;letter-spacing:-.01em}
-      .wall-head p{margin:0;color:#475569;font-size:12px;font-weight:600}
-      .wall-meta{text-align:right;font-size:11.5px}
-      .ctrl-agenda-guide{display:none}
-      .ctrl-board-group,.ctrl-table-card{border:1.5px solid #94a3b8;border-radius:10px;overflow:hidden;margin-bottom:16px}
-      .ctrl-board-banner{display:flex;justify-content:space-between;align-items:center;padding:9px 14px;background:#0f172a;color:#fff}
-      .ctrl-board-banner h4{margin:0;font-size:15px;color:#fff}.ctrl-board-banner small{color:#cbd5e1;font-size:11px}
-      .ctrl-board-counts{display:flex;gap:6px}
-      .ctrl-board-banner,.wall-head{break-after:avoid}
-      table{width:100%;border-collapse:collapse;font-size:11.5px}
-      thead{display:table-header-group}tfoot{display:table-footer-group}tr{break-inside:avoid}
-      th,td{border-bottom:1px solid #cbd5e1;padding:7px 10px;text-align:left;vertical-align:middle}
-      th{background:#f1f5f9;font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:#334155;font-weight:800}
-      .num,.ctrl-amount-col{text-align:right;font-variant-numeric:tabular-nums}
-      .ctrl-wk{display:inline-block;text-transform:uppercase;font-size:9.5px;font-weight:800;color:#64748b;margin-right:5px}
-      .ctrl-kind-pill,.ctrl-op-pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:800;white-space:nowrap}
-      .ctrl-kind-pill.passenger,.ctrl-op-pill.flight-out{background:#e0f2fe;color:#0369a1}
-      .ctrl-op-pill.flight-ret{background:#ede9fe;color:#5b21b6}
-      .ctrl-op-pill.car{background:#fef3c7;color:#b45309}
-      .ctrl-kind-pill.truck,.ctrl-op-pill.truck-load{background:#dbeafe;color:#1e40af}
-      .ctrl-op-pill.truck-unload{background:#dcfce7;color:#166534}
-      .ctrl-kind-pill.van,.ctrl-op-pill.van{background:#ccfbf1;color:#0f766e}
-      .ctrl-plate-badge{font-family:monospace;font-weight:800;background:#0f172a;color:#fff;padding:1px 6px;border-radius:4px;font-size:10.5px}
-      .ctrl-flight-badge{font-weight:800;background:#eff6ff;color:#1d4ed8;padding:1px 6px;border-radius:4px;font-size:10.5px}
-      .ctrl-time-pill,.ctrl-route-chip,.ctrl-luggage-chip,.ctrl-checkin-pill{
-        display:inline-block;margin:2px 4px 0 0;padding:2px 7px;border-radius:5px;
-        background:#f1f5f9;font-size:10.5px;font-weight:700
-      }
-      .ctrl-quote-cell.is-adj{background:#dcfce7;color:#166534;padding:4px 6px;border-radius:6px;border:1px solid #86efac}
-      .ctrl-row-notes{margin:4px 0 0;color:#334155;font-size:11px}
-      .ctrl-pay-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
-      .ctrl-pay-summary>div{border:1px solid #cbd5e1;border-radius:8px;padding:8px 12px;background:#f8fafc}
-      .ctrl-pay-summary span{display:block;font-size:10px;text-transform:uppercase;color:#64748b;font-weight:700}
-      .ctrl-pay-summary b{font-size:15px}
-      .wall-head-compact{padding-bottom:6px;margin-bottom:10px;border-bottom-width:2px}
-      .wall-head-compact h1{font-size:18px}
-      .ctrl-pay-states{display:flex;gap:16px;margin:0 0 10px;font-size:12px;font-weight:700}
-      .ctrl-pay-states b{font-size:13px}
-      .ctrl-due.imp-late{color:#be123c}.ctrl-due.imp-soon{color:#b45309}
-      .ctrl-overdue{background:#ffe4e6;color:#be123c;padding:2px 6px;border-radius:999px;font-size:10px;font-weight:800;margin-left:6px}
-      .wall-footer{
-        position:fixed;left:26px;right:26px;bottom:10px;padding-top:6px;border-top:1px solid #94a3b8;
-        display:flex;justify-content:space-between;font-size:10.5px;font-weight:700;color:#334155;background:#fff
-      }
-      @media print{
-        .no-print,.wall-footer{display:none!important}body{padding:0}
-        .ctrl-board-group,.ctrl-table-card{border-radius:0;overflow:visible}
-        @page{size:A4 landscape;margin:10mm 10mm 14mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-        @page{@bottom-left{content:"Stand Logistics · Mapa Operacional (${cssText(tabLabel)}) · Impresso em ${cssText(printedAt)}";font:700 9px 'Segoe UI',Arial,sans-serif;color:#334155}
-          @bottom-right{content:"Página " counter(page) " de " counter(pages);font:700 9px 'Segoe UI',Arial,sans-serif;color:#334155}}
-      }
-    </style></head><body>
-    <div class="no-print"><b>🗺️ ${barTitle}</b><button type="button" id="pBtn">🖨️ Imprimir / Guardar PDF</button></div>
-    ${headHtml}
-    ${contentHtml}
-    <footer class="wall-footer">
-      <span>Stand Logistics · Mapa Operacional (${esc(tabLabel)})</span>
-      <span>Impresso em ${printedAt}</span>
-    </footer>
-    </body></html>`);
+  w.document.write(buildControlWallPage(opts));
   w.document.close();
   const pBtn = w.document.getElementById('pBtn');
   if (pBtn) pBtn.onclick = () => w.print();

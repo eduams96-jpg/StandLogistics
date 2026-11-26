@@ -6,6 +6,7 @@ import {
   ctrlOverdue as overdue,
   renderMainTableHtml,
   openControlWallPrint,
+  buildControlWallPage,
 } from './control-workbook-views.js';
 
 const TABS = {
@@ -97,18 +98,29 @@ export function createControlWorkbookPage(ctx) {
       .sort((a, b) => dateOf(a).localeCompare(dateOf(b)) || summary(a).localeCompare(summary(b)));
   }
 
-  function openWallPrint(rows) {
-    openControlWallPrint({
-      state,
-      rows,
-      tabLabel: TABS[state.active]?.label || '',
-      todayIso: localToday(),
-      printedAt: printDatePt(),
-      esc,
-      euro,
-      fmtDate,
-      toast,
-    });
+  const wallOpts = (rows) => ({
+    state,
+    rows,
+    tabLabel: TABS[state.active]?.label || '',
+    todayIso: localToday(),
+    printedAt: printDatePt(),
+    esc,
+    euro,
+    fmtDate,
+    toast,
+  });
+  const openWallPrint = (rows) => openControlWallPrint(wallOpts(rows));
+
+  // Desktop: grava o mapa em PDF vetorial (printToPDF) sem passar pela caixa de impressão.
+  async function saveWallPdf(rows) {
+    const opts = wallOpts(rows);
+    const name = `${opts.tabLabel} ${opts.printedAt.replace(/\//g, '-')}.pdf`;
+    try {
+      const res = await window.standDesktop.savePdf(buildControlWallPage(opts), name);
+      if (res?.ok) toast('PDF guardado.');
+    } catch (err) {
+      toast(`Não foi possível guardar o PDF: ${err?.message || err}`);
+    }
   }
 
   function exportCsv(rows) {
@@ -278,6 +290,9 @@ export function createControlWorkbookPage(ctx) {
         ? `<button type="button" class="btn primary" id="controlNewPayment">+ Pagamento</button>`
         : '') +
       `<button type="button" class="btn ${state.active === 'payments' && canEdit ? '' : 'primary'}" id="controlPrintBtn" ${!rows.length ? 'disabled' : ''}>🖨️ Imprimir Mapa</button>` +
+      (window.standDesktop?.savePdf
+        ? `<button type="button" class="btn" id="controlSavePdfBtn" ${!rows.length ? 'disabled' : ''}>📄 Guardar PDF</button>`
+        : '') +
       `<button type="button" class="btn" id="controlExportCsv" ${!rows.length ? 'disabled' : ''}>Exportar CSV</button>` +
       `</div></div>` +
       `${state.error ? `<div class="issue error" role="alert">${esc(state.error)}</div>` : ''}` +
@@ -319,6 +334,8 @@ export function createControlWorkbookPage(ctx) {
     if (csvBtn) csvBtn.disabled = !rows.length;
     const printBtn = $('#controlPrintBtn');
     if (printBtn) printBtn.disabled = !rows.length;
+    const pdfBtn = $('#controlSavePdfBtn');
+    if (pdfBtn) pdfBtn.disabled = !rows.length;
     const emptyHtml =
       state.data && !rows.length ? '<div class="card empty">Sem registos para estes filtros.</div>' : '';
     host.innerHTML = `${renderMainTableHtml(state, rows, today, { esc, euro, fmtDate, canEdit })}${emptyHtml}`;
@@ -326,6 +343,7 @@ export function createControlWorkbookPage(ctx) {
     if (copyBtn) copyBtn.onclick = () => copyAgencies(rows).catch((e) => setErr(e));
     if (csvBtn) csvBtn.onclick = () => exportCsv(rows);
     if (printBtn) printBtn.onclick = () => openWallPrint(rows);
+    if (pdfBtn) pdfBtn.onclick = () => saveWallPdf(rows);
   }
 
   function setErr(err) {
@@ -505,6 +523,8 @@ export function createControlWorkbookPage(ctx) {
     if (csvBtn) csvBtn.onclick = () => exportCsv(rows);
     const printBtn = $('#controlPrintBtn');
     if (printBtn) printBtn.onclick = () => openWallPrint(rows);
+    const pdfBtn = $('#controlSavePdfBtn');
+    if (pdfBtn) pdfBtn.onclick = () => saveWallPdf(rows);
     bindTableEvents();
   }
 

@@ -490,6 +490,47 @@ ipcMain.handle('desktop:open-email-draft', async (_e, eml, filename) => {
   if (err) throw new Error(err);
   return true;
 });
+// «Guardar PDF» do mapa de Controlo: janela oculta com o HTML -> printToPDF (vetorial, com fundos) -> «Guardar como» -> Explorador.
+ipcMain.handle('desktop:save-pdf', async (_e, html, suggestedName) => {
+  if (typeof html !== 'string' || !html || html.length > 15 * 1024 * 1024) throw new Error('invalid_html');
+  const base =
+    path
+      .basename(String(suggestedName || 'Mapa'))
+      .replace(/\.pdf$/i, '')
+      .replace(/[<>:"/\\|?*\x00-\x1f]/g, '_')
+      .slice(0, 120) || 'Mapa';
+  const win = new BrowserWindow({
+    show: false,
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, javascript: false },
+  });
+  let tmpDir = '';
+  try {
+    const dir = fs.mkdtempSync(path.join(app.getPath('temp'), 'stand-logistics-pdf-'));
+    tmpDir = dir;
+    const file = path.join(dir, 'mapa.html');
+    fs.writeFileSync(file, html, 'utf8');
+    await win.loadFile(file);
+    const pdf = await win.webContents.printToPDF({
+      printBackground: true,
+      pageSize: 'A4',
+      landscape: true,
+      preferCSSPageSize: true,
+    });
+    const owner = mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined;
+    const target = await dialog.showSaveDialog(owner, {
+      title: 'Guardar PDF',
+      defaultPath: path.join(app.getPath('documents'), `${base}.pdf`),
+      filters: [{ name: 'PDF', extensions: ['pdf'] }],
+    });
+    if (target.canceled || !target.filePath) return { ok: false, canceled: true };
+    fs.writeFileSync(target.filePath, pdf);
+    shell.showItemInFolder(target.filePath);
+    return { ok: true, path: target.filePath };
+  } finally {
+    if (!win.isDestroyed()) win.destroy();
+    if (tmpDir) fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
 // Abre um anexo no programa predefinido do Windows (PDF, imagem, DWG…): só aceita URLs de download do próprio servidor local.
 ipcMain.handle(
   'desktop:open-attachment',

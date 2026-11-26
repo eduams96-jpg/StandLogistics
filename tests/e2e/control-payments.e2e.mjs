@@ -86,7 +86,76 @@ e2e('Controlo: Pagamentos Pendentes mais claros e mapa sem afixação', async ({
     h1.includes('Pagamentos pendentes · ') && /\d{1,2}\/\d{1,2}\/\d{4}/.test(h1),
     `Título do mapa: ${h1}`,
   );
+
+  // Impressão nítida: em media print o texto do mapa tem contraste >= 7:1, opacidade 1 e letra >= 11px.
+  await popup.emulateMedia({ media: 'print' });
+  const crisp = await popup.evaluate(() => {
+    const parse = (c) => c.match(/[\d.]+/g).map(Number);
+    const lum = ([r, g, b]) => {
+      const f = (v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+    };
+    const bgOf = (el) => {
+      for (let n = el; n; n = n.parentElement) {
+        const c = parse(getComputedStyle(n).backgroundColor);
+        if ((c[3] ?? 1) > 0.5) return c;
+      }
+      return [255, 255, 255];
+    };
+    const bad = [];
+    for (const el of document.body.querySelectorAll('*')) {
+      if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+      const cs = getComputedStyle(el);
+      if (!el.getClientRects().length || cs.visibility === 'hidden') continue;
+      let op = 1;
+      for (let n = el; n; n = n.parentElement) op *= Number(getComputedStyle(n).opacity);
+      const l1 = lum(parse(cs.color));
+      const l2 = lum(bgOf(el));
+      const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      const size = parseFloat(cs.fontSize);
+      if (ratio < 7 || op !== 1 || size < 11)
+        bad.push(
+          `${el.tagName}.${el.className} «${el.textContent.trim().slice(0, 20)}» ratio=${ratio.toFixed(2)} op=${op} size=${size}`,
+        );
+    }
+    return {
+      bad,
+      adjust:
+        getComputedStyle(document.body).webkitPrintColorAdjust ||
+        getComputedStyle(document.body).printColorAdjust,
+      cardAdjust: getComputedStyle(document.querySelector('.ctrl-table-card')).webkitPrintColorAdjust,
+    };
+  });
+  assert(crisp.bad.length === 0, `Texto do mapa sem nitidez: ${crisp.bad.join(' | ')}`);
+  assert(
+    crisp.adjust === 'exact' && crisp.cardAdjust === 'exact',
+    `print-color-adjust: ${JSON.stringify(crisp)}`,
+  );
   await popup.close();
+
+  // «Guardar PDF» só existe no Desktop (window.standDesktop.savePdf) e envia o HTML do mapa.
+  assert((await page.locator('#controlSavePdfBtn').count()) === 0, 'Guardar PDF fora do Desktop');
+  await page.evaluate(() => {
+    window.standDesktop = {
+      savePdf: async (html, name) => {
+        window.__savedPdf = { html, name };
+        return { ok: true, path: '/tmp/' + name };
+      },
+    };
+  });
+  await goPage(page, 'today');
+  await goPage(page, 'control');
+  await page.locator('[data-ctrl-tab="payments"]').click();
+  await page.locator('#controlTableHost').getByText('Serviço Atrasado').waitFor();
+  await page.locator('#controlSavePdfBtn').click();
+  await page.waitForFunction(() => window.__savedPdf);
+  const saved = await page.evaluate(() => window.__savedPdf);
+  assert(/^Pagamentos Pendentes \d{2}-\d{2}-\d{4}\.pdf$/.test(saved.name), `Nome do PDF: ${saved.name}`);
+  assert(
+    saved.html.includes('Pagamentos pendentes · ') && saved.html.includes('Serviço Atrasado'),
+    'HTML do PDF sem o mapa',
+  );
+  await page.evaluate(() => delete window.standDesktop);
 
   // Agenda mantém o cabeçalho de afixação.
   await page.locator('[data-ctrl-tab="agenda"]').click();
