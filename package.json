@@ -2,7 +2,7 @@
   "name": "stand-logistics-desktop",
   "productName": "Stand Logistics",
   "private": true,
-  "version": "0.90.0",
+  "version": "0.92.0",
   "type": "module",
   "main": "desktop/main.cjs",
   "description": "Stand Logistics Desktop — Electron app with local SQLite backend, protected user data and in-app updates.",
