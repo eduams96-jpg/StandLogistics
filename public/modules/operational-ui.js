@@ -40,10 +40,13 @@ export function renderTodayNow(queue, { esc, fmtDate, viewer = false }) {
     </section>`;
 }
 
-export function renderTodayFocusFair(f, { esc, fmtDate }) {
+export function renderTodayFocusFair(f, { esc, fmtDate, embedded = false }) {
   if (!f)
-    return `<section class="card today-focus-card empty-focus"><span>◎</span><div><h4>Sem Feira em foco</h4>
+    return embedded
+      ? ''
+      : `<section class="card today-focus-card empty-focus"><span>◎</span><div><h4>Sem Feira em foco</h4>
       <p>Quando existir uma Feira ativa, o próximo foco operacional aparece aqui.</p></div></section>`;
+  const tag = embedded ? 'div' : 'section';
   const gap = (f.missingStay || 0) + (f.missingRoom || 0),
     when =
       f.days == null
@@ -53,7 +56,7 @@ export function renderTodayFocusFair(f, { esc, fmtDate }) {
           : f.days === 0
             ? 'Começa hoje'
             : `Começa em ${__pl(f.days, 'dia', 'dias')}`;
-  return `<section class="card today-focus-card ${esc(f.readiness || 'attention')}"><div
+  return `<${tag} class="card today-focus-card ${embedded ? 'embedded ' : ''}${esc(f.readiness || 'attention')}"><div
     class="today-focus-head"><div><span class="eyebrow">Feira em foco</span>
     <h4>${esc(f.name || 'Feira')}</h4><p>${esc([f.city, f.venue].filter(Boolean).join(' · '))}</p></div><div
     class="today-focus-score"><strong>${f.score}%</strong><span>${when}</span></div></div><div
@@ -63,7 +66,7 @@ export function renderTodayFocusFair(f, { esc, fmtDate }) {
     <span>Bilhetes</span><b>${f.pendingTravel || 0}</b></div><div><span>Aloj./quarto</span><b>${gap}</b></div>
     <div><span>Pontos</span><b>${f.openPoints || 0}</b></div></div><div class="today-focus-foot">
     <small>${fmtDate(f.start)} → ${fmtDate(f.end)}</small><button class="btn primary"
-    data-today-focus="${esc(f.fairId)}">Abrir centro da Feira →</button></div></section>`;
+    data-today-focus="${esc(f.fairId)}">Abrir centro da Feira →</button></div></${tag}>`;
 }
 
 export function todayOperationalHeadline(command = {}) {

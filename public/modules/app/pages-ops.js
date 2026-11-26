@@ -242,6 +242,7 @@ function dataReportsPage() {
     renderImports,
     renderFiles,
     renderMigration,
+    toast,
     go,
     openFairDetail,
     workerProfile,

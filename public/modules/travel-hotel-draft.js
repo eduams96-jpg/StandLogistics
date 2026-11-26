@@ -2,6 +2,7 @@
 // Colunas: NAME | HOTEL (€) | ROOM | CHECK-IN | CHECK-OUT | NOME DO HOTEL | ADJ. | ×
 import { ROOM_TYPES, roomSlots, suggestRooms } from './rooming-grid.js';
 import { formatMoney } from './money/currency.js';
+import { hasRates, nightlyBreakdown, roomCost } from './hotel-rates.js';
 
 export function buildHotelDraftController({
   host,
@@ -13,6 +14,8 @@ export function buildHotelDraftController({
   readFlightRows,
   esc,
   euro,
+  getRates = () => null,
+  onRoomsChanged = () => {},
 }) {
   let rooms = [];
   const nextId = () => `hr_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
@@ -138,6 +141,19 @@ export function buildHotelDraftController({
       `<td class="rth-tfoot-total">${esc(formatEur(totalShown))}</td>` +
       `<td colspan="6" class="rth-tfoot-adj">${esc(adjSummary)}</td></tr></tfoot>` +
       `</table>`;
+    onRoomsChanged();
+  };
+
+  // Preço automático de um quarto quando há tarifa por noite e o preço não foi escrito à mão.
+  const autoPrice = (room) => {
+    const rates = getRates();
+    if (!room || room.priceManual || !hasRates(rates)) return;
+    const c = roomCost(room, rates);
+    if (!c.nights || !c.rate) return;
+    room.price = c.total;
+    const inp = host?.querySelector(`[data-rth-room="${CSS.escape(room.id)}"] [data-rth-price]`);
+    if (inp) inp.value = c.total;
+    syncCostTotal();
   };
 
   const addRoom = (type = 'TWIN') => {
@@ -154,6 +170,7 @@ export function buildHotelDraftController({
       adjudicated: false,
       slots,
     });
+    autoPrice(rooms[rooms.length - 1]);
     render();
     syncCostTotal();
   };
@@ -177,6 +194,7 @@ export function buildHotelDraftController({
         return { workerId: wid, checkin: fd.checkin, checkout: fd.checkout };
       }),
     }));
+    rooms.forEach(autoPrice);
     render();
     syncCostTotal();
   };
@@ -196,6 +214,7 @@ export function buildHotelDraftController({
         if (!room.slots[si].checkout) room.slots[si].checkout = fd.checkout;
       }
       room.slots[si].workerId = wid;
+      autoPrice(room);
       render();
     } else if (el.matches('[data-rth-type]')) {
       room.type = el.value;
@@ -208,11 +227,16 @@ export function buildHotelDraftController({
         });
       }
       if (room.slots.length > needed) room.slots = room.slots.slice(0, needed);
+      autoPrice(room);
       render();
     } else if (el.matches('[data-rth-in]')) {
       room.slots[si].checkin = el.value;
+      autoPrice(room);
+      onRoomsChanged();
     } else if (el.matches('[data-rth-out]')) {
       room.slots[si].checkout = el.value;
+      autoPrice(room);
+      onRoomsChanged();
     } else if (el.matches('[data-rth-hotel]')) {
       room.hotelName = el.value.trim();
     } else if (el.matches('[data-rth-adj]')) {
@@ -230,6 +254,7 @@ export function buildHotelDraftController({
     if (!room) return;
     if (el.matches('[data-rth-price]')) {
       room.price = el.value === '' ? '' : Number(el.value);
+      room.priceManual = el.value !== '';
       syncCostTotal();
     } else if (el.matches('[data-rth-hotel]')) {
       room.hotelName = el.value.trim();
@@ -353,6 +378,7 @@ export function buildHotelDraftController({
           stayId: ri === 0 ? s.id : '',
           type,
           price: fallbackPrice,
+          priceManual: fallbackPrice !== '',
           hotelName: s.hotel || '',
           adjudicated: rm.adjudicated !== undefined ? !!rm.adjudicated : s.status === 'Adjudicado',
           slots: Array.from({ length: slotsCount }, (_, idx) => {
@@ -372,9 +398,31 @@ export function buildHotelDraftController({
     return true;
   };
 
+  // Tarifa por noite: preço de cada quarto = noites × tarifa do tipo + taxa turística × pessoas × noites.
+  // Quartos com preço escrito à mão (priceManual) não mudam.
+  const applyRates = ({ force = false } = {}) => {
+    const rates = getRates();
+    if (!hasRates(rates)) return 0;
+    let n = 0;
+    for (const r of rooms) {
+      if (r.priceManual && !force) continue;
+      const c = roomCost(r, rates);
+      if (!c.nights || !c.rate) continue;
+      r.price = c.total;
+      if (force) r.priceManual = false;
+      n++;
+    }
+    render();
+    syncCostTotal();
+    return n;
+  };
+  const breakdown = () => nightlyBreakdown(rooms, getRates() || {});
+
   render();
   return {
     addRoom,
+    applyRates,
+    breakdown,
     suggestFromChecked,
     applyHotelToAll,
     loadFromAccommodations,

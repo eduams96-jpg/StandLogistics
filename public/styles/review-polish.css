@@ -83,3 +83,34 @@ body.theme-dark .fair-pair{background:rgba(15,23,42,0.5);border-color:var(--bord
 .cm-quick-box button:hover,.cm-quick-box button:focus{background:#eff6ff;outline:none}
 kbd{display:inline-block;min-width:18px;text-align:center;font:600 11px ui-monospace,Consolas,monospace;color:#475569;background:#f1f5f9;border:1px solid #cbd5e1;border-bottom-width:2px;border-radius:4px;padding:0 4px}
 .cm-flash{animation:cmflash 1.8s ease}@keyframes cmflash{0%,60%{box-shadow:0 0 0 3px #fca5a5}100%{box-shadow:none}}
+.stv-card .stv-part{border-top:1px solid var(--border,#e2e8f0);padding-top:10px;margin-top:10px}
+.stv-card .stv-part-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.stv-card .stv-part-head h5{margin:0;font-size:12.5px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;color:#334155}
+
+/* v0.92 — Viagens: vista por pessoa; faltas a vermelho no bloco Por feira */
+.travel-view-switch{display:inline-flex;margin-left:auto;border:1px solid #cbd5e1;border-radius:999px;overflow:hidden}
+.travel-view-switch button{border:0;background:#fff;padding:5px 12px;font-size:12px;font-weight:700;color:#334155;cursor:pointer}
+.travel-view-switch button+button{border-left:1px solid #cbd5e1}
+.travel-view-switch button.active{background:#0f172a;color:#fff}
+.pm-fair{margin-bottom:12px;padding:12px 14px}
+.pm-fair-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.pm-fair-head h4{margin:0}
+.pm-fair-head small{color:#64748b}
+.pm-fair-head .btn{margin-left:auto}
+.pm-bad{color:#b91c1c}
+.pm-table{width:100%;border-collapse:collapse;font-size:12.5px}
+.pm-table th{text-align:left;font-size:10.5px;text-transform:uppercase;color:#64748b;padding:6px 8px;border-bottom:1px solid #e2e8f0;background:#f8fafc}
+.pm-table td{padding:7px 8px;border-bottom:1px solid #f1f5f9;vertical-align:top}
+.pm-table td b{display:block}
+.pm-table td small{display:block;color:#64748b;font-size:11.5px}
+.pm-table tr.pm-row-bad td:first-child{box-shadow:inset 3px 0 0 #ef4444}
+.pm-missing{display:inline-block;padding:2px 8px;border-radius:999px;background:#fee2e2;color:#b91c1c;font-weight:800;font-size:11px}
+.pm-state{display:inline-block;margin-top:2px;padding:1px 7px;border-radius:999px;background:#e0f2fe;color:#075985;font-size:10.5px;font-weight:700}
+.area-overview td[data-col^="sem"] .area-overview-link{display:inline-block;min-width:22px;padding:1px 8px;border-radius:999px;background:#fee2e2;color:#b91c1c;font-weight:800}
+.settings-tabs{margin:4px 0 12px}
+.settings-check{display:flex;align-items:center;gap:8px;font-weight:600}
+.venue-table tr.venue-country-row td{background:#f1f5f9;font-size:12.5px;padding:7px 10px;border-top:1px solid #e2e8f0}
+.venue-table tr.venue-country-row small{color:#64748b;margin-left:6px}
+.venue-table td.venue-city-cell{color:#475569;padding-left:22px}
+#settingsVenuesCard .venue-table{width:100%;min-width:0}
+#settingsVenuesCard .venue-table-wrap{max-height:62vh}

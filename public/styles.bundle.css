@@ -812,6 +812,7 @@ progress.an-prog.bad::-webkit-progress-value{background:#e11d48;border-radius:99
 .an-exec-col small{display:block;font-size:10.5px;color:#64748b;margin-top:2px;font-weight:700}
 @media(max-width:1200px){.an-kpis-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.an-main-grid{grid-template-columns:1fr 1fr}.an-span-2,.an-span-3{grid-column:1/-1}}
 @media(max-width:760px){.an-kpis-grid,.an-main-grid,.an-insights-grid{grid-template-columns:1fr}}
+.data-backup-actions{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
 
 /* source: /styles/operational-ui.css */
 /* v0.39.3 · Centro operacional e detalhe progressivo */
@@ -1125,6 +1126,37 @@ body.theme-dark .fair-pair{background:rgba(15,23,42,0.5);border-color:var(--bord
 .cm-quick-box button:hover,.cm-quick-box button:focus{background:#eff6ff;outline:none}
 kbd{display:inline-block;min-width:18px;text-align:center;font:600 11px ui-monospace,Consolas,monospace;color:#475569;background:#f1f5f9;border:1px solid #cbd5e1;border-bottom-width:2px;border-radius:4px;padding:0 4px}
 .cm-flash{animation:cmflash 1.8s ease}@keyframes cmflash{0%,60%{box-shadow:0 0 0 3px #fca5a5}100%{box-shadow:none}}
+.stv-card .stv-part{border-top:1px solid var(--border,#e2e8f0);padding-top:10px;margin-top:10px}
+.stv-card .stv-part-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.stv-card .stv-part-head h5{margin:0;font-size:12.5px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;color:#334155}
+
+/* v0.92 — Viagens: vista por pessoa; faltas a vermelho no bloco Por feira */
+.travel-view-switch{display:inline-flex;margin-left:auto;border:1px solid #cbd5e1;border-radius:999px;overflow:hidden}
+.travel-view-switch button{border:0;background:#fff;padding:5px 12px;font-size:12px;font-weight:700;color:#334155;cursor:pointer}
+.travel-view-switch button+button{border-left:1px solid #cbd5e1}
+.travel-view-switch button.active{background:#0f172a;color:#fff}
+.pm-fair{margin-bottom:12px;padding:12px 14px}
+.pm-fair-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.pm-fair-head h4{margin:0}
+.pm-fair-head small{color:#64748b}
+.pm-fair-head .btn{margin-left:auto}
+.pm-bad{color:#b91c1c}
+.pm-table{width:100%;border-collapse:collapse;font-size:12.5px}
+.pm-table th{text-align:left;font-size:10.5px;text-transform:uppercase;color:#64748b;padding:6px 8px;border-bottom:1px solid #e2e8f0;background:#f8fafc}
+.pm-table td{padding:7px 8px;border-bottom:1px solid #f1f5f9;vertical-align:top}
+.pm-table td b{display:block}
+.pm-table td small{display:block;color:#64748b;font-size:11.5px}
+.pm-table tr.pm-row-bad td:first-child{box-shadow:inset 3px 0 0 #ef4444}
+.pm-missing{display:inline-block;padding:2px 8px;border-radius:999px;background:#fee2e2;color:#b91c1c;font-weight:800;font-size:11px}
+.pm-state{display:inline-block;margin-top:2px;padding:1px 7px;border-radius:999px;background:#e0f2fe;color:#075985;font-size:10.5px;font-weight:700}
+.area-overview td[data-col^="sem"] .area-overview-link{display:inline-block;min-width:22px;padding:1px 8px;border-radius:999px;background:#fee2e2;color:#b91c1c;font-weight:800}
+.settings-tabs{margin:4px 0 12px}
+.settings-check{display:flex;align-items:center;gap:8px;font-weight:600}
+.venue-table tr.venue-country-row td{background:#f1f5f9;font-size:12.5px;padding:7px 10px;border-top:1px solid #e2e8f0}
+.venue-table tr.venue-country-row small{color:#64748b;margin-left:6px}
+.venue-table td.venue-city-cell{color:#475569;padding-left:22px}
+#settingsVenuesCard .venue-table{width:100%;min-width:0}
+#settingsVenuesCard .venue-table-wrap{max-height:62vh}
 
 /* source: /styles/search-ui.css */
 /* v0.39.20 — command palette and lightweight creation */
@@ -1573,6 +1605,24 @@ tr.rth-adj-on td{background:#f0fdf4}
 .tam-fly td{background:#dcfce7}.tam-stay td{background:#dbeafe}.tam-car td{background:#fef3c7}
 .tam-empty{text-align:center!important;color:#64748b;padding:20px!important}
 .rt-table .rt-name input[type=checkbox]{width:auto;min-width:0;flex:0 0 auto;margin:0}.rt-top select,.rt-top input{height:34px;border:1px solid #cbd5e1;border-radius:6px;padding:4px 8px;font-size:12.5px;background-color:#fff;box-sizing:border-box;width:100%}
+.rt-leg-switch{display:inline-flex;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;margin-left:auto}
+.rt-leg-switch button{border:0;background:#fff;padding:5px 12px;font-size:12px;font-weight:700;color:#334155;cursor:pointer}
+.rt-leg-switch button+button{border-left:1px solid #cbd5e1}
+.rt-leg-switch button.active{background:#0f172a;color:#fff}
+.rt-table.rt-view-out .rt-ret,.rt-table.rt-view-ret .rt-out{display:none}
+.rt-table.rt-view-out .rt-stop-ret,.rt-table.rt-view-ret .rt-stop-out{display:none}
+.rt-table td.rt-name,.rt-table th.rt-name-h{position:sticky;left:0;background:#fff;z-index:1}
+.rth-rates{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end;margin:8px 0;padding:8px 10px;border:1px solid #bbf7d0;background:#f0fdf4;border-radius:8px}
+.rth-rates-title{flex:1 0 100%;display:flex;gap:8px;align-items:baseline}
+.rth-rates-title small,.rth-rates-note{color:#64748b;font-size:11px}
+.rth-rates label{display:flex;flex-direction:column;gap:3px;font-size:10.5px;font-weight:700;color:#334155}
+.rth-rates input{width:120px;padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px}
+.rth-nights{margin:0 0 10px;max-height:300px;overflow:auto;border:1px solid #e2e8f0;border-radius:8px}
+.rth-nights-table{border-collapse:collapse;width:100%;font-size:12px}
+.rth-nights-table th,.rth-nights-table td{padding:4px 10px;border-bottom:1px solid #f1f5f9;text-align:left}
+.rth-nights-table .num{text-align:right;font-variant-numeric:tabular-nums}
+.rth-nights-table thead th{position:sticky;top:0;background:#f8fafc;font-size:10.5px;text-transform:uppercase}
+.rth-nights-table tfoot th{background:#f1f5f9}
 
 /* source: /styles/fair-status-panel.css */
 /* Painel "O que falta" no topo da ficha da Feira (fair-status-panel.js). Grelha e semáforo reutilizam .cm-*. */
@@ -4292,6 +4342,36 @@ div.qcp-note-green input.qcp-p5-8-bd-r-fs12{background:#dcfce7;border-color:#22c
 div.qcp-note-blue input.qcp-p5-8-bd-r-fs12{background:#dbeafe;border-color:#3b82f6;color:#1e3a8a;font-weight:600}
 div.qcp-note-purple input.qcp-p5-8-bd-r-fs12{background:#f3e8ff;border-color:#a855f7;color:#581c87;font-weight:600}
 div.qcp-new-note-row{display:flex;align-items:center;gap:4px;min-width:0}
+div.qcp-new-note-row{gap:8px}
+div.qcp-new-note-row input.qcp-p7-bd-r{flex:1;width:auto}
+div.qi-capa-row{grid-template-columns:132px minmax(180px,1.4fr) 128px 134px minmax(175px,1fr) 104px}
+div.qcp-grid-gtc-gap8-fs10p5{grid-template-columns:132px minmax(180px,1.4fr) 128px 134px minmax(175px,1fr) 104px}
+div.qi-capa-item.is-dirty>div.qi-capa-row{box-shadow:inset 3px 0 0 #f59e0b}
+span.qcp-label-cell{display:flex;align-items:center;gap:4px;min-width:0}
+span.qcp-sub-chip{flex:0 0 auto;font-size:10.5px;font-weight:800;padding:1px 7px;border-radius:999px;background:#e0f2fe;color:#075985}
+span.qcp-row-tools{display:flex;gap:2px;justify-content:flex-end}
+span.qcp-row-tools .icon-btn.is-on{color:#2563eb;font-weight:800}
+div.qcp-group-head{display:flex;justify-content:space-between;align-items:center}
+span.qcp-move{display:inline-flex;gap:2px}
+select.qcp-who-us{background:#eff6ff;border-color:#93c5fd;color:#1e3a8a;font-weight:700}
+select.qcp-who-client{background:#fef3c7;border-color:#f59e0b;color:#78350f;font-weight:700}
+select.qcp-who-other{background:#f3e8ff;border-color:#c084fc;color:#581c87;font-weight:700}
+div.qcp-row-extra{display:grid;grid-template-columns:minmax(220px,1fr) minmax(260px,1.3fr);gap:12px;margin:4px 0 4px 140px;padding:8px 10px;border:1px dashed #cbd5e1;border-radius:7px;background:#f8fafc}
+label.qcp-link-field{display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:700;color:#334155}
+label.qcp-link-field input{padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px}
+div.qcp-subs{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+span.qcp-subs-title{font-size:11px;font-weight:700;color:#334155}
+div.qcp-sub-line{display:flex;align-items:center;gap:6px;width:100%}
+div.qcp-sub-line input[data-sub-text]{flex:1;padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px}
+div.qcp-sub-line input[data-sub-done]:checked+input{text-decoration:line-through;color:#64748b}
+div.qcp-template-bar{padding:12px 18px;background:#fffbeb;border-bottom:1px solid #fde68a;max-height:46vh;overflow:auto}
+div.qcp-tpl-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+div.qcp-tpl-head small{display:block;color:#64748b;font-size:11px}
+div.qcp-tpl-list{display:grid;gap:4px}
+div.qcp-tpl-row{display:grid;grid-template-columns:70px 220px minmax(200px,1fr) 30px;gap:6px;align-items:center}
+div.qcp-tpl-row input[data-tpl-group],div.qcp-tpl-row input[data-tpl-label]{padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px}
+label.qcp-tpl-show{font-size:11px;display:flex;gap:4px;align-items:center}
+@media (max-width:960px){div.qcp-row-extra{margin-left:0;grid-template-columns:1fr}}
 
 /* source: /styles/fleet-timeline.css */
 small.flt-c2{color:#94a3b8}
@@ -5733,6 +5813,71 @@ header h2 {
   color: var(--sl-text-subtle);
   font-size: 12.5px;
   padding: 22px 16px;
+}
+
+
+
+/* v0.92 — Hoje: feiras ativas juntas (foco + restantes) e cores por importância */
+.today-stat-link.warn {
+  border-color: #fde68a;
+  background: #fffbeb;
+}
+.today-stat-link.warn b {
+  color: #b45309;
+}
+.today-stat-link.info b {
+  color: #1d4ed8;
+}
+.today-fairs-card .today-focus-card.embedded {
+  margin: 0 0 10px;
+  box-shadow: none;
+}
+.today-fair-meta {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.today-chip {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #f1f5f9;
+  color: #64748b;
+}
+.today-chip.bad {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+.today-chip.warn {
+  background: #fef3c7;
+  color: #92400e;
+}
+.today-chip.info {
+  background: #dbeafe;
+  color: #1e40af;
+}
+.today-chip.zero {
+  opacity: 0.6;
+  font-weight: 600;
+}
+.today-fair-name small.tone-bad {
+  color: #b91c1c;
+  font-weight: 700;
+}
+.today-fair-name small.tone-warn {
+  color: #b45309;
+  font-weight: 700;
+}
+.today-fair-pct.ready {
+  color: #15803d;
+}
+.today-fair-pct.attention {
+  color: #b45309;
+}
+.today-fair-pct.critical {
+  color: #b91c1c;
 }
 
 /* source: /styles/editions-control.css */

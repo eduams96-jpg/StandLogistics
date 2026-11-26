@@ -46,8 +46,8 @@ function renderMonthlyChartSvg(monthly = [], euro) {
         `<text x="${xBase + 21}" y="118" text-anchor="middle" class="an-svg-lbl">${mShort}</text>` +
         (m.fairs > 0
           ? `<text x="${xBase + 21}" y="${Math.min(yBud, yComm) - 4}" text-anchor="middle" class="an-svg-cnt">${
-              m.fairs
-            }f</text>`
+              comm > 0 ? `${Math.round((comm / (bud || comm)) * 100)}%` : `${m.fairs}f`
+            }</text>`
           : '') +
         `</g>`
       );
@@ -216,7 +216,7 @@ export function renderAnalyticsDashboardHtml(current, { esc = safe, euro, fmtDat
     `<div class="an-main-grid">` +
     `<section class="card an-card an-span-2">` +
     `<div class="an-card-head"><div><h4>📈 Evolução Mensal (${esc(current.year)})</h4>` +
-    `<small>Comparação mensal entre Orçamento e Comprometido (Gasto + Adjudicado).</small></div>` +
+    `<small>Orçamento e Comprometido (Gasto + Adjudicado) no mês de cada feira · % = comprometido do orçamento.</small></div>` +
     `<div class="an-legend"><span><i class="bud"></i> Orçamento</span><span><i class="comm"></i> Comprometido</span></div></div>` +
     `${renderMonthlyChartSvg(current.monthly || [], euro)}` +
     `</section>` +

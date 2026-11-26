@@ -48,6 +48,52 @@ export const QI_CAPA_ITEMS = [
   { id: 'misc_client_samples', group: 'Vários', label: 'Amostras dos clientes' },
 ];
 
+// Modelo da Capa editável em Definições/Capa (app_config.main.capaTemplate):
+//   { labels: {id: 'novo nome'}, groups: {id: 'grupo'}, hidden: [id], extra: [{id, group, label}] }
+// Aplica-se a todas as feiras. Sem modelo guardado ficam as alíneas-padrão acima.
+let capaTemplate = null;
+
+export function normalizeCapaTemplate(raw = null) {
+  const t = raw && typeof raw === 'object' ? raw : {};
+  const text = (v, max = 200) =>
+    String(v ?? '')
+      .trim()
+      .slice(0, max);
+  const labels = {},
+    groups = {};
+  for (const [k, v] of Object.entries(t.labels || {})) if (text(v)) labels[k] = text(v);
+  for (const [k, v] of Object.entries(t.groups || {})) if (text(v, 80)) groups[k] = text(v, 80);
+  const extra = (Array.isArray(t.extra) ? t.extra : [])
+    .map((x) => ({ id: text(x?.id, 60), group: text(x?.group, 80) || 'Vários', label: text(x?.label) }))
+    .filter((x) => /^tpl_[a-z0-9_]+$/i.test(x.id) && x.label);
+  const hidden = [
+    ...new Set((Array.isArray(t.hidden) ? t.hidden : []).map((x) => text(x, 60)).filter(Boolean)),
+  ];
+  return { labels, groups, hidden, extra };
+}
+
+export function setCapaTemplate(raw = null) {
+  capaTemplate = raw ? normalizeCapaTemplate(raw) : null;
+}
+
+export function getCapaTemplate() {
+  return capaTemplate || normalizeCapaTemplate(null);
+}
+
+// Alíneas-padrão efetivas (modelo aplicado), pela ordem do modelo.
+export function capaTemplateItems(template = capaTemplate) {
+  if (!template) return QI_CAPA_ITEMS;
+  const hidden = new Set(template.hidden || []);
+  return [
+    ...QI_CAPA_ITEMS.filter((x) => !hidden.has(x.id)).map((x) => ({
+      ...x,
+      label: template.labels?.[x.id] || x.label,
+      group: template.groups?.[x.id] || x.group,
+    })),
+    ...(template.extra || []).filter((x) => !hidden.has(x.id)),
+  ];
+}
+
 // Nomes usados até à v0.90 — tarefas já criadas com estes títulos/grupos passam a mostrar os novos.
 export const QI_CAPA_LEGACY_LABELS = {
   doc_anticipation: ['Pedido de Antecipação de montagem aprovado'],
@@ -76,14 +122,21 @@ export function taskMatchesCapaDef(task, def) {
   if (!task || !def) return false;
   if (task.qiCapaId) return task.qiCapaId === def.id;
   const title = String(task.title || '');
-  return title === def.label || (QI_CAPA_LEGACY_LABELS[def.id] || []).includes(title);
+  const base = QI_CAPA_ITEMS.find((x) => x.id === def.id);
+  return (
+    title === def.label ||
+    (base && title === base.label) ||
+    (QI_CAPA_LEGACY_LABELS[def.id] || []).includes(title)
+  );
 }
 
 // Título a mostrar: se a tarefa ainda tem o título antigo da alínea, mostra o novo.
 export function capaDisplayLabel(task, def) {
   const title = String(task?.title || '');
   if (!title) return def?.label || '';
-  if (def && (QI_CAPA_LEGACY_LABELS[def.id] || []).includes(title)) return def.label;
+  const base = def && QI_CAPA_ITEMS.find((x) => x.id === def.id);
+  if (def && ((QI_CAPA_LEGACY_LABELS[def.id] || []).includes(title) || (base && title === base.label)))
+    return def.label;
   return title;
 }
 

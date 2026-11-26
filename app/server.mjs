@@ -14,6 +14,7 @@ import {
   getRecord,
 } from './db.mjs';
 import { setCurrency } from '../public/modules/money/currency.js';
+import { setCapaTemplate } from '../public/modules/capa-tasks.js';
 import { syncAutomationEvents } from './automations.mjs';
 import { APP_VERSION_TAG, APP_DISPLAY_VERSION } from './version.mjs';
 import {
@@ -170,6 +171,7 @@ const runBackupVerification = () =>
   ensureWeeklyBackupVerification().catch((e) => console.warn('[backup verify]', e.message));
 try {
   setCurrency(getRecord('app_config', 'main')?.currency);
+  setCapaTemplate(getRecord('app_config', 'main')?.capaTemplate);
 } catch (e) {
   console.warn('[currency]', e.message);
 }

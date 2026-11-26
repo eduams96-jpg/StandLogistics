@@ -1,5 +1,5 @@
-import { QI_CAPA_GROUPS, buildUnifiedCapaModel } from './capa-model.js';
-import { syncStalePlateReminders } from '../capa-tasks.js';
+import { buildUnifiedCapaModel, capaGroupsFor, capaRowOrderKey } from './capa-model.js';
+import { QI_CAPA_ITEMS, getCapaTemplate, setCapaTemplate, syncStalePlateReminders } from '../capa-tasks.js';
 import { openProcessDeliverySheet } from './proposals.js';
 import { exportFairCapaAndCostsCsv, openFairCapaAndCostsPrint } from '../money/export.js';
 
@@ -30,12 +30,26 @@ const saveCustomHandler = (name) => {
   return clean;
 };
 
-// Modal Interativo de Ponto de Situação & Capa Operacional da Feira (Unificado com Tarefas/Requisitos e Alertas)
+// Cor de fundo de «Quem Trata»: nós, cliente ou outra entidade.
+export const whoClass = (who = '') =>
+  who === 'Nós' || !who ? 'qcp-who-us' : who === 'Cliente' ? 'qcp-who-client' : 'qcp-who-other';
+
+// Link escrito sem protocolo («www…») abre como https.
+export const normalizeLink = (v = '') => {
+  const s = String(v || '').trim();
+  if (!s) return '';
+  return /^[a-z][a-z0-9+.-]*:/i.test(s) ? s : `https://${s}`;
+};
+
+// Modal da Capa da Feira. As alterações ficam pendentes até «Guardar» (ou guardar ao fechar).
 export async function openFairCapaModal(fairId, fairDataFn, ctx) {
-  const { $, $$, esc, api, modal, toast, openFairDetail } = ctx;
+  const { $, $$, esc, api, modal, closeModal, toast, openFairDetail } = ctx;
   let d = await fairDataFn(fairId);
   let fair = d.fair || {};
   let pendingCustomTarget = null;
+  let dirtyRows = new Set();
+  let orderDirty = false;
+  let saving = false;
   await syncStalePlateReminders({ fairId, fair, tasks: d.task || [], api }).catch(() => {});
 
   const refreshData = async () => {
@@ -47,11 +61,23 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
     api('/automations/evaluate', { method: 'POST' }).catch(() => {});
   };
 
+  const openLink = (url) => {
+    const u = normalizeLink(url);
+    if (!u) return;
+    if (window.standDesktop?.openExternal && /^(https|mailto):/i.test(u))
+      window.standDesktop.openExternal(u).catch(() => window.open(u, '_blank', 'noopener'));
+    else window.open(u, '_blank', 'noopener');
+  };
+
+  const pendingCount = () => dirtyRows.size + (orderDirty ? 1 : 0);
+
   const renderModal = () => {
+    dirtyRows = new Set();
+    orderDirty = false;
     const items = buildUnifiedCapaModel(fair, d.task || [], d.requirement || []);
     const activeItems = items.filter((x) => x.state !== 'Não aplicável');
     const completedCount = activeItems.filter((x) => x.state === 'Concluído').length;
-    const groups = [...new Set([...QI_CAPA_GROUPS, ...items.map((x) => x.group)])];
+    const groups = capaGroupsFor(fair, items);
     const handlers = [
       ...new Set([
         'Nós',
@@ -72,6 +98,13 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
         ([v, dot, lbl]) =>
           `<option value="${v}" title="${lbl}" ${v === (sel || '') ? 'selected' : ''}>${dot} ${lbl}</option>`,
       ).join('');
+    const subLineHtml = (s = {}) =>
+      `<div class="qcp-sub-line"><input type="checkbox" data-sub-done ${s.done ? 'checked' : ''} aria-label="Sublinha feita">` +
+      `<input data-sub-text value="${esc(s.text || '')}" placeholder="Ex.: Stand A12"><button type="button" class="icon-btn" data-sub-del title="Tirar sublinha">×</button></div>`;
+    const subChip = (subs) => {
+      const list = (subs || []).filter((s) => String(s.text || '').trim());
+      return list.length ? `${list.filter((s) => s.done).length}/${list.length}` : '';
+    };
 
     modal(
       `<div class="modal-head ux-modal-head-dark">
@@ -81,19 +114,24 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
         `· ${completedCount}/${activeItems.length} concluídos · Alíneas com Data Limite ` +
         `sincronizam com 🔔 Alertas e ⚡ Hoje</small>
       </div>
-      <button class="btn" data-close>Fechar</button>
+      <button class="btn" type="button" id="qiCapaCloseBtn">Fechar</button>
     </div>
 
     <div class="qcp-bg-p12-18-bb-flex">
       <div class="qcp-flex-gap8-aicenter-wrap">
         <button type="button" class="btn primary" id="qiAddCapaItemBtn">+ Adicionar Alínea / Ponto</button>
+        <button type="button" class="btn" id="qiCapaSaveBtn" disabled>💾 Guardar alterações</button>
+        <small class="ux-muted" id="qiCapaPending"></small>
       </div>
       <div class="ux-btn-row-wrap">
+        <button type="button" class="btn" id="qiCapaTemplateBtn" title="Alíneas-padrão de todas as feiras">⚙ Modelo</button>
         <button type="button" class="btn" id="qiPrintCapaBtn">🖨️ Imprimir Capa</button>
         <button type="button" class="btn" id="qiExportCapaCsvBtn">📊 Exportar Excel (.csv)</button>
         <button type="button" class="btn" id="qiDeliverySheetBtn">📝 Folha de Entrega Processo</button>
       </div>
     </div>
+
+    <div id="qiTemplateBar" class="hidden qcp-template-bar"></div>
 
     <div id="qiCustomHandlerBar" class="hidden qcp-custom-bar">
       <label class="qcp-fs11-b700" for="qiCustomHandlerInput">Nova pessoa / entidade para "Quem Trata":</label>
@@ -104,9 +142,9 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
 
     <div id="qiNewItemBar" class="hidden qcp-bg-p12-18-bb">
       <form id="qiNewItemForm" class="qcp-grid-gtc-gap8-aiend">
-        <label class="qcp-fs11-b700">Grupo<select id="qiNewGroup" class="qcp-p7-bd-r">${QI_CAPA_GROUPS.map(
-          (g) => `<option value="${esc(g)}">${esc(g)}</option>`,
-        ).join('')}</select></label>
+        <label class="qcp-fs11-b700">Grupo<select id="qiNewGroup" class="qcp-p7-bd-r">${groups
+          .map((g) => `<option value="${esc(g)}">${esc(g)}</option>`)
+          .join('')}</select></label>
         <label class="qcp-fs11-b700">Alínea / Ponto Operacional
           <input id="qiNewTitle" placeholder="Ex: Encomendar alcatifa..." required class="qcp-p7-bd-r">
         </label>
@@ -127,17 +165,19 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
       </form>
     </div>
 
-    <div class="qcp-p14-18-maxh-scroll-grid">
+    <div class="qcp-p14-18-maxh-scroll-grid" id="qiCapaGroups">
       ${groups
         .map((group) => {
           const groupItems = items.filter((x) => x.group === group);
           if (!groupItems.length) return '';
           return `
-        <div class="qcp-bg-bd-r-p12-14">
-          <div class="ux-toolbar">
+        <div class="qcp-bg-bd-r-p12-14" data-capa-group="${esc(group)}">
+          <div class="ux-toolbar qcp-group-head">
             <b class="qcp-fs12-tt-c-ls">${esc(group)} (${
               groupItems.filter((x) => x.state === 'Concluído').length
             }/${groupItems.length})</b>
+            <span class="qcp-move"><button type="button" class="icon-btn" data-group-move="-1" title="Subir quadro">↑</button><button
+              type="button" class="icon-btn" data-group-move="1" title="Descer quadro">↓</button></span>
           </div>
           <div class="qcp-grid-gap6">
             <div class="qcp-grid-gtc-gap8-fs10p5">
@@ -161,8 +201,11 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
                       ? ' st-na'
                       : '';
                 const noteCls = item.noteColor ? ` qcp-note-${esc(item.noteColor)}` : '';
+                const chip = subChip(item.subItems);
+                const hasExtra = item.link || (item.subItems || []).length;
                 return `
-              <div class="qi-capa-row${rowCls}" data-capa-key="${esc(item.key)}">
+              <div class="qi-capa-item" data-capa-key="${esc(item.key)}" data-order-key="${esc(capaRowOrderKey(item))}">
+              <div class="qi-capa-row${rowCls}">
                 <select data-capa-field="state" class="qcp-state-sel${stCls}">
                   ${[
                     ['Por fazer', '⏳ Pendente'],
@@ -180,9 +223,13 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
                     )
                     .join('')}
                 </select>
-                <input data-capa-field="label" value="${esc(item.label)}" class="qcp-row-label"
-                  title="Clica para editar o texto da alínea">
-                <select data-capa-field="handledBy" class="qcp-p5-6-bd-r-fs12">${handlerOptions(
+                <span class="qcp-label-cell">
+                  <input data-capa-field="label" value="${esc(item.label)}" class="qcp-row-label"
+                    title="Clica para editar o texto da alínea">
+                  ${chip ? `<span class="qcp-sub-chip" title="Sublinhas feitas">${chip}</span>` : ''}
+                  ${item.link ? `<button type="button" class="icon-btn" data-capa-open-link title="${esc(item.link)}">🔗</button>` : ''}
+                </span>
+                <select data-capa-field="handledBy" class="qcp-p5-6-bd-r-fs12 ${whoClass(item.handledBy)}">${handlerOptions(
                   item.handledBy || 'Nós',
                 )}</select>
                 <input type="date" data-capa-field="due" value="${esc(item.due || '')}"
@@ -193,8 +240,23 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
                   <select data-capa-field="noteColor" class="qcp-color-sel" aria-label="Cor da nota"
                     title="Cor da nota">${colorOptions(item.noteColor || '')}</select>
                 </div>
-                <button type="button" class="icon-btn danger" data-capa-del="${esc(item.key)}"
-                  title="Remover esta alínea da feira">×</button>
+                <span class="qcp-row-tools">
+                  <button type="button" class="icon-btn${hasExtra ? ' is-on' : ''}" data-capa-more title="Sublinhas e link">⋯</button>
+                  <button type="button" class="icon-btn" data-row-move="-1" title="Subir">↑</button>
+                  <button type="button" class="icon-btn" data-row-move="1" title="Descer">↓</button>
+                  <button type="button" class="icon-btn danger" data-capa-del="${esc(item.key)}"
+                    title="Remover esta alínea da feira">×</button>
+                </span>
+              </div>
+              <div class="qcp-row-extra${hasExtra ? '' : ' hidden'}">
+                <label class="qcp-link-field">🔗 Link
+                  <input data-capa-field="link" value="${esc(item.link || '')}" placeholder="https://… (referência, pasta, portal da feira)">
+                </label>
+                <div class="qcp-subs"><span class="qcp-subs-title">Sublinhas</span>
+                  <div data-sub-list>${(item.subItems || []).map(subLineHtml).join('')}</div>
+                  <button type="button" class="btn compact" data-sub-add>+ Sublinha</button>
+                </div>
+              </div>
               </div>`;
               })
               .join('')}
@@ -206,7 +268,29 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
     );
 
     const modalBox = $('#modal .modal-box');
-    if (modalBox) modalBox.style.width = 'min(1120px, 96vw)';
+    if (modalBox) modalBox.style.width = 'min(1180px, 96vw)';
+
+    const paintPending = () => {
+      const n = pendingCount();
+      const btn = $('#qiCapaSaveBtn');
+      if (btn) {
+        btn.disabled = !n || saving;
+        btn.classList.toggle('primary', !!n);
+        btn.textContent = n ? `💾 Guardar alterações (${n})` : '💾 Guardar alterações';
+      }
+      const lbl = $('#qiCapaPending');
+      if (lbl) lbl.textContent = n ? 'Alterações por guardar' : '';
+      const box = $('#modalContainer');
+      if (box) {
+        if (n) box.dataset.dirty = '1';
+        else delete box.dataset.dirty;
+      }
+    };
+    const markRow = (itemEl) => {
+      dirtyRows.add(itemEl.dataset.capaKey);
+      itemEl.classList.add('is-dirty');
+      paintPending();
+    };
 
     if ($('#qiAddCapaItemBtn')) {
       $('#qiAddCapaItemBtn').onclick = () => {
@@ -218,46 +302,93 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
       $('#qiCancelNewItem').onclick = () => $('#qiNewItemBar')?.classList.add('hidden');
     }
 
-    const saveItemRow = async (rowEl, overrideHandledBy = '') => {
-      const key = rowEl.dataset.capaKey;
-      const item = items.find((x) => x.key === key);
-      if (!item) return;
-      const state = rowEl.querySelector('[data-capa-field="state"]')?.value || 'Por fazer';
-      const title = rowEl.querySelector('[data-capa-field="label"]')?.value?.trim() || item.label;
-      const rawWho =
-        overrideHandledBy || rowEl.querySelector('[data-capa-field="handledBy"]')?.value || 'Nós';
-      const handledBy = rawWho === '__custom__' ? item.handledBy || 'Nós' : rawWho;
-      const due = rowEl.querySelector('[data-capa-field="due"]')?.value || '';
-      const dueManuallyEdited = due !== (item.due || '') ? true : !!item.dueManuallyEdited;
-      const notes = rowEl.querySelector('[data-capa-field="notes"]')?.value?.trim() || '';
-      const noteColor = rowEl.querySelector('[data-capa-field="noteColor"]')?.value || '';
+    const readSubs = (itemEl) =>
+      [...itemEl.querySelectorAll('.qcp-sub-line')]
+        .map((l) => ({
+          text: l.querySelector('[data-sub-text]')?.value.trim() || '',
+          done: !!l.querySelector('[data-sub-done]')?.checked,
+        }))
+        .filter((s) => s.text);
 
-      const payload = {
+    const rowPayload = (itemEl, item) => {
+      const val = (f) => itemEl.querySelector(`[data-capa-field="${f}"]`)?.value ?? '';
+      const state = val('state') || 'Por fazer';
+      const rawWho = val('handledBy') || 'Nós';
+      const due = val('due');
+      return {
         fairId,
         group: item.group,
-        title,
+        title: val('label').trim() || item.label,
         state,
-        handledBy,
+        handledBy: rawWho === '__custom__' ? item.handledBy || 'Nós' : rawWho,
         due,
-        dueManuallyEdited,
-        notes,
-        noteColor,
+        dueManuallyEdited: due !== (item.due || '') ? true : !!item.dueManuallyEdited,
+        notes: val('notes').trim(),
+        noteColor: val('noteColor'),
+        link: normalizeLink(val('link')),
+        subItems: readSubs(itemEl),
         qiCapaId: item.qiCapaId || '',
         completedAt: state === 'Concluído' ? new Date().toISOString() : '',
       };
+    };
 
-      if (item.recordId) {
-        await api(`/records/${item.recordType}/${encodeURIComponent(item.recordId)}`, {
-          method: 'PATCH',
-          json: payload,
-        });
-      } else {
-        await api('/records/task', { method: 'POST', json: payload });
+    // Grava todas as linhas alteradas e a ordem dos quadros/linhas, depois redesenha uma vez.
+    const saveAll = async () => {
+      if (saving || !pendingCount()) return true;
+      saving = true;
+      paintPending();
+      try {
+        for (const key of dirtyRows) {
+          const itemEl = $(`.qi-capa-item[data-capa-key="${CSS.escape(key)}"]`);
+          const item = items.find((x) => x.key === key);
+          if (!itemEl || !item) continue;
+          const payload = rowPayload(itemEl, item);
+          if (item.recordId)
+            await api(`/records/${item.recordType}/${encodeURIComponent(item.recordId)}`, {
+              method: 'PATCH',
+              json: payload,
+            });
+          else await api('/records/task', { method: 'POST', json: payload });
+        }
+        if (orderDirty) {
+          const capaGroupOrder = $$('[data-capa-group]').map((g) => g.dataset.capaGroup);
+          const capaRowOrder = $$('.qi-capa-item').map((r) => r.dataset.orderKey);
+          await api('/records/fair/' + encodeURIComponent(fairId), {
+            method: 'PATCH',
+            json: { ...fair, capaGroupOrder, capaRowOrder },
+          });
+        }
+        triggerAlertsSync();
+        saving = false;
+        await refreshData();
+        toast('Capa guardada');
+        renderModal();
+        if (openFairDetail) openFairDetail(fairId);
+        return true;
+      } catch (e) {
+        saving = false;
+        paintPending();
+        toast('Erro ao guardar: ' + (e?.message || e));
+        return false;
       }
-      triggerAlertsSync();
-      await refreshData();
-      renderModal();
-      if (openFairDetail) openFairDetail(fairId);
+    };
+    $('#qiCapaSaveBtn').onclick = () => saveAll();
+
+    $('#qiCapaCloseBtn').onclick = async () => {
+      if (pendingCount()) {
+        if (
+          confirm(
+            pendingCount() === 1
+              ? 'Guardar a alteração antes de fechar?'
+              : `Guardar as ${pendingCount()} alterações antes de fechar?`,
+          )
+        ) {
+          if (!(await saveAll())) return;
+        } else if (!confirm('Fechar sem guardar? As alterações perdem-se.')) return;
+      }
+      const box = $('#modalContainer');
+      if (box) delete box.dataset.dirty;
+      closeModal();
     };
 
     const openCustomHandlerBar = (target) => {
@@ -273,39 +404,43 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
       pendingCustomTarget = null;
       $('#qiCustomHandlerBar')?.classList.add('hidden');
     };
+    const addHandlerOption = (sel, name) => {
+      if (!sel || [...sel.options].some((o) => o.value === name)) return;
+      const opt = document.createElement('option');
+      opt.value = name;
+      opt.textContent = `👥 ${name}`;
+      sel.insertBefore(opt, sel.lastElementChild);
+    };
     if ($('#qiCustomHandlerCancelBtn')) {
       $('#qiCustomHandlerCancelBtn').onclick = () => {
         if (pendingCustomTarget?.type === 'new' && $('#qiNewHandledBy')) $('#qiNewHandledBy').value = 'Nós';
-        else if (pendingCustomTarget?.rowEl) {
-          const item = items.find((x) => x.key === pendingCustomTarget.rowEl.dataset.capaKey);
-          const sel = pendingCustomTarget.rowEl.querySelector('[data-capa-field="handledBy"]');
+        else if (pendingCustomTarget?.itemEl) {
+          const item = items.find((x) => x.key === pendingCustomTarget.itemEl.dataset.capaKey);
+          const sel = pendingCustomTarget.itemEl.querySelector('[data-capa-field="handledBy"]');
           if (sel) sel.value = item?.handledBy || 'Nós';
         }
         closeCustomHandlerBar();
       };
     }
     if ($('#qiCustomHandlerSaveBtn')) {
-      $('#qiCustomHandlerSaveBtn').onclick = async () => {
+      $('#qiCustomHandlerSaveBtn').onclick = () => {
         const name = saveCustomHandler($('#qiCustomHandlerInput')?.value || '');
         if (!name) return toast('Indica o nome da pessoa ou entidade.');
         const target = pendingCustomTarget;
         closeCustomHandlerBar();
-        if (target?.type === 'row' && target.rowEl) {
-          await saveItemRow(target.rowEl, name);
-          toast(`"${name}" adicionado a Quem Trata`);
-          return;
+        if (target?.type === 'row' && target.itemEl) {
+          const sel = target.itemEl.querySelector('[data-capa-field="handledBy"]');
+          addHandlerOption(sel, name);
+          sel.value = name;
+          sel.className = `qcp-p5-6-bd-r-fs12 ${whoClass(name)}`;
+          markRow(target.itemEl);
         }
         if (target?.type === 'new') {
           const sel = $('#qiNewHandledBy');
-          if (sel) {
-            const opt = document.createElement('option');
-            opt.value = name;
-            opt.textContent = `👥 ${name}`;
-            sel.insertBefore(opt, sel.lastElementChild);
-            sel.value = name;
-          }
-          toast(`"${name}" adicionado a Quem Trata`);
+          addHandlerOption(sel, name);
+          if (sel) sel.value = name;
         }
+        toast(`"${name}" adicionado a Quem Trata`);
       };
     }
 
@@ -320,6 +455,7 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
         e.preventDefault();
         const title = $('#qiNewTitle').value.trim();
         if (!title) return;
+        if (pendingCount() && !(await saveAll())) return;
         const rawWho = $('#qiNewHandledBy').value;
         const handledBy = rawWho === '__custom__' ? 'Nós' : rawWho;
         await api('/records/task', {
@@ -346,23 +482,72 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
     $('#qiPrintCapaBtn').onclick = () =>
       openFairCapaAndCostsPrint(fair, items, d, toast, { showCosts: false });
     $('#qiExportCapaCsvBtn').onclick = () => exportFairCapaAndCostsCsv(fair, items, d, toast);
-    if ($('#qiAdjudicationEmailBtn'))
-      $('#qiAdjudicationEmailBtn').onclick = async () => {
-        const m = await import('../transport/adjudication-editor.js');
-        m.openAdjudicationEmailModal(fair, d.truck || [], ctx);
-      };
     $('#qiDeliverySheetBtn').onclick = () =>
       openProcessDeliverySheet({ fair, team: d.fair_team || [], workers: d.workers || [] }, ctx);
+    $('#qiCapaTemplateBtn').onclick = () => toggleTemplateEditor();
 
-    $$('.qi-capa-row').forEach((rowEl) => {
-      rowEl.querySelectorAll('select, input').forEach((inp) => {
-        inp.onchange = () => {
-          if (inp.dataset.capaField === 'handledBy' && inp.value === '__custom__') {
-            return openCustomHandlerBar({ type: 'row', rowEl });
-          }
-          return saveItemRow(rowEl);
+    $$('.qi-capa-item').forEach((itemEl) => {
+      itemEl.addEventListener('change', (e) => {
+        const inp = e.target;
+        if (inp.dataset.capaField === 'handledBy') {
+          if (inp.value === '__custom__') return openCustomHandlerBar({ type: 'row', itemEl });
+          inp.className = `qcp-p5-6-bd-r-fs12 ${whoClass(inp.value)}`;
+        }
+        if (inp.dataset.capaField === 'noteColor') {
+          const cell = inp.closest('.qcp-note-cell');
+          cell.className = `qcp-note-cell${inp.value ? ` qcp-note-${inp.value}` : ''}`;
+        }
+        if (inp.dataset.capaField === 'state') {
+          const row = itemEl.querySelector('.qi-capa-row');
+          row.classList.toggle('is-done', inp.value === 'Concluído');
+          row.classList.toggle('is-na', inp.value === 'Não aplicável');
+        }
+        markRow(itemEl);
+      });
+      itemEl.addEventListener('input', (e) => {
+        if (e.target.matches('input[type="text"], input:not([type]), [data-sub-text]')) markRow(itemEl);
+      });
+      itemEl.querySelector('[data-capa-more]').onclick = () =>
+        itemEl.querySelector('.qcp-row-extra').classList.toggle('hidden');
+      const linkBtn = itemEl.querySelector('[data-capa-open-link]');
+      if (linkBtn) linkBtn.onclick = () => openLink(itemEl.querySelector('[data-capa-field="link"]').value);
+      itemEl.querySelector('[data-sub-add]').onclick = () => {
+        const list = itemEl.querySelector('[data-sub-list]');
+        list.insertAdjacentHTML('beforeend', subLineHtml({}));
+        list.lastElementChild.querySelector('[data-sub-text]').focus();
+        markRow(itemEl);
+      };
+      itemEl.querySelector('[data-sub-list]').addEventListener('click', (e) => {
+        const del = e.target.closest('[data-sub-del]');
+        if (!del) return;
+        del.closest('.qcp-sub-line').remove();
+        markRow(itemEl);
+      });
+      itemEl.querySelectorAll('[data-row-move]').forEach((b) => {
+        b.onclick = () => {
+          const up = b.dataset.rowMove === '-1';
+          const sib = up ? itemEl.previousElementSibling : itemEl.nextElementSibling;
+          if (!sib?.classList.contains('qi-capa-item')) return;
+          if (up) sib.before(itemEl);
+          else sib.after(itemEl);
+          orderDirty = true;
+          paintPending();
         };
       });
+    });
+
+    $$('[data-group-move]').forEach((b) => {
+      b.onclick = () => {
+        const box = b.closest('[data-capa-group]');
+        const up = b.dataset.groupMove === '-1';
+        const sib = up ? box.previousElementSibling : box.nextElementSibling;
+        if (!sib?.matches('[data-capa-group]')) return;
+        if (up) sib.before(box);
+        else sib.after(box);
+        orderDirty = true;
+        paintPending();
+        box.scrollIntoView({ block: 'nearest' });
+      };
     });
 
     $$('[data-capa-del]').forEach((btn) => {
@@ -370,6 +555,7 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
         const key = btn.dataset.capaDel;
         const item = items.find((x) => x.key === key);
         if (!item || !confirm(`Remover a alínea "${item.label}" desta feira?`)) return;
+        if (pendingCount() && !(await saveAll())) return;
         if (item.recordId) {
           await api(`/records/${item.recordType}/${encodeURIComponent(item.recordId)}`, { method: 'DELETE' });
         }
@@ -387,6 +573,93 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
         if (openFairDetail) openFairDetail(fairId);
       };
     });
+
+    // ⚙ Modelo da Capa: alíneas-padrão de TODAS as feiras (renomear, mudar de grupo, esconder, acrescentar).
+    const toggleTemplateEditor = () => {
+      const bar = $('#qiTemplateBar');
+      if (!bar.classList.contains('hidden')) return bar.classList.add('hidden');
+      const tpl = getCapaTemplate();
+      const hidden = new Set(tpl.hidden);
+      const rows = [
+        ...QI_CAPA_ITEMS.map((x) => ({
+          id: x.id,
+          group: tpl.groups[x.id] || x.group,
+          label: tpl.labels[x.id] || x.label,
+          base: true,
+        })),
+        ...tpl.extra.map((x) => ({ ...x, base: false })),
+      ];
+      const tplRow = (r) =>
+        `<div class="qcp-tpl-row" data-tpl-id="${esc(r.id)}" data-tpl-base="${r.base ? '1' : ''}">` +
+        `<label class="qcp-tpl-show"><input type="checkbox" data-tpl-show ${hidden.has(r.id) ? '' : 'checked'}> usar</label>` +
+        `<input data-tpl-group value="${esc(r.group)}" list="qiTplGroups" aria-label="Grupo">` +
+        `<input data-tpl-label value="${esc(r.label)}" aria-label="Alínea">` +
+        (r.base
+          ? '<span></span>'
+          : `<button type="button" class="icon-btn danger" data-tpl-del title="Tirar do modelo">×</button>`) +
+        `</div>`;
+      bar.innerHTML =
+        `<div class="qcp-tpl-head"><div><b>⚙ Modelo da Capa — todas as feiras</b>` +
+        `<small>Muda nomes e grupos, desliga alíneas que não usas ou acrescenta novas. As tarefas já criadas nas feiras não mudam.</small></div>` +
+        `<div class="ux-btn-row-wrap"><button type="button" class="btn" id="qiTplAdd">+ Alínea no modelo</button>` +
+        `<button type="button" class="btn" id="qiTplReset">Repor padrão</button>` +
+        `<button type="button" class="btn primary" id="qiTplSave">Guardar modelo</button>` +
+        `<button type="button" class="btn" id="qiTplClose">Fechar</button></div></div>` +
+        `<datalist id="qiTplGroups">${[...new Set(rows.map((r) => r.group))].map((g) => `<option value="${esc(g)}">`).join('')}</datalist>` +
+        `<div class="qcp-tpl-list" id="qiTplList">${rows.map(tplRow).join('')}</div>`;
+      bar.classList.remove('hidden');
+      $('#qiTplClose').onclick = () => bar.classList.add('hidden');
+      $('#qiTplAdd').onclick = () => {
+        const id = `tpl_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+        $('#qiTplList').insertAdjacentHTML(
+          'beforeend',
+          tplRow({ id, group: 'Vários', label: '', base: false }),
+        );
+        $('#qiTplList').lastElementChild.querySelector('[data-tpl-label]').focus();
+      };
+      $('#qiTplList').onclick = (e) => e.target.closest('[data-tpl-del]')?.closest('.qcp-tpl-row').remove();
+      const persist = async (template) => {
+        try {
+          const cfg = (await api('/records/app_config/main').catch(() => null))?.item;
+          if (cfg)
+            await api('/records/app_config/main', {
+              method: 'PATCH',
+              json: { ...cfg, capaTemplate: template },
+            });
+          else
+            await api('/records/app_config', {
+              method: 'POST',
+              json: { id: 'main', capaTemplate: template },
+            });
+          setCapaTemplate(template);
+          toast('Modelo da Capa guardado');
+          await refreshData();
+          renderModal();
+          if (openFairDetail) openFairDetail(fairId);
+        } catch (e) {
+          toast('Não foi possível guardar o modelo (só administradores): ' + (e?.message || e));
+        }
+      };
+      $('#qiTplReset').onclick = () => {
+        if (confirm('Repor as alíneas-padrão (apaga nomes, grupos e alíneas acrescentadas no modelo)?'))
+          persist(null);
+      };
+      $('#qiTplSave').onclick = () => {
+        const next = { labels: {}, groups: {}, hidden: [], extra: [] };
+        for (const row of $$('.qcp-tpl-row')) {
+          const id = row.dataset.tplId;
+          const group = row.querySelector('[data-tpl-group]').value.trim() || 'Vários';
+          const label = row.querySelector('[data-tpl-label]').value.trim();
+          if (!row.querySelector('[data-tpl-show]').checked) next.hidden.push(id);
+          if (row.dataset.tplBase) {
+            const base = QI_CAPA_ITEMS.find((x) => x.id === id);
+            if (label && label !== base.label) next.labels[id] = label;
+            if (group !== base.group) next.groups[id] = group;
+          } else if (label) next.extra.push({ id, group, label });
+        }
+        persist(next);
+      };
+    };
   };
 
   renderModal();

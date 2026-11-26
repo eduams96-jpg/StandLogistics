@@ -14,6 +14,7 @@ import { hashPassword, newId } from './security.mjs';
 import { orphanLinkedCosts } from '../public/modules/money/adjudication-plan.js';
 import { pruneBackupFolder, removePendingBackups } from './backup-retention.mjs';
 import { setCurrency } from '../public/modules/money/currency.js';
+import { setCapaTemplate } from '../public/modules/capa-tasks.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(__dirname, '..');
@@ -293,7 +294,10 @@ export function upsertRecord(type, payload, userId = null, action = 'upsert') {
       t,
     );
     audit(userId, type, id, before ? action : 'create', before, after);
-    if (type === 'app_config' && id === 'main') setCurrency(after.currency);
+    if (type === 'app_config' && id === 'main') {
+      setCurrency(after.currency);
+      setCapaTemplate(after.capaTemplate);
+    }
     return after;
   }, `record_${type}`);
 }
@@ -644,7 +648,14 @@ export function diagnostics(snapshot = null, { quick = false } = {}) {
     need(
       true,
       'orphan_linked_cost',
-      `Custo adjudicado sem a ${c.linkedEntityType} de origem: ${c.description || c.id}`,
+      `Custo adjudicado sem ${
+        {
+          accommodation: 'o alojamento',
+          travel: 'a viagem',
+          truck: 'o camião',
+          fair_transport_doc: 'a cotação / rent-a-car',
+        }[c.linkedEntityType] || 'o registo'
+      } de origem: ${c.description || c.id}`,
       { id: c.id, linkedEntityType: c.linkedEntityType, linkedEntityId: c.linkedEntityId },
     );
   const archiveFair = new Set((byType.fair_archive || []).map((x) => String(x.fairId)));

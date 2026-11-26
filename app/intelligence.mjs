@@ -241,8 +241,10 @@ export function analyticsReport({ year = '' } = {}) {
       m = Number(String(f?.eventStart || f?.buildStart || '').slice(5, 7));
     if (m >= 1 && m <= 12) monthly[m - 1].budget += n(b.amount);
   }
+  // Custos no mês da feira (como o orçamento), para as barras do mesmo mês serem comparáveis.
   for (const c of costs.filter((x) => fids.has(String(x.fairId)))) {
-    const raw = c.date || fm.get(String(c.fairId))?.eventStart || '',
+    const fx = fm.get(String(c.fairId)),
+      raw = fx?.eventStart || fx?.buildStart || c.date || '',
       m = Number(String(raw).slice(5, 7));
     if (m >= 1 && m <= 12)
       monthly[m - 1][c.costStage === 'Adjudicado' ? 'adjudicated' : 'spent'] += n(c.amount);
@@ -442,8 +444,9 @@ export function analyticsReport({ year = '' } = {}) {
       ...totals,
       committed: totals.spent + totals.adjudicated,
       variance: totals.budget - totals.spent - totals.adjudicated,
-      avgSpentPerFair: fs.length ? totals.spent / fs.length : 0,
-      avgSpentPerProject: totals.projects ? totals.spent / totals.projects : 0,
+      // Médias sobre o comprometido (gasto + adjudicado): só o «Gasto» dava 0 € em feiras ainda por faturar.
+      avgSpentPerFair: fs.length ? (totals.spent + totals.adjudicated) / fs.length : 0,
+      avgSpentPerProject: totals.projects ? (totals.spent + totals.adjudicated) / totals.projects : 0,
     },
     invoicing,
     logistics: {

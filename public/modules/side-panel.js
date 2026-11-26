@@ -106,12 +106,14 @@ export function createSideExtension({ $ = (s) => document.querySelector(s) } = {
 // Cartão "Janelas" na página Definições: liga/desliga o painel lateral (preferência deste computador).
 export function mountPanelModeSetting(root, host, toast = () => {}) {
   if (!root || root.querySelector('#panelModeSetting')) return;
-  root.insertAdjacentHTML(
+  // Dentro da grelha das Definições (antes ficava por cima do título da página).
+  (root.querySelector('.settings-grid') || root).insertAdjacentHTML(
     'afterbegin',
     '<section class="card" id="panelModeSetting"><h4>Janelas</h4>' +
-      '<label><input type="checkbox" id="panelModeToggle"> Janelas em painel lateral</label>' +
-      '<small>Desligado: as janelas abrem ao centro, como antes. Fica guardado neste computador.</small></section>',
+      '<label class="settings-check"><input type="checkbox" id="panelModeToggle"> Janelas em painel lateral</label>' +
+      '<small class="settings-note">Desligado: as janelas abrem ao centro, como antes. Fica guardado neste computador.</small></section>',
   );
+  root.dispatchEvent(new CustomEvent('settings:cards-changed'));
   const box = root.querySelector('#panelModeToggle');
   box.checked = host.mode() === 'lateral';
   box.addEventListener('change', () => {

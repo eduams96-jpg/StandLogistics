@@ -1,0 +1,60 @@
+Stand Logistics v0.92.0 Desktop — Notas da Versão (feedback de utilização, blocos A, B, C e D)
+
+1. Capa da Feira e Folha de Entrega de Processo:
+   • Nomes mais curtos: «Pedido de Antecipação», «Adjudicação de transporte», «Carga nas nossas instalações de Lousada», «Descarga nas nossas instalações», «Requisição de Empilhador / Armazenamento / Eletricidade / Pontos de Suspensão», «Levantamento do manual lift», «Passes de Estacionamento».
+   • Grupos renomeados: «Camiões» e «Logística em Feira».
+   • Novo grupo «Viagens – Hotel – Mobilidade» (Marcação Viagens / Hotel / Rent a Car para Funcionários, Direção e Gráficos).
+   • Novo grupo «Vários» (Criação pasta / ficheiros para o embalamento apontar as paletes; Amostras dos clientes).
+   • Tarefas já criadas com os nomes antigos passam a mostrar os novos.
+   • Retirados «Controlo de Saída de Obra» (Folha de Entrega) e «(editável)» (Capa).
+
+2. Preparar:
+   • «Equipa & Disponibilidade» passa a «Equipa»; cartão «Críticos / indisponíveis» com borda vermelha; colunas da tabela alinhadas com o cabeçalho.
+   • Planeamento: Antecipação em azul claro, Montagem em azul escuro, Feira em verde e Desmontagem em vermelho; tarefas no mapa com a feira entre parênteses.
+
+3. Hoje, Notas e Projetos:
+   • Agenda com «30 dias».
+   • «Bloco de Notas» (sem «& Apontamentos»): lista de notas mais larga, campo de texto mais pequeno e botão «Imprimir resumo».
+   • Botão «+ Projeto» alinhado com «Por Feira» / «Por Cliente».
+
+4. Controlo — Pagamentos Pendentes:
+   • Botão «+ Pagamento» para registar à mão: Feira, Serviço, Valor, Data Limite, Dados Pagamento e Observações (editar e apagar em cada linha).
+   • As faturas/adjudicações da app só aparecem se ligares «Incluir faturas/adjudicações da app».
+
+5. Feiras:
+   • As notas escritas ao criar/editar a feira aparecem na página da feira («Notas da Feira»).
+   • Nova Feira: já não aparece uma lista por trás dos campos País / Cidade / Recinto / Morada.
+   • Ao recolher a barra lateral com uma feira aberta, já não fica uma faixa branca a tapar o ecrã.
+
+6. E-mail:
+   • «Abrir e-mail» (adjudicação de transporte e rooming list) abre um rascunho completo no programa de e-mail, com texto, tabela e logótipo — já não é preciso colar.
+
+7. Sistema:
+   • Backups: botão «Exportar cópia» e «Exportar» em cada backup — descarrega um ZIP para guardar numa pen, NAS ou nuvem.
+   • Abrir o programa quando já está aberto deixa de dar «Programa não confirmou um arranque saudável em 45 segundos».
+
+8. Capa da Feira:
+   • As alterações já não gravam a cada clique (nem saltam para o topo): ficam pendentes até «💾 Guardar alterações»; ao fechar pergunta se queres guardar.
+   • Setas ↑↓ para mover quadros (grupos) e alíneas; a ordem fica guardada na feira.
+   • Botão «⋯» em cada alínea: sublinhas com visto (ex.: um stand por linha, mostra 1/3) e link de referência (🔗 abre-o).
+   • «Quem Trata» com cor: azul (nós), âmbar (cliente), roxo (outra entidade).
+   • «⚙ Modelo»: mudar nomes e grupos das alíneas-padrão, desligar as que não usas e acrescentar novas, para todas as feiras.
+   • Impressão ordenada por Grupo (alfabética).
+   • Nova alínea: o seletor de cor já não fica em cima do campo das notas.
+
+9. Hoje:
+   • «Feira em foco» e as restantes feiras ativas juntas no cartão «Feiras ativas», do lado esquerdo; à direita ficam Agenda e Bloco de Notas.
+   • Cores por importância: críticos a vermelho, bilhetes por confirmar a âmbar, pontos a azul, feiras a menos de 7 dias a vermelho.
+
+10. Deslocações da Equipa:
+   • Voos, rent-a-car e alojamento num só cartão, com todos os botões numa linha.
+   • Quadro de Deslocações: ver só a Ida, só a Volta ou as duas (sem deslocar a tabela para o lado) e botão «⇄ Volta = inverso da ida».
+   • 💶 Tarifa por noite do hotel (SINGLE, TWIN, TRIPLE + taxa turística por pessoa/noite): calcula o preço de cada quarto e mostra a tabela noite a noite. Fica guardada na feira e é sugerida na edição seguinte da mesma feira.
+
+11. Páginas:
+   • Viagens: vista «👥 Por pessoa» (Ida, Volta e Hotel de cada pessoa, faltas a vermelho); no bloco «Por feira» as faltas aparecem a vermelho.
+   • Transportes: camiões adjudicados por cotação de frete mostram o valor da cotação (antes «Sem valor»).
+   • Análises: orçamento e custos no mês de cada feira (barras comparáveis, com % usada); custo médio por feira/stand sobre o comprometido.
+   • Dados: cartão «💾 Cópia de segurança» com «Exportar cópia (ZIP)»; mensagens de qualidade sem nomes técnicos em inglês.
+   • Definições: separadores Geral · Backups · Email · Utilizadores · Catálogo · Sistema; Catálogo de recintos agrupado por país.
+   • Comunicação: abre já com a próxima feira escolhida e sem «Olá .» quando ainda não há destinatário.

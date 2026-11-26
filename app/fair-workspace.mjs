@@ -4,12 +4,11 @@ import { db, listRecords, listFairRecordsByTypes } from './db.mjs';
 import { fairStatus } from '../public/modules/fair-status/index.js';
 import { localDay } from '../public/modules/fair-status/text.js';
 import { derive } from '../public/modules/fair-status/derive.js';
-import { QI_CAPA_ITEMS } from '../public/modules/fair-quality-impact.js';
-
-const CAPA_IDS = new Set(QI_CAPA_ITEMS.map((c) => c.id));
+import { capaTemplateItems, getCapaTemplate } from '../public/modules/capa-tasks.js';
 
 // Contagens que o cartão do Hoje mostra, a partir do modelo (sem tarefas "Não aplicável").
 function todayCounts(d) {
+  const CAPA_IDS = new Set(capaTemplateItems().map((c) => c.id));
   const capa = d.capa.filter((r) => CAPA_IDS.has(r.qiCapaId) && r.state !== 'Não aplicável');
   const teamSet = new Set(d.teamIds);
   return {
@@ -52,7 +51,12 @@ export function sharedWorkspaceLists() {
 export function fairWorkspace(fairId, { baseOps = false, shared = sharedWorkspaceLists() } = {}) {
   const fair = shared.allFairs.find((x) => String(x.id) === String(fairId));
   if (!fair) return null;
-  const out = { mode: baseOps ? 'ops' : 'full', fair, suppliers: shared.suppliers };
+  const out = {
+    mode: baseOps ? 'ops' : 'full',
+    fair,
+    suppliers: shared.suppliers,
+    capaTemplate: getCapaTemplate(),
+  };
   const byFair = listFairRecordsByTypes(fairId, REMOTE_TYPES, { archived: 'all' });
   for (const type of REMOTE_TYPES) out[type] = byFair[type] || [];
   out.files = db

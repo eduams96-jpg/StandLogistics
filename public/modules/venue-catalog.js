@@ -154,13 +154,31 @@ export function renderVenueCatalogCardHtml(entries = [], { esc, canEdit = true }
   const addBtn = canEdit
     ? `<button type="button" class="btn primary compact" id="venueAddBtn">+ Novo recinto</button>`
     : '';
-  const rows = entries.length
-    ? entries
-        .map(
-          (v) =>
-            `<tr data-venue-row="${esc(venueKey(v.venue))}">` +
-            `<td>${esc(v.country || '—')}</td>` +
-            `<td>${esc(v.city || '—')}</td>` +
+  // Agrupado por país (país → cidade → recinto), com o número de recintos de cada país.
+  const sorted = [...entries].sort(
+    (a, b) =>
+      String(a.country || '').localeCompare(String(b.country || ''), 'pt') ||
+      String(a.city || '').localeCompare(String(b.city || ''), 'pt') ||
+      String(a.venue || '').localeCompare(String(b.venue || ''), 'pt'),
+  );
+  const cols = canEdit ? 4 : 3;
+  let lastCountry = null;
+  const rows = sorted.length
+    ? sorted
+        .map((v) => {
+          const country = v.country || 'Sem país';
+          let head = '';
+          if (country !== lastCountry) {
+            lastCountry = country;
+            const n = sorted.filter((x) => (x.country || 'Sem país') === country).length;
+            head =
+              `<tr class="venue-country-row" data-venue-country="${esc(country)}"><td colspan="${cols}">` +
+              `🌍 <b>${esc(country)}</b> <small>${n} ${n === 1 ? 'recinto' : 'recintos'}</small></td></tr>`;
+          }
+          return (
+            head +
+            `<tr data-venue-row="${esc(venueKey(v.venue))}" data-venue-of="${esc(country)}">` +
+            `<td class="venue-city-cell">${esc(v.city || '—')}</td>` +
             `<td><b>${esc(v.venue)}</b></td>` +
             `<td class="venue-addr-cell">${esc(v.address || '—')}</td>` +
             (canEdit
@@ -169,18 +187,19 @@ export function renderVenueCatalogCardHtml(entries = [], { esc, canEdit = true }
                 `<button type="button" class="icon-btn danger" data-venue-del="${esc(venueKey(v.venue))}" title="Remover recinto" aria-label="Remover ${esc(v.venue)}">×</button>` +
                 `</div></td>`
               : '') +
-            `</tr>`,
-        )
+            `</tr>`
+          );
+        })
         .join('')
-    : `<tr><td colspan="${canEdit ? 5 : 4}" class="empty">Sem recintos registados.</td></tr>`;
+    : `<tr><td colspan="${cols}" class="empty">Sem recintos registados.</td></tr>`;
 
   return (
     `<section class="card settings-span2" id="settingsVenuesCard">` +
     `<div class="card-head"><div><h4>📍 Catálogo de Países, Cidades &amp; Recintos</h4>` +
     `<small>Usado nos filtros em cascata (País → Cidade → Recinto) e autopreenchimento de morada ao criar ou editar Feiras.</small></div>` +
     `<div class="actions"><input id="venueCatalogQ" type="search" placeholder="Filtrar país, cidade ou recinto…" aria-label="Filtrar catálogo de recintos">${addBtn}</div></div>` +
-    `<div class="venue-table-wrap"><table class="table"><thead><tr>` +
-    `<th>País</th><th>Cidade</th><th>Recinto</th><th>Morada</th>${canEdit ? '<th>Ações</th>' : ''}` +
+    `<div class="venue-table-wrap"><table class="table venue-table"><thead><tr>` +
+    `<th>Cidade</th><th>Recinto</th><th>Morada</th>${canEdit ? '<th></th>' : ''}` +
     `</tr></thead><tbody id="venueCatalogBody">${rows}</tbody></table></div></section>`
   );
 }
@@ -194,8 +213,13 @@ export function bindVenueCatalogCard(root, { api, esc, modal, closeModal, toast,
     search.oninput = () => {
       const q = norm(search.value);
       tbody.querySelectorAll('tr[data-venue-row]').forEach((tr) => {
-        const hit = !q || norm(tr.innerText).includes(q);
+        const hit = !q || norm(`${tr.dataset.venueOf || ''} ${tr.innerText}`).includes(q);
         tr.hidden = !hit;
+      });
+      tbody.querySelectorAll('tr[data-venue-country]').forEach((tr) => {
+        tr.hidden = ![...tbody.querySelectorAll('tr[data-venue-row]')].some(
+          (r) => r.dataset.venueOf === tr.dataset.venueCountry && !r.hidden,
+        );
       });
     };
   }

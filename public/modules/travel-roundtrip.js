@@ -2,6 +2,7 @@
 // hotel em formato Excel (adjudicação por quarto) e multi rent-a-car com horários e adjudicação por carro.
 import { BAGGAGE_OPTIONS, BAGGAGE_SHORT, groupTravelLegs } from './travel-leg-groups.js';
 import { buildHotelDraftController } from './travel-hotel-draft.js';
+import { setupHotelRates } from './hotel-rates-ui.js';
 import { buildCarDraftController } from './travel-car-draft.js';
 import {
   fillFlightRowFromRecords,
@@ -168,9 +169,14 @@ export async function openRoundTripTravelModal(fid, ctx, { onlyWorkerIds } = {})
       <label>Valor Total Voos (€)<input id="rtCost" type="number" step="0.01" min="0" placeholder="0.00"></label>
     </div>
     <div class="rt-sec-head"><h4 class="rt-h">✈️ Voos</h4>
+      <div class="rt-leg-switch" role="group" aria-label="Mostrar voos">
+        <button type="button" data-rt-legview="out">🛫 Ida</button><button type="button" data-rt-legview="ret">🛬 Volta</button><button
+          type="button" data-rt-legview="all">Ida + Volta</button>
+      </div>
+      <button type="button" class="btn compact" id="rtMirrorReturn" title="Preenche De/Para da volta com o inverso da ida (só onde estiver vazio)">⇄ Volta = inverso da ida</button>
       <button type="button" class="btn compact" id="rtAddFlightRow" title="Adicionar linha extra (ex.: novo voo ou regresso antecipado)">+ Adicionar voo extra</button>
     </div>
-    <div class="rt-wrap"><table class="rt-table">
+    <div class="rt-wrap"><table class="rt-table" id="rtFlightsTable">
       <thead>
         <tr><th rowspan="2" class="rt-name-h">Nome</th><th colspan="3" class="rt-prices-h">Valores (€)</th>
           <th colspan="${FIELDS.length}" class="rt-out">Voo de ida</th>
@@ -204,6 +210,19 @@ export async function openRoundTripTravelModal(fid, ctx, { onlyWorkerIds } = {})
             <button type="button" class="btn compact" id="rtSuggestRooms">Sugerir quartos</button>
           </div>
         </div>
+        <div class="rth-rates">
+          <div class="rth-rates-title"><b>💶 Tarifa por noite</b><small>contrato direto com o hotel · guarda-se nesta feira e passa para a próxima edição</small></div>
+          <label>SINGLE €/noite<input id="rtRateSINGLE" type="number" step="0.01" min="0" placeholder="65.00"></label>
+          <label>TWIN €/noite<input id="rtRateTWIN" type="number" step="0.01" min="0" placeholder="130.00"></label>
+          <label>TRIPLE €/noite<input id="rtRateTRIPLE" type="number" step="0.01" min="0" placeholder="0.00"></label>
+          <label>Taxa turística €/pessoa/noite<input id="rtRateTax" type="number" step="0.01" min="0" placeholder="0.00"></label>
+          <div class="rth-btns">
+            <button type="button" class="btn compact primary" id="rtApplyRates" title="Preço de cada quarto = noites × tarifa + taxa turística">Calcular preços dos quartos</button>
+            <button type="button" class="btn compact" id="rtShowNights">📅 Noite a noite</button>
+          </div>
+          <small class="rth-rates-note" id="rtRatesNote"></small>
+        </div>
+        <div id="rtNightsHost" class="rth-nights hidden"></div>
         <div id="rtHotelTableHost" class="rth-host"></div>
       </fieldset>
       <fieldset class="rt-box rt-car-box" id="rtCarBox">
@@ -341,7 +360,49 @@ export async function openRoundTripTravelModal(fid, ctx, { onlyWorkerIds } = {})
   };
 
   $('#rtAddFlightRow').onclick = () => addExtraFlightRow();
+  // Ver só a ida, só a volta ou as duas (tabela sem deslocar para o lado); a escolha fica guardada.
+  const setLegView = (view) => {
+    const table = $('#rtFlightsTable');
+    if (!table) return;
+    for (const v of ['out', 'ret', 'all']) table.classList.toggle(`rt-view-${v}`, v === view);
+    $$('[data-rt-legview]').forEach((b) => b.classList.toggle('active', b.dataset.rtLegview === view));
+    try {
+      localStorage.setItem('slRtLegView', view);
+    } catch {}
+  };
+  $$('[data-rt-legview]').forEach((b) => (b.onclick = () => setLegView(b.dataset.rtLegview)));
+  let savedView = 'out';
+  try {
+    savedView = localStorage.getItem('slRtLegView') || 'out';
+  } catch {}
+  setLegView(['out', 'ret', 'all'].includes(savedView) ? savedView : 'out');
+  // Volta = inverso da ida: De/Para da volta vazios recebem Para/De da ida, em todas as linhas.
+  $('#rtMirrorReturn').onclick = () => {
+    let n = 0;
+    $$('#rtFlightsTable tbody tr').forEach((tr) => {
+      const get = (k) => tr.querySelector(`[data-rt="${k}"]`);
+      for (const [dst, src] of [
+        ['ret.from', 'out.to'],
+        ['ret.to', 'out.from'],
+      ]) {
+        const d = get(dst),
+          s = get(src);
+        if (d && s && !d.value.trim() && s.value.trim()) {
+          d.value = s.value.trim();
+          d.dispatchEvent(new Event('input', { bubbles: true }));
+          n++;
+        }
+      }
+    });
+    setLegView('ret');
+    toast(
+      n
+        ? 'Volta preenchida com o inverso da ida — confirma datas e horas.'
+        : 'Nada a preencher: a volta já tem De/Para.',
+    );
+  };
 
+  const hotelRates = await setupHotelRates({ $, api, records, esc, toast, fid, euro });
   const hotelDraft = buildHotelDraftController({
     host: $('#rtHotelTableHost'),
     people,
@@ -352,7 +413,10 @@ export async function openRoundTripTravelModal(fid, ctx, { onlyWorkerIds } = {})
     readFlightRows: readRows,
     esc,
     euro,
+    getRates: () => hotelRates.readRates(),
+    onRoomsChanged: () => hotelRates.paintNights(),
   });
+  hotelRates.attach(hotelDraft);
   const carDraft = buildCarDraftController({ host: $('#rtCarListHost'), esc });
 
   $('#rtApplyHotelAll').onclick = () => {

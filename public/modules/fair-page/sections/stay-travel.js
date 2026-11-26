@@ -12,11 +12,11 @@ function stayHtml({ d, esc, fmtDate, euro, stayPeople, roomingGridHtml, accommod
       .join('') ||
     '<div class="empty helpful">Sem alojamento. Preenche no Quadro de Deslocações ou usa + Alojamento.</div>';
   return (
-    `<section class="card ${d.accommodation.length ? '' : 'fair-empty-section'}" id="fairSecStay">` +
-    `<div class="card-head"><h4>🏨 Alojamento · Mapa de Quartos</h4><div class="actions">` +
-    `<button class="btn" id="fairRoomingList" title="Gerar Rooming List para o Hotel (Email / PDF)">🏨 Rooming List</button>` +
-    `${canEdit === false ? '' : '<button class="btn" id="fairAddStay">+ Alojamento</button>'}</div></div>` +
-    `<div id="fairRoomingGrids">${grids}</div></section>`
+    `<div class="stv-part" id="fairSecStay">` +
+    `<div class="stv-part-head"><h5>🏨 Alojamento · Mapa de Quartos</h5><div class="actions">` +
+    `<button class="btn compact" id="fairRoomingList" title="Gerar Rooming List para o Hotel (Email / PDF)">🏨 Rooming List</button>` +
+    `${canEdit === false ? '' : '<button class="btn compact" id="fairAddStay">+ Alojamento</button>'}</div></div>` +
+    `<div id="fairRoomingGrids">${grids}</div></div>`
   );
 }
 
@@ -149,10 +149,8 @@ function travelHtml(v) {
     }
   }
   return (
-    `<section class="card ${items.length ? '' : 'fair-empty-section'}" id="fairSecTravel">` +
-    `<div class="card-head"><h4>✈️ Voos &amp; Rent-a-car</h4><div class="actions">${travelActions(
-      v.canEdit,
-    )}</div></div>${body}</section>`
+    `<div class="stv-part" id="fairSecTravel">` +
+    `<div class="stv-part-head"><h5>✈️ Voos &amp; Rent-a-car</h5></div>${body}</div>`
   );
 }
 
@@ -165,12 +163,14 @@ export function staySectionHtml(v) {
   const quoteCount = all.filter((x) => x.status !== 'Adjudicado').length;
   const adjCount = all.length - quoteCount;
   const stayCount = (d.accommodation || []).length;
+  // Voos, rent-a-car e alojamento no mesmo cartão (uma só zona), separados por subtítulos.
   return (
-    `<div class="fair-span2 fair-pair" id="fairSecStayTravel" ${phaseAttr('fairSecStayTravel')}>` +
-    `<div class="stv-unified-head"><div><b>✈️ Deslocações da Equipa</b>` +
-    `<small> · ${quoteCount} em cotação · ${adjCount} adjudicadas · ${stayCount} hotéis</small></div></div>` +
+    `<section class="card fair-span2 stv-card" id="fairSecStayTravel" ${phaseAttr('fairSecStayTravel')}>` +
+    `<div class="card-head stv-unified-head"><div><h4>✈️ Deslocações da Equipa</h4>` +
+    `<small>${quoteCount} em cotação · ${adjCount} adjudicadas · ${stayCount} ${stayCount === 1 ? 'hotel' : 'hotéis'}</small></div>` +
+    `<div class="actions">${travelActions(v.canEdit)}</div></div>` +
     travelHtml(v) +
     stayHtml(v) +
-    '</div>'
+    '</section>'
   );
 }

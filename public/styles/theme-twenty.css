@@ -1127,3 +1127,66 @@ header h2 {
 }
 
 
+
+/* v0.92 — Hoje: feiras ativas juntas (foco + restantes) e cores por importância */
+.today-stat-link.warn {
+  border-color: #fde68a;
+  background: #fffbeb;
+}
+.today-stat-link.warn b {
+  color: #b45309;
+}
+.today-stat-link.info b {
+  color: #1d4ed8;
+}
+.today-fairs-card .today-focus-card.embedded {
+  margin: 0 0 10px;
+  box-shadow: none;
+}
+.today-fair-meta {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.today-chip {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #f1f5f9;
+  color: #64748b;
+}
+.today-chip.bad {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+.today-chip.warn {
+  background: #fef3c7;
+  color: #92400e;
+}
+.today-chip.info {
+  background: #dbeafe;
+  color: #1e40af;
+}
+.today-chip.zero {
+  opacity: 0.6;
+  font-weight: 600;
+}
+.today-fair-name small.tone-bad {
+  color: #b91c1c;
+  font-weight: 700;
+}
+.today-fair-name small.tone-warn {
+  color: #b45309;
+  font-weight: 700;
+}
+.today-fair-pct.ready {
+  color: #15803d;
+}
+.today-fair-pct.attention {
+  color: #b45309;
+}
+.today-fair-pct.critical {
+  color: #b91c1c;
+}

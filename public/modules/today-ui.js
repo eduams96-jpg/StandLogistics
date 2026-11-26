@@ -19,6 +19,11 @@ export function createTodayPage(ctx) {
     getUser,
     setAutomationBadgeData,
   } = ctx;
+  // Cores por importância: vermelho (crítico/≤7 dias), âmbar (atenção/≤30 dias), azul (informação).
+  const daysTone = (days) =>
+    days == null ? '' : days <= 7 ? 'tone-bad' : days <= 30 ? 'tone-warn' : 'tone-ok';
+  const countChip = (n, one, many, tone) =>
+    `<span class="today-chip ${Number(n) ? tone : 'zero'}">${__pl(Number(n) || 0, one, many)}</span>`;
   let todayHorizon = 7,
     activeScope = null;
   const severityRank = (s) =>
@@ -138,10 +143,10 @@ export function createTodayPage(ctx) {
       }" data-today-route="alerts">
         <span class="today-stat-label">Críticos · ${__pl(summary.open || 0, 'alerta', 'alertas')}</span>
         <b>${summary.critical || 0}</b></button>
-      <button type="button" class="today-stat-link today-kpi-action" data-today-route="travel">
+      <button type="button" class="today-stat-link today-kpi-action ${pendingTravel ? 'warn' : ''}" data-today-route="travel">
         <span class="today-stat-label">Bilhetes por confirmar</span>
         <b>${pendingTravel}</b></button>
-      <button type="button" class="today-stat-link today-kpi-action" data-today-route="planning-points">
+      <button type="button" class="today-stat-link today-kpi-action ${openTasks ? 'info' : ''}" data-today-route="planning-points">
         <span class="today-stat-label">Pontos abertos${
           focusFair?.capaTotal ? ` · Capa ${focusFair.capaDone}/${focusFair.capaTotal}` : ''
         }</span>
@@ -151,16 +156,19 @@ export function createTodayPage(ctx) {
       <div class="today-bento-main">
         ${renderTodayNow(command.queue || [], { esc, fmtDate, viewer })}
         ${
-          otherFairs.length
-            ? `<section class="today-table-card"><div class="today-table-head"><div><h4>Outras feiras ativas</h4>
+          focusFair || otherFairs.length
+            ? `<section class="today-table-card today-fairs-card"><div class="today-table-head"><div><h4>Feiras ativas</h4>
           <small>${__pl(command.summary?.readyFairs || 0, 'pronta', 'prontas')} · ${command.summary?.attentionFairs || 0}
             atenção · ${__pl(command.summary?.criticalFairs || 0, 'crítica', 'críticas')}</small>
           </div>${todayFairCards.hiddenReady ? `<small class="today-fair-hidden">+ ${todayFairCards.hiddenReady} estável(eis)</small>` : ''}</div>
-          <div class="today-fairs-list">${otherFairs
-            .map(
-              (f) => `<button type="button" class="today-fair-row" data-command-fair="${esc(f.fairId)}">
+          ${renderTodayFocusFair(focusFair, { esc, fmtDate, embedded: true })}
+          ${
+            otherFairs.length
+              ? `<div class="today-fairs-list">${otherFairs
+                  .map(
+                    (f) => `<button type="button" class="today-fair-row" data-command-fair="${esc(f.fairId)}">
             <span class="today-fair-dot ${f.readiness}"></span>
-            <span class="today-fair-name"><b>${esc(f.name)}</b><small>${
+            <span class="today-fair-name"><b>${esc(f.name)}</b><small class="${daysTone(f.days)}">${
               f.days == null
                 ? 'Sem data'
                 : f.days < 0
@@ -169,11 +177,18 @@ export function createTodayPage(ctx) {
                     ? 'Hoje'
                     : `em ${__pl(f.days, 'dia', 'dias')}`
             }</small></span>
-            <span class="today-fair-meta">${__pl(f.critical, 'crítico', 'críticos')} · ${__pl(f.pendingTravel, 'bilhete', 'bilhetes')} · ${__pl(f.openPoints, 'ponto', 'pontos')}</span>
-            <span class="today-fair-pct">${f.score}%</span>
+            <span class="today-fair-meta">${countChip(f.critical, 'crítico', 'críticos', 'bad')}${countChip(
+              f.pendingTravel,
+              'bilhete',
+              'bilhetes',
+              'warn',
+            )}${countChip(f.openPoints, 'ponto', 'pontos', 'info')}</span>
+            <span class="today-fair-pct ${f.readiness}">${f.score}%</span>
           </button>`,
-            )
-            .join('')}</div></section>`
+                  )
+                  .join('')}</div>`
+              : ''
+          }</section>`
             : ''
         }
         ${
@@ -205,7 +220,6 @@ export function createTodayPage(ctx) {
         }
       </div>
       <div class="today-bento-side">
-        ${renderTodayFocusFair(focusFair, { esc, fmtDate })}
         <section class="today-table-card"><div class="today-table-head"><div><h4>Agenda · ${__pl(todayHorizon, 'dia', 'dias')}</h4>
           <small>${fmtDate(today.toISOString().slice(0, 10))} → ${fmtDate(end.toISOString().slice(0, 10))}</small>
           </div><button class="btn compact" id="todayPlanning">Planeamento →</button></div><div

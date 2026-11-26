@@ -230,6 +230,8 @@ export function fairCapaAndCostsPrintHtml(
   data = {},
   { showCosts = true, showCapa = true } = {},
 ) {
+  // Impressão ordenada por Grupo (alfabética) para as alíneas do mesmo grupo ficarem juntas.
+  capaRows = [...capaRows].sort((a, b) => String(a.group || '').localeCompare(String(b.group || ''), 'pt'));
   const title =
     showCosts && showCapa ? 'Capa & Custos' : showCosts ? 'Apuramento de Custos' : 'Capa da Feira';
   const bar = showCosts && showCapa ? 'Capa da Feira & Apuramento de Custos' : title;

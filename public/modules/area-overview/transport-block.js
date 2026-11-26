@@ -64,6 +64,18 @@ export function fleetPageHtml({
   euro,
   canEdit = true,
 }) {
+  // Valor do camião: o seu custo ou, se foi adjudicado por cotação de frete, o valor da cotação (contado uma vez).
+  const quoteById = new Map((quotes || []).map((q) => [String(q.id), q]));
+  const quoteUsed = new Set();
+  const truckValue = (t) => {
+    if (Number(t.costAmount) > 0) return { value: Number(t.costAmount), viaQuote: false };
+    const q = t.quoteId ? quoteById.get(String(t.quoteId)) : null;
+    const v = Number(q?.priceTotal || q?.amount || 0);
+    if (!q || !(v > 0)) return { value: 0, viaQuote: false };
+    if (quoteUsed.has(String(q.id))) return { value: 0, viaQuote: true, included: true };
+    quoteUsed.add(String(q.id));
+    return { value: v, viaQuote: true };
+  };
   const enriched = activeTrucks.map((t) => {
     const f = fMap.get(String(t.fairId)) || {};
     const leg = truckLeg(t, f) === 'volta' ? 'volta' : 'ida';
@@ -73,13 +85,13 @@ export function fleetPageHtml({
     const dateVal = leg === 'volta' ? t.date || t.returnDate || t.unloadDate : t.date || t.departureDate;
     const searchTxt =
       `${f.name || ''} ${f.city || ''} ${t.company || t.name || ''} ${t.plate || ''} ${t.driver || ''} ${t.ref || ''}`.toLowerCase();
-    return { t, f, leg, isAdj, st, missingData, dateVal, searchTxt };
+    return { t, f, leg, isAdj, st, missingData, dateVal, searchTxt, money: truckValue(t) };
   });
 
   const idaTotal = enriched.filter((x) => x.leg === 'ida').length;
   const voltaTotal = enriched.length - idaTotal;
   const adjList = enriched.filter((x) => x.isAdj);
-  const adjEur = adjList.reduce((s, x) => s + (Number(x.t.costAmount) || 0), 0);
+  const adjEur = adjList.reduce((s, x) => s + (x.money.value || 0), 0);
   const pendingList = enriched.filter((x) => !x.isAdj);
   const missingList = enriched.filter((x) => x.missingData);
 
@@ -94,7 +106,7 @@ export function fleetPageHtml({
     return String(fx?.buildStart || fx?.eventStart || '9999');
   };
 
-  const renderTruckRow = ({ t, f, leg, isAdj, st, missingData, dateVal, searchTxt }) => {
+  const renderTruckRow = ({ t, f, leg, isAdj, st, missingData, dateVal, searchTxt, money }) => {
     const plateHtml = String(t.plate || '').trim()
       ? `<span class="fleet-plate-badge">${esc(t.plate)}</span>`
       : `<span class="fleet-plate-missing">⚠️ Sem matrícula</span>`;
@@ -122,7 +134,13 @@ export function fleetPageHtml({
       </div>
       <div class="fleet-col-cost">
         <span class="fleet-state-pill ${stClass}">${esc(st)}</span>
-        ${Number(t.costAmount) > 0 ? `<b>${euro(t.costAmount)}</b>` : '<small class="muted">Sem valor</small>'}
+        ${
+          money.value > 0
+            ? `<b>${euro(money.value)}</b>${money.viaQuote ? '<small class="muted">cotação de frete</small>' : ''}`
+            : money.included
+              ? '<small class="muted">Incluído na cotação</small>'
+              : '<small class="muted">Sem valor</small>'
+        }
       </div>
       <div class="fleet-row-actions">${
         canEdit && t.fairId

@@ -27,7 +27,7 @@ import { bindPeopleBoard } from './sections/team-bind.js';
 import { bindCredentialsSection } from './sections/credentials-bind.js';
 import { bindTransportSection } from './sections/transport-bind.js';
 import { bindAdjudicationsSection } from './sections/adjudications-bind.js';
-import { syncStalePlateReminders } from '../capa-tasks.js';
+import { setCapaTemplate, syncStalePlateReminders } from '../capa-tasks.js';
 import { fairTopMetricsHtml, prepQuickNavHtml, bindFairDetailUx } from './detail-ux.js';
 import { openAttachment } from '../form-ux.js';
 import { __pl } from './pl.js';
@@ -98,6 +98,7 @@ export function createFairDetail(ctx, h) {
         `/fairs/${encodeURIComponent(fid)}/workspace${cached ? '?base=ops' : ''}`,
         scope?.signal ? { signal: scope.signal } : {},
       );
+    setCapaTemplate(workspace.capaTemplate || null);
     if (cached && workspace.mode === 'ops') {
       const fair = cached.fairs.find((x) => String(x.id) === String(fid)) || workspace.fair,
         local = {

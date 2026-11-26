@@ -157,13 +157,32 @@ export function createDataReportsPage(ctx) {
       class="data-stat-row"><span>Migrações registadas</span><b>${runs.length}</b></div><div
       class="data-stat-row"><span>Última migração</span><b>${lastRun ? fmtDate(lastRun.created_at) : '—'}</b>
       </div></div></section>
-    <section class="card"><div class="card-head"><div><h4>Como usar esta área</h4>
-      <small>Fluxo recomendado</small></div></div><div class="data-advanced-note">
-      <b>1.</b> Usa a Caixa de Entrada para perceber o que está pendente. <b>2.</b> Corrige em Qualidade. <b>3.</b> Usa Importar ` +
-      `e Ficheiros para alimentar a base. <b>4.</b> Migração fica reservada a operações especiais.</div>
+    <section class="card"><div class="card-head"><div><h4>💾 Cópia de segurança</h4>
+      <small>Base de dados + anexos num ZIP, para guardar numa pen, NAS ou nuvem.</small></div></div>
+      <div class="data-backup-actions"><button class="btn primary" id="dataExportBackup">⬇ Exportar cópia (ZIP)</button>` +
+      `<button class="btn" id="dataOpenBackups">Ver backups</button></div>
+      <div class="data-advanced-note">O programa faz um backup automático por dia. Para repor um backup: Definições › Backups › Restaurar.</div>
       </section>
   </div></div>`;
     $$('[data-data-open]').forEach((b) => (b.onclick = () => switchDataTab(b.dataset.dataOpen)));
+    if ($('#dataOpenBackups')) $('#dataOpenBackups').onclick = () => ctx.go?.('settings');
+    if ($('#dataExportBackup'))
+      $('#dataExportBackup').onclick = async () => {
+        try {
+          (ctx.toast || (() => {}))('A criar backup…');
+          await api('/backup', { method: 'POST' });
+          const name = (await api('/backups')).items?.[0]?.name;
+          const r = await api('/backup/download-ticket', { method: 'POST', json: { name } });
+          const a = document.createElement('a');
+          a.href = `/api/backup/download?ticket=${encodeURIComponent(r.ticket)}`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          (ctx.toast || (() => {}))('A descarregar o backup (ZIP): escolhe onde o guardar.');
+        } catch (e) {
+          (ctx.toast || (() => {}))('Não foi possível exportar (só administradores): ' + (e?.message || e));
+        }
+      };
     $$('[data-data-issue]').forEach((b) => {
       const issue = issues.find((x) => String(x.id) === String(b.dataset.dataIssue));
       b.onclick = () => issue && openDataHealthTarget(issue);

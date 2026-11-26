@@ -444,3 +444,21 @@ tr.rth-adj-on td{background:#f0fdf4}
 .tam-fly td{background:#dcfce7}.tam-stay td{background:#dbeafe}.tam-car td{background:#fef3c7}
 .tam-empty{text-align:center!important;color:#64748b;padding:20px!important}
 .rt-table .rt-name input[type=checkbox]{width:auto;min-width:0;flex:0 0 auto;margin:0}.rt-top select,.rt-top input{height:34px;border:1px solid #cbd5e1;border-radius:6px;padding:4px 8px;font-size:12.5px;background-color:#fff;box-sizing:border-box;width:100%}
+.rt-leg-switch{display:inline-flex;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;margin-left:auto}
+.rt-leg-switch button{border:0;background:#fff;padding:5px 12px;font-size:12px;font-weight:700;color:#334155;cursor:pointer}
+.rt-leg-switch button+button{border-left:1px solid #cbd5e1}
+.rt-leg-switch button.active{background:#0f172a;color:#fff}
+.rt-table.rt-view-out .rt-ret,.rt-table.rt-view-ret .rt-out{display:none}
+.rt-table.rt-view-out .rt-stop-ret,.rt-table.rt-view-ret .rt-stop-out{display:none}
+.rt-table td.rt-name,.rt-table th.rt-name-h{position:sticky;left:0;background:#fff;z-index:1}
+.rth-rates{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end;margin:8px 0;padding:8px 10px;border:1px solid #bbf7d0;background:#f0fdf4;border-radius:8px}
+.rth-rates-title{flex:1 0 100%;display:flex;gap:8px;align-items:baseline}
+.rth-rates-title small,.rth-rates-note{color:#64748b;font-size:11px}
+.rth-rates label{display:flex;flex-direction:column;gap:3px;font-size:10.5px;font-weight:700;color:#334155}
+.rth-rates input{width:120px;padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px}
+.rth-nights{margin:0 0 10px;max-height:300px;overflow:auto;border:1px solid #e2e8f0;border-radius:8px}
+.rth-nights-table{border-collapse:collapse;width:100%;font-size:12px}
+.rth-nights-table th,.rth-nights-table td{padding:4px 10px;border-bottom:1px solid #f1f5f9;text-align:left}
+.rth-nights-table .num{text-align:right;font-variant-numeric:tabular-nums}
+.rth-nights-table thead th{position:sticky;top:0;background:#f8fafc;font-size:10.5px;text-transform:uppercase}
+.rth-nights-table tfoot th{background:#f1f5f9}

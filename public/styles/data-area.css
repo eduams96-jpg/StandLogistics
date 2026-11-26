@@ -77,3 +77,4 @@ progress.an-prog.bad::-webkit-progress-value{background:#e11d48;border-radius:99
 .an-exec-col small{display:block;font-size:10.5px;color:#64748b;margin-top:2px;font-weight:700}
 @media(max-width:1200px){.an-kpis-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.an-main-grid{grid-template-columns:1fr 1fr}.an-span-2,.an-span-3{grid-column:1/-1}}
 @media(max-width:760px){.an-kpis-grid,.an-main-grid,.an-insights-grid{grid-template-columns:1fr}}
+.data-backup-actions{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}

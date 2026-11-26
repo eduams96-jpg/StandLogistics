@@ -2,6 +2,58 @@ import { guardFormSave } from './form-save.js';
 import { uiPerfSnapshot } from './ui-performance.js';
 import { loadVenueCatalog, renderVenueCatalogCardHtml, bindVenueCatalogCard } from './venue-catalog.js';
 import { __pl } from './fair-page/pl.js';
+// Separadores das Definições: cada cartão vai para um grupo pelo título; a escolha fica guardada.
+const SETTINGS_GROUPS = [
+  ['geral', 'Geral', /janelas|password|aplicação desktop|acesso local/i],
+  ['backups', 'Backups', /backup/i],
+  ['email', 'Email', /email|smtp/i],
+  ['users', 'Utilizadores', /utilizador/i],
+  ['catalogo', 'Catálogo', /catálogo|recinto/i],
+  ['sistema', 'Sistema', /.*/],
+];
+export function applySettingsTabs(root) {
+  const grid = root?.querySelector('.settings-grid');
+  if (!grid) return;
+  let active = 'geral';
+  try {
+    active = localStorage.getItem('slSettingsTab') || 'geral';
+  } catch {}
+  const classify = () =>
+    [...grid.children].forEach((card) => {
+      const title = card.querySelector('h4')?.textContent || '';
+      card.dataset.settingsGroup = SETTINGS_GROUPS.find(([, , re]) => re.test(title))[0];
+    });
+  const show = (key) => {
+    active = key;
+    classify();
+    [...grid.children].forEach(
+      (card) => (card.hidden = key !== 'tudo' && card.dataset.settingsGroup !== key),
+    );
+    root
+      .querySelectorAll('[data-settings-tab]')
+      .forEach((b) => b.classList.toggle('active', b.dataset.settingsTab === key));
+    try {
+      localStorage.setItem('slSettingsTab', key);
+    } catch {}
+  };
+  if (!root.querySelector('.settings-tabs')) {
+    grid.insertAdjacentHTML(
+      'beforebegin',
+      `<div class="proc-tabs settings-tabs" role="tablist" aria-label="Secções das Definições">${[
+        ...SETTINGS_GROUPS.map(([k, label]) => [k, label]),
+        ['tudo', 'Ver tudo'],
+      ]
+        .map(([k, label]) => `<button type="button" data-settings-tab="${k}">${label}</button>`)
+        .join('')}</div>`,
+    );
+    root
+      .querySelectorAll('[data-settings-tab]')
+      .forEach((b) => (b.onclick = () => show(b.dataset.settingsTab)));
+    root.addEventListener('settings:cards-changed', () => show(active));
+  }
+  show(active);
+}
+
 export function createSettingsPage(ctx) {
   const {
     $,
@@ -370,6 +422,7 @@ export function createSettingsPage(ctx) {
       entries: venueCatalog.entries,
       onChanged: () => renderSettings(activeScope),
     });
+    applySettingsTabs($('#view'));
     $('#diagRefresh').onclick = () => renderSettings();
     if ($('#netLanToggle'))
       $('#netLanToggle').onclick = async () => {

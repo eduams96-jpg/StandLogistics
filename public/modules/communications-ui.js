@@ -68,7 +68,10 @@ export function createCommunicationsPage(ctx) {
     },
   ];
   function applyMessageTemplate(text, ctx) {
-    return String(text || '').replace(/{{\s*([a-zA-Z0-9_]+)\s*}}/g, (_, k) => ctx[k] ?? '');
+    // Campos ainda vazios (ex.: sem destinatário) não deixam «Olá .» nem espaços antes da pontuação.
+    return String(text || '')
+      .replace(/{{\s*([a-zA-Z0-9_]+)\s*}}/g, (_, k) => ctx[k] ?? '')
+      .replace(/[ \t]+([.,;:!?])/g, '$1');
   }
   async function renderCommunications(scope = null) {
     const opt = scope?.signal ? { signal: scope.signal } : {},
@@ -104,7 +107,7 @@ export function createCommunicationsPage(ctx) {
       </div>
       <div class="communication-layout"><section class="card"><h4>Preparar mensagem</h4><div class="form">
         <label class="full">Feira<select
-        id="commFair">${selectOptions(active, '', (x) => x.name, 'Selecionar Feira')}</select>
+        id="commFair">${selectOptions(active, active[0]?.id || '', (x) => x.name, 'Selecionar Feira')}</select>
         </label><label>Destinatário<select id="commAudience"><option value="worker">Trabalhador</option>
         <option value="supplier">Fornecedor</option></select></label><label>Pessoa / entidade<select
         id="commRecipient"><option value="">Seleciona primeiro uma Feira</option></select></label><label

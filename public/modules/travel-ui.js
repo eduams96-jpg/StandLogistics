@@ -94,6 +94,8 @@ export function createTravelPage(ctx) {
         <button type="button" class="travel-chip-filter tone-ida" data-travel-type-chip="ida">✈️ Voo Ida (${idaCount})</button>
         <button type="button" class="travel-chip-filter tone-volta" data-travel-type-chip="volta">🛬 Voo Volta (${voltaCount})</button>
         <button type="button" class="travel-chip-filter tone-car" data-travel-type-chip="car">🚗 Aluguer de Carro (${carCount})</button>
+        <span class="travel-view-switch" role="group" aria-label="Vista"><button type="button" data-travel-view="list">📋 Lista</button><button
+          type="button" data-travel-view="people" title="Por feira: Ida, Volta e Hotel de cada pessoa">👥 Por pessoa</button></span>
       </div>
       <div class="toolbar travel-toolbar"><input id="travelQ"
         placeholder="Pesquisar Feira, pessoa, companhia, rota..."><select id="travelFair"><option
@@ -219,11 +221,54 @@ export function createTravelPage(ctx) {
           }),
       );
     };
+    let viewMode = uiFilter('travelView', 'list') === 'people' ? 'people' : 'list';
+    let peopleData = null;
+    const paintPeople = async () => {
+      if (!peopleData) {
+        $('#travelTable').innerHTML = '<div class="empty">A carregar…</div>';
+        const [team, stays] = await Promise.all([records('fair_team'), records('accommodation')]);
+        peopleData = { team, stays };
+      }
+      if (viewMode !== 'people') return;
+      const { travelPersonMapHtml } = await import('./travel-person-map.js');
+      $('#travelTable').innerHTML = travelPersonMapHtml({
+        fairs: fs,
+        travels: ts,
+        team: peopleData.team,
+        stays: peopleData.stays,
+        workers: ws,
+        fairId: $('#travelFair').value,
+        esc,
+        fmtDate,
+      });
+      $('#travelTable').onclick = async (e) => {
+        const b = e.target.closest('[data-pm-open-fair]');
+        if (!b) return;
+        const { openFairAt } = await import('./area-overview/open-fair.js');
+        openFairAt(ctx, b.dataset.pmOpenFair, { fase: 'preparar', seccao: 'fairSecStayTravel' });
+      };
+    };
     paint = () => {
       const q = normalizeSearch($('#travelQ').value),
         fid = $('#travelFair').value,
         tp = $('#travelType').value,
         st = $('#travelStatus').value;
+      $$('[data-travel-view]').forEach((b) =>
+        b.classList.toggle('active', b.dataset.travelView === viewMode),
+      );
+      for (const sel of [
+        '#travelTableTools',
+        '#travelWindow',
+        '#travelBulkHost',
+        '#travelType',
+        '#travelStatus',
+      ])
+        $(sel)?.classList.toggle('hidden', viewMode === 'people');
+      if (viewMode === 'people') {
+        setUiFilter('travelFair', fid);
+        paintPeople().catch((e) => toast(e?.message || 'Erro ao carregar a vista por pessoa'));
+        return;
+      }
       setUiFilter('travelQ', $('#travelQ').value);
       setUiFilter('travelFair', fid);
       setUiFilter('travelType', tp);
@@ -309,6 +354,15 @@ export function createTravelPage(ctx) {
       b.onclick = () => {
         const k = b.dataset.travelTypeChip || '';
         $('#travelType').value = $('#travelType').value === k && k ? '' : k;
+        viewMode = 'list';
+        setUiFilter('travelView', 'list');
+        paint();
+      };
+    });
+    $$('[data-travel-view]').forEach((b) => {
+      b.onclick = () => {
+        viewMode = b.dataset.travelView;
+        setUiFilter('travelView', viewMode);
         paint();
       };
     });
