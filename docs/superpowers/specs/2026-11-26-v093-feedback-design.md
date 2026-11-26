@@ -19,7 +19,7 @@ Sucesso = menos cliques e menos scroll nas tarefas do dia a dia, sem perder dado
 
 | # | Ponto do documento | O que fazer |
 |---|---|---|
-| 1.1 | Arquivo: apagar feira arquivada | Botão «Eliminar» no cartão do Arquivo, com `delete-confirm.js` (escrever o nome). Apaga a feira e os registos dela, como a eliminação de feira ativa já faz; nunca apaga custos faturados (mesma regra do cascade da v0.90). |
+| 1.1 | Arquivo: apagar feira arquivada | Botão «Eliminar» no Arquivo e nas feiras concluídas da lista, com `delete-confirm.js` (escrever o nome). Apaga a feira e os registos dela (ver decisão 10). |
 | 1.2 | Modo escuro péssimo | Varredura de todas as páginas em escuro (screens-sweep com `prefers-color-scheme`/tema escuro); corrigir cores fixas → variáveis CSS. Critério: texto legível (contraste ≥ 4.5:1 no corpo) e nenhuma área branca/clara fora de impressões. |
 | 1.3 | Seletor de base de dados em Sistema › Dados | Mostrar a pasta de dados atual e permitir escolher outra (Desktop: diálogo de pasta via IPC; grava em `desktop-config`/config dir e pede reinício). Valida que a pasta tem `stand-logistics.db` ou está vazia (cria nova). **[minha]** só no modo Desktop; no browser mostra só o caminho. |
 | 1.4 | Pagamentos Pendentes: aspeto | Arrumar visualmente a página (cabeçalho compacto, tabela com totais por estado, cores de vencimento). |
@@ -84,20 +84,20 @@ Sucesso = menos cliques e menos scroll nas tarefas do dia a dia, sem perder dado
 ## Restrições conhecidas
 - Orçamento de gzip do arranque quase cheio (~20900/20931): código novo entra em módulos carregados à preguiça, nunca em imports estáticos dos ficheiros de arranque.
 - Testes: suite completa + E2E (Chrome); novos smokes por parte; atualizar os E2E do Quadro de Deslocações e das páginas Viagens/Transportes.
-- A app não tem biblioteca de PDF. 2C precisa de juntar PDFs/imagens: acrescentar `pdf-lib` (JS puro, sem dependências nativas) do lado do servidor **[minha]**; confirmar que entra no pacote `.slupdate` (node_modules) e no teste de tamanho do pacote. A «Info da feira» é HTML convertido por `printToPDF` no Desktop; fora do Desktop, o pacote leva só os anexos.
+- A app não tem biblioteca de PDF. 2C precisa de juntar PDFs/imagens: acrescentar `pdf-lib` (JS puro, sem dependências nativas) do lado do servidor **[minha]**; confirmar que entra no pacote `.slupdate` (node_modules) e no teste de tamanho do pacote. A «Info da feira» é desenhada diretamente como página PDF com `pdf-lib` no servidor (funciona dentro e fora do Desktop).
 - `release.mjs` exige git limpo, ~4.5 GB livres; notas em `release-notes/v0.93.0.txt`.
 
 ## Decisões depois da revisão do construtor [minhas]
-1. **Preço por pessoa (2A):** o voo tem um preço por pessoa; cada passageiro pode ter um preço próprio opcional (`passengerPrice{workerId: valor}`), por omissão o do voo. Total = Σ preços dos passageiros marcados.
-2. **«Juntar voos iguais»:** só aparece para registos com mesmo tipo, data, nº de voo e De/Para, **nenhum adjudicado nem com custo ligado**. Preços diferentes passam a `passengerPrice`; referência/notas diferentes são concatenadas. Registos adjudicados nunca são fundidos.
+1. **Preço por pessoa (2A):** o voo tem um preço por pessoa; cada passageiro pode ter um preço próprio opcional — o campo `passengerPrices{workerId: valor}` **já existe** nos registos `travel` (gravado pelo Quadro desde a v0.92); por omissão o do voo. Total = Σ preços dos passageiros marcados.
+2. **«Juntar voos iguais»:** só aparece para registos com mesmo tipo, data, nº de voo e De/Para, **nenhum adjudicado nem com custo ligado**. Preços diferentes passam a `passengerPrices`; referência/notas diferentes são concatenadas. Registos adjudicados nunca são fundidos.
 3. **Mudar pessoas num voo adjudicado:** o custo ligado é recalculado pelo mesmo caminho do servidor (`/api/adjudications/cost`) se não estiver faturado; se estiver faturado, a mudança é bloqueada com aviso (regra da v0.90: custos faturados nunca mudam por trás).
 4. **Outros leitores de `travel`** (Hoje, Mala offline, clonar feira, Viagens «Por pessoa», «O que falta», `people/fairPeople`) já suportam `workerIds[]` com várias pessoas — devem ficar inalterados; o plano inclui um teste de regressão com um voo de 3 pessoas que passa por todos.
 5. **Seletor de base de dados (1.3):** o Desktop guarda a pasta escolhida em `desktop-data-dir.json` na pasta raiz da app (junto de `desktop-network.json`); `desktop/main.cjs` lê-o ao arrancar e passa `STAND_DATA_DIR`. Atualizações `.slupdate` não tocam nesse ficheiro. Os `.bat` legados ficam como estão (usam a pasta por omissão).
 6. **PDF (1.7):** gerar uma amostra «antes» do Mapa de Pagamentos com os dados de revisão; «Guardar PDF» (Desktop, `printToPDF`) fica ao lado de «Imprimir», não o substitui.
-7. **Contactos (2C):** telefone e e-mail vêm da ficha do trabalhador (os mesmos que a Comunicação já usa para `{{telefone}}`/`{{email}}`); SMTP usa a configuração existente. Fora do Desktop, «Preparar» descarrega o PDF em vez de o gravar em `Desktop\Envios`. `pdf-lib` só corre no servidor.
+7. **Contactos (2C):** telefone e e-mail vêm da ficha do trabalhador (os mesmos que a Comunicação já usa para `{{telefone}}`/`{{email}}`); SMTP usa a configuração existente; `sendMail` passa a aceitar anexos (multipart/mixed). Sem SMTP, o servidor gera um .eml com o PDF anexado e o Desktop abre-o (`desktop:open-email-draft`). Fora do Desktop, «Preparar» descarrega o PDF em vez de o gravar em `Desktop\Envios`. `pdf-lib` só corre no servidor.
 8. **Tipo/pessoa ao carregar (2C):** pedido nos carregamentos de viagem, hotel e documentos da feira. Anexos antigos sem `category`: os de `travel` contam como cartão de embarque, os de `accommodation` como voucher, os restantes como «Outros». A «Info da feira» tem campos fixos: feira, datas por fase, morada, voos e hotel da pessoa, contacto do responsável.
 9. **Aeroportos (1.12):** novo endpoint do servidor com valores distintos de `from`/`to` (global, mais usados primeiro, máx. 200).
-10. **Apagar feira arquivada (1.1):** reutiliza a eliminação de feira existente; se houver custos faturados, a eliminação é bloqueada e mostra quais são.
+10. **Apagar feira arquivada (1.1):** não existe eliminação de feira em cascata — cria-se `DELETE /api/fairs/:id` (registos da feira via `deleteWithLinkedCosts`/`deleteRecord`, snapshots `fair_archive`, a feira); só para feiras concluídas/arquivadas; se houver custos faturados, a eliminação é bloqueada e mostra quais são.
 11. **Agenda (1.19):** escolha guardada em `localStorage`; servidor limita `days` a 1–90.
 12. **2B:** exportações CSV/Excel mantêm a coluna «Feira»; vistas guardadas que a escondiam continuam válidas (a coluna só se esconde no ecrã dentro do grupo).
 
