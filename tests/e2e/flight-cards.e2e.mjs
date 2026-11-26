@@ -329,3 +329,80 @@ await e2e(
     assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
   },
 );
+
+await e2e(
+  'Cartões de voo: registos antigos fora do formato voltam iguais ao gravar sem mexer',
+  async ({ api, open }) => {
+    const { fair, people } = await setup(api, ['Ana Simões', 'Bruno Lopes']);
+    const [a, b] = people.map((w) => w.id);
+    const post = async (type, json) => (await api.call(`/records/${type}`, { method: 'POST', json })).item;
+    // Escala em texto livre (sem detalhe), data e hora impossíveis, pessoa repetida e preço com 3 casas;
+    // adjudicado e faturado: nada disto pode contar como mudança nem bloquear.
+    const odd = await post('travel', {
+      fairId: fair.id,
+      type: 'Voo Ida',
+      date: `${year}-02-30`,
+      time: '25:00',
+      flightNumber: 'TP100',
+      origin: 'Porto',
+      stopover: 'Lisboa (escala 2h)',
+      destination: 'Milão',
+      workerIds: [a, a, b],
+      passengerStatus: { [a]: 'Emitida', [b]: 'Emitida' },
+      passengerPrices: { [a]: 33.333, [b]: 50 },
+      status: 'Adjudicado',
+      costAmount: 83.33,
+    });
+    const cost = await post('cost', {
+      fairId: fair.id,
+      category: 'Viagens',
+      costStage: 'Adjudicado',
+      amount: 83.33,
+      linkedEntityType: 'travel',
+      linkedEntityId: odd.id,
+    });
+    await post('invoice', { fairId: fair.id, costId: cost.id, number: 'FT 1', amount: 83.33 });
+    // Detalhe só com aeroporto e texto da escala diferente do detalhe.
+    const back = await post('travel', {
+      fairId: fair.id,
+      type: 'Voo Volta',
+      date: `${year}-03-04`,
+      origin: 'Milão',
+      stopover: 'MAD (TP1 08:00)',
+      stopoverDetail: { airport: 'Madrid' },
+      destination: 'Porto',
+      workerIds: [a, b],
+      passengerStatus: { [a]: 'Por tratar', [b]: 'Por tratar' },
+      status: 'Em Cotação',
+    });
+    const car = await post('fair_transport_doc', {
+      fairId: fair.id,
+      docType: 'support_van',
+      ownership: 'Aluguer (Rent-a-Car)',
+      rentalCompany: 'Europcar',
+      rentalCost: 150,
+      pickupDate: `${year}-03-01`,
+      returnDate: `${year}-03-04`,
+      passengerIds: [a],
+      status: 'Em Cotação',
+    });
+    const snap = async () =>
+      JSON.stringify([
+        (await api.call(`/records/travel/${odd.id}`)).item,
+        (await api.call(`/records/travel/${back.id}`)).item,
+        (await api.call(`/records/cost/${cost.id}`)).item,
+        (await api.call(`/records/fair_transport_doc/${car.id}`)).item,
+      ]);
+    const before = await snap();
+    const { page, consoleErrors } = await open();
+    const form = await openBoard(page, fair);
+    await card(form, 'ret').waitFor();
+    await form.getByRole('button', { name: 'Guardar deslocação' }).click();
+    await form.waitFor({ state: 'detached' });
+    await page.getByText('Nada para gravar').first().waitFor();
+    await page.waitForTimeout(300);
+    const after = await snap();
+    assert(after === before, `Gravar sem mexer alterou registos:\n${before}\n${after}`);
+    assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
+  },
+);

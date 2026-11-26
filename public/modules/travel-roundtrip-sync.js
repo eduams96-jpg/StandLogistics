@@ -12,6 +12,29 @@ function matchRecord(list, usedIds, matcher) {
   return hit || null;
 }
 
+// Valor normalizado para comparar registos: vazio/null/false/0/{} iguais, números como números, chaves ordenadas.
+function canon(v) {
+  if (v == null || v === '' || v === false || v === 0) return '';
+  if (Array.isArray(v)) return v.map(canon);
+  if (typeof v === 'object') {
+    const out = {};
+    for (const k of Object.keys(v).sort()) if (canon(v[k]) !== '') out[k] = canon(v[k]);
+    return Object.keys(out).length ? out : '';
+  }
+  if (typeof v === 'string') {
+    const t = v.trim();
+    return /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : t;
+  }
+  return v;
+}
+// O registo já tem tudo o que se ia gravar: não se reescreve (nem o custo ligado).
+export function sameRecord(prev, body, skip = []) {
+  if (!prev) return false;
+  return Object.keys(body)
+    .filter((k) => !skip.includes(k))
+    .every((k) => JSON.stringify(canon(prev[k])) === JSON.stringify(canon(body[k])));
+}
+
 // Voos adjudicados cujo custo ligado já tem fatura (as pessoas e o preço deixam de poder mudar).
 export function invoicedTravelIds({ travels = [], costs = [], invoices = [] } = {}) {
   const ids = new Set();
@@ -206,6 +229,7 @@ export async function persistRoundTripBoard({
           },
         ]
       : [];
+  const flightsWritten = written;
   const usedStayIds = new Set();
   for (const hp of desiredHotels) {
     const hs = hotelSup.find((s) => s.name === hp.hotel);
@@ -238,6 +262,8 @@ export async function persistRoundTripBoard({
       workerIds: hp.workerIds.length ? hp.workerIds : ids,
       rooms: hp.rooms,
     };
+    if (sameRecord(prev, body)) continue;
+    written++;
     const st = prev
       ? (
           await api('/records/accommodation/' + encodeURIComponent(prev.id), {
@@ -265,8 +291,10 @@ export async function persistRoundTripBoard({
   for (const oldSt of activeStays.filter((x) => !usedStayIds.has(String(x.id)))) {
     await api('/records/accommodation/' + encodeURIComponent(oldSt.id), { method: 'DELETE' });
   }
-  if (desiredHotels.length) done.push(desiredHotels.length > 1 ? `${desiredHotels.length} hotéis` : 'hotel');
+  const hotelsWritten = written - flightsWritten;
+  if (hotelsWritten) done.push(hotelsWritten > 1 ? `${hotelsWritten} hotéis` : 'hotel');
 
+  let carsWritten = 0;
   const usedCarIds = new Set();
   const validCars = (desiredCars || []).filter((c) => c.company || c.vanType || c.cost > 0);
   for (let carIdx = 0; carIdx < validCars.length; carIdx++) {
@@ -299,6 +327,9 @@ export async function persistRoundTripBoard({
       passengerIds: ids.length ? ids : prevCar?.passengerIds || [],
       status: isAdj ? 'Adjudicado' : 'Em Cotação',
     };
+    // Passageiros do carro só se refrescam quando algum voo mudou (gravar sem mexer não escreve o carro).
+    if (sameRecord(prevCar, body, flightsWritten || removed ? [] : ['passengerIds'])) continue;
+    carsWritten++;
     const savedCar = prevCar
       ? (
           await api('/records/fair_transport_doc/' + encodeURIComponent(prevCar.id), {
@@ -325,7 +356,7 @@ export async function persistRoundTripBoard({
   for (const oldCar of activeCars.filter((x) => !usedCarIds.has(String(x.id)))) {
     await api('/records/fair_transport_doc/' + encodeURIComponent(oldCar.id), { method: 'DELETE' });
   }
-  if (validCars.length) done.push(validCars.length > 1 ? `${validCars.length} carros` : 'rent-a-car');
+  if (carsWritten) done.push(carsWritten > 1 ? `${carsWritten} carros` : 'rent-a-car');
 
   return done;
 }

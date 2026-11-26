@@ -11,7 +11,7 @@ import {
   cardKey,
 } from '../public/modules/flight-cards.js';
 import { groupTravelLegs } from '../public/modules/travel-leg-groups.js';
-import { persistRoundTripBoard } from '../public/modules/travel-roundtrip-sync.js';
+import { persistRoundTripBoard, sameRecord } from '../public/modules/travel-roundtrip-sync.js';
 
 // v0.93 (2A): modelo puro dos cartões de voo.
 const rec = (o = {}) => ({
@@ -239,3 +239,95 @@ console.log('v093-flight-cards-smoke polish OK');
   assert.equal(patch?.[2].flightNumber, 'TP9');
 }
 console.log('v093-flight-cards-smoke review OK');
+
+// Revisão (ronda 3): registos fora do formato, hotel e rent-a-car sem mudanças não se reescrevem.
+{
+  const odd = cardsFromTravels([
+    { id: 'o', type: 'Voo Ida', workerIds: ['a', 'a', 'b'], passengerPrices: { a: 33.333, b: 50 } },
+  ])[0];
+  assert.deepEqual(odd.workerIds, ['a', 'b']);
+  assert.equal(cardTotal(odd), 83.33);
+  const ui = { ...odd, passengerPrices: { ...odd.passengerPrices } };
+  assert.equal(cardKey(ui), cardKey(odd));
+  assert.equal(flightChanged(odd, ui), false);
+
+  assert.equal(sameRecord({ a: '', n: 0, x: { b: 1 } }, { a: null, n: '', x: { b: '1' } }), true);
+  assert.equal(sameRecord({ a: 'x' }, { a: 'y' }), false);
+  assert.equal(sameRecord({ ids: ['a'] }, { ids: ['b'] }, ['ids']), true);
+
+  const calls = [];
+  const api = async (path, opt = {}) => (calls.push([path, opt.method || 'GET']), { item: opt.json });
+  const rooms = [
+    { id: 'r1', type: 'SINGLE', label: 'Quarto 1', workerIds: ['a'], adjudicated: false, price: 200 },
+  ];
+  const stay = {
+    id: 'h1',
+    fairId: 'f',
+    supplierId: '',
+    hotel: 'Ibis',
+    checkin: '2027-03-01',
+    checkout: '2027-03-04',
+    costAmount: 200,
+    adjudicatedAmount: 0,
+    status: 'Em Cotação',
+    workerIds: ['a'],
+    rooms,
+  };
+  const car = {
+    id: 'c1',
+    fairId: 'f',
+    docType: 'support_van',
+    ownership: 'Aluguer (Rent-a-Car)',
+    rentalCompany: 'Europcar',
+    rentalCost: 150,
+    pickupDate: '2027-03-01',
+    returnDate: '2027-03-04',
+    passengerIds: ['z'],
+    status: 'Em Cotação',
+  };
+  const done = await persistRoundTripBoard({
+    fid: 'f',
+    api,
+    costs: [],
+    legs: legsFromCards([]),
+    rawRows: [{ workerId: 'a' }],
+    activeTravels: [],
+    activeStays: [stay],
+    activeCars: [car],
+    hotelSup: [],
+    hotelPayloads: [
+      {
+        stayId: 'h1',
+        hotel: 'Ibis',
+        checkin: '2027-03-01',
+        checkout: '2027-03-04',
+        costAmount: 200,
+        adjudicatedCost: 0,
+        hasAdjudicated: false,
+        allAdjudicated: false,
+        workerIds: ['a'],
+        rooms,
+      },
+    ],
+    desiredCars: [
+      {
+        id: 'c1',
+        company: 'Europcar',
+        vanType: '',
+        pickupDate: '2027-03-01',
+        pickupTime: '',
+        pickupLocation: '',
+        returnDate: '2027-03-04',
+        returnTime: '',
+        returnLocation: '',
+        ref: '',
+        cost: 150,
+        adjudicated: false,
+      },
+    ],
+    fields: { costAmount: 0 },
+  });
+  assert.deepEqual(calls, [], `escreveu sem mudanças: ${JSON.stringify(calls)}`);
+  assert.deepEqual(done, []);
+}
+console.log('v093-flight-cards-smoke round3 OK');

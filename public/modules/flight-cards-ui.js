@@ -54,10 +54,15 @@ const opt = (value, label, sel) =>
   `<option value="${esc(value)}"${String(value) === String(sel ?? '') ? ' selected' : ''}>${esc(label)}</option>`;
 // Um valor antigo que um campo de data/hora não aceita (ex.: «8:35») fica num campo de texto, para não se perder.
 const FORMAT = { date: /^\d{4}-\d{2}-\d{2}$/, time: /^\d{2}:\d{2}(:\d{2})?$/ };
+// Bem formado mas impossível (2026-02-30, 25:00) também não cabe num campo de data/hora.
+const VALID = {
+  date: (v) => FORMAT.date.test(v) && new Date(`${v}T12:00:00Z`).toISOString().slice(0, 10) === v,
+  time: (v) => FORMAT.time.test(v) && v.split(':').every((n, i) => Number(n) < (i ? 60 : 24)),
+};
 const field = (label, key, value, attrs = '') => {
   const kind = /type="(date|time)"/.exec(attrs)?.[1];
   const v = String(value ?? '');
-  const safe = kind && v && !FORMAT[kind].test(v) ? attrs.replace(`type="${kind}"`, 'type="text"') : attrs;
+  const safe = kind && v && !VALID[kind](v) ? attrs.replace(`type="${kind}"`, 'type="text"') : attrs;
   return `<label class="fc-f fc-f-${key}">${label}<input data-fc="${key}" value="${esc(v)}" ${safe}></label>`;
 };
 
@@ -86,10 +91,14 @@ function personHtml(c, w) {
   );
 }
 
+// Valores da escala como aparecem nos campos: se ninguém lhes mexer, grava-se a escala tal como veio.
+const stopValues = (via, sd = {}) =>
+  JSON.stringify([via, sd.flight, sd.time, sd.arrivalTime].map((x) => String(x ?? '').trim()));
+
 function stopHtml(c) {
   const sd = c.stopoverDetail || {};
   return (
-    `<div class="fc-stop hidden" data-fc-stop-panel>` +
+    `<div class="fc-stop hidden" data-fc-stop-panel data-fc-stop-orig="${esc(stopValues(viaOf(c), sd))}">` +
     field('Aeroporto da escala', 'via', viaOf(c), 'placeholder="Ex: LIS / MAD"') +
     field('N.º 2.º voo', 'viaFlight', sd.flight, 'placeholder="Ex: TP434"') +
     field('Saída da ligação', 'viaTime', sd.time, 'type="time"') +
@@ -169,12 +178,16 @@ function readCard(el, s) {
     viaArrival: v('viaArrival'),
   };
   const hasDetail = Boolean(stop.viaFlight || stop.viaTime || stop.viaArrival);
+  const panel = el.querySelector('[data-fc-stop-panel]');
+  const untouched =
+    panel?.dataset.fcStopOrig ===
+    stopValues(stop.via, { flight: stop.viaFlight, time: stop.viaTime, arrivalTime: stop.viaArrival });
   const card = {
     ...base,
     flightNumber: v('flightNumber'),
     date: v('date'),
     origin: v('origin'),
-    stopover: composeStopoverText(stop),
+    stopover: untouched ? base.stopover || '' : composeStopoverText(stop),
     destination: v('destination'),
     time: v('time'),
     arrivalTime: v('arrivalTime'),
@@ -188,6 +201,7 @@ function readCard(el, s) {
     passengerStatus,
     adjudicated: v('status') === 'adj',
   };
+  if (untouched) return card;
   delete card.stopoverDetail;
   if (hasDetail)
     card.stopoverDetail = {

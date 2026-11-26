@@ -33,9 +33,12 @@ export function cardsFromTravels(travels = []) {
     const leg = t.type === 'Voo Ida' ? 'out' : t.type === 'Voo Volta' ? 'ret' : null;
     if (!leg) continue;
     // Registos antigos só com workerId (sem workerIds) também são uma pessoa no voo.
-    const workerIds = (t.workerIds?.length ? t.workerIds : [t.workerId]).filter(Boolean).map(String);
+    const workerIds = [
+      ...new Set((t.workerIds?.length ? t.workerIds : [t.workerId]).filter(Boolean).map(String)),
+    ];
     const written = {};
-    for (const w of workerIds) if (own(t.passengerPrices, w)) written[w] = num(t.passengerPrices[w]);
+    // Cêntimos como no ecrã (33.333 → 33.33): um cartão em que não se mexeu compara igual ao registo.
+    for (const w of workerIds) if (own(t.passengerPrices, w)) written[w] = round2(num(t.passengerPrices[w]));
     const fromPrices = Object.values(written).filter((p) => p > 0);
     let price = 0;
     const passengerPrices = {};
