@@ -1,3 +1,4 @@
+import { clampDays } from '../../public/modules/today-importance.js';
 import { handleControlRoutes } from './control-routes.mjs';
 import { fairWorkspace, withFairStatus } from '../fair-workspace.mjs';
 import { awardFreightQuote } from '../freight-award.mjs';
@@ -44,7 +45,7 @@ export async function handleOperationsRoutes(ctx, { req, res, url, p, method }) 
         ok: true,
         ...operationalTodayWorkspace({
           limit: Number(url.searchParams.get('limit') || 50),
-          days: Number(url.searchParams.get('days') || 7),
+          days: clampDays(url.searchParams.get('days')),
         }),
       });
     } catch (e) {

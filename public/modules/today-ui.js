@@ -24,7 +24,16 @@ export function createTodayPage(ctx) {
     days == null ? '' : days <= 7 ? 'tone-bad' : days <= 30 ? 'tone-warn' : 'tone-ok';
   const countChip = (n, one, many, tone) =>
     `<span class="today-chip ${Number(n) ? tone : 'zero'}">${__pl(Number(n) || 0, one, many)}</span>`;
-  let todayHorizon = 7,
+  const readHorizon = () => {
+    try {
+      return [1, 3, 7, 30].includes(Number(localStorage.getItem('slTodayHorizon')))
+        ? Number(localStorage.getItem('slTodayHorizon'))
+        : 7;
+    } catch {
+      return 7;
+    }
+  };
+  let todayHorizon = readHorizon(),
     activeScope = null;
   const severityRank = (s) =>
     ({ critical: 0, high: 1, medium: 2, low: 3 })[String(s || '').toLowerCase()] ?? 9;
@@ -67,7 +76,7 @@ export function createTodayPage(ctx) {
     }
     const opt = activeScope?.signal ? { signal: activeScope.signal } : {},
       [workspace, notesRes] = await Promise.all([
-        api('/operations/today?limit=50&days=7', opt),
+        api(`/operations/today?limit=50&days=${todayHorizon}`, opt),
         api('/records/note', opt).catch(() => ({ items: [] })),
       ]);
     if (!pageActive()) return;
@@ -115,6 +124,15 @@ export function createTodayPage(ctx) {
       visibleFairIds = new Set(todayFairCards.selected.map((x) => String(x.fairId))),
       unmappedActiveToday = activeToday.filter((x) => !visibleFairIds.has(String(x.fairId)));
     const viewer = getUser()?.role === 'viewer';
+    const { importanceOf } = await import('./today-importance.js');
+    const todayIso = new Date().toLocaleDateString('sv-SE');
+    const impClass = (x, state) => {
+      const k = importanceOf(
+        { date: String(x.date || x.dueDate || x.end || '').slice(0, 10), state },
+        todayIso,
+      );
+      return k === 'normal' ? '' : ` imp-${k}`;
+    };
     $('#view').innerHTML =
       `<div class="page-head"><div><div class="today-title-row"><h3>Hoje</h3>` +
       `<span class="today-headline-pill ${esc(headline.tone || 'neutral')}">${esc(headline.title)}</span></div>` +
@@ -198,7 +216,9 @@ export function createTodayPage(ctx) {
           </div><button class="btn compact" id="todayAlerts">Todos</button></div><div
           class="today-alert-list">${followUp
             .map(
-              (a) => `<div class="today-alert ${a.severity}">
+              (
+                a,
+              ) => `<div class="today-alert ${a.severity}${impClass(a, a.severity === 'critical' && a.dueDate ? 'critical' : '')}">
           <span>${alertLabel(a.severity || 'medium')}</span><div>
           <b>${esc(a.title || 'Alerta')}</b><small>${esc(a.meta || '')}${a.dueDate ? ` · ${fmtDate(a.dueDate)}` : ''}</small>
           </div><div class="actions compact">${
@@ -227,7 +247,9 @@ export function createTodayPage(ctx) {
             range.length
               ? range
                   .map(
-                    (e) => `<div class="ops-event ${e.severity || ''}">
+                    (
+                      e,
+                    ) => `<div class="ops-event ${e.severity || ''}${impClass(e, e.severity === 'critical' ? 'critical' : '')}">
           <time>${fmtDate(e.date)}</time><span
           class="event-icon">${{ fair: 'F', travel: 'V', stay: 'A', truck: 'T', task: '✓', requirement: 'R', document: 'D' }[e.type] || '•'}</span>
           <div><b>${esc(e.title)}</b><small>${esc(fm.get(String(e.fairId))?.name || e.meta || '')}</small>
@@ -282,7 +304,7 @@ export function createTodayPage(ctx) {
         ? `<section class="today-table-card ux-stack-gap">
       <div class="today-table-head"><h4>Outras Feiras em operação hoje</h4></div><div class="active-fairs">${unmappedActiveToday
         .map(
-          (f) => `<div>
+          (f) => `<div class="${impClass({ date: f.end }).trim()}">
       <b>${esc(f.name)}</b><span>${esc([f.city, f.venue].filter(Boolean).join(' · '))}</span><small>${fmtDate(f.start)} → ${fmtDate(f.end)}</small><button
       class="btn compact" data-today-fair="${esc(f.fairId)}">Abrir</button></div>`,
         )
@@ -294,6 +316,9 @@ export function createTodayPage(ctx) {
       (b) =>
         (b.onclick = () => {
           todayHorizon = Number(b.dataset.horizon);
+          try {
+            localStorage.setItem('slTodayHorizon', String(todayHorizon));
+          } catch {}
           renderToday(activeScope);
         }),
     );
