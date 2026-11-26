@@ -3,6 +3,7 @@ const REASONS = {
   not_empty:
     'Essa pasta tem outros ficheiros e não tem uma base de dados Stand Logistics. Escolhe uma pasta vazia ou uma que já tenha stand-logistics.db.',
   missing: 'Essa pasta não existe.',
+  reserved: 'Essa pasta é usada internamente pela app (backups, atualizações ou registos). Escolhe outra.',
   invalid: 'Pasta inválida.',
 };
 
@@ -26,6 +27,7 @@ export async function mountDataDirCard(el, { api, esc, toast = () => {} }) {
     <small>Pasta onde estão a base de dados e os anexos.</small></div></div>
     <div class="data-stat-list"><div class="data-stat-row"><span>Pasta atual</span><b>${esc(dir || '—')}</b></div></div>
     ${dataDirWarning(info, esc)}
+    ${info?.pending ? `<div class="data-advanced-note">Muda para <b>${esc(info.pending)}</b> ao reiniciar.</div>` : ''}
     ${
       canChoose
         ? `<div class="data-backup-actions"><button class="btn" id="dataDirChoose">Escolher outra pasta…</button></div>
@@ -41,12 +43,15 @@ export async function mountDataDirCard(el, { api, esc, toast = () => {} }) {
         if (r?.canceled) return;
         if (!r?.ok) return toast(REASONS[r?.reason] || 'Não foi possível usar essa pasta.');
         toast(
-          r.unchanged
-            ? 'Essa já é a pasta em uso.'
-            : r.restarting
-              ? 'A reiniciar…'
-              : 'Pasta guardada: reinicia a app para a usar.',
+          r.cleared
+            ? 'Voltou à pasta por omissão.'
+            : r.unchanged
+              ? 'Essa já é a pasta em uso.'
+              : r.restarting
+                ? 'A reiniciar…'
+                : 'Pasta guardada: reinicia a app para a usar.',
         );
+        if (!r.restarting) mountDataDirCard(el, { api, esc, toast });
       } catch (e) {
         toast('Não foi possível mudar a pasta: ' + (e?.message || e));
       } finally {

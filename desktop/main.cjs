@@ -39,6 +39,58 @@ function dataDirResolution() {
   }
   return dataDirState;
 }
+function readDataDirConfig() {
+  try {
+    return fs.readFileSync(path.join(userRoot(), dataDirLib.CONFIG_NAME), 'utf8');
+  } catch {
+    return '';
+  }
+}
+// Pasta escolhida mas ainda não em uso (só vale após reiniciar).
+function pendingDataDir() {
+  const cfg = dataDirLib.resolveDataDir({
+    root: userRoot(),
+    configText: readDataDirConfig(),
+    exists: dataDirLib.fsProbes(fs).exists,
+  });
+  return !cfg.fallback && !dataDirLib.samePath(cfg.dir, dataDirResolution().dir) ? cfg.dir : '';
+}
+// Pasta configurada em falta (disco/NAS desligado): perguntar antes de arrancar com uma base nova.
+async function resolveDataDirAtBoot() {
+  for (;;) {
+    const r = dataDirResolution();
+    if (!r.fallback) return;
+    log(`Pasta de dados configurada indisponível (${r.reason}).`);
+    const forced = process.env.STAND_TEST_DATA_DIR_FALLBACK_CHOICE;
+    let choice = forced;
+    if (!forced) {
+      let cfgDir = '';
+      try {
+        cfgDir = JSON.parse(readDataDirConfig())?.dir || '';
+      } catch {}
+      const ask = await dialog.showMessageBox({
+        type: 'warning',
+        buttons: ['Tentar outra vez', 'Usar a pasta por omissão', 'Sair'],
+        defaultId: 0,
+        cancelId: 2,
+        title: 'Pasta da base de dados indisponível',
+        message: 'A pasta da base de dados escolhida não está disponível.',
+        detail:
+          (cfgDir ? cfgDir + '\n\n' : '') +
+          'Se for um disco externo ou de rede, liga-o e tenta outra vez. Se continuares com a pasta por omissão, será usada outra base de dados (a original não é alterada).',
+      });
+      choice = dataDirLib.fallbackChoice(ask.response);
+    }
+    if (choice === 'retry') {
+      dataDirState = null;
+      continue;
+    }
+    if (choice === 'default') return;
+    log('Arranque cancelado pelo utilizador (pasta de dados indisponível).');
+    app.exit(0);
+    return 'quit';
+  }
+}
 function paths() {
   const root = userRoot(),
     data = dataDirResolution().dir;
@@ -487,7 +539,7 @@ ipcMain.handle('desktop:info', () => {
 });
 ipcMain.handle('desktop:data-dir-info', () => {
   const r = dataDirResolution();
-  return { ...r, defaultDir: path.join(userRoot(), 'data') };
+  return { ...r, defaultDir: path.join(userRoot(), 'data'), pending: pendingDataDir() };
 });
 ipcMain.handle('desktop:choose-data-dir', async () => {
   const parent = mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined;
@@ -497,10 +549,25 @@ ipcMain.handle('desktop:choose-data-dir', async () => {
   });
   if (pick.canceled || !pick.filePaths?.[0]) return { ok: false, canceled: true };
   const dir = path.resolve(pick.filePaths[0]);
-  const check = dataDirLib.validateChosenDir(dir, dataDirLib.fsProbes(fs));
+  const check = dataDirLib.validateChosenDir(dir, { ...dataDirLib.fsProbes(fs), root: userRoot() });
   if (!check.ok) return { ok: false, reason: check.reason, dir };
-  if (path.resolve(dataDirResolution().dir) === dir) return { ok: true, unchanged: true, dir };
   const file = path.join(userRoot(), dataDirLib.CONFIG_NAME);
+  const active = dataDirResolution();
+  const isDefault = dataDirLib.samePath(dir, path.join(userRoot(), 'data'));
+  if (dataDirLib.samePath(active.dir, dir)) {
+    // Em fallback e a escolha é a pasta por omissão: limpa a configuração obsoleta.
+    if (active.fallback && isDefault) {
+      fs.rmSync(file, { force: true });
+      dataDirState = { dir: active.dir, fallback: false, reason: '' };
+      log('Configuração da pasta de dados limpa (pasta por omissão).');
+      return { ok: true, cleared: true, dir };
+    }
+    if (!pendingDataDir()) return { ok: true, unchanged: true, dir };
+    // Voltou à pasta em uso: cancela a mudança pendente.
+    if (isDefault) fs.rmSync(file, { force: true });
+    else fs.writeFileSync(file, JSON.stringify({ dir }, null, 2));
+    return { ok: true, unchanged: true, dir };
+  }
   fs.writeFileSync(file + '.tmp', JSON.stringify({ dir }, null, 2));
   fs.renameSync(file + '.tmp', file);
   log(`Pasta de dados alterada para ${dir} (a reiniciar).`);
@@ -634,6 +701,7 @@ function registerAppLifecycle() {
   app.on('window-all-closed', () => app.quit());
   app.whenReady().then(async () => {
     try {
+      if ((await resolveDataDirAtBoot()) === 'quit') return;
       ensureDirs();
       recoverUpdateAtBoot();
       nativeTheme.themeSource = 'system';
