@@ -194,8 +194,8 @@ await e2e('Varrimento dos ecrãs', async ({ api, open }) => {
     await page.locator('[data-travel-group] .fair-group-head').first().waitFor();
     await check('página travel › lista agrupada por feira');
     await goPage(page, 'fleet');
-    await page.locator('#areaOverviewHost table.area-overview').waitFor();
-    await check('página fleet › bloco Por feira');
+    await page.locator('[data-fleet-group] .fair-group-head').first().waitFor();
+    await check('página fleet › lista agrupada por feira');
 
     // Fecha janelas abertas como o utilizador: botão Fechar/Cancelar; Escape como último recurso.
     const closeModals = async () => {

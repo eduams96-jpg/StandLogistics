@@ -2,8 +2,9 @@
 // Cada aviso leva o destino na ficha da feira (fase + secção), como as células da antiga tabela «Por feira».
 import { openFairAt } from './open-fair.js';
 
+// extraHtml: HTML já escapado pelo chamador (ex.: botões de perna, «+ Camião»).
 // badges: [{ label, tone: 'bad'|'warn', target: { fase, seccao } }]
-export function groupHeadHtml({ id, name, dates = '', meta = '', badges = [], esc }) {
+export function groupHeadHtml({ id, name, dates = '', meta = '', extraHtml = '', badges = [], esc }) {
   const badgeHtml = badges
     .map(
       (b) =>
@@ -16,6 +17,7 @@ export function groupHeadHtml({ id, name, dates = '', meta = '', badges = [], es
     `data-group-fase="preparar" data-group-seccao="">${esc(name)}</button>` +
     (dates ? `<span class="fair-group-dates">${esc(dates)}</span>` : '') +
     (meta ? `<span class="fair-group-meta">${esc(meta)}</span>` : '') +
+    extraHtml +
     (badgeHtml ? `<span class="fair-group-badges">${badgeHtml}</span>` : '') +
     '</div>'
   );

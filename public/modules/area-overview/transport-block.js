@@ -1,24 +1,12 @@
-// Bloco "Por feira" no topo dos Transportes: estado da ida e da volta, camiões sem matrícula e avisos.
-import { renderAreaBlock, countCell, dayMonth } from './block.js';
+// Página Transportes: lista de camiões agrupada por feira; o cabeçalho de cada grupo traz ida, volta e avisos.
+import { dayMonth } from './block.js';
+import { datesText } from './travel-block.js';
+import { groupHeadHtml } from './group-head.js';
 import { truckLeg } from '../transport/legs.js';
 
-const TARGETS = {
-  fair: { fase: 'preparar' },
-  ida: { fase: 'preparar', seccao: 'fairSecTransport' },
-  volta: { fase: 'preparar', seccao: 'fairSecTransport' },
-  transport: { fase: 'preparar', seccao: 'fairSecTransport' },
-};
+const TRANSPORT_TARGET = { fase: 'preparar', seccao: 'fairSecTransport' };
 
 const pl = (n, s, p) => `${n} ${n === 1 ? s : p}`;
-
-function legCell(leg = {}, perna, esc) {
-  const label = perna === 'volta' ? 'recolha' : 'carga';
-  const text = `${leg.texto || '—'}${leg.aplicavel && leg.data ? ` · ${label} ${dayMonth(leg.data)}` : ''}`;
-  const inner = leg.aplicavel
-    ? `<button type="button" class="area-overview-link" data-area-go="${perna}">${esc(text)}</button>`
-    : esc(text);
-  return `<td data-col="${perna}">${inner}</td>`;
-}
 
 export function warningsText(t = {}) {
   const n = Number(t.danosAbertos) || 0;
@@ -26,31 +14,28 @@ export function warningsText(t = {}) {
   return xs.filter(Boolean).join(' · ');
 }
 
-function row(f, esc) {
-  const t = f.transport || {};
+// Avisos do cabeçalho do grupo (linha de /api/areas/overview): sem matrícula e avisos de custo/danos.
+export function fleetGroupBadges(fairOverviewRow) {
+  const t = fairOverviewRow?.transport || {};
+  const out = [];
+  if (Number(t.semMatricula) > 0)
+    out.push({ label: `${Number(t.semMatricula)} sem matrícula`, tone: 'bad', target: TRANSPORT_TARGET });
   const avisos = warningsText(t);
-  const avisosCell = avisos
-    ? `<button type="button" class="area-overview-link" data-area-go="transport">${esc(avisos)}</button>`
-    : '—';
-  return (
-    `<tr data-area-fair="${esc(f.id)}">` +
-    `<td data-col="fair"><button type="button" class="area-overview-link" data-area-go="fair">${esc(f.name)}</button></td>` +
-    legCell(t.ida, 'ida', esc) +
-    legCell(t.volta, 'volta', esc) +
-    countCell('semMatricula', t.semMatricula, 'transport') +
-    `<td data-col="avisos">${avisosCell}</td></tr>`
-  );
+  if (avisos) out.push({ label: avisos, tone: 'warn', target: TRANSPORT_TARGET });
+  return out;
 }
 
-export function renderTransportOverview(host, ctx, { selectedFairId } = {}) {
-  return renderAreaBlock(host, ctx, {
-    area: 'fleet',
-    selectId: 'transportFairSelect',
-    selectedFairId,
-    head: '<th>Feira</th><th>Ida</th><th>Volta</th><th class="num">Sem matrícula</th><th>Avisos</th>',
-    row,
-    targets: TARGETS,
-  });
+// «Ida: ✓ transportadora · carga 12/03» — o texto que a antiga tabela «Por feira» mostrava.
+export function legChipHtml(leg = {}, perna, fairId, esc) {
+  const label = perna === 'volta' ? 'recolha' : 'carga';
+  const text = `${leg.texto || '—'}${leg.aplicavel && leg.data ? ` · ${label} ${dayMonth(leg.data)}` : ''}`;
+  const name = perna === 'volta' ? 'Volta' : 'Ida';
+  const inner = leg.aplicavel
+    ? `<button type="button" class="fleet-leg-link" data-col="${perna}"
+        data-group-go="${esc(fairId)}" data-group-fase="${TRANSPORT_TARGET.fase}"
+        data-group-seccao="${TRANSPORT_TARGET.seccao}">${esc(text)}</button>`
+    : `<span data-col="${perna}">${esc(text)}</span>`;
+  return `<span class="fleet-leg-chip"><b>${name}</b> ${inner}</span>`;
 }
 
 export function fleetPageHtml({
@@ -63,6 +48,7 @@ export function fleetPageHtml({
   fmtDate,
   euro,
   canEdit = true,
+  overview = [],
 }) {
   // Valor do camião: o seu custo ou, se foi adjudicado por cotação de frete, o valor da cotação (contado uma vez).
   const quoteById = new Map((quotes || []).map((q) => [String(q.id), q]));
@@ -88,8 +74,6 @@ export function fleetPageHtml({
     return { t, f, leg, isAdj, st, missingData, dateVal, searchTxt, money: truckValue(t) };
   });
 
-  const idaTotal = enriched.filter((x) => x.leg === 'ida').length;
-  const voltaTotal = enriched.length - idaTotal;
   const adjList = enriched.filter((x) => x.isAdj);
   const adjEur = adjList.reduce((s, x) => s + (x.money.value || 0), 0);
   const pendingList = enriched.filter((x) => !x.isAdj);
@@ -101,12 +85,15 @@ export function fleetPageHtml({
     if (!groups.has(k)) groups.set(k, []);
     groups.get(k).push(item);
   }
+  const ovById = new Map((overview || []).map((o) => [String(o.id), o]));
+  // Toda a feira do resumo fica à vista (ida, volta, avisos), mesmo sem camiões: grupo só com cabeçalho.
+  for (const id of ovById.keys()) if (!groups.has(id)) groups.set(id, []);
   const fairOrder = (fid) => {
     const fx = fMap.get(fid);
-    return String(fx?.buildStart || fx?.eventStart || '9999');
+    return String(fx?.buildStart || fx?.eventStart || ovById.get(fid)?.start || '9999');
   };
 
-  const renderTruckRow = ({ t, f, leg, isAdj, st, missingData, dateVal, searchTxt, money }) => {
+  const renderTruckRow = ({ t, leg, isAdj, st, missingData, dateVal, searchTxt, money }) => {
     const plateHtml = String(t.plate || '').trim()
       ? `<span class="fleet-plate-badge">${esc(t.plate)}</span>`
       : `<span class="fleet-plate-missing">⚠️ Sem matrícula</span>`;
@@ -128,10 +115,6 @@ export function fleetPageHtml({
         <small>${esc([t.cargoType || t.vehicleType || 'TIR 13.6m', t.ref].filter(Boolean).join(' · '))}</small>
       </div>
       <div class="fleet-col-plate">${plateHtml}${driverHtml}</div>
-      <div class="fleet-col-fair">
-        <b>${esc(f.name || 'Sem feira')}</b>
-        <small>${esc([f.city, f.country].filter(Boolean).join(' · '))}</small>
-      </div>
       <div class="fleet-col-cost">
         <span class="fleet-state-pill ${stClass}">${esc(st)}</span>
         ${
@@ -153,8 +136,7 @@ export function fleetPageHtml({
           ? `<button type="button" class="btn compact" data-tr-ldm="${esc(t.fairId)}" data-tr-id="${esc(
               t.id,
             )}">📐 Plano de Carga</button>` +
-            `<button type="button" class="btn compact" data-tr-quotes="${esc(t.fairId)}">💶 Frete</button>` +
-            `<button type="button" class="btn compact" data-tr-fair="${esc(t.fairId)}">Feira →</button>`
+            `<button type="button" class="btn compact" data-tr-quotes="${esc(t.fairId)}">💶 Frete</button>`
           : ''
       }${
         canEdit
@@ -165,126 +147,112 @@ export function fleetPageHtml({
       }</div></div>`;
   };
 
+  let headShown = false;
   const groupsHtml = [...groups.entries()]
     .sort((a, b) => fairOrder(a[0]).localeCompare(fairOrder(b[0])))
     .map(([fid, list]) => {
       const fx = fMap.get(fid);
+      const ov = ovById.get(fid);
       list.sort(
         (a, b) =>
           (a.leg === b.leg ? 0 : a.leg === 'ida' ? -1 : 1) ||
           String(a.dateVal || '').localeCompare(String(b.dateVal || '')),
       );
-      const idaN = list.filter((x) => x.leg === 'ida').length;
-      const voltaN = list.length - idaN;
       const sumEur = list.reduce((s, x) => s + (Number(x.t.costAmount) || 0), 0);
-      return `<section class="fleet-fair-group" data-fleet-group="${esc(fid)}">
-        <div class="fleet-fair-banner">
-          <div class="fleet-fair-meta">
-            ${
-              fx
-                ? `<button type="button" class="link-btn fleet-fair-title" data-tr-fair="${esc(fx.id)}"><b>🌍 ${esc(
-                    fx.name,
-                  )}</b></button><small>${esc([fx.city, fx.country, fx.venue].filter(Boolean).join(' · '))}${
-                    fx.eventStart ? ` · ${fmtDate(fx.eventStart)}` : ''
-                  }</small>`
-                : `<b class="fleet-fair-title">Sem Feira Associada</b>`
-            }
-          </div>
-          <div class="fleet-fair-badges">
-            <span class="fleet-mini-pill ida">📤 ${idaN} Ida</span>
-            <span class="fleet-mini-pill volta">📥 ${voltaN} Volta</span>
-            ${sumEur > 0 ? `<span class="fleet-mini-pill eur">${euro(sumEur)}</span>` : ''}
-            ${
-              canEdit && fx
-                ? `<button type="button" class="btn compact" data-tr-add-fair="${esc(fx.id)}">+ Camião</button>`
-                : ''
-            }
-          </div>
-        </div>
-        <div class="table">
-          <div class="row head">
-            <span>Perna / Data</span><span>Transportadora / Carga</span><span>Matrícula / Motorista</span><span>Feira</span><span>Estado / Valor</span><span>Ações</span>
-          </div>
-          ${list.map(renderTruckRow).join('')}
-        </div>
-      </section>`;
+      const idaN = list.filter((x) => x.leg === 'ida').length;
+      const extra =
+        (ov
+          ? legChipHtml(ov.transport?.ida, 'ida', fid, esc) +
+            legChipHtml(ov.transport?.volta, 'volta', fid, esc)
+          : '') +
+        (canEdit && fid
+          ? `<button type="button" class="btn compact" data-tr-add-fair="${esc(fid)}">+ Camião</button>`
+          : '');
+      const head = fid
+        ? groupHeadHtml({
+            id: fid,
+            name: fx?.name || ov?.name || '',
+            dates: ov ? datesText(ov.start, ov.end) : datesText(fx?.eventStart, fx?.eventEnd),
+            meta: [
+              [fx?.city, fx?.country, fx?.venue].filter(Boolean).join(' · '),
+              pl(list.length, 'camião', 'camiões'),
+              list.length ? `📤 ${idaN} · 📥 ${list.length - idaN}` : '',
+              sumEur > 0 ? euro(sumEur) : '',
+            ]
+              .filter(Boolean)
+              .join(' · '),
+            extraHtml: extra,
+            badges: ov ? fleetGroupBadges(ov) : [],
+            esc,
+          })
+        : `<div class="fair-group-head"><b class="fair-group-name">Sem Feira Associada</b><span class="fair-group-meta">${esc(
+            pl(list.length, 'camião', 'camiões'),
+          )}</span></div>`;
+      const table = list.length
+        ? `<div class="table"><div class="row head${headShown ? ' head-repeat' : ''}">
+            <span>Perna / Data</span><span>Transportadora / Carga</span><span>Matrícula / Motorista</span><span>Estado / Valor</span><span>Ações</span>
+          </div>${list.map(renderTruckRow).join('')}</div>`
+        : '';
+      if (list.length) headShown = true;
+      return `<section class="fleet-fair-group" data-fleet-group="${esc(fid)}"${list.length ? '' : ' data-fleet-empty="1"'}>${head}${table}</section>`;
     })
     .join('');
 
+  // Feiras ativas e as dos grupos (um camião pode estar numa feira já arquivada).
+  const selectFairs = [...activeFairs];
+  for (const k of groups.keys()) {
+    const fx = fMap.get(k);
+    if (fx && !selectFairs.some((f) => String(f.id) === k)) selectFairs.push(fx);
+  }
+
   return `
-    <div class="page-head">
+    <div class="page-head travel-head">
       <div>
-        <h3>🚚 Central de Transportes</h3>
-        <p>Planeamento cromático de camiões (Ida e Volta), matrículas, plano de carga 2D, cotações de frete e registo CMR.</p>
+        <h3>🚚 Transportes</h3>
+        <p class="travel-summary" id="fleetSummary">${pl(enriched.length, 'camião', 'camiões')} · <button type="button" class="travel-summary-btn" data-fleet-kpi="Adjudicado">${pl(
+          adjList.length,
+          'adjudicado',
+          'adjudicados',
+        )}${adjEur > 0 ? ` (${euro(adjEur)})` : ''}</button> · <button type="button" class="travel-summary-btn"
+          data-fleet-kpi="__pending__">${pendingList.length} por adjudicar</button> · <button type="button"
+          class="travel-summary-btn" data-fleet-kpi="__missing__">${missingList.length} sem matrícula / motorista</button></p>
       </div>
       <div class="actions fleet-actions">
         ${canEdit ? '<button type="button" class="btn primary" id="newFleetTruckBtn">+ Camião</button>' : ''}
-        <button type="button" class="btn" id="openFleetBtn">📅 Cronograma de Frotas</button>
+        <button type="button" class="btn" id="openGlobalLdmBtn">📐 Plano de Carga</button>
+        <button type="button" class="btn" id="openGlobalQuotesBtn">💶 Cotações de Fretes (${quotes.length})</button>
+        <button type="button" class="btn" id="openGlobalClaimsBtn">⚠️ Danos CMR (${claims.length})</button>
+        <details class="travel-more" id="fleetMore"><summary class="btn" aria-label="Mais ações"
+          title="Mais ações">⋯</summary><div class="travel-more-pop fleet-more-pop"><button type="button" class="btn"
+          id="openFleetBtn">📅 Cronograma de Frotas</button></div></details>
       </div>
     </div>
-    <div class="kpis kpis4 fairs-kpis fleet-kpis" id="fleetKpis">
-      <button type="button" class="kpi fairs-kpi-btn fleet-kpi-total active" data-fleet-kpi="">
-        <span>Frota registada</span>
-        <b>${enriched.length}</b>
-        <small>📤 ${idaTotal} Ida · 📥 ${voltaTotal} Volta</small>
-      </button>
-      <button type="button" class="kpi fairs-kpi-btn fleet-kpi-adj" data-fleet-kpi="Adjudicado">
-        <span>Adjudicados</span>
-        <b class="good">${adjList.length}</b>
-        <small>${adjEur > 0 ? euro(adjEur) + ' contratados' : 'Sem valor adjudicado'}</small>
-      </button>
-      <button type="button" class="kpi fairs-kpi-btn fleet-kpi-pending" data-fleet-kpi="__pending__">
-        <span>Em cotação / planeados</span>
-        <b class="${pendingList.length ? 'warn' : ''}">${pendingList.length}</b>
-        <small>${pl(quotes.length, 'proposta de frete', 'propostas de frete')}</small>
-      </button>
-      <button type="button" class="kpi fairs-kpi-btn fleet-kpi-missing" data-fleet-kpi="__missing__">
-        <span>Sem matrícula / motorista</span>
-        <b class="${missingList.length ? 'bad' : ''}">${missingList.length}</b>
-        <small>${claims.length ? `${pl(claims.length, 'dano CMR', 'danos CMR')}` : 'Zero sinistros CMR abertos'}</small>
-      </button>
+    <div class="toolbar travel-toolbar fleet-toolbar">
+      <input id="fleetQ" placeholder="Pesquisar feira, transportadora, matrícula, motorista...">
+      <select id="transportFairSelect">
+        <option value="">Todas as Feiras (${pl(activeFairs.length, 'ativa', 'ativas')})</option>
+        ${selectFairs.map((f) => `<option value="${esc(f.id)}">${esc(f.name)}${f.city ? ` (${esc(f.city)})` : ''}</option>`).join('')}
+      </select>
+      <select id="fleetLeg">
+        <option value="">Ida e Volta</option>
+        <option value="ida">📤 Só Ida / Carga</option>
+        <option value="volta">📥 Só Volta / Recolha</option>
+      </select>
+      <select id="fleetStatus">
+        <option value="">Todos os estados</option>
+        <option value="Adjudicado">✓ Adjudicado</option>
+        <option value="Em Cotação">Em Cotação</option>
+        <option value="Planeado">Planeado</option>
+        <option value="__pending__">Pendentes de adjudicação</option>
+        <option value="__missing__">⚠️ Sem matrícula / motorista</option>
+      </select>
+      <button type="button" class="btn" id="fleetClear">Limpar</button>
+      <small class="muted" id="fleetVisibleCount">${pl(enriched.length, 'camião visível', 'camiões visíveis')}</small>
     </div>
-    <div class="card fleet-tools-strip">
-      <div class="fleet-actions">
-        <span class="fleet-tools-label">🎯 Contexto & Ferramentas:</span>
-        <select id="transportFairSelect">
-          <option value="">Todas as Feiras (${pl(activeFairs.length, 'ativa', 'ativas')})</option>
-          ${activeFairs.map((f) => `<option value="${esc(f.id)}">${esc(f.name)} (${esc(f.city || '')})</option>`).join('')}
-        </select>
-        <button type="button" class="btn fleet-tool-btn ldm" id="openGlobalLdmBtn">📐 Plano de Carga</button>
-        <button type="button" class="btn fleet-tool-btn quotes" id="openGlobalQuotesBtn">💶 Cotações de Fretes (${quotes.length})</button>
-        <button type="button" class="btn fleet-tool-btn claims" id="openGlobalClaimsBtn">⚠️ Danos CMR (${claims.length})</button>
-      </div>
-    </div>
-    <div id="areaOverviewHost"></div>
-    <div class="card fleet-trucks">
-      <div class="section-head fleet-trucks-head">
-        <div>
-          <h4>🚛 Mapa Operacional de Camiões</h4>
-          <small class="muted" id="fleetVisibleCount">${pl(enriched.length, 'camião visível', 'camiões visíveis')}</small>
-        </div>
-        <div class="fleet-trucks-toolbar">
-          <input id="fleetQ" placeholder="Pesquisar feira, transportadora, matrícula, motorista...">
-          <select id="fleetLeg">
-            <option value="">Ida e Volta</option>
-            <option value="ida">📤 Só Ida / Carga</option>
-            <option value="volta">📥 Só Volta / Recolha</option>
-          </select>
-          <select id="fleetStatus">
-            <option value="">Todos os estados</option>
-            <option value="Adjudicado">✓ Adjudicado</option>
-            <option value="Em Cotação">Em Cotação</option>
-            <option value="Planeado">Planeado</option>
-            <option value="__pending__">Pendentes de adjudicação</option>
-            <option value="__missing__">⚠️ Sem matrícula / motorista</option>
-          </select>
-          <button type="button" class="btn" id="fleetClear">Limpar</button>
-        </div>
-      </div>
+    <div class="fleet-trucks">
       <div id="fleetTrucksBody">${
-        enriched.length
-          ? groupsHtml
-          : `<div class="empty helpful">Ainda não existem camiões registados nas feiras. Clica em <b>+ Camião</b> no topo ou usa as Cotações de Frete para planear o transporte.</div>`
+        groupsHtml ||
+        `<div class="empty helpful">Ainda não existem camiões registados nas feiras. Clica em <b>+ Camião</b> no topo ou usa as Cotações de Frete para planear o transporte.</div>`
       }</div>
     </div>`;
 }
@@ -292,14 +260,16 @@ export function fleetPageHtml({
 export function bindFleetFilters({ $, $$, plFn }) {
   const filterFleetRows = () => {
     const q = ($('#fleetQ')?.value || '').trim().toLowerCase();
+    const fair = $('#transportFairSelect')?.value || '';
     const leg = $('#fleetLeg')?.value || '';
     const st = $('#fleetStatus')?.value || '';
-    $$('#fleetKpis [data-fleet-kpi]').forEach((b) =>
-      b.classList.toggle('active', (b.dataset.fleetKpi || '') === st),
+    $$('#fleetSummary [data-fleet-kpi]').forEach((b) =>
+      b.classList.toggle('active', !!st && (b.dataset.fleetKpi || '') === st),
     );
     let shown = 0;
     $$('.fleet-truck-row').forEach((r) => {
       const hitQ = !q || (r.dataset.fleetSearch || '').includes(q);
+      const hitF = !fair || r.dataset.fleetFair === fair;
       const hitL = !leg || r.dataset.fleetLeg === leg;
       const hitS =
         !st ||
@@ -308,29 +278,40 @@ export function bindFleetFilters({ $, $$, plFn }) {
           : st === '__missing__'
             ? r.dataset.fleetMissing === '1'
             : r.dataset.fleetStatus === st);
-      const ok = hitQ && hitL && hitS;
+      const ok = hitQ && hitF && hitL && hitS;
       r.classList.toggle('is-hidden', !ok);
       if (ok) shown++;
     });
+    // Grupos só com cabeçalho (avisos, sem camiões) ficam à vista sem pesquisa/perna/estado e respeitam a feira.
+    const noRowFilter = !q && !leg && !st;
+    let headSeen = false;
     $$('.fleet-fair-group').forEach((g) => {
-      const hasVisible = !!g.querySelector('.fleet-truck-row:not(.is-hidden)');
-      g.classList.toggle('is-hidden', !hasVisible);
+      const visible = g.dataset.fleetEmpty
+        ? noRowFilter && (!fair || g.dataset.fleetGroup === fair)
+        : !!g.querySelector('.fleet-truck-row:not(.is-hidden)');
+      g.classList.toggle('is-hidden', !visible);
+      // Só o primeiro grupo visível com linhas mostra o cabeçalho de colunas.
+      const colHead = g.querySelector('.row.head');
+      if (colHead) {
+        colHead.classList.toggle('head-repeat', visible && headSeen);
+        if (visible) headSeen = true;
+      }
     });
     const cnt = $('#fleetVisibleCount');
     if (cnt) cnt.textContent = plFn(shown, 'camião visível', 'camiões visíveis');
   };
   if ($('#fleetQ')) $('#fleetQ').oninput = filterFleetRows;
+  if ($('#transportFairSelect')) $('#transportFairSelect').onchange = filterFleetRows;
   if ($('#fleetLeg')) $('#fleetLeg').onchange = filterFleetRows;
   if ($('#fleetStatus')) $('#fleetStatus').onchange = filterFleetRows;
   if ($('#fleetClear')) {
     $('#fleetClear').onclick = () => {
-      if ($('#fleetQ')) $('#fleetQ').value = '';
-      if ($('#fleetLeg')) $('#fleetLeg').value = '';
-      if ($('#fleetStatus')) $('#fleetStatus').value = '';
+      for (const id of ['#fleetQ', '#transportFairSelect', '#fleetLeg', '#fleetStatus'])
+        if ($(id)) $(id).value = '';
       filterFleetRows();
     };
   }
-  $$('#fleetKpis [data-fleet-kpi]').forEach((b) => {
+  $$('#fleetSummary [data-fleet-kpi]').forEach((b) => {
     b.onclick = () => {
       const k = b.dataset.fleetKpi || '';
       if ($('#fleetStatus')) $('#fleetStatus').value = $('#fleetStatus').value === k && k ? '' : k;

@@ -275,17 +275,17 @@ await e2e('Mesmos números: Dinheiro, Viagens e Transportes = ficha', async ({ a
     assert((await kpi(id)) === ficha[k], `KPI ${id}: ${await kpi(id)} ≠ ficha ${ficha[k]}`);
   assert((await kpi('moneyKpiPaid')) === euro(T.pago), `KPI Pago: ${await kpi('moneyKpiPaid')}`);
 
-  // Viagens: "Sem volta" do bloco = a pendência "sem voo de volta" do "O que falta".
+  // Viagens: "sem volta" do cabeçalho do grupo = a pendência "sem voo de volta" do "O que falta".
   const m = fairStatus(ws, { today })
     .pendencias.map((p) => String(p.texto).match(/^(\d+) pessoas? sem voo de volta/))
     .find(Boolean);
   const semVolta = m ? Number(m[1]) : 0;
   assert(semVolta > 0, 'Sem pendência "sem voo de volta": o teste não prova nada');
   await goPage(page, 'travel');
-  const cellText = await page
-    .locator(`.area-overview [data-area-fair="${fairId}"] [data-col="semVolta"]`)
-    .innerText();
-  assert(norm(cellText) === String(semVolta), `Sem volta no bloco: "${norm(cellText)}" ≠ ${semVolta}`);
+  const badge = page.locator(`[data-travel-group="${fairId}"] .fair-group-badge`, { hasText: 'sem volta' });
+  await badge.waitFor();
+  const cellText = await badge.innerText();
+  assert(norm(cellText) === `${semVolta} sem volta`, `Sem volta no grupo: "${norm(cellText)}" ≠ ${semVolta}`);
   assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
 });
 
@@ -309,7 +309,7 @@ await e2e('Mesmos números: texto da Ida nos Transportes = ficha', async ({ api,
   assert(ida.startsWith('✓ Transportes Ribeirão'), `Texto da ida no modelo: ${ida}`);
   const { page, consoleErrors } = await open();
   await goPage(page, 'fleet');
-  const cell = page.locator(`.area-overview [data-area-fair="${fair.id}"] [data-col="ida"]`);
+  const cell = page.locator(`[data-fleet-group="${fair.id}"] [data-col="ida"]`);
   await cell.waitFor();
   const text = norm(await cell.innerText());
   assert(text.startsWith(ida), `Ida no bloco: "${text}" ≠ "${ida}"`);

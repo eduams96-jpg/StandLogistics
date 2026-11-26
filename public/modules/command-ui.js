@@ -1,5 +1,6 @@
 import { revealFairElement } from './fair-page/shell.js';
-import { renderTransportOverview, fleetPageHtml, bindFleetFilters } from './area-overview/transport-block.js';
+import { fleetPageHtml, bindFleetFilters } from './area-overview/transport-block.js';
+import { handleGroupClick } from './area-overview/group-head.js';
 import { __pl } from './fair-page/pl.js';
 import { confirmDelete } from './delete-confirm.js';
 export function createCommandUi(ctx) {
@@ -512,17 +513,20 @@ export function createCommandUi(ctx) {
     const fairId = x.fairId || '';
     if (fairId && confirm('Abrir também a Feira associada?')) openFairDetail(fairId);
   }
+  let closeFleetMore = null;
   async function renderFleet() {
-    const [fairs, trucks, docs] = await Promise.all([
+    const [fairs, trucks, docs, overview] = await Promise.all([
       records('fair', { archived: 'all' }),
       records('truck', { archived: 'all' }),
       records('fair_transport_doc', { archived: 'all' }),
+      // Avisos e estado da ida/volta por feira (cabeçalho dos grupos); sem eles a lista continua a funcionar.
+      Promise.resolve(api('/areas/overview')).catch(() => ({ fairs: [] })),
     ]);
     const activeFairs = fairs.filter(fairActive);
     const fMap = new Map(fairs.map((f) => [String(f.id), f]));
     const activeTrucks = trucks.filter((t) => !t.archived);
     const quotes = docs.filter((d) => !d.archived && d.docType === 'freight_quote');
-    const claims = docs.filter((d) => !d.archived && d.docType === 'cargo_claim');
+    const claims = docs.filter((d) => !d.archived && d.docType === 'cargo_damage_claim');
 
     const canEdit = getUser?.()?.role !== 'viewer';
     $('#view').innerHTML = fleetPageHtml({
@@ -535,6 +539,7 @@ export function createCommandUi(ctx) {
       fmtDate,
       euro,
       canEdit,
+      overview: overview?.fairs || [],
     });
 
     const getSelectedFairId = () => $('#transportFairSelect')?.value || activeFairs[0]?.id || '';
@@ -614,7 +619,15 @@ export function createCommandUi(ctx) {
         }),
     );
     bindFleetFilters({ $, $$, plFn: __pl });
-    renderTransportOverview($('#areaOverviewHost'), ctx);
+    $('#fleetTrucksBody').onclick = (e) => handleGroupClick(e, ctx);
+    // O menu «⋯» fecha ao clicar fora dele.
+    if (closeFleetMore) document.removeEventListener('click', closeFleetMore);
+    closeFleetMore = (e) => {
+      const m = $('#fleetMore');
+      if (!m) return document.removeEventListener('click', closeFleetMore);
+      if (m.open && !m.contains(e.target)) m.open = false;
+    };
+    document.addEventListener('click', closeFleetMore);
   }
   async function renderCargoClaims() {
     $('#view').innerHTML =
