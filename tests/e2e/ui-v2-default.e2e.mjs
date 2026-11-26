@@ -324,6 +324,9 @@ try {
   await page.locator('#controlTableHost').getByText('09:00 → 12:35').waitFor();
 
   await page.locator('[data-ctrl-tab="payments"]').click();
+  // v0.92: por defeito só os pagamentos inseridos à mão; as faturas da app aparecem com a caixa ligada.
+  await page.locator('#controlTableHost').getByText('Hotel Equipa').waitFor({ state: 'detached' });
+  await page.locator('#controlAppPayments').check();
   await page.locator('#controlTableHost').getByText('Hotel Equipa').waitFor();
   const patch1 = page.waitForResponse((r) => r.url().includes('/api/control/payments/') && r.ok());
   await page.locator('[data-ctrl-pay]').first().selectOption('Pago');
