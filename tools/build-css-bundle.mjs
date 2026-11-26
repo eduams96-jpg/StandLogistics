@@ -24,6 +24,7 @@ const sources = [
   'public/styles/fair-status-panel.css',
   'public/styles/side-panel.css',
   'public/styles/fair-page.css',
+  'public/styles/travel-board.css',
   'public/styles/money.css',
   'public/styles/money-page.css',
   'public/styles/people.css',

@@ -104,7 +104,7 @@ export function bindPeopleBoard(fairId, ctx = {}, d = {}, reopen = () => {}) {
     );
     if (!t || !sec.contains(t)) return;
     const ds = t.dataset;
-    if (ds.peopleLeg) return openQuickTravel(fairId, { onlyWorkerIds: [ds.peopleWorker] });
+    if (ds.peopleLeg) return openQuickTravel(fairId, { onlyWorkerIds: [ds.peopleWorker], leg: ds.peopleLeg });
     if (ds.peopleStay) return stayMenu(t);
     if (ds.peopleJoin) return join(ds.peopleJoin, ds.peopleWorker);
     if (ds.peopleNewstay) return openQuickStay(fairId, { onlyWorkerIds: [ds.peopleNewstay] });

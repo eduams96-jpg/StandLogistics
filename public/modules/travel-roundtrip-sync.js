@@ -1,6 +1,8 @@
 // Pré-carregamento e reconciliação persistente in-place do Quadro Único "✈️ Deslocações da Equipa".
 import { syncEntityAdjudicationCost } from './money/adjudication.js';
 import { suggestRooms } from './rooming-grid.js';
+import { costHasInvoice } from './money/adjudication-plan.js';
+import { cardsFromTravels, flightChanged } from './flight-cards.js';
 
 // Ao eliminar viagem/alojamento/rent-a-car, o servidor trata o custo ligado (apaga, ou mantém se faturado).
 
@@ -10,119 +12,29 @@ function matchRecord(list, usedIds, matcher) {
   return hit || null;
 }
 
-export function fillFlightRowFromRecords({ tr, stopTr, wid, outRec, retRec, syncStopBadge }) {
-  const fillLeg = (leg, rec) => {
-    if (!rec) return 0;
-    const sd = rec.stopoverDetail || {};
-    const via = sd.airport || (rec.stopover ? String(rec.stopover).split('(')[0].trim() : '');
-    const set = (f, val) => {
-      const el = tr.querySelector(`[data-rt="${leg}.${f}"]`);
-      if (el) el.value = val || '';
-    };
-    set('flight', rec.flightNumber || '');
-    set('date', rec.date || '');
-    set('from', rec.origin || rec.from || '');
-    set('to', rec.destination || rec.to || '');
-    set('time', rec.time || '');
-    set('arrivalTime', rec.arrivalTime || '');
-    set('bag', (rec.passengerBaggage || {})[wid] || '');
-    if (stopTr) {
-      const setSub = (f, val) => {
-        const el = stopTr.querySelector(`[data-rt-sub="${leg}.${f}"]`);
-        if (el) el.value = val || '';
-      };
-      setSub('via', via);
-      setSub('viaFlight', sd.flight || '');
-      setSub('viaTime', sd.time || '');
-      setSub('viaArrival', sd.arrivalTime || '');
-      const l1Arr = stopTr.querySelector(`[data-rt-sub-leg1-arr="${leg}"]`);
-      if (l1Arr) l1Arr.value = rec.arrivalTime || '';
-    }
-    const pp = Number((rec.passengerPrices || {})[wid] || 0);
-    const singlePaxCost =
-      !Object.keys(rec.passengerPrices || {}).length &&
-      (rec.workerIds || []).length === 1 &&
-      Number(rec.costAmount) > 0
-        ? Number(rec.costAmount)
-        : 0;
-    const val = pp || singlePaxCost;
-    const priceEl = tr.querySelector(`[data-rt-price="${leg}"]`);
-    if (priceEl && val > 0) {
-      priceEl.value = val.toFixed(2);
-      return val;
-    }
-    return 0;
-  };
-  const pOut = fillLeg('out', outRec);
-  const pRet = fillLeg('ret', retRec);
-  if (pOut + pRet > 0) {
-    const totEl = tr.querySelector('[data-rt-price="total"]');
-    if (totEl) totEl.value = (pOut + pRet).toFixed(2);
+// Voos adjudicados cujo custo ligado já tem fatura (as pessoas e o preço deixam de poder mudar).
+export function invoicedTravelIds({ travels = [], costs = [], invoices = [] } = {}) {
+  const ids = new Set();
+  for (const t of travels) {
+    if (t.archived || t.status !== 'Adjudicado') continue;
+    const cost = costs.find(
+      (c) => !c.archived && c.linkedEntityType === 'travel' && String(c.linkedEntityId) === String(t.id),
+    );
+    if (cost && costHasInvoice(cost, invoices)) ids.add(String(t.id));
   }
-  const adjEl = tr.querySelector('[data-rt-adj]');
-  if (adjEl) {
-    adjEl.checked = (outRec || retRec)?.status === 'Adjudicado';
-    tr.classList.toggle('rt-row-adj', adjEl.checked);
-  }
-  if (stopTr) syncStopBadge(stopTr);
+  return ids;
 }
 
-export function prefillRoundTripBoard({
-  $,
-  $$,
-  activeTravels = [],
-  activeStays = [],
-  activeCars = [],
-  hotelDraft,
-  carDraft,
-  syncStopBadge,
-  addExtraFlightRow,
-}) {
-  if (activeTravels.length) {
-    $('#rtCompany').value = activeTravels.find((t) => t.company)?.company || '';
-    $('#rtRef').value = activeTravels.find((t) => t.ref)?.ref || '';
-    const sumFlights = activeTravels.reduce((s, t) => s + (Number(t.costAmount) || 0), 0);
-    if (sumFlights > 0) $('#rtCost').value = sumFlights.toFixed(2);
-    const hasPerPaxPrices = activeTravels.some((t) => Object.keys(t.passengerPrices || {}).length > 0);
-    if (!hasPerPaxPrices && sumFlights > 0) $('#rtCost').dataset.manual = '1';
-
-    $$('[data-rt-worker]').forEach((tr) => {
-      const wid = String(tr.dataset.rtWorker);
-      const stopTr = $(`[data-rt-stop-row="${CSS.escape(wid)}"]`);
-      const outs = activeTravels.filter(
-        (t) =>
-          (t.workerIds || [t.workerId]).map(String).includes(wid) && !/volta/i.test(String(t.type || '')),
-      );
-      const rets = activeTravels.filter(
-        (t) => (t.workerIds || [t.workerId]).map(String).includes(wid) && /volta/i.test(String(t.type || '')),
-      );
-      const firstOut =
-        outs.find((o) => rets.some((r) => (r.status || 'Em Cotação') === (o.status || 'Em Cotação'))) ||
-        outs[0] ||
-        null;
-      const firstRet = firstOut
-        ? rets.find((r) => (r.status || 'Em Cotação') === (firstOut.status || 'Em Cotação')) || null
-        : rets[0] || null;
-      fillFlightRowFromRecords({ tr, stopTr, wid, outRec: firstOut, retRec: firstRet, syncStopBadge });
-
-      const extraPairs = [];
-      const remOuts = outs.filter((o) => o !== firstOut);
-      const remRets = rets.filter((r) => r !== firstRet);
-      for (const o of remOuts) extraPairs.push({ outRec: o, retRec: null });
-      for (const r of remRets) {
-        const rSt = r.status || 'Em Cotação';
-        const target = extraPairs.find((p) => !p.retRec && (p.outRec?.status || 'Em Cotação') === rSt);
-        if (target) target.retRec = r;
-        else extraPairs.push({ outRec: null, retRec: r });
-      }
-      for (const pair of extraPairs) {
-        addExtraFlightRow?.({ workerId: wid, outRec: pair.outRec, retRec: pair.retRec });
-      }
-    });
-  }
-
-  hotelDraft.loadFromAccommodations(activeStays);
-  carDraft.loadFromCars(activeCars);
+// Cartões de voos faturados em que as pessoas ou o preço mudaram: gravar tem de ser bloqueado.
+export function invoicedFlightChanges({ cards = [], travels = [], costs = [], invoices = [] } = {}) {
+  const locked = invoicedTravelIds({ travels, costs, invoices });
+  if (!locked.size) return [];
+  const before = new Map(
+    cardsFromTravels(travels.filter((t) => locked.has(String(t.id)))).map((c) => [c.recordId, c]),
+  );
+  return cards.filter(
+    (c) => c.recordId && before.has(String(c.recordId)) && flightChanged(before.get(String(c.recordId)), c),
+  );
 }
 
 export async function persistRoundTripBoard({
@@ -148,22 +60,26 @@ export async function persistRoundTripBoard({
   for (const l of legs) {
     for (const g of l.groups) {
       const wantStatus = g.adjudicated ? 'Adjudicado' : 'Em Cotação';
-      const prev =
-        matchRecord(
-          activeTravels,
-          usedTravelIds,
-          (t) =>
-            t.type === l.type &&
-            t.date === g.date &&
-            String(t.flightNumber || '') === String(g.flightNumber || '') &&
-            (t.status || 'Em Cotação') === wantStatus,
-        ) ||
-        matchRecord(
-          activeTravels,
-          usedTravelIds,
-          (t) => t.type === l.type && (t.date === g.date || t.origin === g.origin),
-        ) ||
-        matchRecord(activeTravels, usedTravelIds, (t) => t.type === l.type);
+      // Cartões de voo: cada cartão é o seu registo (um cartão novo cria um registo novo).
+      const prev = g.fromCards
+        ? g.recordId
+          ? matchRecord(activeTravels, usedTravelIds, (t) => String(t.id) === String(g.recordId))
+          : null
+        : matchRecord(
+            activeTravels,
+            usedTravelIds,
+            (t) =>
+              t.type === l.type &&
+              t.date === g.date &&
+              String(t.flightNumber || '') === String(g.flightNumber || '') &&
+              (t.status || 'Em Cotação') === wantStatus,
+          ) ||
+          matchRecord(
+            activeTravels,
+            usedTravelIds,
+            (t) => t.type === l.type && (t.date === g.date || t.origin === g.origin),
+          ) ||
+          matchRecord(activeTravels, usedTravelIds, (t) => t.type === l.type);
       staged.push({ type: l.type, g, prev, cost: g.legTotal > 0 ? g.legTotal : 0 });
     }
   }
@@ -196,6 +112,7 @@ export async function persistRoundTripBoard({
         ];
       }),
     );
+    const own = g.fromCards ? { supplierId: g.supplierId, company: g.company, ref: g.ref } : {};
     const body = {
       ...(prev || {}),
       fairId: fid,
@@ -203,6 +120,7 @@ export async function persistRoundTripBoard({
       supplierId,
       company,
       ref,
+      ...own,
       date: g.date,
       time: g.time,
       arrivalTime: g.arrivalTime || '',
@@ -214,7 +132,9 @@ export async function persistRoundTripBoard({
       workerIds: g.workerIds,
       passengerStatus,
       passengerBaggage: g.baggage,
-      ...(Object.keys(g.passengerPrices || {}).length ? { passengerPrices: g.passengerPrices } : {}),
+      ...(g.fromCards || Object.keys(g.passengerPrices || {}).length
+        ? { passengerPrices: g.passengerPrices || {} }
+        : {}),
       status,
       costAmount: finalCost,
     };
@@ -232,9 +152,9 @@ export async function persistRoundTripBoard({
         rubricKey: 'travel',
         entityType: 'travel',
         entityId: saved.id,
-        supplierId,
-        vendor: company,
-        description: `${saved.type || 'Voo'} ${saved.flightNumber || company || ''}`.trim(),
+        supplierId: body.supplierId,
+        vendor: body.company,
+        description: `${saved.type || 'Voo'} ${saved.flightNumber || body.company || ''}`.trim(),
         amount: finalCost,
         isAdjudicated: isAdj && finalCost > 0,
         costs,

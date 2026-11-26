@@ -7,6 +7,7 @@ import {
   mergeCards,
   inverseCards,
   boardSummary,
+  flightChanged,
 } from '../public/modules/flight-cards.js';
 import { groupTravelLegs } from '../public/modules/travel-leg-groups.js';
 
@@ -151,7 +152,22 @@ console.log('v093-flight-cards-smoke OK');
   const g = legsFromCards(m)[0].groups[0];
   assert.equal(g.passengerStatus.b, 'Emitida');
   assert.equal(g.legTotal, 150);
-  assert.equal(g.passengerPrices.b, undefined);
+  // Ledger P1: o 0 explícito grava-se e volta a ler-se.
+  assert.equal(g.passengerPrices.b, 0);
+  const back = cardsFromTravels([
+    { id: 'z', type: 'Voo Ida', workerIds: ['a', 'b'], passengerPrices: g.passengerPrices },
+  ]);
+  assert.equal(back[0].passengerPrices.b, 0);
+  assert.equal(back[0].price, 150);
+  assert.equal(cardTotal(back[0]), 150);
+  assert.equal(flightChanged(back[0], { ...back[0] }), false);
+  assert.equal(flightChanged(back[0], { ...back[0], workerIds: ['a'] }), true);
+  const base = { ...back[0], passengerPrices: { b: 0 } };
+  assert.equal(flightChanged(base, { ...base, price: 160 }), true);
+  assert.equal(
+    flightChanged(back[0], { ...back[0], passengerPrices: { ...back[0].passengerPrices, b: 10 } }),
+    true,
+  );
   const rg = legsFromCards(cards)[1].groups[0];
   assert.equal(rg.flightNumber, 'TP124');
   assert.equal(rg.origin, 'FRA');

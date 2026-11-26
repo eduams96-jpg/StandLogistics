@@ -1,0 +1,216 @@
+// v0.93 (2A, 1.13–1.15): Quadro de Deslocações com separadores, cartões de voo e barra de resumo.
+import { e2e, goPage, assert, showFairTab } from './helpers/session.mjs';
+import { createFair, createWorker, assignToFair } from './helpers/fixtures.mjs';
+
+const year = new Date().getFullYear() + 1;
+const OUT_DATE = `${year}-01-05`;
+
+async function setup(api, names = ['Ana Simões', 'Bruno Lopes', 'Carla Dias']) {
+  const fair = await createFair(api);
+  const people = [];
+  for (const name of names) {
+    const w = await createWorker(api, { name });
+    await assignToFair(api, fair.id, w.id);
+    people.push(w);
+  }
+  return { fair, people };
+}
+
+async function openBoard(page, fair) {
+  await goPage(page, 'fairs');
+  await page.locator(`#view [data-open-fair="${fair.id}"]`).click();
+  await showFairTab(page, 'tudo');
+  await page.locator('#fairAddTravel').click();
+  const form = page.locator('#rtForm');
+  await form.waitFor();
+  return form;
+}
+
+const card = (form, leg, i = 0) => form.locator(`.fc-card[data-fc-leg="${leg}"]`).nth(i);
+
+await e2e('Cartões de voo: ida, volta inversa, resumo e Quadro final', async ({ api, open }) => {
+  const { fair, people } = await setup(api);
+  const [ana, bruno, carla] = people;
+  const { page, consoleErrors } = await open();
+  const form = await openBoard(page, fair);
+
+  const tabs = form.getByRole('tab');
+  const names = (await tabs.allInnerTexts()).map((t) => t.trim());
+  assert(
+    JSON.stringify(names.map((n) => n.replace(/^\W+\s*/u, ''))) ===
+      JSON.stringify(['Voos', 'Hotel', 'Carro', 'Quadro final']),
+    `Separadores: ${JSON.stringify(names)}`,
+  );
+  assert((await form.getByRole('tablist').count()) === 1, 'Falta role=tablist');
+
+  await form.getByRole('button', { name: '+ Voo de ida' }).click();
+  const out = card(form, 'out');
+  await out.waitFor();
+  await out.locator('[data-fc="flightNumber"]').fill('TP432');
+  await out.locator('[data-fc="date"]').fill(OUT_DATE);
+  await out.locator('[data-fc="origin"]').fill('Porto');
+  await out.locator('[data-fc="destination"]').fill('Paris Orly');
+  await out.locator('[data-fc="time"]').fill('07:10');
+  await out.locator('[data-fc="arrivalTime"]').fill('12:40');
+  await out.locator('[data-fc="price"]').fill('150');
+  // Um voo novo traz marcadas as pessoas ainda sem ida: fica só com a Ana e o Bruno.
+  for (const w of [ana, bruno]) await out.locator(`[data-fc-on="${w.id}"]`).check();
+  await out.locator(`[data-fc-on="${carla.id}"]`).uncheck();
+
+  await form.getByRole('button', { name: 'Volta = inverso da ida' }).click();
+  const ret = card(form, 'ret');
+  await ret.waitFor();
+  assert((await ret.locator('[data-fc="origin"]').inputValue()) === 'Paris Orly', 'Volta: De errado');
+  assert((await ret.locator('[data-fc="destination"]').inputValue()) === 'Porto', 'Volta: Para errado');
+  for (const w of [ana, bruno])
+    assert(await ret.locator(`[data-fc-on="${w.id}"]`).isChecked(), `Volta sem ${w.name}`);
+  assert(!(await ret.locator(`[data-fc-on="${carla.id}"]`).isChecked()), 'Volta com a Carla');
+
+  const summary = form.locator('#rtSummary');
+  await summary.getByText('1 sem ida').waitFor();
+  const sumText = await summary.innerText();
+  assert(/3 pessoas/.test(sumText), `Resumo: ${sumText}`);
+  assert(/600,00/.test(sumText.replace(/\s/g, ' ')), `Total no resumo: ${sumText}`);
+
+  await form.getByRole('button', { name: 'Guardar deslocação' }).click();
+  await form.waitFor({ state: 'detached' });
+
+  let travels = [];
+  for (let i = 0; i < 50; i++) {
+    travels = (await api.call(`/records/travel?fairId=${fair.id}`)).items;
+    if (travels.length === 2) break;
+    await page.waitForTimeout(100);
+  }
+  assert(travels.length === 2, `Registos de voo: ${travels.length}`);
+  assert(
+    travels.every((t) => (t.workerIds || []).length === 2),
+    `Pessoas por voo: ${travels.map((t) => (t.workerIds || []).length)}`,
+  );
+  const ida = travels.find((t) => t.type === 'Voo Ida');
+  assert(ida?.flightNumber === 'TP432' && ida.destination === 'Paris Orly', `Ida: ${JSON.stringify(ida)}`);
+  assert(Number(ida.costAmount) === 300, `Custo da ida: ${ida.costAmount}`);
+
+  await page.locator('#fairSecTravel').getByText('TP432').first().waitFor();
+  await page.locator('#fairAddTravel').click();
+  await form.waitFor();
+  await card(form, 'out').waitFor();
+  assert((await form.locator('.fc-card').count()) === 2, 'Reabrir: número de cartões mudou');
+  assert(
+    (await card(form, 'out').locator('[data-fc="flightNumber"]').inputValue()) === 'TP432',
+    'Reabrir: voo da ida perdido',
+  );
+  assert(
+    (await card(form, 'out').locator('[data-fc="price"]').inputValue()).startsWith('150'),
+    'Reabrir: preço por pessoa perdido',
+  );
+  assert(
+    (await card(form, 'ret').locator('[data-fc="origin"]').inputValue()) === 'Paris Orly',
+    'Reabrir: volta perdida',
+  );
+
+  await form.getByRole('tab', { name: /Quadro final/ }).click();
+  const rows = form.locator('#rtFinalHost [data-fc-final-row]');
+  await rows.first().waitFor();
+  assert((await rows.count()) === 3, `Quadro final: ${await rows.count()} pessoas`);
+  const anaRow = form.locator(`#rtFinalHost [data-fc-final-row="${ana.id}"]`);
+  assert(/TP432/.test(await anaRow.innerText()), 'Quadro final: ida da Ana em falta');
+  assert(/Paris Orly → Porto/.test(await anaRow.innerText()), 'Quadro final: volta da Ana em falta');
+  const carlaRow = form.locator(`#rtFinalHost [data-fc-final-row="${carla.id}"]`);
+  assert(/Falta/.test(await carlaRow.innerText()), 'Quadro final: a Carla devia ter falhas');
+  // Clicar num voo do Quadro final abre-o no separador Voos.
+  await anaRow.locator('[data-fc-open]').first().click();
+  await card(form, 'out').locator('[data-fc="flightNumber"]').waitFor({ state: 'visible' });
+  assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
+});
+
+await e2e('Cartões de voo: voo faturado não muda de pessoas', async ({ api, open }) => {
+  const { fair, people } = await setup(api, ['Ana Simões', 'Bruno Lopes']);
+  const ids = people.map((w) => w.id);
+  const travel = (
+    await api.call('/records/travel', {
+      method: 'POST',
+      json: {
+        fairId: fair.id,
+        type: 'Voo Ida',
+        date: OUT_DATE,
+        flightNumber: 'TP432',
+        origin: 'Porto',
+        destination: 'Paris Orly',
+        workerIds: ids,
+        passengerStatus: Object.fromEntries(ids.map((id) => [id, 'Emitida'])),
+        passengerPrices: Object.fromEntries(ids.map((id) => [id, 150])),
+        status: 'Adjudicado',
+        costAmount: 300,
+      },
+    })
+  ).item;
+  const cost = (
+    await api.call('/records/cost', {
+      method: 'POST',
+      json: {
+        fairId: fair.id,
+        category: 'Viagens',
+        costStage: 'Adjudicado',
+        amount: 300,
+        description: 'Voo Ida TP432',
+        linkedEntityType: 'travel',
+        linkedEntityId: travel.id,
+      },
+    })
+  ).item;
+  await api.call('/records/invoice', {
+    method: 'POST',
+    json: { fairId: fair.id, costId: cost.id, number: 'FT 2026/1', amount: 300 },
+  });
+  const { page, consoleErrors } = await open();
+  const form = await openBoard(page, fair);
+  const out = card(form, 'out');
+  await out.waitFor();
+  await out.locator(`[data-fc-on="${ids[1]}"]`).uncheck();
+  await out
+    .locator('[data-fc-warn]')
+    .getByText(/Este voo já está faturado/)
+    .waitFor();
+  await form.getByRole('button', { name: 'Guardar deslocação' }).click();
+  await form
+    .locator('#rtSaveMsg')
+    .getByText(/Este voo já está faturado/)
+    .waitFor();
+  assert(await form.isVisible(), 'O quadro fechou apesar do bloqueio');
+  await page.waitForTimeout(300);
+  const after = (await api.call(`/records/travel/${travel.id}`)).item;
+  assert((after.workerIds || []).length === 2, `Gravou a mudança: ${JSON.stringify(after.workerIds)}`);
+  const costAfter = (await api.call(`/records/cost/${cost.id}`)).item;
+  assert(Number(costAfter.amount) === 300, `Custo faturado mudou: ${costAfter.amount}`);
+  assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
+});
+
+await e2e('Cartões de voo: escrever logo depois de fechar', async ({ api, open }) => {
+  const { fair } = await setup(api, ['Ana Simões']);
+  const { page, consoleErrors } = await open();
+  page.on('dialog', (d) => d.accept());
+  const form = await openBoard(page, fair);
+  await form.getByRole('button', { name: '+ Voo de ida' }).click();
+  const out = card(form, 'out');
+  await out.waitFor();
+  // Fechar o painel de escala do cartão e escrever logo num campo do quadro.
+  await out.locator('[data-fc-stop-toggle]').click();
+  await out.locator('[data-fc="via"]').fill('LIS');
+  let t0 = await page.evaluate(() => performance.now());
+  await out.locator('[data-fc-stop-close]').click();
+  await out.locator('[data-fc="flightNumber"]').fill('TP1');
+  let ms = (await page.evaluate(() => performance.now())) - t0;
+  assert(ms < 300, `Escrever depois de fechar a escala demorou ${Math.round(ms)} ms`);
+  assert((await out.locator('[data-fc-stop-toggle]').innerText()).includes('LIS'), 'A escala perdeu-se');
+
+  // Fechar o quadro (com alterações → confirmar) e escrever logo num campo da ficha.
+  t0 = await page.evaluate(() => performance.now());
+  await page.locator('#modal [data-close]').first().click();
+  await form.waitFor({ state: 'detached' });
+  const field = page.locator('#view input[type="text"]:visible').first();
+  await field.fill('ABC123');
+  ms = (await page.evaluate(() => performance.now())) - t0;
+  assert((await field.inputValue()) === 'ABC123', 'O campo da ficha não aceitou o texto');
+  assert(ms < 300, `Escrever depois de fechar o quadro demorou ${Math.round(ms)} ms`);
+  assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
+});

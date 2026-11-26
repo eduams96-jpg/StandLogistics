@@ -7,6 +7,9 @@ const LEGS = [
 const round2 = (n) => Math.round(n * 100) / 100;
 const str = (v) => String(v ?? '').trim();
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+// Preço escrito (também 0 explícito); vazio/null = sem preço próprio.
+const given = (v) => v !== '' && v != null && Number.isFinite(Number(v)) && Number(v) >= 0;
+const own = (prices, w) => Boolean(prices) && Object.hasOwn(prices, w) && given(prices[w]);
 let seq = 0;
 const newId = () => `card-${Date.now().toString(36)}-${(seq++).toString(36)}`;
 
@@ -31,7 +34,7 @@ export function cardsFromTravels(travels = []) {
     if (!leg) continue;
     const workerIds = (t.workerIds || []).map(String);
     const passengerPrices = {};
-    for (const [w, p] of Object.entries(t.passengerPrices || {})) if (num(p) > 0) passengerPrices[w] = num(p);
+    for (const [w, p] of Object.entries(t.passengerPrices || {})) if (given(p)) passengerPrices[w] = num(p);
     const fromPrices = workerIds.map((w) => passengerPrices[w]).filter((p) => p > 0);
     const price = fromPrices.length
       ? mode(fromPrices)
@@ -64,8 +67,18 @@ export function cardsFromTravels(travels = []) {
   return cards;
 }
 
+const personPrice = (card, w) => num(own(card.passengerPrices, w) ? card.passengerPrices[w] : card.price);
+
 export function cardTotal(card) {
-  return round2((card.workerIds || []).reduce((s, w) => s + num(card.passengerPrices?.[w] ?? card.price), 0));
+  return round2((card.workerIds || []).reduce((s, w) => s + personPrice(card, w), 0));
+}
+
+// Mudaram as pessoas ou o preço de alguma delas (o que mexe no custo ligado)?
+export function flightChanged(before, after) {
+  const a = [...(before?.workerIds || [])].map(String).sort();
+  const b = [...(after?.workerIds || [])].map(String).sort();
+  if (a.join('|') !== b.join('|')) return true;
+  return b.some((w) => personPrice(before, w) !== personPrice(after, w));
 }
 
 export function legsFromCards(cards = []) {
@@ -76,10 +89,16 @@ export function legsFromCards(cards = []) {
       .map((c) => {
         const passengerPrices = {};
         for (const w of c.workerIds) {
-          const p = num(c.passengerPrices?.[w] ?? c.price);
-          if (p > 0) passengerPrices[w] = p;
+          const mine = own(c.passengerPrices, w);
+          const p = num(mine ? c.passengerPrices[w] : c.price);
+          if (p > 0 || mine) passengerPrices[w] = p;
         }
         return {
+          recordId: c.recordId || null,
+          company: c.company || '',
+          ref: c.ref || '',
+          supplierId: c.supplierId || '',
+          fromCards: true,
           flightNumber: c.flightNumber,
           date: c.date,
           origin: c.origin,

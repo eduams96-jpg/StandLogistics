@@ -17,33 +17,33 @@ await e2e('Nova Deslocação adjudicada', async ({ api, open }) => {
   const form = page.locator('#rtForm');
   await form.waitFor();
 
-  // A primeira linha ("Aplicar a todos") copia os valores para todas as pessoas.
-  const all = form.locator('tr.rt-all');
-  const fill = async (key, value) => {
-    await all.locator(`[data-rt="${key}"]`).fill(value);
-    await all.locator(`[data-rt="${key}"]`).dispatchEvent('change');
+  // v0.93: um cartão por voo; um voo de ida novo traz marcada toda a equipa ainda sem ida.
+  await form.getByRole('button', { name: '+ Voo de ida' }).click();
+  const out = form.locator('.fc-card[data-fc-leg="out"]').first();
+  const fill = async (card, key, value) => {
+    await card.locator(`[data-fc="${key}"]`).fill(value);
+    await card.locator(`[data-fc="${key}"]`).dispatchEvent('change');
   };
-  await fill('out.flight', 'TP432');
-  await fill('out.date', isoInDays(28));
-  await fill('out.from', 'OPO');
-  await fill('out.to', 'CDG');
-  // v0.92: o quadro abre só com a Ida à vista; «Ida + Volta» mostra as duas.
-  await form.locator('[data-rt-legview="all"]').click();
-  await fill('ret.flight', 'TP433');
-  await fill('ret.date', isoInDays(34));
-  await fill('ret.from', 'CDG');
-  await fill('ret.to', 'OPO');
-  const rows = form.locator('tr[data-rt-worker]');
-  assert((await rows.count()) === 2, 'O quadro não tem uma linha por pessoa da equipa');
-  for (let i = 0; i < 2; i++) {
-    const v = await rows.nth(i).locator('[data-rt="out.flight"]').inputValue();
-    assert(v === 'TP432', `"Aplicar a todos" não copiou o voo (linha ${i + 1}: "${v}")`);
-  }
+  await fill(out, 'flightNumber', 'TP432');
+  await fill(out, 'date', isoInDays(28));
+  await fill(out, 'origin', 'OPO');
+  await fill(out, 'destination', 'CDG');
+  await fill(out, 'price', '100');
+  const people = out.locator('[data-fc-on]');
+  assert((await people.count()) === 2, 'O cartão não mostra uma linha por pessoa da equipa');
+  for (let i = 0; i < 2; i++)
+    assert(await people.nth(i).isChecked(), `Pessoa ${i + 1} não ficou marcada no voo`);
+  await form.getByRole('button', { name: 'Volta = inverso da ida' }).click();
+  const ret = form.locator('.fc-card[data-fc-leg="ret"]').first();
+  assert((await ret.locator('[data-fc="origin"]').inputValue()) === 'CDG', 'A volta não inverteu a rota');
+  await fill(ret, 'flightNumber', 'TP433');
+  await fill(ret, 'date', isoInDays(34));
 
-  // No quadro fixo persistente (sem Estado inline), grava voos, hotel e rent-a-car e adjudica no separador ✓ Adjudicações.
-  await form.locator('#rtCost').fill('400');
+  // Grava voos, hotel e rent-a-car (separadores) e adjudica no separador ✓ Adjudicações.
+  await form.getByRole('tab', { name: /Hotel/ }).click();
   await form.locator('#rtHotel').fill('Hôtel Ibis Roissy');
   await form.locator('#rtHotelCost').fill('600');
+  await form.getByRole('tab', { name: /Carro/ }).click();
   await form.locator('#rtCarCo').fill('Europcar');
   await form.locator('#rtCarCost').fill('150');
   await form.getByRole('button', { name: 'Guardar deslocação' }).click();
@@ -54,6 +54,7 @@ await e2e('Nova Deslocação adjudicada', async ({ api, open }) => {
   // Reabrir mostra os valores pré-preenchidos (sem reset).
   await page.locator('#fairAddTravel').click();
   await form.waitFor();
+  assert((await form.locator('.fc-card').count()) === 2, 'Os voos não voltaram como cartões');
   assert(
     (await form.locator('#rtHotel').inputValue()) === 'Hôtel Ibis Roissy',
     'Hotel não persistiu no quadro',
@@ -136,17 +137,20 @@ for (const mode of ['lateral', 'janela'])
     await openFromStatusPanel(page, 'Sem viagens registadas');
     const form = page.locator('#rtForm');
     await form.waitFor();
-    // Percorrer os campos sem escrever (foco e cliques, também na linha "Aplicar a todos") não suja a janela.
-    await form.locator('tr.rt-all [data-rt="out.date"]').click();
+    // Percorrer os separadores e campos sem escrever (foco e cliques) não suja a janela.
+    await form.getByRole('tab', { name: /Hotel/ }).click();
     await form.locator('#rtHotel').click();
-    await form.locator('#rtSupplier').focus();
+    await form.locator('#rtHotelIn').focus();
+    await form.getByRole('tab', { name: /Quadro final/ }).click();
+    await form.getByRole('tab', { name: /Voos/ }).click();
     await page.locator('#modal [data-close]').first().click();
     await page.locator('#modal').waitFor({ state: 'detached' });
     assert(asked.length === 0, `Perguntou sem alterações: ${asked.join(' | ')}`);
 
     // Com um valor escrito, pergunta; recusar mantém a janela.
     await openFromStatusPanel(page, 'Sem viagens registadas');
-    await page.locator('#rtForm tr.rt-all [data-rt="out.flight"]').fill('TP1');
+    await page.locator('#rtForm').getByRole('tab', { name: /Hotel/ }).click();
+    await page.locator('#rtForm #rtHotel').fill('Ibis');
     await page.locator('#modal [data-close]').first().click();
     assert(asked.length === 1, `Devia ter perguntado uma vez: ${asked.length}`);
     assert(await page.locator('#rtForm').isVisible(), 'A janela fechou apesar de recusar');
@@ -165,6 +169,7 @@ await e2e('Hotel: preço por noite editável e máx. noites com taxa', async ({ 
   await openFromStatusPanel(page, 'Sem viagens registadas');
   const form = page.locator('#rtForm');
   await form.waitFor();
+  await form.getByRole('tab', { name: /Hotel/ }).click();
   await form.locator('#rtRateSINGLE').fill('65');
   await form.locator('#rtRateTax').fill('2');
   await form.locator('#rtRateTaxMax').fill('2');
@@ -207,6 +212,7 @@ await e2e('Hotel: preço por noite editável e máx. noites com taxa', async ({ 
   await form.waitFor({ state: 'detached' });
   await page.locator('#fairAddTravel').click();
   await form.waitFor();
+  await form.getByRole('tab', { name: /Hotel/ }).click();
   assert((await form.locator('#rtRateTaxMax').inputValue()) === '2', 'Máx. noites não persistiu');
   await form.locator('#rtAddSingle').click();
   const room2 = form.locator('[data-rth-room]').first();

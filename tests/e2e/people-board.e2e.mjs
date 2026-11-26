@@ -55,14 +55,11 @@ await e2e('Quadro: + volta abre a deslocação só com a pessoa', async ({ api, 
   await page.locator(`#fairSecTeam [data-people-leg="volta"][data-people-worker="${rui.id}"]`).click();
   const form = page.locator('#rtForm');
   await form.waitFor();
-  assert(
-    await form.locator(`tr[data-rt-worker="${rui.id}"] [data-rt-on]`).isChecked(),
-    'Rui deveria estar marcado',
-  );
-  assert(
-    !(await form.locator(`tr[data-rt-worker="${ana.id}"] [data-rt-on]`).isChecked()),
-    'Ana deveria estar desmarcada',
-  );
+  // v0.93: abre um cartão de volta novo só com essa pessoa marcada.
+  const card = form.locator('.fc-card[data-fc-leg="ret"]').last();
+  await card.waitFor();
+  assert(await card.locator(`[data-fc-on="${rui.id}"]`).isChecked(), 'Rui deveria estar marcado');
+  assert(!(await card.locator(`[data-fc-on="${ana.id}"]`).isChecked()), 'Ana deveria estar desmarcada');
   assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
 });
 

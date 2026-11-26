@@ -102,3 +102,44 @@ export function travelPersonMapHtml({
     .join('');
   return blocks || '<div class="card empty helpful">Sem pessoas com deslocações nas feiras escolhidas.</div>';
 }
+
+// Quadro de Deslocações › «Quadro final»: só leitura, uma linha por pessoa (Ida · Volta · Hotel · Carro).
+// `rows` vem de personMapRows (os voos trazem o id do cartão); clicar num voo abre-o no separador Voos.
+export function boardFinalHtml({ rows = [], names = new Map(), cars = [], esc, fmtDate }) {
+  const leg = (t) => {
+    if (!t) return '<span class="pm-missing">Falta</span>';
+    const route = [t.origin, t.destination].filter(Boolean).join(' → ');
+    const status = Object.values(t.passengerStatus || {})[0] || t.status || '';
+    return (
+      `<button type="button" class="pm-open" data-fc-open="${esc(t.id)}" title="Abrir este voo">` +
+      `<b>${esc(t.date ? fmtDate(t.date) : 'Sem data')}${t.time ? ` · ${esc(t.time)}` : ''}</b>` +
+      `<small>${esc([t.flightNumber, route].filter(Boolean).join(' · ') || 'Voo')}</small>` +
+      (status ? `<span class="pm-state">${esc(status)}</span>` : '') +
+      `</button>`
+    );
+  };
+  const hotel = (s) =>
+    s
+      ? `<b>${esc(s.hotel)}</b><small>${esc([fmtDate(s.checkin), fmtDate(s.checkout)].filter(Boolean).join(' → '))}</small>`
+      : '<span class="pm-missing">Falta</span>';
+  const car = cars.length
+    ? cars
+        .map((c) => `<b>${esc(c.company || 'Rent-a-car')}</b><small>${esc(fmtDate(c.pickupDate))}</small>`)
+        .join('')
+    : '<small>Sem carro</small>';
+  const body = [...rows]
+    .sort((a, b) =>
+      String(names.get(a.workerId) || '').localeCompare(String(names.get(b.workerId) || ''), 'pt'),
+    )
+    .map(
+      (r) =>
+        `<tr data-fc-final-row="${esc(r.workerId)}" class="${!r.ida || !r.volta || !r.stay ? 'pm-row-bad' : ''}">` +
+        `<td><b>${esc(names.get(r.workerId) || 'Trabalhador')}</b></td><td>${leg(r.ida)}</td><td>${leg(r.volta)}</td>` +
+        `<td>${hotel(r.stay)}</td><td>${car}</td></tr>`,
+    )
+    .join('');
+  return body
+    ? `<table class="pm-table rt-final"><thead><tr><th>Pessoa</th><th>🛫 Ida</th><th>🛬 Volta</th><th>🏨 Hotel</th>` +
+        `<th>🚗 Carro</th></tr></thead><tbody>${body}</tbody></table>`
+    : '<div class="empty helpful">Esta Feira ainda não tem equipa atribuída.</div>';
+}
