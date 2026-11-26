@@ -20,6 +20,7 @@ const entries = [
   'desktop/main.cjs',
   'desktop/preload.cjs',
   'desktop/pdf-export.cjs',
+  'desktop/data-dir.cjs',
   'desktop/bin',
   'package.json',
   'VERSION.txt',

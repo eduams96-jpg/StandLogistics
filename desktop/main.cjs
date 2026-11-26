@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
 const { renderHtmlToPdf } = require('./pdf-export.cjs');
+const dataDirLib = require('./data-dir.cjs');
 const net = require('node:net');
 
 const PRODUCT = 'Stand Logistics';
@@ -25,16 +26,30 @@ function userRoot() {
   if (isWindows && process.env.LOCALAPPDATA) return path.join(process.env.LOCALAPPDATA, PRODUCT);
   return path.join(app.getPath('userData'), PRODUCT);
 }
+// Pasta de dados: lida uma só vez no arranque (a escolha nova só vale após reiniciar).
+let dataDirState = null;
+function dataDirResolution() {
+  if (!dataDirState) {
+    const root = userRoot();
+    let configText = '';
+    try {
+      configText = fs.readFileSync(path.join(root, dataDirLib.CONFIG_NAME), 'utf8');
+    } catch {}
+    dataDirState = dataDirLib.resolveDataDir({ root, configText, exists: dataDirLib.fsProbes(fs).exists });
+  }
+  return dataDirState;
+}
 function paths() {
-  const root = userRoot();
+  const root = userRoot(),
+    data = dataDirResolution().dir;
   return {
     root,
-    data: path.join(root, 'data'),
+    data,
     backups: path.join(root, 'backups'),
     updates: path.join(root, 'updates'),
     logs: path.join(root, 'logs'),
     login: path.join(root, 'PRIMEIRO-LOGIN.txt'),
-    control: path.join(root, 'data', 'server-control.json'),
+    control: path.join(data, 'server-control.json'),
     ready: path.join(root, 'desktop-ready.json'),
     updateMarker: path.join(root, 'desktop-update-in-progress.json'),
   };
@@ -469,6 +484,40 @@ ipcMain.handle('desktop:info', () => {
     dataRoot: p.root,
     programRoot: path.dirname(process.execPath),
   };
+});
+ipcMain.handle('desktop:data-dir-info', () => {
+  const r = dataDirResolution();
+  return { ...r, defaultDir: path.join(userRoot(), 'data') };
+});
+ipcMain.handle('desktop:choose-data-dir', async () => {
+  const parent = mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined;
+  const pick = await dialog.showOpenDialog(parent, {
+    title: 'Escolher a pasta da base de dados',
+    properties: ['openDirectory', 'createDirectory'],
+  });
+  if (pick.canceled || !pick.filePaths?.[0]) return { ok: false, canceled: true };
+  const dir = path.resolve(pick.filePaths[0]);
+  const check = dataDirLib.validateChosenDir(dir, dataDirLib.fsProbes(fs));
+  if (!check.ok) return { ok: false, reason: check.reason, dir };
+  if (path.resolve(dataDirResolution().dir) === dir) return { ok: true, unchanged: true, dir };
+  const file = path.join(userRoot(), dataDirLib.CONFIG_NAME);
+  fs.writeFileSync(file + '.tmp', JSON.stringify({ dir }, null, 2));
+  fs.renameSync(file + '.tmp', file);
+  log(`Pasta de dados alterada para ${dir} (a reiniciar).`);
+  const ask = await dialog.showMessageBox(parent, {
+    type: 'question',
+    buttons: ['Reiniciar agora', 'Mais tarde'],
+    defaultId: 0,
+    cancelId: 1,
+    title: 'Pasta da base de dados',
+    message: 'Reiniciar agora?',
+    detail: `A nova pasta só é usada depois de reiniciar: ${dir}`,
+  });
+  if (ask.response === 0) {
+    app.relaunch();
+    app.quit();
+  }
+  return { ok: true, dir, restarting: ask.response === 0 };
 });
 ipcMain.handle('desktop:open-data', () => shell.openPath(paths().root));
 ipcMain.handle('desktop:open-external', (_e, url) =>

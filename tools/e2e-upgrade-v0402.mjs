@@ -57,7 +57,7 @@ function walk(dir, prefix = '') {
 const candidate = path.join(data, 'candidate');
 fs.mkdirSync(candidate, { recursive: true });
 // O candidato vem do código atual (inclui módulos que a base antiga não tem); a base usa só `entries`.
-for (const name of [...entries, 'desktop/pdf-export.cjs'])
+for (const name of [...entries, 'desktop/pdf-export.cjs', 'desktop/data-dir.cjs'])
   fs.cpSync(path.join(source, name), path.join(candidate, name), { recursive: true });
 walk(candidate);
 const pkg = process.env.STAND_UPDATE_PACKAGE

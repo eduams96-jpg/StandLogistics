@@ -2,6 +2,8 @@
 const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('standDesktop', {
   info: () => ipcRenderer.invoke('desktop:info'),
+  dataDirInfo: () => ipcRenderer.invoke('desktop:data-dir-info'),
+  chooseDataDir: () => ipcRenderer.invoke('desktop:choose-data-dir'),
   openData: () => ipcRenderer.invoke('desktop:open-data'),
   openExternal: (url) => ipcRenderer.invoke('desktop:open-external', url),
   showLoginFile: () => ipcRenderer.invoke('desktop:show-login-file'),

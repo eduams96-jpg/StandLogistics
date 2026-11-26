@@ -163,7 +163,11 @@ export function createDataReportsPage(ctx) {
       `<button class="btn" id="dataOpenBackups">Ver backups</button></div>
       <div class="data-advanced-note">O programa faz um backup automático por dia. Para repor um backup: Definições › Backups › Restaurar.</div>
       </section>
+    <section class="card" id="dataDirCard"></section>
   </div></div>`;
+    import('./data-dir-card.js')
+      .then((m) => m.mountDataDirCard($('#dataDirCard'), { api, esc, toast: ctx.toast }))
+      .catch(() => {});
     $$('[data-data-open]').forEach((b) => (b.onclick = () => switchDataTab(b.dataset.dataOpen)));
     if ($('#dataOpenBackups')) $('#dataOpenBackups').onclick = () => ctx.go?.('settings');
     if ($('#dataExportBackup'))
