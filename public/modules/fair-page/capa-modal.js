@@ -1,6 +1,7 @@
 import { buildUnifiedCapaModel, capaGroupsFor, capaRowOrderKey } from './capa-model.js';
 import { QI_CAPA_ITEMS, getCapaTemplate, setCapaTemplate, syncStalePlateReminders } from '../capa-tasks.js';
 import { openProcessDeliverySheet } from './proposals.js';
+import { askText } from '../ask-dialog.js';
 import { exportFairCapaAndCostsCsv, openFairCapaAndCostsPrint } from '../money/export.js';
 
 const HANDLERS_KEY = 'slCapaHandlers';
@@ -83,24 +84,101 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
         'Nós',
         'Cliente',
         ...readCustomHandlers(),
-        ...items.map((x) => x.handledBy).filter(Boolean),
+        ...items
+          .flatMap((x) => [x.handledBy, ...(x.subItems || []).map((s) => s?.handledBy)])
+          .filter(Boolean),
       ]),
     ];
     const handlerLabel = (h) => (h === 'Nós' ? '🏢 Nós (QI)' : h === 'Cliente' ? '👤 Cliente' : `👥 ${h}`);
-    const handlerOptions = (sel) =>
+    const handlerOptions = (sel, blank = false) =>
+      (blank ? `<option value="" ${sel ? '' : 'selected'}>—</option>` : '') +
       handlers
         .map(
           (h) => `<option value="${esc(h)}" ${h === sel ? 'selected' : ''}>${esc(handlerLabel(h))}</option>`,
         )
-        .join('') + '<option value="__custom__">+ Outro...</option>';
+        .join('') +
+      '<option value="__custom__">+ Outro...</option>';
     const colorOptions = (sel) =>
       NOTE_COLORS.map(
         ([v, dot, lbl]) =>
           `<option value="${v}" title="${lbl}" ${v === (sel || '') ? 'selected' : ''}>${dot} ${lbl}</option>`,
       ).join('');
+    const STATES = [
+      ['Por fazer', '⏳ Pendente'],
+      ['Em curso', '🔄 Pedido / Curso'],
+      ['Concluído', '✓ OK / Concluído'],
+      ['Não aplicável', '— N/A'],
+    ];
+    // Linha da Capa: a mãe e as sublinhas partilham o mesmo markup (sub = recuada, sem ordenar/link).
+    const rowHtml = (item, sub) => {
+      const isDone = item.state === 'Concluído';
+      const isNa = item.state === 'Não aplicável';
+      const rowCls = `${sub ? ' is-sub' : ''}${isDone ? ' is-done' : isNa ? ' is-na' : ''}`;
+      const stCls = isDone ? ' st-done' : item.state === 'Em curso' ? ' st-prog' : isNa ? ' st-na' : '';
+      const noteCls = item.noteColor ? ` qcp-note-${esc(item.noteColor)}` : '';
+      const chip = sub ? '' : subChip(item.subItems);
+      return `<div class="qi-capa-row${rowCls}">
+                <select data-capa-field="state" class="qcp-state-sel${stCls}">
+                  ${STATES.map(
+                    ([val, lbl]) =>
+                      `<option value="${val}" ${
+                        item.state === val || (val === 'Por fazer' && item.state === 'Por tratar')
+                          ? 'selected'
+                          : ''
+                      }>${lbl}</option>`,
+                  ).join('')}
+                </select>
+                <span class="qcp-label-cell">
+                  <input data-capa-field="label" ${sub ? 'data-sub-text placeholder="Ex.: Stand A12"' : ''} value="${esc(item.label)}" class="qcp-row-label"
+                    title="Clica para editar o texto da alínea">
+                  ${chip ? `<span class="qcp-sub-chip" title="Sublinhas feitas">${chip}</span>` : ''}
+                </span>
+                <select data-capa-field="handledBy" ${sub ? `data-was="${esc(item.handledBy || '')}"` : ''} class="qcp-p5-6-bd-r-fs12 ${whoClass(item.handledBy)}">${handlerOptions(
+                  sub ? item.handledBy || '' : item.handledBy || 'Nós',
+                  sub,
+                )}</select>
+                <span class="qcp-due-cell">
+                  <input type="date" data-capa-field="due" value="${esc(item.due || '')}"
+                    class="qcp-p5-6-bd-r-fs12" title="Data limite (gera alerta automático)">
+                  ${
+                    sub
+                      ? ''
+                      : `<input type="hidden" data-capa-field="link" value="${esc(item.link || '')}">
+                  <button type="button" class="icon-btn qcp-link-btn${item.link ? '' : ' is-empty'}" data-capa-link-btn
+                    title="${esc(item.link ? `${item.link} (clique direito para alterar)` : 'Juntar link')}">🔗</button>`
+                  }
+                </span>
+                <div class="qcp-note-cell${noteCls}">
+                  <input data-capa-field="notes" value="${esc(item.notes || '')}" placeholder="Notas..."
+                    class="qcp-p5-8-bd-r-fs12">
+                  <select data-capa-field="noteColor" class="qcp-color-sel" aria-label="Cor da nota"
+                    title="Cor da nota">${colorOptions(item.noteColor || '')}</select>
+                </div>
+                <span class="qcp-row-tools">
+                  ${
+                    sub
+                      ? `<button type="button" class="icon-btn danger" data-sub-del title="Tirar sublinha">×</button>`
+                      : `<button type="button" class="icon-btn${(item.subItems || []).length ? ' is-on' : ''}" data-sub-add title="Adicionar sublinha">＋</button>
+                  <button type="button" class="icon-btn" data-row-move="-1" title="Subir">↑</button>
+                  <button type="button" class="icon-btn" data-row-move="1" title="Descer">↓</button>
+                  <button type="button" class="icon-btn danger" data-capa-del="${esc(item.key)}"
+                    title="Remover esta alínea da feira">×</button>`
+                  }
+                </span>
+              </div>`;
+    };
     const subLineHtml = (s = {}) =>
-      `<div class="qcp-sub-line"><input type="checkbox" data-sub-done ${s.done ? 'checked' : ''} aria-label="Sublinha feita">` +
-      `<input data-sub-text value="${esc(s.text || '')}" placeholder="Ex.: Stand A12"><button type="button" class="icon-btn" data-sub-del title="Tirar sublinha">×</button></div>`;
+      rowHtml(
+        {
+          label: s.text || '',
+          state: s.state || (s.done ? 'Concluído' : 'Por fazer'),
+          handledBy: s.handledBy || '',
+          due: s.due || '',
+          notes: s.notes || '',
+          noteColor: s.noteColor || '',
+        },
+        true,
+      );
     const subChip = (subs) => {
       const list = (subs || []).filter((s) => String(s.text || '').trim());
       return list.length ? `${list.filter((s) => s.done).length}/${list.length}` : '';
@@ -189,76 +267,13 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
               <span></span>
             </div>
             ${groupItems
-              .map((item) => {
-                const isDone = item.state === 'Concluído';
-                const isNa = item.state === 'Não aplicável';
-                const rowCls = isDone ? ' is-done' : isNa ? ' is-na' : '';
-                const stCls = isDone
-                  ? ' st-done'
-                  : item.state === 'Em curso'
-                    ? ' st-prog'
-                    : isNa
-                      ? ' st-na'
-                      : '';
-                const noteCls = item.noteColor ? ` qcp-note-${esc(item.noteColor)}` : '';
-                const chip = subChip(item.subItems);
-                const hasExtra = item.link || (item.subItems || []).length;
-                return `
+              .map(
+                (item) => `
               <div class="qi-capa-item" data-capa-key="${esc(item.key)}" data-order-key="${esc(capaRowOrderKey(item))}">
-              <div class="qi-capa-row${rowCls}">
-                <select data-capa-field="state" class="qcp-state-sel${stCls}">
-                  ${[
-                    ['Por fazer', '⏳ Pendente'],
-                    ['Em curso', '🔄 Pedido / Curso'],
-                    ['Concluído', '✓ OK / Concluído'],
-                    ['Não aplicável', '— N/A'],
-                  ]
-                    .map(
-                      ([val, lbl]) =>
-                        `<option value="${val}" ${
-                          item.state === val || (val === 'Por fazer' && item.state === 'Por tratar')
-                            ? 'selected'
-                            : ''
-                        }>${lbl}</option>`,
-                    )
-                    .join('')}
-                </select>
-                <span class="qcp-label-cell">
-                  <input data-capa-field="label" value="${esc(item.label)}" class="qcp-row-label"
-                    title="Clica para editar o texto da alínea">
-                  ${chip ? `<span class="qcp-sub-chip" title="Sublinhas feitas">${chip}</span>` : ''}
-                  ${item.link ? `<button type="button" class="icon-btn" data-capa-open-link title="${esc(item.link)}">🔗</button>` : ''}
-                </span>
-                <select data-capa-field="handledBy" class="qcp-p5-6-bd-r-fs12 ${whoClass(item.handledBy)}">${handlerOptions(
-                  item.handledBy || 'Nós',
-                )}</select>
-                <input type="date" data-capa-field="due" value="${esc(item.due || '')}"
-                  class="qcp-p5-6-bd-r-fs12" title="Data limite (gera alerta automático)">
-                <div class="qcp-note-cell${noteCls}">
-                  <input data-capa-field="notes" value="${esc(item.notes || '')}" placeholder="Notas..."
-                    class="qcp-p5-8-bd-r-fs12">
-                  <select data-capa-field="noteColor" class="qcp-color-sel" aria-label="Cor da nota"
-                    title="Cor da nota">${colorOptions(item.noteColor || '')}</select>
-                </div>
-                <span class="qcp-row-tools">
-                  <button type="button" class="icon-btn${hasExtra ? ' is-on' : ''}" data-capa-more title="Sublinhas e link">⋯</button>
-                  <button type="button" class="icon-btn" data-row-move="-1" title="Subir">↑</button>
-                  <button type="button" class="icon-btn" data-row-move="1" title="Descer">↓</button>
-                  <button type="button" class="icon-btn danger" data-capa-del="${esc(item.key)}"
-                    title="Remover esta alínea da feira">×</button>
-                </span>
-              </div>
-              <div class="qcp-row-extra${hasExtra ? '' : ' hidden'}">
-                <label class="qcp-link-field">🔗 Link
-                  <input data-capa-field="link" value="${esc(item.link || '')}" placeholder="https://… (referência, pasta, portal da feira)">
-                </label>
-                <div class="qcp-subs"><span class="qcp-subs-title">Sublinhas</span>
-                  <div data-sub-list>${(item.subItems || []).map(subLineHtml).join('')}</div>
-                  <button type="button" class="btn compact" data-sub-add>+ Sublinha</button>
-                </div>
-              </div>
-              </div>`;
-              })
+              ${rowHtml(item, false)}
+              <div data-sub-list class="qcp-sub-list">${(item.subItems || []).map(subLineHtml).join('')}</div>
+              </div>`,
+              )
               .join('')}
           </div>
         </div>`;
@@ -303,15 +318,27 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
     }
 
     const readSubs = (itemEl) =>
-      [...itemEl.querySelectorAll('.qcp-sub-line')]
-        .map((l) => ({
-          text: l.querySelector('[data-sub-text]')?.value.trim() || '',
-          done: !!l.querySelector('[data-sub-done]')?.checked,
-        }))
+      [...itemEl.querySelectorAll('.qi-capa-row.is-sub')]
+        .map((l) => {
+          const v = (f) => l.querySelector(`[data-capa-field="${f}"]`)?.value ?? '';
+          const state = v('state') || 'Por fazer';
+          return {
+            text: v('label').trim(),
+            done: state === 'Concluído',
+            state,
+            handledBy:
+              v('handledBy') === '__custom__'
+                ? l.querySelector('[data-was]')?.dataset.was || ''
+                : v('handledBy'),
+            due: v('due'),
+            notes: v('notes').trim(),
+            noteColor: v('noteColor'),
+          };
+        })
         .filter((s) => s.text);
 
     const rowPayload = (itemEl, item) => {
-      const val = (f) => itemEl.querySelector(`[data-capa-field="${f}"]`)?.value ?? '';
+      const val = (f) => itemEl.querySelector(`:scope > .qi-capa-row [data-capa-field="${f}"]`)?.value ?? '';
       const state = val('state') || 'Por fazer';
       const rawWho = val('handledBy') || 'Nós';
       const due = val('due');
@@ -414,10 +441,10 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
     if ($('#qiCustomHandlerCancelBtn')) {
       $('#qiCustomHandlerCancelBtn').onclick = () => {
         if (pendingCustomTarget?.type === 'new' && $('#qiNewHandledBy')) $('#qiNewHandledBy').value = 'Nós';
-        else if (pendingCustomTarget?.itemEl) {
+        else if (pendingCustomTarget?.sel) {
           const item = items.find((x) => x.key === pendingCustomTarget.itemEl.dataset.capaKey);
-          const sel = pendingCustomTarget.itemEl.querySelector('[data-capa-field="handledBy"]');
-          if (sel) sel.value = item?.handledBy || 'Nós';
+          const sel = pendingCustomTarget.sel;
+          sel.value = sel.dataset.was ?? (item?.handledBy || 'Nós');
         }
         closeCustomHandlerBar();
       };
@@ -429,9 +456,10 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
         const target = pendingCustomTarget;
         closeCustomHandlerBar();
         if (target?.type === 'row' && target.itemEl) {
-          const sel = target.itemEl.querySelector('[data-capa-field="handledBy"]');
+          const sel = target.sel;
           addHandlerOption(sel, name);
           sel.value = name;
+          if (sel.dataset.was !== undefined) sel.dataset.was = name;
           sel.className = `qcp-p5-6-bd-r-fs12 ${whoClass(name)}`;
           markRow(target.itemEl);
         }
@@ -490,7 +518,8 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
       itemEl.addEventListener('change', (e) => {
         const inp = e.target;
         if (inp.dataset.capaField === 'handledBy') {
-          if (inp.value === '__custom__') return openCustomHandlerBar({ type: 'row', itemEl });
+          if (inp.value === '__custom__') return openCustomHandlerBar({ type: 'row', itemEl, sel: inp });
+          if (inp.dataset.was !== undefined) inp.dataset.was = inp.value;
           inp.className = `qcp-p5-6-bd-r-fs12 ${whoClass(inp.value)}`;
         }
         if (inp.dataset.capaField === 'noteColor') {
@@ -498,7 +527,7 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
           cell.className = `qcp-note-cell${inp.value ? ` qcp-note-${inp.value}` : ''}`;
         }
         if (inp.dataset.capaField === 'state') {
-          const row = itemEl.querySelector('.qi-capa-row');
+          const row = inp.closest('.qi-capa-row');
           row.classList.toggle('is-done', inp.value === 'Concluído');
           row.classList.toggle('is-na', inp.value === 'Não aplicável');
         }
@@ -507,10 +536,23 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
       itemEl.addEventListener('input', (e) => {
         if (e.target.matches('input[type="text"], input:not([type]), [data-sub-text]')) markRow(itemEl);
       });
-      itemEl.querySelector('[data-capa-more]').onclick = () =>
-        itemEl.querySelector('.qcp-row-extra').classList.toggle('hidden');
-      const linkBtn = itemEl.querySelector('[data-capa-open-link]');
-      if (linkBtn) linkBtn.onclick = () => openLink(itemEl.querySelector('[data-capa-field="link"]').value);
+      const linkBtn = itemEl.querySelector('[data-capa-link-btn]');
+      const linkInput = itemEl.querySelector('[data-capa-field="link"]');
+      const askLink = async () => {
+        const typed = await askText('Link (referência, pasta, portal da feira):', linkInput.value);
+        if (typed === null) return;
+        const next = normalizeLink(typed);
+        if (next === linkInput.value) return;
+        linkInput.value = next;
+        linkBtn.classList.toggle('is-empty', !next);
+        linkBtn.title = next ? `${next} (clique direito para alterar)` : 'Juntar link';
+        markRow(itemEl);
+      };
+      linkBtn.onclick = () => (linkInput.value ? openLink(linkInput.value) : askLink());
+      linkBtn.oncontextmenu = (e) => {
+        e.preventDefault();
+        askLink();
+      };
       itemEl.querySelector('[data-sub-add]').onclick = () => {
         const list = itemEl.querySelector('[data-sub-list]');
         list.insertAdjacentHTML('beforeend', subLineHtml({}));
@@ -520,7 +562,7 @@ export async function openFairCapaModal(fairId, fairDataFn, ctx) {
       itemEl.querySelector('[data-sub-list]').addEventListener('click', (e) => {
         const del = e.target.closest('[data-sub-del]');
         if (!del) return;
-        del.closest('.qcp-sub-line').remove();
+        del.closest('.qi-capa-row').remove();
         markRow(itemEl);
       });
       itemEl.querySelectorAll('[data-row-move]').forEach((b) => {
