@@ -1,0 +1,135 @@
+import assert from 'node:assert/strict';
+import {
+  cardsFromTravels,
+  legsFromCards,
+  cardTotal,
+  mergeableGroups,
+  mergeCards,
+  inverseCards,
+  boardSummary,
+} from '../public/modules/flight-cards.js';
+import { groupTravelLegs } from '../public/modules/travel-leg-groups.js';
+
+// v0.93 (2A): modelo puro dos cartões de voo.
+const rec = (o = {}) => ({
+  id: 'r1',
+  type: 'Voo Ida',
+  date: '2026-12-01',
+  time: '08:00',
+  arrivalTime: '10:30',
+  flightNumber: 'TP123',
+  origin: 'LIS',
+  destination: 'FRA',
+  workerIds: ['a', 'b', 'c'],
+  passengerStatus: { a: 'Por tratar', b: 'Emitida', c: 'Por tratar' },
+  passengerPrices: { a: 150, b: 150, c: 180 },
+  status: 'Em Cotação',
+  costAmount: 480,
+  company: 'TAP',
+  ref: 'X1',
+  supplierId: 's1',
+  ...o,
+});
+
+// (a)
+const cards = cardsFromTravels([
+  rec(),
+  rec({ id: 'r2', type: 'Voo Volta', flightNumber: 'TP124', origin: 'FRA', destination: 'LIS' }),
+]);
+assert.equal(cards.length, 2);
+assert.equal(cards[0].leg, 'out');
+assert.equal(cards[1].leg, 'ret');
+assert.equal(cards[0].price, 150);
+assert.equal(cardTotal(cards[0]), 480);
+assert.equal(cards[0].recordId, 'r1');
+const old = cardsFromTravels([
+  { id: 'o1', type: 'Voo Ida', from: 'LIS', to: 'OPO', workerIds: ['a', 'b'], costAmount: 200 },
+]);
+assert.equal(old[0].origin, 'LIS');
+assert.equal(old[0].destination, 'OPO');
+assert.equal(old[0].price, 100);
+assert.equal(cardTotal(old[0]), 200);
+
+// (b)
+const rows = [
+  {
+    workerId: 'a',
+    adjudicated: false,
+    prices: { out: 150 },
+    out: { flight: 'TP123', date: '2026-12-01', from: 'LIS', to: 'FRA', time: '08:00', arrivalTime: '10:30' },
+  },
+  {
+    workerId: 'b',
+    adjudicated: false,
+    prices: { out: 150 },
+    out: { flight: 'TP123', date: '2026-12-01', from: 'LIS', to: 'FRA', time: '08:00', arrivalTime: '10:30' },
+  },
+  {
+    workerId: 'c',
+    adjudicated: false,
+    prices: { out: 180 },
+    out: { flight: 'TP123', date: '2026-12-01', from: 'LIS', to: 'FRA', time: '08:00', arrivalTime: '10:30' },
+  },
+];
+const [legOut, legRet] = legsFromCards(cards);
+assert.deepEqual([legOut.key, legOut.type, legOut.label], ['out', 'Voo Ida', 'Ida']);
+assert.deepEqual([legRet.key, legRet.type, legRet.label], ['ret', 'Voo Volta', 'Volta']);
+const expected = groupTravelLegs(rows, 'out')[0];
+const got = legOut.groups[0];
+assert.deepEqual(got.workerIds, expected.workerIds);
+assert.deepEqual(got.passengerPrices, expected.passengerPrices);
+assert.equal(got.legTotal, expected.legTotal);
+assert.equal(got.flightNumber, expected.flightNumber);
+assert.equal(got.adjudicated, false);
+assert.equal(legRet.groups.length, 1);
+
+// (c)
+const one = (id, wid, price, extra = {}) =>
+  rec({
+    id,
+    workerIds: [wid],
+    passengerStatus: {},
+    passengerPrices: { [wid]: price },
+    costAmount: price,
+    ...extra,
+  });
+const pair = cardsFromTravels([one('p1', 'a', 150, { ref: 'R1' }), one('p2', 'b', 180, { ref: 'R2' })]);
+const groups = mergeableGroups(pair);
+assert.equal(groups.length, 1);
+assert.deepEqual(groups[0].sort(), pair.map((c) => c.id).sort());
+const adjPair = cardsFromTravels([one('p1', 'a', 150), one('p2', 'b', 180, { status: 'Adjudicado' })]);
+assert.deepEqual(mergeableGroups(adjPair), []);
+const merged = mergeCards(pair, groups[0]);
+assert.equal(merged.length, 1);
+assert.equal(merged[0].price, 150);
+assert.equal(merged[0].passengerPrices.b, 180);
+assert.deepEqual(merged[0].workerIds, ['a', 'b']);
+assert.equal(merged[0].ref, 'R1 / R2');
+assert.equal(cardTotal(merged[0]), 330);
+
+// (d)
+const inv = inverseCards(cards.filter((c) => c.leg === 'out'));
+assert.equal(inv.length, 1);
+assert.equal(inv[0].leg, 'ret');
+assert.equal(inv[0].origin, 'FRA');
+assert.equal(inv[0].destination, 'LIS');
+assert.equal(inv[0].date, '');
+assert.equal(inv[0].flightNumber, '');
+assert.equal(inv[0].recordId, null);
+assert.deepEqual(inv[0].workerIds, ['a', 'b', 'c']);
+
+// (e)
+const team = ['a', 'b', 'c', 'd'];
+const board = [
+  { ...cards[0], workerIds: ['a', 'b', 'c'] },
+  { ...cards[1], workerIds: ['a', 'b'] },
+];
+const sum = boardSummary(board, team, 2);
+assert.equal(sum.people, 4);
+assert.equal(sum.withOut, 3);
+assert.equal(sum.withoutOut.length, 1);
+assert.deepEqual(sum.withoutOut, ['d']);
+assert.equal(sum.withoutRet.length, 2);
+assert.equal(sum.rooms, 2);
+assert.equal(sum.total, 480 + 300);
+console.log('v093-flight-cards-smoke OK');
