@@ -1,5 +1,6 @@
 import { __pl } from './fair-page/pl.js';
 import { isActiveFair } from './fair-status/active.js';
+import { waPhone } from './comm-packs.js';
 export function createCommunicationsPage(ctx) {
   const {
     $,
@@ -105,7 +106,19 @@ export function createCommunicationsPage(ctx) {
         <button type="button" class="kpi fairs-kpi-btn kpi-prep" data-comm-kpi="email_all"><span>Email (App / SMTP)</span><b>${mailCount}</b></button>
         <div class="kpi fairs-kpi-btn kpi-closed"><span>Modelos disponíveis</span><b>${templates.length}</b></div>
       </div>
-      <div class="communication-layout"><section class="card"><h4>Preparar mensagem</h4><div class="form">
+      <div class="proc-tabs comm-tabs" role="tablist" aria-label="Modo de envio">${[
+        ['packs', 'Pacotes por pessoa'],
+        ['free', 'Mensagem livre'],
+      ]
+        .map(
+          ([k, label]) =>
+            `<button type="button" role="tab" id="commTab-${k}" data-comm-tab="${k}" aria-controls="commPanel-${k}">${label}</button>`,
+        )
+        .join('')}</div>
+      <div class="communication-layout"><section class="card comm-packs-card" id="commPanel-packs" role="tabpanel"
+        aria-labelledby="commTab-packs"><h4>Pacotes por pessoa</h4><p class="muted">Cada pessoa recebe a sua documentação:
+        escolhe o que vai para todos e tira ou põe documentos a cada pessoa.</p><div id="commPacksHost"></div></section>
+        <section class="card" id="commPanel-free" role="tabpanel" aria-labelledby="commTab-free"><h4>Preparar mensagem</h4><div class="form">
         <label class="full">Feira<select
         id="commFair">${selectOptions(active, active[0]?.id || '', (x) => x.name, 'Selecionar Feira')}</select>
         </label><label>Destinatário<select id="commAudience"><option value="worker">Trabalhador</option>
@@ -169,8 +182,11 @@ export function createCommunicationsPage(ctx) {
             (x) =>
               `<div>
                 <span>${esc(x.channel || 'mensagem')}</span><b>${esc(x.recipientName || x.to || '')}</b>` +
-              `<small>${esc(x.subject || x.templateName || '')} · ${fmtDate(x.createdAt || x.created_at)}</small>
-                </div>`,
+              `<small>${esc(x.subject || x.templateName || '')} · ${fmtDate(x.createdAt || x.created_at)}</small>` +
+              (Array.isArray(x.docs) && x.docs.length
+                ? `<small class="comm-log-docs">📎 ${esc(x.docs.join(' · '))}</small>`
+                : '') +
+              `</div>`,
           )
           .join('') || '<div class="empty">Sem comunicações com estes filtros.</div>';
     };
@@ -226,9 +242,14 @@ export function createCommunicationsPage(ctx) {
       renderMessage();
     };
     const ctx = () => {
-      const f = fairMap.get(String($('#commFair').value)) || {},
-        aud = $('#commAudience').value,
-        r = (aud === 'worker' ? workerMap : supplierMap).get(String($('#commRecipient').value)) || {};
+      const aud = $('#commAudience').value;
+      return messageCtx(
+        fairMap.get(String($('#commFair').value)) || {},
+        (aud === 'worker' ? workerMap : supplierMap).get(String($('#commRecipient').value)) || {},
+        aud,
+      );
+    };
+    function messageCtx(f, r, aud) {
       return {
         nome: r.name || '',
         feira: f.name || '',
@@ -243,7 +264,7 @@ export function createCommunicationsPage(ctx) {
         _recipient: r,
         _audience: aud,
       };
-    };
+    }
     const currentTemplate = () =>
       templates.find((x) => String(x.id) === String($('#commTemplate').value)) || templates[0] || {};
     const renderMessage = () => {
@@ -290,7 +311,7 @@ export function createCommunicationsPage(ctx) {
     if ($('#commWhatsapp'))
       $('#commWhatsapp').onclick = async () => {
         const c = ctx(),
-          phone = String(c._recipient?.phone || '').replace(/\\D/g, '');
+          phone = waPhone(c._recipient?.phone);
         if (!phone) return toast('Este destinatário não tem telefone.');
         await log('whatsapp');
         window.open(`https://wa.me/${phone}?text=${encodeURIComponent($('#commBody').value)}`, '_blank');
@@ -333,6 +354,53 @@ export function createCommunicationsPage(ctx) {
         }
       };
     if ($('#commTemplates')) $('#commTemplates').onclick = () => manageMessageTemplates(custom);
+    // Separadores «Pacotes por pessoa» · «Mensagem livre» (o ecrã dos pacotes carrega só quando é aberto).
+    let packsMounted = false;
+    const teamTemplate = templates.find((t) => t.id === 'builtin-team') || {};
+    const showTab = (tab) => {
+      setUiFilter('commTab', tab);
+      $$('[data-comm-tab]').forEach((b) => {
+        const on = b.dataset.commTab === tab;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-selected', String(on));
+        b.tabIndex = on ? 0 : -1;
+      });
+      $('#commPanel-packs').hidden = tab !== 'packs';
+      $('#commPanel-free').hidden = tab !== 'free';
+      if (tab !== 'packs' || packsMounted) return;
+      packsMounted = true;
+      import('./comm-packs-ui.js').then(({ mountCommPacks }) =>
+        mountCommPacks($('#commPacksHost'), {
+          api,
+          esc,
+          toast,
+          fairs: active,
+          uiFilter,
+          setUiFilter,
+          canSend: getUser()?.role !== 'viewer',
+          smtp: !!smtp.configured,
+          messageFor: (p, fid) =>
+            applyMessageTemplate(
+              teamTemplate.body || '',
+              messageCtx(fairMap.get(String(fid)) || {}, workerMap.get(String(p.workerId)) || p, 'worker'),
+            ),
+          onLogged: (entry) => {
+            logs.unshift(entry);
+            paintHistory();
+          },
+        }),
+      );
+    };
+    $$('[data-comm-tab]').forEach((b) => {
+      b.onclick = () => showTab(b.dataset.commTab);
+      b.onkeydown = (e) => {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        const next = b.dataset.commTab === 'packs' ? 'free' : 'packs';
+        showTab(next);
+        $(`#commTab-${next}`).focus();
+      };
+    });
+    showTab(uiFilter('commTab', 'packs') === 'free' ? 'free' : 'packs');
   }
   async function manageMessageTemplates(custom) {
     modal(

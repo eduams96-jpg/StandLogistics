@@ -1,6 +1,13 @@
 // Pacote por pessoa (Comunicação, v0.93 2C): que documentos vão para quem.
 import assert from 'node:assert/strict';
-import { DOC_KINDS, DOC_KIND_LABELS, docKindOf, packForPerson } from '../public/modules/comm-packs.js';
+import {
+  DOC_KINDS,
+  DOC_KIND_LABELS,
+  docKindOf,
+  packForPerson,
+  packView,
+  waPhone,
+} from '../public/modules/comm-packs.js';
 
 assert.deepEqual(DOC_KINDS, ['boarding', 'voucher', 'pass', 'info', 'plan', 'other']);
 assert.deepEqual(
@@ -176,5 +183,62 @@ assert.match(a.info.lines.join('\n'), /Hotel Spree.*31\/01\/2027.*07\/02\/2027/)
 const empty = packForPerson({ workerId: 'Z' });
 assert.deepEqual(empty.items, []);
 assert.ok(Array.isArray(empty.info.lines));
+
+// Telefone para o wa.me: só dígitos; número português de 9 dígitos ganha o 351.
+assert.equal(waPhone('912 345 678'), '351912345678');
+assert.equal(waPhone('+351 912-345-678'), '351912345678');
+assert.equal(waPhone('00351912345678'), '351912345678');
+assert.equal(waPhone('+33 6 12 34 56 78'), '33612345678');
+assert.equal(waPhone('213456789'), '351213456789');
+assert.equal(waPhone(''), '');
+assert.equal(waPhone(null), '');
+assert.equal(waPhone('abc'), '');
+
+// Vista de uma pessoa no ecrã: verdes (vão), retirados (tirados à mão), laranja (faltam ou ilegíveis).
+const pv = {
+  items: [
+    { attId: 'b1', kind: 'boarding', label: 'Cartão de embarque', fileName: 'b.pdf' },
+    { attId: 'v1', kind: 'voucher', label: 'Voucher hotel', fileName: 'v.png' },
+    {
+      attId: 'x1',
+      kind: 'pass',
+      label: 'Passe de feira',
+      fileName: 'p.pdf',
+      unreadable: 'ficheiro em falta',
+    },
+    { attId: 'o1', kind: 'other', label: 'Outros', fileName: 'o.pdf' },
+  ],
+};
+const v1 = packView(pv, { include: DOC_KINDS, exclude: [] });
+assert.deepEqual(
+  v1.found.map((x) => x.attId),
+  ['b1', 'v1', 'o1'],
+);
+assert.equal(v1.info, true);
+// O passe ilegível conta como em falta (com o motivo); planta não existe; info e outros nunca «faltam».
+assert.deepEqual(
+  v1.missing.map((m) => [m.kind, m.reason || '']),
+  [
+    ['pass', 'p.pdf: ficheiro em falta'],
+    ['plan', ''],
+  ],
+);
+const v2 = packView(pv, { include: ['boarding', 'pass', 'info'], exclude: ['b1'], noInfo: true });
+assert.deepEqual(v2.found, []);
+assert.deepEqual(
+  v2.removed.map((x) => x.attId),
+  ['b1'],
+);
+assert.equal(v2.info, false);
+assert.deepEqual(
+  v2.missing.map((m) => m.kind),
+  ['boarding', 'pass'],
+);
+// Ficheiros que o servidor saltou ao gerar o PDF passam a «em falta».
+const v3 = packView(pv, { include: ['boarding'], skipped: [{ id: 'b1', reason: 'PDF protegido' }] });
+assert.deepEqual(v3.found, []);
+assert.deepEqual(v3.missing, [
+  { kind: 'boarding', label: 'Cartão de embarque', reason: 'b.pdf: PDF protegido' },
+]);
 
 console.log('PASS v093-comm-packs-smoke');

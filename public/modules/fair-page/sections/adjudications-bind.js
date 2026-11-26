@@ -3,6 +3,7 @@ import { syncEntityAdjudicationCost } from '../../money/adjudication.js';
 import { syncTransportRemoval } from '../../capa-tasks.js';
 import { uploadBinaryAttachment } from '../../attachment-upload.js';
 import { __pl } from '../pl.js';
+import { asksDocKind, docKindFieldsHtml, docKindPeople } from '../../doc-kind-fields.js';
 
 const ATTACH_DEFAULT_CAT = {
   freight_quote: 'Adjudicação · Transporte',
@@ -138,6 +139,19 @@ export function bindAdjudicationsSection(fid, ctx = {}, d = {}, reopen = () => {
       const catOpts = ATTACH_CATS.map(
         (c) => `<option value="${esc(c)}"${c === defCat ? ' selected' : ''}>${esc(c)}</option>`,
       ).join('');
+      // Voo/hotel: «Tipo» (parte do pacote por pessoa) e «Pessoa» (vazio = todos neste voo/hotel).
+      const packKind = asksDocKind(entityType) && entityType !== 'fair';
+      const record = packKind
+        ? (d[entityType] || []).find((r) => String(r.id) === String(entityId)) || {}
+        : null;
+      const catField = packKind
+        ? docKindFieldsHtml(esc, {
+            entityType,
+            people: docKindPeople(entityType, { record, workers: d.workers || [] }),
+            kindId: 'adjAttachKind',
+            workerId: 'adjAttachWorker',
+          })
+        : `<label class="full">Categoria<select id="adjAttachCat">${catOpts}</select></label>`;
       modal?.(
         `<div class="modal-head"><div><h3>📎 Anexar documento</h3>` +
           `<small>${esc(label)} · Fica visível aqui e na Central de Documentos</small></div>` +
@@ -145,7 +159,7 @@ export function bindAdjudicationsSection(fid, ctx = {}, d = {}, reopen = () => {
           `<form id="adjAttachForm" class="form">` +
           `<label class="full">Ficheiro(s)<input id="adjAttachFiles" type="file" multiple required>` +
           `<small>Máximo 25 MB por ficheiro</small></label>` +
-          `<label class="full">Categoria<select id="adjAttachCat">${catOpts}</select></label>` +
+          catField +
           `<div class="modal-actions full"><button type="button" class="btn" data-close>Cancelar</button>` +
           `<button class="btn primary">Guardar anexo</button></div></form>`,
       );
@@ -155,7 +169,8 @@ export function bindAdjudicationsSection(fid, ctx = {}, d = {}, reopen = () => {
           ev.preventDefault();
           const files = [...($('#adjAttachFiles')?.files || [])];
           if (!files.length) return;
-          const category = $('#adjAttachCat')?.value || defCat;
+          const category = (packKind ? $('#adjAttachKind') : $('#adjAttachCat'))?.value || defCat;
+          const workerId = packKind ? $('#adjAttachWorker')?.value || '' : '';
           let done = 0;
           for (const f of files) {
             if (f.size > 25 * 1024 * 1024) {
@@ -164,7 +179,7 @@ export function bindAdjudicationsSection(fid, ctx = {}, d = {}, reopen = () => {
             }
             await uploadBinaryAttachment(
               f,
-              { entityType, entityId, fairId: fid, category },
+              { entityType, entityId, fairId: fid, category, ...(workerId ? { workerId } : {}) },
               { token: ctx.getToken?.() },
             );
             done++;

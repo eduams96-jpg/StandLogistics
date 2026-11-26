@@ -285,7 +285,17 @@ export function communicationsWorkspace() {
     config: pick(mainConfig(), ['companyName']),
     templates: all('message_template'),
     logs: all('communication_log').map((x) =>
-      pick(x, ['id', 'channel', 'recipientName', 'to', 'subject', 'templateName', 'createdAt', 'created_at']),
+      pick(x, [
+        'id',
+        'channel',
+        'recipientName',
+        'to',
+        'subject',
+        'templateName',
+        'docs',
+        'createdAt',
+        'created_at',
+      ]),
     ),
   };
 }

@@ -1,10 +1,12 @@
 // Pacote por pessoa (v0.93 2C): POST /api/comm/packs/:fairId/:workerId junta a documentação da pessoa num
 // PDF e devolve-o (pdf), envia-o por SMTP (email) ou devolve um .eml com o PDF anexado (eml).
+// GET /api/comm/packs/:fairId: pré-visualização do ecrã «Pacotes por pessoa» (documentos de cada pessoa, com
+// os ficheiros em falta ou num formato que o pacote não junta).
 import fs from 'node:fs';
 import path from 'node:path';
 import { db, FILES_DIR, getRecord, listRecords, upsertRecord, audit } from '../db.mjs';
 import { safeName } from '../attachment-helpers.mjs';
-import { buildPackPdf } from '../comm-pack-pdf.mjs';
+import { buildPackPdf, packFormatOk, UNSUPPORTED_FORMAT } from '../comm-pack-pdf.mjs';
 import { buildMimeMessage, rfc5987, sendMail, smtpStatus } from '../smtp.mjs';
 import {
   DOC_KINDS,
@@ -49,10 +51,90 @@ function readAttachment(a) {
   }
 }
 
+// Para a pré-visualização: o ficheiro existe e é PDF/PNG/JPG? (lê só os primeiros bytes)
+function unreadableReason(a) {
+  const f = readAttachment(a);
+  if (f.error) return f.error;
+  try {
+    const fd = fs.openSync(f.full, 'r');
+    try {
+      const head = Buffer.alloc(16);
+      const n = fs.readSync(fd, head, 0, 16, 0);
+      return packFormatOk(head.subarray(0, n)) ? '' : UNSUPPORTED_FORMAT;
+    } finally {
+      fs.closeSync(fd);
+    }
+  } catch {
+    return 'ficheiro em falta';
+  }
+}
+
+// Dados da feira para os pacotes (equipa, viagens, hotéis, anexos e as pessoas com contactos).
+function fairPackData(fairId) {
+  const team = listRecords('fair_team', { fairId }),
+    travels = listRecords('travel', { fairId }),
+    stays = listRecords('accommodation', { fairId }),
+    projects = listRecords('project', { fairId });
+  const attachments = fairAttachments(
+    fairId,
+    [...travels, ...stays, ...projects].map((r) => r.id),
+  );
+  const workers = [...new Set(team.map((t) => str(t.workerId)))]
+    .map((id) => getRecord('worker', id))
+    .filter(Boolean);
+  return { team, travels, stays, attachments, workers };
+}
+
+function previewPacks(fairId, fair) {
+  const data = fairPackData(fairId);
+  const ids = [
+    ...new Set([
+      ...data.team.map((t) => str(t.workerId)),
+      ...[...data.travels, ...data.stays].flatMap((r) => recordPeople(r)),
+    ]),
+  ].filter(Boolean);
+  const byId = new Map(data.attachments.map((a) => [String(a.id), a]));
+  const reasons = new Map();
+  const people = [];
+  for (const id of ids) {
+    const w = getRecord('worker', id);
+    if (!w || w.archived) continue;
+    const pack = packForPerson({ workerId: id, fair, ...data });
+    const items = pack.items.slice(0, MAX_ITEMS).map((it) => {
+      if (!reasons.has(it.attId)) reasons.set(it.attId, unreadableReason(byId.get(it.attId)));
+      const why = reasons.get(it.attId);
+      return why ? { ...it, unreadable: why } : it;
+    });
+    people.push({
+      workerId: id,
+      name: str(w.name),
+      phone: str(w.phone),
+      email: str(w.email),
+      items,
+    });
+  }
+  people.sort((a, b) => a.name.localeCompare(b.name, 'pt'));
+  return { fair: { id: fairId, name: str(fair.name) }, people, smtp: smtpStatus().configured };
+}
+
 export async function handleCommPackRoutes(ctx, { req, res, p, method }) {
+  const { jsonRes, bad, readJson, auth, requireWrite, send } = ctx;
+  const pv = method === 'GET' && p.match(/^\/api\/comm\/packs\/([^/]+)$/);
+  if (pv) {
+    const u = auth(req, res);
+    if (!u) return;
+    let fid;
+    try {
+      fid = decodeURIComponent(pv[1]);
+    } catch {
+      return bad(res, 400, 'bad_request');
+    }
+    const fair = getRecord('fair', fid);
+    if (!fair) return bad(res, 404, 'fair_not_found');
+    return jsonRes(res, 200, { ok: true, ...previewPacks(fid, fair) });
+  }
   const m = p.match(/^\/api\/comm\/packs\/([^/]+)\/([^/]+)$/);
   if (!m || method !== 'POST') return false;
-  const { jsonRes, bad, readJson, auth, requireWrite, send } = ctx;
   const u = auth(req, res);
   if (!u) return;
   if (!requireWrite(u, res)) return;
@@ -70,10 +152,7 @@ export async function handleCommPackRoutes(ctx, { req, res, p, method }) {
   if (!fair) return bad(res, 404, 'fair_not_found');
   const worker = getRecord('worker', workerId);
   if (!worker) return bad(res, 404, 'worker_not_found');
-  const team = listRecords('fair_team', { fairId }),
-    travels = listRecords('travel', { fairId }),
-    stays = listRecords('accommodation', { fairId }),
-    projects = listRecords('project', { fairId });
+  const { team, travels, stays, attachments, workers } = fairPackData(fairId);
   const inTeam = team.some((t) => str(t.workerId) === workerId);
   const inRecords = [...travels, ...stays].some((r) => recordPeople(r).includes(workerId));
   if (!inTeam && !inRecords) return bad(res, 403, 'worker_not_in_fair');
@@ -82,12 +161,6 @@ export async function handleCommPackRoutes(ctx, { req, res, p, method }) {
     ? b.include.map(String).filter((k) => DOC_KINDS.includes(k))
     : DOC_KINDS;
   const exclude = Array.isArray(b.exclude) ? b.exclude.map(String) : [];
-  const attachments = fairAttachments(
-    fairId,
-    [...travels, ...stays, ...projects].map((r) => r.id),
-  );
-  const workerIds = new Set(team.map((t) => str(t.workerId)));
-  const workers = [...workerIds].map((id) => getRecord('worker', id)).filter(Boolean);
   const pack = packForPerson({
     workerId,
     fair,
@@ -152,7 +225,8 @@ export async function handleCommPackRoutes(ctx, { req, res, p, method }) {
   upsertRecord(
     'communication_log',
     {
-      channel: CHANNELS[channel],
+      // «Preparar» para o WhatsApp descarrega o PDF e abre o wa.me: fica no Histórico como WhatsApp.
+      channel: channel === 'pdf' && b.via === 'whatsapp' ? 'whatsapp' : CHANNELS[channel],
       pack: true,
       fairId,
       workerId,

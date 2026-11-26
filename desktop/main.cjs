@@ -640,6 +640,35 @@ ipcMain.handle('desktop:save-pdf', async (_e, html, suggestedName) => {
   shell.showItemInFolder(target.filePath);
   return { ok: true, path: target.filePath };
 });
+// Pacote por pessoa (Comunicação, v0.93 2C): grava o PDF em Ambiente de trabalho\Envios\<Feira>\<Pessoa>.pdf,
+// sem nunca escrever por cima (« (2)», « (3)»…), e mostra-o no Explorador para o arrastar para o WhatsApp.
+const packName = (v, fallback) =>
+  String(v || '')
+    .replace(/[<>:"/\\|?*\x00-\x1f]/g, '_')
+    .replace(/[. ]+$/g, '')
+    .trim()
+    .slice(0, 100)
+    .replace(/^(con|prn|aux|nul|com\d|lpt\d)$/i, '_$1') || fallback;
+ipcMain.handle('desktop:save-pack', async (_e, bytes, fairName, personName) => {
+  const buf = Buffer.from(bytes instanceof Uint8Array ? bytes : new Uint8Array(0));
+  if (buf.length < 5 || buf.length > 100 * 1024 * 1024 || buf.subarray(0, 5).toString('latin1') !== '%PDF-')
+    throw new Error('invalid_pdf');
+  const dir = path.join(app.getPath('desktop'), 'Envios', packName(fairName, 'Feira'));
+  fs.mkdirSync(dir, { recursive: true });
+  const base = packName(personName, 'Pessoa');
+  for (let n = 1; n < 1000; n++) {
+    const file = path.join(dir, n === 1 ? `${base}.pdf` : `${base} (${n}).pdf`);
+    try {
+      fs.writeFileSync(file, buf, { flag: 'wx' });
+    } catch (e) {
+      if (e.code === 'EEXIST') continue;
+      throw e;
+    }
+    shell.showItemInFolder(file);
+    return { ok: true, path: file };
+  }
+  throw new Error('too_many_files');
+});
 // Abre um anexo no programa predefinido do Windows (PDF, imagem, DWG…): só aceita URLs de download do próprio servidor local.
 ipcMain.handle(
   'desktop:open-attachment',

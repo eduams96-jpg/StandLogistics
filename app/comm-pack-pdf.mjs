@@ -83,6 +83,13 @@ const isPdf = (b) => b.length > 4 && b[0] === 0x25 && b[1] === 0x50 && b[2] === 
 const isPng = (b) => b.length > 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47;
 const isJpg = (b) => b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
 
+export const UNSUPPORTED_FORMAT = 'formato não suportado (só PDF, PNG ou JPG)';
+// Pelos primeiros bytes: o pacote só junta PDF, PNG e JPG (usado também na pré-visualização do ecrã).
+export const packFormatOk = (head) => {
+  const b = head instanceof Uint8Array ? head : new Uint8Array(head || []);
+  return isPdf(b) || isPng(b) || isJpg(b);
+};
+
 // Dimensões pelo cabeçalho (PNG: IHDR; JPEG: primeiro SOFn), para recusar imagens enormes sem as descodificar.
 const MAX_IMAGE_PIXELS = 40e6;
 function imageSize(b) {
@@ -145,7 +152,7 @@ export async function buildPackPdf({ infoLines = [], files = [], maxPages = 300 
         const page = doc.addPage(size);
         page.drawImage(img, { x: (size[0] - w) / 2, y: (size[1] - h) / 2, width: w, height: h });
         total += 1;
-      } else skip('formato não suportado (só PDF, PNG ou JPG)');
+      } else skip(UNSUPPORTED_FORMAT);
     } catch (e) {
       skip(/encrypt/i.test(String(e?.message)) ? 'PDF protegido por palavra-passe' : 'ficheiro danificado');
     }

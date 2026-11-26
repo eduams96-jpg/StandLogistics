@@ -50,6 +50,7 @@ const sources = [
   'public/styles/screens-today.css',
   'public/styles/screens-settings.css',
   'public/styles/screens-fair.css',
+  'public/styles/comm-packs.css',
   'public/styles/theme-twenty.css',
   'public/styles/editions-control.css',
   'public/styles/theme-dark.css',

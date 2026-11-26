@@ -10,6 +10,8 @@ contextBridge.exposeInMainWorld('standDesktop', {
   openAttachment: (url) => ipcRenderer.invoke('desktop:open-attachment', url),
   savePdf: (html, suggestedName) => ipcRenderer.invoke('desktop:save-pdf', html, suggestedName),
   openEmailDraft: (eml, filename) => ipcRenderer.invoke('desktop:open-email-draft', eml, filename),
+  savePack: (bytes, fairName, personName) =>
+    ipcRenderer.invoke('desktop:save-pack', bytes, fairName, personName),
   refocus: () => ipcRenderer.invoke('desktop:refocus'),
 });
 // v0.93 (1.13): no Windows, depois de um alert/confirm/prompt nativo a janela fica sem teclado (o campo tem

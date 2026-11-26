@@ -155,3 +155,41 @@ export function packDocLabels(pack, include) {
     ...pack.items.map((x) => `${x.label}: ${x.fileName}`),
   ];
 }
+
+// Telefone para o wa.me: só dígitos (sem «+» nem «00»); um número português de 9 dígitos ganha o 351.
+export function waPhone(phone) {
+  const d = String(phone ?? '')
+    .replace(/\D/g, '')
+    .replace(/^00/, '');
+  return d.length === 9 ? `351${d}` : d;
+}
+
+// Vista de uma pessoa no ecrã «Pacotes por pessoa», a partir da pré-visualização do servidor (todos os tipos):
+// found = vão no pacote; removed = tirados à mão; missing = tipos sem documento legível (com o motivo quando há
+// um ficheiro em falta, ilegível ou saltado ao gerar o PDF). «Info da feira» é gerada; «Outros» só falta se
+// houver um ficheiro que não se conseguiu ler.
+export function packView(person = {}, { include, exclude, noInfo = false, skipped = [] } = {}) {
+  const inc = toSet(include) || new Set(DOC_KINDS);
+  const exc = toSet(exclude) || new Set();
+  const skip = new Map((skipped || []).map((s) => [str(s.id), str(s.reason)]));
+  const found = [],
+    removed = [],
+    bad = [];
+  for (const it of person.items || []) {
+    if (!inc.has(it.kind)) continue;
+    if (exc.has(str(it.attId))) removed.push(it);
+    else if (it.unreadable || skip.has(str(it.attId)))
+      bad.push({ ...it, reason: str(it.unreadable) || skip.get(str(it.attId)) });
+    else found.push(it);
+  }
+  const missing = [];
+  for (const kind of DOC_KINDS) {
+    if (kind === 'info' || !inc.has(kind) || found.some((x) => x.kind === kind)) continue;
+    const why = bad.filter((x) => x.kind === kind);
+    if (kind === 'other' && !why.length) continue;
+    const m = { kind, label: DOC_KIND_LABELS[kind] };
+    if (why.length) m.reason = why.map((x) => `${x.fileName}: ${x.reason}`).join('; ');
+    missing.push(m);
+  }
+  return { found, removed, missing, info: inc.has('info') && !noInfo };
+}
