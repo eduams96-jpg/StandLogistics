@@ -1062,16 +1062,14 @@ header h2 {
 }
 
 /* Etapa 4: Dinheiro, Viagens, Transportes em estilo Twenty CRM */
-.money-table,
-.area-overview-table {
+.money-table {
   width: 100%;
   border-collapse: collapse;
   font-size: 12.5px;
   font-variant-numeric: tabular-nums;
 }
 
-.money-table th,
-.area-overview-table th {
+.money-table th {
   background: var(--sl-surface-soft);
   color: var(--sl-text-subtle);
   font-size: 11px;
@@ -1080,14 +1078,12 @@ header h2 {
   padding: 8px 10px;
 }
 
-.money-table td,
-.area-overview-table td {
+.money-table td {
   border-top: 1px solid var(--sl-border-subtle);
   padding: 8px 10px;
 }
 
-.money-table tbody tr:hover,
-.area-overview-table tbody tr:hover {
+.money-table tbody tr:hover {
   background: var(--sl-surface-soft);
 }
 

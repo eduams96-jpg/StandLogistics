@@ -1,5 +1,5 @@
 // Avisos de viagem/alojamento por feira (GET /api/areas/overview), mostrados no cabeçalho de cada grupo das Viagens.
-import { dayMonth } from './block.js';
+import { dayMonth } from './group-head.js';
 
 const WARNINGS = [
   ['semIda', 'sem ida', 'bad'],

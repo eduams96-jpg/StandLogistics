@@ -1,7 +1,6 @@
 // Página Transportes: lista de camiões agrupada por feira; o cabeçalho de cada grupo traz ida, volta e avisos.
-import { dayMonth } from './block.js';
 import { datesText } from './travel-block.js';
-import { groupHeadHtml } from './group-head.js';
+import { dayMonth, groupHeadHtml } from './group-head.js';
 import { truckLeg } from '../transport/legs.js';
 
 const TRANSPORT_TARGET = { fase: 'preparar', seccao: 'fairSecTransport' };
@@ -168,10 +167,11 @@ export function fleetPageHtml({
         (canEdit && fid
           ? `<button type="button" class="btn compact" data-tr-add-fair="${esc(fid)}">+ Camião</button>`
           : '');
-      const head = fid
+      const fairName = fx?.name || ov?.name || '';
+      const head = fairName
         ? groupHeadHtml({
             id: fid,
-            name: fx?.name || ov?.name || '',
+            name: fairName,
             dates: ov ? datesText(ov.start, ov.end) : datesText(fx?.eventStart, fx?.eventEnd),
             meta: [
               [fx?.city, fx?.country, fx?.venue].filter(Boolean).join(' · '),
