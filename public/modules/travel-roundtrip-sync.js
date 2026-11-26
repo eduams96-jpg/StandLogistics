@@ -2,7 +2,7 @@
 import { syncEntityAdjudicationCost } from './money/adjudication.js';
 import { suggestRooms } from './rooming-grid.js';
 import { costHasInvoice } from './money/adjudication-plan.js';
-import { cardsFromTravels, flightChanged } from './flight-cards.js';
+import { cardKey, cardsFromTravels, flightChanged } from './flight-cards.js';
 
 // Ao eliminar viagem/alojamento/rent-a-car, o servidor trata o custo ligado (apaga, ou mantém se faturado).
 
@@ -100,10 +100,26 @@ export async function persistRoundTripBoard({
   }
 
   for (const { type, g, prev, cost: finalCost } of staged) {
+    // Cartão igual ao registo: não se reescreve o registo nem o custo ligado.
+    const prevCard = g.fromCards && prev ? cardsFromTravels([prev])[0] : null;
+    if (prevCard && g.cardKey && g.cardKey === cardKey(prevCard)) continue;
+    // Pessoas e preços iguais (mudou outro campo): o custo e os preços do registo ficam exatos (sem cêntimos a menos).
+    const samePrice =
+      prevCard &&
+      !flightChanged(prevCard, { workerIds: g.workerIds, passengerPrices: g.passengerPrices, price: 0 });
+    const cost = samePrice ? Number(prev.costAmount) || 0 : finalCost;
     const status = g.adjudicated ? 'Adjudicado' : 'Em Cotação';
     const isAdj = g.adjudicated;
+    // Cartões: o estado escolhido por pessoa vale; só muda sozinho quando a adjudicação do voo muda.
+    const wasAdj = prev?.status === 'Adjudicado';
     const passengerStatus = Object.fromEntries(
       g.workerIds.map((id) => {
+        if (g.fromCards) {
+          const st = g.passengerStatus?.[id] || 'Por tratar';
+          if (isAdj && !wasAdj && st === 'Por tratar') return [id, 'Emitida'];
+          if (!isAdj && wasAdj && st === 'Emitida') return [id, 'Por tratar'];
+          return [id, st];
+        }
         const oldSt = g.passengerStatus?.[id] ?? prev?.passengerStatus?.[id];
         if (isAdj) return [id, oldSt && oldSt !== 'Por tratar' ? oldSt : 'Emitida'];
         return [
@@ -133,10 +149,10 @@ export async function persistRoundTripBoard({
       passengerStatus,
       passengerBaggage: g.baggage,
       ...(g.fromCards || Object.keys(g.passengerPrices || {}).length
-        ? { passengerPrices: g.passengerPrices || {} }
+        ? { passengerPrices: samePrice ? prev.passengerPrices || {} : g.passengerPrices || {} }
         : {}),
       status,
-      costAmount: finalCost,
+      costAmount: cost,
     };
     if (!g.stopoverDetail) delete body.stopoverDetail;
     const saved = prev
@@ -155,8 +171,8 @@ export async function persistRoundTripBoard({
         supplierId: body.supplierId,
         vendor: body.company,
         description: `${saved.type || 'Voo'} ${saved.flightNumber || body.company || ''}`.trim(),
-        amount: finalCost,
-        isAdjudicated: isAdj && finalCost > 0,
+        amount: cost,
+        isAdjudicated: isAdj && cost > 0,
         costs,
         api,
       });

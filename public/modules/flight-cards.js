@@ -32,15 +32,25 @@ export function cardsFromTravels(travels = []) {
   for (const t of travels) {
     const leg = t.type === 'Voo Ida' ? 'out' : t.type === 'Voo Volta' ? 'ret' : null;
     if (!leg) continue;
-    const workerIds = (t.workerIds || []).map(String);
+    // Registos antigos só com workerId (sem workerIds) também são uma pessoa no voo.
+    const workerIds = (t.workerIds?.length ? t.workerIds : [t.workerId]).filter(Boolean).map(String);
+    const written = {};
+    for (const w of workerIds) if (own(t.passengerPrices, w)) written[w] = num(t.passengerPrices[w]);
+    const fromPrices = Object.values(written).filter((p) => p > 0);
+    let price = 0;
     const passengerPrices = {};
-    for (const [w, p] of Object.entries(t.passengerPrices || {})) if (given(p)) passengerPrices[w] = num(p);
-    const fromPrices = workerIds.map((w) => passengerPrices[w]).filter((p) => p > 0);
-    const price = fromPrices.length
-      ? mode(fromPrices)
-      : workerIds.length
-        ? round2(num(t.costAmount) / workerIds.length)
-        : 0;
+    if (fromPrices.length) {
+      price = mode(fromPrices);
+      // Preço próprio só quando é diferente do preço do voo (um 0 explícito também conta).
+      for (const [w, p] of Object.entries(written)) if (p !== price) passengerPrices[w] = p;
+    } else {
+      for (const [w, p] of Object.entries(written)) passengerPrices[w] = p;
+      const rest = workerIds.filter((w) => !(w in passengerPrices));
+      const cost = num(t.costAmount);
+      // Sem preços por pessoa: preço = custo ÷ pessoas. Os cêntimos que não dividem certo não viram
+      // «preço próprio» de ninguém; ao gravar sem mudar pessoas/preços o custo do registo mantém-se.
+      if (rest.length && cost > 0) price = round2(cost / rest.length);
+    }
     cards.push({
       id: t.id ? String(t.id) : newId(),
       leg,
@@ -81,6 +91,24 @@ export function flightChanged(before, after) {
   return b.some((w) => personPrice(before, w) !== personPrice(after, w));
 }
 
+// Tudo o que se grava de um cartão, normalizado: igual = nada mudou (não se reescreve o registo nem o custo).
+export function cardKey(c = {}) {
+  const sd = c.stopoverDetail || {};
+  const people = [...(c.workerIds || [])]
+    .map(String)
+    .sort()
+    .map((w) => [w, c.passengerStatus?.[w] || 'Por tratar', c.baggage?.[w] || '', personPrice(c, w)]);
+  return JSON.stringify([
+    ...['leg', 'flightNumber', 'date', 'origin', 'stopover', 'destination', 'time', 'arrivalTime'].map((k) =>
+      str(c[k]),
+    ),
+    ...['company', 'ref', 'supplierId'].map((k) => str(c[k])),
+    [sd.airport, sd.flight, sd.time, sd.arrivalTime].map(str),
+    Boolean(c.adjudicated),
+    people,
+  ]);
+}
+
 export function legsFromCards(cards = []) {
   return LEGS.map((l) => ({
     ...l,
@@ -99,6 +127,7 @@ export function legsFromCards(cards = []) {
           ref: c.ref || '',
           supplierId: c.supplierId || '',
           fromCards: true,
+          cardKey: cardKey(c),
           flightNumber: c.flightNumber,
           date: c.date,
           origin: c.origin,

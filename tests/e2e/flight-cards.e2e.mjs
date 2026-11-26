@@ -214,3 +214,105 @@ await e2e('Cartões de voo: escrever logo depois de fechar', async ({ api, open 
   assert(ms < 300, `Escrever depois de fechar o quadro demorou ${Math.round(ms)} ms`);
   assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
 });
+
+await e2e(
+  'Cartões de voo: gravar sem mexer não muda nada; o preço do cartão muda o custo',
+  async ({ api, open }) => {
+    const { fair, people } = await setup(api);
+    const ids = people.map((w) => w.id);
+    const post = async (type, json) => (await api.call(`/records/${type}`, { method: 'POST', json })).item;
+    const ida = await post('travel', {
+      fairId: fair.id,
+      type: 'Voo Ida',
+      date: OUT_DATE,
+      flightNumber: 'TP432',
+      origin: 'Porto',
+      destination: 'Paris Orly',
+      workerIds: ids,
+      passengerStatus: Object.fromEntries(ids.map((id) => [id, 'Emitida'])),
+      status: 'Adjudicado',
+      costAmount: 100,
+    });
+    const cost = await post('cost', {
+      fairId: fair.id,
+      category: 'Viagens',
+      costStage: 'Adjudicado',
+      amount: 100,
+      description: 'Bilhetes da agência',
+      linkedEntityType: 'travel',
+      linkedEntityId: ida.id,
+    });
+    // Registo antigo só com workerId e um voo adjudicado sem valor: não podem perder-se nem impedir gravar.
+    const old = await post('travel', {
+      fairId: fair.id,
+      type: 'Voo Volta',
+      date: `${year}-01-09`,
+      origin: 'Paris Orly',
+      destination: 'Porto',
+      workerId: ids[0],
+      status: 'Adjudicado',
+    });
+    const snap = async () =>
+      JSON.stringify([
+        (await api.call(`/records/travel/${ida.id}`)).item,
+        (await api.call(`/records/travel/${old.id}`)).item,
+        (await api.call(`/records/cost/${cost.id}`)).item,
+      ]);
+    const before = await snap();
+    const { page, consoleErrors } = await open();
+    const form = await openBoard(page, fair);
+    await card(form, 'out').waitFor();
+    assert(
+      await card(form, 'ret').locator(`[data-fc-on="${ids[0]}"]`).isChecked(),
+      'O registo só com workerId perdeu a pessoa',
+    );
+    await form.getByRole('button', { name: 'Guardar deslocação' }).click();
+    await form.waitFor({ state: 'detached' });
+    await page.waitForTimeout(300);
+    assert((await snap()) === before, 'Gravar sem mexer alterou voos ou o custo ligado');
+
+    await page.locator('#fairAddTravel').click();
+    await form.waitFor();
+    const out = card(form, 'out');
+    await out.locator('[data-fc="price"]').fill('40');
+    await out.locator('[data-fc-total]').getByText('120,00').waitFor();
+    await form.getByRole('button', { name: 'Guardar deslocação' }).click();
+    await form.waitFor({ state: 'detached' });
+    let saved;
+    for (let i = 0; i < 50; i++) {
+      saved = (await api.call(`/records/travel/${ida.id}`)).item;
+      if (Number(saved.costAmount) === 120) break;
+      await page.waitForTimeout(100);
+    }
+    assert(Number(saved.costAmount) === 120, `costAmount depois de mudar o preço: ${saved.costAmount}`);
+    const linked = (await api.call(`/records/cost/${cost.id}`)).item;
+    assert(Number(linked.amount) === 120, `Custo ligado: ${linked.amount}`);
+    assert(
+      JSON.stringify((await api.call(`/records/travel/${old.id}`)).item.workerIds || [ids[0]]).includes(
+        ids[0],
+      ),
+      'Volta antiga perdeu a pessoa',
+    );
+
+    // Um voo sem ninguém marcado: pergunta «Eliminar este voo?» em vez de gravar um registo vazio.
+    const asked = [];
+    page.on('dialog', (d) => (asked.push(d.message()), d.accept()));
+    await page.locator('#fairAddTravel').click();
+    await form.waitFor();
+    await card(form, 'ret').locator(`[data-fc-on="${ids[0]}"]`).uncheck();
+    await form.getByRole('button', { name: 'Guardar deslocação' }).click();
+    await form.waitFor({ state: 'detached' });
+    assert(
+      asked.some((m) => /Eliminar este voo\?/.test(m)),
+      `Perguntas: ${JSON.stringify(asked)}`,
+    );
+    let left = [];
+    for (let i = 0; i < 50; i++) {
+      left = (await api.call(`/records/travel?fairId=${fair.id}`)).items;
+      if (left.length === 1) break;
+      await page.waitForTimeout(100);
+    }
+    assert(left.length === 1 && left[0].id === ida.id, `Voos depois de eliminar: ${left.length}`);
+    assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
+  },
+);

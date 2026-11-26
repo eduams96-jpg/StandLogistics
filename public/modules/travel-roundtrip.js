@@ -6,7 +6,7 @@ import { buildHotelDraftController } from './travel-hotel-draft.js';
 import { setupHotelRates } from './hotel-rates-ui.js';
 import { buildCarDraftController } from './travel-car-draft.js';
 import { persistRoundTripBoard, invoicedFlightChanges, invoicedTravelIds } from './travel-roundtrip-sync.js';
-import { boardSummary, cardTotal, cardsFromTravels, legsFromCards } from './flight-cards.js';
+import { boardSummary, cardKey, cardTotal, cardsFromTravels, legsFromCards } from './flight-cards.js';
 import {
   FC_INVOICED_WARN,
   addFlightCard,
@@ -141,6 +141,7 @@ export async function openRoundTripTravelModal(fid, ctx, { onlyWorkerIds, leg } 
   const needsInvoices = () =>
     activeTravels.some((t) => t.status === 'Adjudicado' && linkedTravel.has(String(t.id)));
   const invoices = needsInvoices() ? await records('invoice') : [];
+  const originalKeys = new Map(cardsFromTravels(activeTravels).map((c) => [c.recordId, cardKey(c)]));
 
   const assigned = new Set(team.filter((x) => !x.archived).map((x) => String(x.workerId)));
   const people = workers
@@ -341,7 +342,24 @@ export async function openRoundTripTravelModal(fid, ctx, { onlyWorkerIds, leg } 
   $('#rtForm').onsubmit = async (e) => {
     e.preventDefault();
     say('');
-    const cards = cardsNow().filter((c) => !emptyCard(c));
+    let cards = cardsNow().filter((c) => !emptyCard(c));
+    // Um voo sem ninguém marcado não se grava vazio: pergunta se é para eliminar.
+    const nobody = cards.filter((c) => !c.workerIds.length);
+    if (nobody.length) {
+      const what = nobody.length === 1 ? 'Eliminar este voo?' : `Eliminar estes ${nobody.length} voos?`;
+      const list = nobody.map(
+        (c) =>
+          [c.flightNumber, [c.origin, c.destination].filter(Boolean).join(' → ')]
+            .filter(Boolean)
+            .join(' · ') || 'voo sem dados',
+      );
+      if (!confirm(`${what} Não tem ninguém marcado (${list.join('; ')}).`)) {
+        setTab('voos');
+        focusFlightCard(flightsHost, nobody[0].id);
+        return say('Marca as pessoas do voo ou elimina-o (×).');
+      }
+      cards = cards.filter((c) => c.workerIds.length);
+    }
     const fresh = needsInvoices() ? await records('invoice') : [];
     const blocked = invoicedFlightChanges({ cards, travels: activeTravels, costs, invoices: fresh });
     if (blocked.length) {
@@ -364,7 +382,10 @@ export async function openRoundTripTravelModal(fid, ctx, { onlyWorkerIds, leg } 
     ) {
       return say('Acrescenta um voo, um hotel ou um rent-a-car.');
     }
-    const noPrice = cards.find((c) => c.adjudicated && !(cardTotal(c) > 0));
+    // Só se pede o preço a voos novos ou mexidos: um voo antigo adjudicado sem valor não impede gravar o resto.
+    const noPrice = cards.find(
+      (c) => c.adjudicated && !(cardTotal(c) > 0) && originalKeys.get(String(c.recordId)) !== cardKey(c),
+    );
     if (noPrice) {
       setTab('voos');
       focusFlightCard(flightsHost, noPrice.id);

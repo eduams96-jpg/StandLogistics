@@ -2,6 +2,7 @@
 // renderFlightCards(host, { cards, team, suppliers, locked, onChange, notify }) desenha e liga os cartões;
 // readFlightCards(host) devolve os FlightCard[] tal como estão no ecrã (modelo em flight-cards.js).
 import { esc, euro } from './core-ui.js';
+import { TRAVEL_STATUSES } from './operational-runtime.js';
 import { BAGGAGE_OPTIONS, BAGGAGE_SHORT, composeStopoverText } from './travel-leg-groups.js';
 import {
   boardSummary,
@@ -15,7 +16,6 @@ import {
 export const FC_INVOICED_WARN =
   'Este voo já está faturado: não dá para mudar as pessoas nem o preço (o custo faturado não muda). ' +
   'Repõe as pessoas e o preço, ou cria um voo novo. Nada foi gravado.';
-const PAX_STATUSES = ['Por tratar', 'Em espera', 'Confirmada', 'Emitida'];
 const LEG = { out: { icon: '🛫', label: 'Ida' }, ret: { icon: '🛬', label: 'Volta' } };
 let seq = 0;
 const newId = () => `card-new-${Date.now().toString(36)}-${(seq++).toString(36)}`;
@@ -52,8 +52,18 @@ const viaOf = (c) =>
     .trim();
 const opt = (value, label, sel) =>
   `<option value="${esc(value)}"${String(value) === String(sel ?? '') ? ' selected' : ''}>${esc(label)}</option>`;
-const field = (label, key, value, attrs = '') =>
-  `<label class="fc-f fc-f-${key}">${label}<input data-fc="${key}" value="${esc(value ?? '')}" ${attrs}></label>`;
+// Um valor antigo que um campo de data/hora não aceita (ex.: «8:35») fica num campo de texto, para não se perder.
+const FORMAT = { date: /^\d{4}-\d{2}-\d{2}$/, time: /^\d{2}:\d{2}(:\d{2})?$/ };
+const field = (label, key, value, attrs = '') => {
+  const kind = /type="(date|time)"/.exec(attrs)?.[1];
+  const v = String(value ?? '');
+  const safe = kind && v && !FORMAT[kind].test(v) ? attrs.replace(`type="${kind}"`, 'type="text"') : attrs;
+  return `<label class="fc-f fc-f-${key}">${label}<input data-fc="${key}" value="${esc(v)}" ${safe}></label>`;
+};
+
+// Um estado antigo fora da lista (ex.: «Confirmada / Emitida») continua escolhido, não passa a «Por tratar».
+const statusOptions = (st) =>
+  [...TRAVEL_STATUSES, ...(TRAVEL_STATUSES.includes(st) ? [] : [st])].map((x) => opt(x, x, st)).join('');
 
 function personHtml(c, w) {
   const id = String(w.id);
@@ -65,7 +75,7 @@ function personHtml(c, w) {
   return (
     `<div class="fc-person${on ? ' on' : ''}" data-fc-person="${esc(id)}">` +
     `<label class="fc-person-name"><input type="checkbox" data-fc-on="${esc(id)}"${on ? ' checked' : ''}> ${name}</label>` +
-    `<select data-fc-st="${esc(id)}" aria-label="Estado (${name})">${PAX_STATUSES.map((s) => opt(s, s, st)).join('')}</select>` +
+    `<select data-fc-st="${esc(id)}" aria-label="Estado (${name})">${statusOptions(st)}</select>` +
     `<select data-fc-bag="${esc(id)}" aria-label="Mala (${name})">${opt('', 'Mala —', bag)}${BAGGAGE_OPTIONS.map(
       (b) => opt(b, BAGGAGE_SHORT[b] || b, bag),
     ).join('')}</select>` +

@@ -33,18 +33,20 @@ export function personMapRows({ fair, travels = [], team = [], stays = [] }) {
       ...ts.flatMap(paxIds),
     ]),
   ].filter(Boolean);
-  return ids.map((wid) => ({
-    workerId: wid,
-    ida:
-      ts
-        .filter((t) => isIda(t) && paxIds(t).includes(wid))
-        .sort((a, b) => String(a.date).localeCompare(String(b.date)))[0] || null,
-    volta:
-      ts
-        .filter((t) => isVolta(t) && paxIds(t).includes(wid))
-        .sort((a, b) => String(b.date).localeCompare(String(a.date)))[0] || null,
-    stay: stayFor(ss, wid),
-  }));
+  const byDate = (a, b) => String(a.date).localeCompare(String(b.date));
+  return ids.map((wid) => {
+    // Todos os voos da pessoa em cada sentido (por data); ida = a primeira, volta = a última.
+    const idas = ts.filter((t) => isIda(t) && paxIds(t).includes(wid)).sort(byDate);
+    const voltas = ts.filter((t) => isVolta(t) && paxIds(t).includes(wid)).sort(byDate);
+    return {
+      workerId: wid,
+      ida: idas[0] || null,
+      volta: voltas[voltas.length - 1] || null,
+      idas,
+      voltas,
+      stay: stayFor(ss, wid),
+    };
+  });
 }
 
 export function travelPersonMapHtml({
@@ -106,14 +108,15 @@ export function travelPersonMapHtml({
 // Quadro de Deslocações › «Quadro final»: só leitura, uma linha por pessoa (Ida · Volta · Hotel · Carro).
 // `rows` vem de personMapRows (os voos trazem o id do cartão); clicar num voo abre-o no separador Voos.
 export function boardFinalHtml({ rows = [], names = new Map(), cars = [], esc, fmtDate }) {
-  const leg = (t) => {
-    if (!t) return '<span class="pm-missing">Falta</span>';
+  const legs = (list, wid) =>
+    list.length ? list.map((t) => leg(t, wid)).join('') : '<span class="pm-missing">Falta</span>';
+  const leg = (t, wid) => {
     const route = [t.origin, t.destination].filter(Boolean).join(' → ');
-    const status = Object.values(t.passengerStatus || {})[0] || t.status || '';
+    const status = t.passengerStatus?.[wid] || '';
     return (
       `<button type="button" class="pm-open" data-fc-open="${esc(t.id)}" title="Abrir este voo">` +
       `<b>${esc(t.date ? fmtDate(t.date) : 'Sem data')}${t.time ? ` · ${esc(t.time)}` : ''}</b>` +
-      `<small>${esc([t.flightNumber, route].filter(Boolean).join(' · ') || 'Voo')}</small>` +
+      `<small>${esc([t.flightNumber, route, t.company].filter(Boolean).join(' · ') || 'Voo sem dados')}</small>` +
       (status ? `<span class="pm-state">${esc(status)}</span>` : '') +
       `</button>`
     );
@@ -134,7 +137,7 @@ export function boardFinalHtml({ rows = [], names = new Map(), cars = [], esc, f
     .map(
       (r) =>
         `<tr data-fc-final-row="${esc(r.workerId)}" class="${!r.ida || !r.volta || !r.stay ? 'pm-row-bad' : ''}">` +
-        `<td><b>${esc(names.get(r.workerId) || 'Trabalhador')}</b></td><td>${leg(r.ida)}</td><td>${leg(r.volta)}</td>` +
+        `<td><b>${esc(names.get(r.workerId) || 'Trabalhador')}</b></td><td>${legs(r.idas, r.workerId)}</td><td>${legs(r.voltas, r.workerId)}</td>` +
         `<td>${hotel(r.stay)}</td><td>${car}</td></tr>`,
     )
     .join('');

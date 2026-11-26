@@ -2869,6 +2869,16 @@ body.theme-dark .rt-tabs [role=tab][aria-selected=true]{background:#0f172a;color
 body.theme-dark .fc-f,body.theme-dark .fc-leg,body.theme-dark .fc-total{color:#cbd5e1}
 body.theme-dark .fc-f input,body.theme-dark .fc-f select,body.theme-dark .fc-person select,body.theme-dark .fc-person input[type=number]{background:#1e293b;color:#e2e8f0;border-color:#475569}
 .fc-empty[hidden]{display:none!important}
+/* 1.14: no separador, hotel e rent-a-car usam a largura toda e os campos têm largura mínima pelo conteúdo. */
+[data-rt-panel] .rt-box{display:block}
+[data-rt-panel] .rth-top{grid-template-columns:minmax(240px,2fr) repeat(3,minmax(150px,1fr));margin-bottom:8px}
+[data-rt-panel] .rth-top .rth-btns{grid-column:1/-1}
+[data-rt-panel] .rth-rates input{width:auto;min-width:120px}
+[data-rt-panel] .rtc-grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+[data-rt-panel] .rtc-grid input,[data-rt-panel] .rtc-grid select{min-width:0}
+#rtHotelTableHost .rth-table input[type=date]{min-width:132px}
+#rtHotelTableHost .rth-table select{min-width:110px}
+@media(max-width:1020px){[data-rt-panel] .rth-top{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* source: /styles/money.css */
 /* Ficha da Feira › Apuramento de Custos (fair-page/sections/finance.js): resumo com 5 valores, tabela por

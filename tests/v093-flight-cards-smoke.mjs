@@ -8,8 +8,10 @@ import {
   inverseCards,
   boardSummary,
   flightChanged,
+  cardKey,
 } from '../public/modules/flight-cards.js';
 import { groupTravelLegs } from '../public/modules/travel-leg-groups.js';
+import { persistRoundTripBoard } from '../public/modules/travel-roundtrip-sync.js';
 
 // v0.93 (2A): modelo puro dos cartões de voo.
 const rec = (o = {}) => ({
@@ -180,3 +182,60 @@ console.log('v093-flight-cards-smoke OK');
   );
 }
 console.log('v093-flight-cards-smoke polish OK');
+
+// Revisão (ronda 1): abrir e gravar sem mexer não muda o registo nem o custo.
+{
+  const single = cardsFromTravels([{ id: 's1', type: 'Voo Volta', workerId: 'z', costAmount: 90 }])[0];
+  assert.deepEqual(single.workerIds, ['z']);
+  assert.equal(cardTotal(single), 90);
+
+  // Preços todos iguais gravados por pessoa voltam como preço do voo: mudar o preço do cartão mexe no total.
+  const same = cardsFromTravels([
+    { id: 'e1', type: 'Voo Ida', workerIds: ['a', 'b'], passengerPrices: { a: 150, b: 150 } },
+  ])[0];
+  assert.deepEqual(same.passengerPrices, {});
+  assert.equal(cardTotal({ ...same, price: 160 }), 320);
+  assert.notEqual(cardKey({ ...same, price: 160 }), cardKey(same));
+
+  // 100 € para 3 pessoas: gravar sem mudar nada não escreve; mudar só o n.º do voo mantém 100 € (não 99,99).
+  const calls = [];
+  const api = async (path, opt = {}) => (
+    calls.push([path, opt.method || 'GET', opt.json]),
+    { item: opt.json }
+  );
+  const rec = {
+    id: 't3',
+    fairId: 'f',
+    type: 'Voo Ida',
+    workerIds: ['a', 'b', 'c'],
+    costAmount: 100,
+    status: 'Em Cotação',
+  };
+  const save = (cards) =>
+    persistRoundTripBoard({
+      fid: 'f',
+      api,
+      costs: [],
+      legs: legsFromCards(cards),
+      rawRows: [],
+      activeTravels: [rec],
+      activeStays: [],
+      activeCars: [],
+      hotelSup: [],
+      hotelPayloads: [],
+      desiredCars: [],
+      fields: { costAmount: 0 },
+    });
+  const third = cardsFromTravels([rec]);
+  await save(third);
+  assert.deepEqual(
+    calls.filter((c) => c[0].startsWith('/records/travel')),
+    [],
+    'gravar sem mexer escreveu o voo',
+  );
+  await save([{ ...third[0], flightNumber: 'TP9' }]);
+  const patch = calls.find((c) => c[1] === 'PATCH');
+  assert.equal(patch?.[2].costAmount, 100);
+  assert.equal(patch?.[2].flightNumber, 'TP9');
+}
+console.log('v093-flight-cards-smoke review OK');
