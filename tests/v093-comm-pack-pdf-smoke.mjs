@@ -92,6 +92,28 @@ try {
   });
   assert.ok((await pages(long.pdf)) >= 2);
 
+  // Imagens enormes (> 40 MP pelo cabeçalho) recusadas antes de descodificar.
+  const hugePng = Buffer.from(PNG);
+  hugePng.writeUInt32BE(10000, 16);
+  hugePng.writeUInt32BE(5000, 20);
+  const hugeJpg = Buffer.from([
+    0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0xff, 0xc0, 0, 11, 8, 0x1f, 0x40, 0x27, 0x10, 3, 0, 0, 0,
+  ]);
+  const huge = await buildPackPdf({
+    infoLines: ['x'],
+    files: [
+      { name: 'enorme.png', bytes: hugePng },
+      { name: 'enorme.jpg', bytes: hugeJpg },
+      { name: 'ok.png', bytes: PNG },
+    ],
+  });
+  assert.equal(await pages(huge.pdf), 2);
+  assert.deepEqual(
+    huge.skipped.map((x) => x.name),
+    ['enorme.png', 'enorme.jpg'],
+  );
+  assert.match(huge.skipped[0].reason, /grande/);
+
   // 3. MIME com anexo: multipart/mixed, nome do ficheiro, base64 em linhas ≤ 76.
   const pdfBytes = Buffer.alloc(5000, 7);
   const mime = buildMimeMessage({
@@ -129,6 +151,14 @@ try {
   });
   assert.ok(accented.includes("filename*=UTF-8''Jo%C3%A3o"));
   assert.ok(!/filename="[^"]*\r\n/.test(accented));
+  // RFC 5987: também ' ( ) * ! codificados em filename*.
+  const rfc = buildMimeMessage({
+    to: 'b@x.pt',
+    subject: 'x',
+    text: 'x',
+    attachments: [{ filename: "Ação (cópia)'s*!.pdf", content: Buffer.from('x') }],
+  });
+  assert.ok(rfc.includes("filename*=UTF-8''A%C3%A7%C3%A3o%20%28c%C3%B3pia%29%27s%2A%21.pdf"));
 
   // 4. Rota POST /api/comm/packs/:fairId/:workerId.
   const { db, upsertRecord, listRecords, FILES_DIR } = await import('../app/db.mjs');
@@ -287,6 +317,27 @@ try {
   assert.ok(!emlLog.docs.some((d) => d.includes('embarque.pdf')), 'o excluído não aparece');
   assert.ok(emlLog.docs.some((d) => d.includes('planta.png')));
   assert.ok(logs.some((x) => x.channel === 'pacote' && x.workerId === 'B'));
+
+  // E-mail: PDF de 20 MB ou mais recusado antes de ligar ao SMTP (servidores rejeitam anexos grandes).
+  const { PDFName } = createRequire(import.meta.url)('pdf-lib/dist/pdf-lib.min.js');
+  const bigDoc = await PDFDocument.create();
+  const bigPage = bigDoc.addPage([200, 200]);
+  const noise = (await import('node:crypto')).randomBytes(21 * 1024 * 1024);
+  bigPage.node.set(PDFName.of('Contents'), bigDoc.context.register(bigDoc.context.stream(noise)));
+  addAtt(
+    { entity_type: 'travel', entity_id: 't1', worker_id: 'A', file_name: 'grande.pdf' },
+    await bigDoc.save(),
+  );
+  Object.assign(process.env, {
+    STAND_SMTP_HOST: '127.0.0.1',
+    STAND_SMTP_PORT: '1',
+    STAND_SMTP_USER: 'u',
+    STAND_SMTP_PASS: 'p',
+    STAND_SMTP_FROM: 'escritorio@x.pt',
+  });
+  const bigMail = await call('POST', '/api/comm/packs/f1/A', { channel: 'email' });
+  assert.equal(bigMail.status, 400);
+  assert.equal(bigMail.json().error, 'pack_too_large_for_email');
 
   console.log('PASS v093-comm-pack-pdf-smoke');
 } finally {

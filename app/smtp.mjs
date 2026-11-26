@@ -259,12 +259,13 @@ const base64Lines = (buf) =>
       .toString('base64')
       .match(/.{1,76}/g) || []
   ).join('\r\n');
+// RFC 5987 (filename*): encodeURIComponent deixa ' ( ) * ! por codificar.
+export const rfc5987 = (s) =>
+  encodeURIComponent(String(s)).replace(/['()*!]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase());
 function dispositionName(name) {
   const clean = cleanHeader(name).replace(/["\\]/g, '_') || 'anexo';
   const ascii = clean.replace(/[^\x20-\x7e]/g, '_');
-  return ascii === clean
-    ? `filename="${ascii}"`
-    : `filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(clean)}`;
+  return ascii === clean ? `filename="${ascii}"` : `filename="${ascii}"; filename*=UTF-8''${rfc5987(clean)}`;
 }
 // Mensagem RFC 822 completa (CRLF). Também serve de .eml (extraHeaders: X-Unsent para abrir como rascunho).
 export function buildMimeMessage({

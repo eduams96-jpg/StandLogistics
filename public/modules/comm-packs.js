@@ -10,14 +10,17 @@ export const DOC_KIND_LABELS = {
   plan: 'Planta do stand',
   other: 'Outros',
 };
-// Categorias dos carregamentos antigos (entity-upload-modal) → tipo.
+// Categorias dos carregamentos antigos (entity-upload-modal) → tipo. Faturas, contratos e propostas, e qualquer
+// categoria desconhecida, são «Outros» (só vão para a pessoa marcada no anexo): nunca viram cartão/voucher.
 const CATEGORY_KINDS = {
   'credencial / acesso': 'pass',
   planta: 'plan',
-  'reserva / viagem': 'boarding',
-  alojamento: 'voucher',
   'documento da feira': 'info',
+  alojamento: 'voucher',
 };
+// Sem categoria, «Documento» ou «Reserva / Viagem» num voo/hotel: é o documento da reserva (tipo do registo).
+const BOOKING_CATEGORIES = new Set(['', 'documento', 'reserva / viagem']);
+const ENTITY_KINDS = { travel: 'boarding', accommodation: 'voucher' };
 // Anexos da feira sem pessoa: só estes tipos vão para toda a equipa (nunca faturas, propostas, contratos).
 const FAIR_WIDE_KINDS = new Set(['pass', 'plan', 'info']);
 
@@ -27,12 +30,12 @@ const toSet = (v) => (v instanceof Set ? v : Array.isArray(v) ? new Set(v.map(St
 
 export function docKindOf(att = {}) {
   const cat = str(att.category).toLowerCase();
-  if (cat) {
-    for (const k of DOC_KINDS) if (cat === k || cat === DOC_KIND_LABELS[k].toLowerCase()) return k;
-    if (CATEGORY_KINDS[cat]) return CATEGORY_KINDS[cat];
+  for (const k of DOC_KINDS) if (cat === k || cat === DOC_KIND_LABELS[k].toLowerCase()) return k;
+  if (Object.hasOwn(CATEGORY_KINDS, cat)) return CATEGORY_KINDS[cat];
+  if (BOOKING_CATEGORIES.has(cat)) {
+    if (Object.hasOwn(ENTITY_KINDS, att.entity_type)) return ENTITY_KINDS[att.entity_type];
+    return cat === 'reserva / viagem' ? 'boarding' : 'other';
   }
-  if (att.entity_type === 'travel') return 'boarding';
-  if (att.entity_type === 'accommodation') return 'voucher';
   return 'other';
 }
 
@@ -114,9 +117,11 @@ export function packForPerson({
   const stayById = new Map(stays.map((s) => [str(s.id), s]));
   const belongs = (a, kind) => {
     if (str(a.worker_id)) return str(a.worker_id) === wid;
+    if (a.entity_type === 'worker') return str(a.entity_id) === wid;
+    // «Outros» (faturas, contratos…) só vão para a pessoa marcada no anexo.
+    if (kind === 'other') return false;
     if (a.entity_type === 'travel') return travelPeople(travelById.get(str(a.entity_id))).includes(wid);
     if (a.entity_type === 'accommodation') return stayPeople(stayById.get(str(a.entity_id))).includes(wid);
-    if (a.entity_type === 'worker') return str(a.entity_id) === wid;
     // Só os da feira/projeto vão para todos; fichas de fornecedores e afins nunca.
     return (a.entity_type === 'fair' || a.entity_type === 'project') && FAIR_WIDE_KINDS.has(kind);
   };

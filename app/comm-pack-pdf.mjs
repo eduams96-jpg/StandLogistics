@@ -83,6 +83,24 @@ const isPdf = (b) => b.length > 4 && b[0] === 0x25 && b[1] === 0x50 && b[2] === 
 const isPng = (b) => b.length > 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47;
 const isJpg = (b) => b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
 
+// Dimensões pelo cabeçalho (PNG: IHDR; JPEG: primeiro SOFn), para recusar imagens enormes sem as descodificar.
+const MAX_IMAGE_PIXELS = 40e6;
+function imageSize(b) {
+  if (isPng(b) && b.length >= 24) {
+    const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+    return { w: v.getUint32(16), h: v.getUint32(20) };
+  }
+  for (let i = 2; i + 9 < b.length;) {
+    if (b[i] !== 0xff) return null;
+    const marker = b[i + 1],
+      len = (b[i + 2] << 8) | b[i + 3];
+    if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker))
+      return { h: (b[i + 5] << 8) | b[i + 6], w: (b[i + 7] << 8) | b[i + 8] };
+    i += 2 + len;
+  }
+  return null;
+}
+
 export async function buildPackPdf({ infoLines = [], files = [], maxPages = 300 } = {}) {
   const { PDFDocument } = pdfLib();
   const doc = await PDFDocument.create();
@@ -112,6 +130,11 @@ export async function buildPackPdf({ infoLines = [], files = [], maxPages = 300 
       } else if (isPng(bytes) || isJpg(bytes)) {
         if (total + 1 > maxPages) {
           skip('demasiadas páginas no pacote');
+          continue;
+        }
+        const dim = imageSize(bytes);
+        if (dim && dim.w * dim.h > MAX_IMAGE_PIXELS) {
+          skip('imagem demasiado grande (mais de 40 megapíxeis)');
           continue;
         }
         const img = isPng(bytes) ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);

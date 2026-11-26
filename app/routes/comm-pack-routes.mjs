@@ -5,7 +5,7 @@ import path from 'node:path';
 import { db, FILES_DIR, getRecord, listRecords, upsertRecord, audit } from '../db.mjs';
 import { safeName } from '../attachment-helpers.mjs';
 import { buildPackPdf } from '../comm-pack-pdf.mjs';
-import { buildMimeMessage, sendMail, smtpStatus } from '../smtp.mjs';
+import { buildMimeMessage, rfc5987, sendMail, smtpStatus } from '../smtp.mjs';
 import {
   DOC_KINDS,
   DOC_KIND_LABELS,
@@ -17,6 +17,8 @@ import {
 const MAX_INPUT_BYTES = 60 * 1024 * 1024;
 const MAX_ITEMS = 80;
 const MAX_PAGES = 300;
+// Muitos servidores de e-mail recusam mensagens acima de ~25 MB (o base64 soma um terço).
+const MAX_EMAIL_PDF_BYTES = 20 * 1024 * 1024;
 const CHANNELS = { pdf: 'pacote', email: 'smtp', eml: 'mailto' };
 const str = (v) => String(v ?? '').trim();
 
@@ -138,6 +140,8 @@ export async function handleCommPackRoutes(ctx, { req, res, p, method }) {
   if (channel === 'email') {
     if (!smtpStatus().configured) return bad(res, 400, 'smtp_not_configured');
     if (!str(worker.email)) return bad(res, 400, 'worker_email_required');
+    if (pdf.length >= MAX_EMAIL_PDF_BYTES)
+      return bad(res, 400, 'pack_too_large_for_email', { bytes: pdf.length });
     try {
       await sendMail({ to: worker.email, subject, text, attachments: [attachment] });
     } catch (e) {
@@ -182,7 +186,7 @@ export async function handleCommPackRoutes(ctx, { req, res, p, method }) {
     fallback = safe.replace(/[^\x20-\x7e]/g, '_');
   return send(res, 200, pdf, {
     'Content-Type': 'application/pdf',
-    'Content-Disposition': `attachment; filename="${fallback}"; filename*=UTF-8''${encodeURIComponent(fileName)}`,
+    'Content-Disposition': `attachment; filename="${fallback}"; filename*=UTF-8''${rfc5987(fileName)}`,
     'Cache-Control': 'no-store',
     'X-Pack-Info': info,
   });

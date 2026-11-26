@@ -20,6 +20,19 @@ assert.equal(docKindOf({ entity_type: 'travel', category: 'pass' }), 'pass');
 assert.equal(docKindOf({ entity_type: 'fair', category: 'Reserva / Viagem' }), 'boarding');
 assert.equal(docKindOf({ entity_type: 'fair', category: 'Alojamento' }), 'voucher');
 assert.equal(docKindOf({}), 'other');
+assert.equal(docKindOf({ entity_type: 'fair', category: 'constructor' }), 'other');
+// Faturas/contratos/propostas nunca passam por cartão/voucher (R7: preços só para quem estão marcados).
+for (const category of ['Fatura / Comprovativo', 'Contrato', 'Proposta / Orçamento', 'Qualquer outra'])
+  for (const entity_type of ['travel', 'accommodation'])
+    assert.equal(docKindOf({ entity_type, category }), 'other', category + ' em ' + entity_type);
+// Categorias que querem dizer «o documento da reserva»: mantêm o tipo do registo.
+assert.equal(docKindOf({ entity_type: 'travel', category: 'Documento' }), 'boarding');
+assert.equal(docKindOf({ entity_type: 'accommodation', category: 'Documento' }), 'voucher');
+assert.equal(docKindOf({ entity_type: 'travel', category: 'Reserva / Viagem' }), 'boarding');
+assert.equal(docKindOf({ entity_type: 'accommodation', category: 'Reserva / Viagem' }), 'voucher');
+assert.equal(docKindOf({ entity_type: 'accommodation', category: 'Alojamento' }), 'voucher');
+assert.equal(docKindOf({ entity_type: 'fair', category: 'Documento' }), 'other');
+assert.equal(docKindOf({ entity_type: 'travel', category: 'Outro' }), 'other');
 
 const fair = {
   id: 'f1',
@@ -69,6 +82,7 @@ const attachments = [
   att('boardShared', { entity_type: 'travel', entity_id: 't1' }),
   att('boardB', { entity_type: 'travel', entity_id: 't1', worker_id: 'B' }),
   att('boardC', { entity_type: 'travel', entity_id: 't2' }),
+  att('flightInvoice', { entity_type: 'travel', entity_id: 't1', category: 'Fatura / Comprovativo' }),
   att('hotel', { entity_type: 'accommodation', entity_id: 's1' }),
   att('plan', { entity_type: 'project', entity_id: 'p1', fair_id: 'f1', category: 'Planta' }),
   att('invoice', { entity_type: 'fair', entity_id: 'f1', fair_id: 'f1', category: 'Fatura / Comprovativo' }),
@@ -94,6 +108,10 @@ assert.ok(ids(b).includes('boardShared'));
 assert.ok(!ids(a).includes('boardB'));
 assert.ok(ids(b).includes('boardB'));
 assert.ok(!ids(a).includes('boardC'), 'voo de outra pessoa não entra');
+assert.ok(
+  !ids(a).includes('flightInvoice') && !ids(b).includes('flightInvoice'),
+  'fatura do voo para ninguém',
+);
 assert.ok(!ids(a).includes('archived'));
 // Hotel: A está num quarto; B não está no alojamento.
 assert.ok(ids(a).includes('hotel'));

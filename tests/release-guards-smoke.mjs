@@ -1,5 +1,6 @@
 // Proteções do release: o pacote só leva a aplicação, e o release.mjs recusa avançar com o git por guardar.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawnSync, execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
@@ -36,24 +37,43 @@ try {
     fail('O pacote leva node_modules além das dependências de execução');
   for (const name of RUNTIME_NODE_MODULES)
     if (!pkg.files.some((f) => f.path === name)) fail(`O pacote não leva ${name}`);
-  // O PDF do pacote por pessoa funciona só com o que vai no pacote (pdf-lib resolvido lá dentro).
+  // O pacote funciona sozinho: cópia fora do repositório (sem cair no node_modules de desenvolvimento).
+  // Lá, `pdf-lib` simples não resolve (só vai dist/pdf-lib.min.js); todos os módulos de app/ carregam
+  // (um import de 'pdf-lib' simples falharia aqui) e o PDF do pacote por pessoa é gerado.
   const payloadApp = path.join(work, 'payload', 'resources', 'app');
-  const pdfModule = path.join(payloadApp, 'app', 'comm-pack-pdf.mjs');
-  const { createRequire } = await import('node:module');
-  const resolved = createRequire(pdfModule).resolve('pdf-lib/dist/pdf-lib.min.js');
-  if (!resolved.startsWith(payloadApp + path.sep)) fail(`pdf-lib resolvido fora do pacote: ${resolved}`);
-  const isolated = node(
-    [
-      '--input-type=module',
-      '-e',
-      `const m = await import(${JSON.stringify(pathToFileURL(pdfModule).href)});` +
-        `const r = await m.buildPackPdf({ infoLines: ['Feira: Teste'], files: [] });` +
-        `if (!(r.pdf.length > 500)) process.exit(1); console.log('pdf ok');`,
-    ],
-    { cwd: payloadApp, env: { ...process.env, STAND_DATA_DIR: path.join(tmp, 'pdf-data') } },
-  );
-  if (isolated.status !== 0)
-    fail(`PDF não gerado a partir do pacote:\n${isolated.stdout}\n${isolated.stderr}`);
+  const isolatedApp = fs.mkdtempSync(path.join(os.tmpdir(), 'sl-payload-'));
+  try {
+    fs.cpSync(payloadApp, isolatedApp, { recursive: true });
+    const modules = fs
+      .readdirSync(path.join(isolatedApp, 'app'), { recursive: true })
+      .map((f) => String(f).replace(/\\/g, '/'))
+      // server.mjs e preflight.mjs são programas (arrancam/saem), não módulos.
+      .filter((f) => f.endsWith('.mjs') && !['server.mjs', 'preflight.mjs'].includes(f))
+      .map((f) => pathToFileURL(path.join(isolatedApp, 'app', f)).href);
+    const pdfModule = pathToFileURL(path.join(isolatedApp, 'app', 'comm-pack-pdf.mjs')).href;
+    const script =
+      `import { createRequire } from 'node:module';` +
+      `const req = createRequire(${JSON.stringify(pdfModule)});` +
+      `try { req.resolve('pdf-lib'); console.log('bare pdf-lib resolve'); process.exit(3); } catch {}` +
+      `for (const m of ${JSON.stringify(modules)}) await import(m);` +
+      `const r = await (await import(${JSON.stringify(pdfModule)})).buildPackPdf({ infoLines: ['Feira: Teste'], files: [] });` +
+      `if (!(r.pdf.length > 500)) process.exit(1); console.log('pdf ok'); process.exit(0);`;
+    const isolated = node(['--input-type=module', '-e', script], {
+      cwd: isolatedApp,
+      env: {
+        ...process.env,
+        STAND_DATA_DIR: path.join(isolatedApp, '.data'),
+        STAND_CONFIG_DIR: path.join(isolatedApp, '.data'),
+        STAND_BACKUP_DIR: path.join(isolatedApp, '.backups'),
+        STAND_UPDATE_DIR: path.join(isolatedApp, '.updates'),
+        STAND_LOGIN_FILE: path.join(isolatedApp, '.data', 'login.txt'),
+      },
+    });
+    if (isolated.status !== 0 || !isolated.stdout.includes('pdf ok'))
+      fail(`O pacote não funciona sozinho (${isolated.status}):\n${isolated.stdout}\n${isolated.stderr}`);
+  } finally {
+    fs.rmSync(isolatedApp, { recursive: true, force: true });
+  }
   const pkgBytes = fs.statSync(path.join(work, `StandLogistics_v${version}.slupdate`)).size;
   const { MAX_PACKAGE_BYTES } = await import('../app/update.mjs');
   if (pkgBytes > MAX_PACKAGE_BYTES * 0.8) fail(`Pacote perto do limite: ${pkgBytes} bytes`);
