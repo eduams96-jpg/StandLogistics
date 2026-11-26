@@ -227,7 +227,14 @@ export async function openRoundTripTravelModal(fid, ctx, { onlyWorkerIds, leg } 
     carDraft.syncDatesFromFlights({ checkin, checkout, outTime, retTime, dest });
   };
 
+  // Sítios já usados em viagens (pedidos uma vez por quadro) para sugerir em De/Para.
+  let placesCache;
+  const getPlaces = () =>
+    (placesCache ||= Promise.resolve(api('/travel/places'))
+      .then((r) => r?.places || [])
+      .catch(() => []));
   renderFlightCards(flightsHost, {
+    getPlaces,
     cards: cardsFromTravels(activeTravels),
     team: people,
     workers,

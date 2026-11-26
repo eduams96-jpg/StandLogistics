@@ -397,6 +397,7 @@ export function renderFlightCards(
     locked = new Set(),
     onChange = () => {},
     notify = () => {},
+    getPlaces = null,
   } = {},
 ) {
   const names = new Map([...workers, ...team].map((w) => [String(w.id), w.name]));
@@ -413,6 +414,7 @@ export function renderFlightCards(
     originals: new Map(cards.filter((c) => c.recordId).map((c) => [String(c.recordId), c])),
     onChange,
     notify,
+    getPlaces,
     active: {},
     cards: new Map(),
     // Equipa da feira e, no fim, quem está no voo sem estar na equipa (para não desaparecer ao gravar).
@@ -440,6 +442,10 @@ export function renderFlightCards(
   host.__fcBound = true;
   host.addEventListener('click', (e) => onClick(host, e));
   host.addEventListener('focusin', (e) => {
+    // Sugestões de «De»/«Para»: carregadas só quando alguém entra num destes campos.
+    const place = e.target.closest?.('[data-fc="origin"], [data-fc="destination"]');
+    if (place && state(host).getPlaces && !place.__placeSuggest)
+      import('./place-suggest.js').then((m) => m.attachPlaceSuggest(place, state(host).getPlaces));
     const el = e.target.closest('.fc-card');
     if (el) state(host).active[el.dataset.fcLeg] = el.dataset.fcCard;
   });

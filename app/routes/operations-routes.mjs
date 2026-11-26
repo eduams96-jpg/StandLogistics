@@ -2,7 +2,8 @@ import { clampDays } from '../../public/modules/today-importance.js';
 import { handleControlRoutes } from './control-routes.mjs';
 import { fairWorkspace, withFairStatus } from '../fair-workspace.mjs';
 import { awardFreightQuote } from '../freight-award.mjs';
-import { audit } from '../db.mjs';
+import { audit, listRecords } from '../db.mjs';
+import { travelPlaces } from '../travel-places.mjs';
 import { previewBulkImport, importBulk } from '../bulk-import.mjs';
 import { moneyOverview } from '../money-overview.mjs';
 import { areaOverview } from '../area-overview.mjs';
@@ -35,6 +36,10 @@ export async function handleOperationsRoutes(ctx, { req, res, url, p, method }) 
       if (error.message === 'invalid_freight_price') return bad(res, 400, error.message);
       throw error;
     }
+  }
+  if (p === '/api/travel/places' && method === 'GET') {
+    if (!auth(req, res)) return;
+    return jsonRes(res, 200, { ok: true, places: travelPlaces(listRecords('travel', { archived: 'all' })) });
   }
   if (p === '/api/operations/snapshot' && method === 'GET') return okRoute(req, res, operationalSnapshot);
   if (p === '/api/operations/today' && method === 'GET') {

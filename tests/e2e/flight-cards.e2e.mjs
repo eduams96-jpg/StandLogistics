@@ -430,3 +430,52 @@ await e2e(
     assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
   },
 );
+
+await e2e('Cartões de voo: De/Para sugerem aeroportos já usados', async ({ api, open }) => {
+  const { fair, people } = await setup(api, ['Ana Simões']);
+  const post = async (type, json) => (await api.call(`/records/${type}`, { method: 'POST', json })).item;
+  await post('travel', {
+    fairId: fair.id,
+    type: 'Voo Ida',
+    origin: 'Porto',
+    destination: 'Paris Orly',
+    workerIds: [people[0].id],
+  });
+  await post('travel', {
+    fairId: fair.id,
+    type: 'Voo Ida',
+    from: 'Porto',
+    to: 'Milão - Malpensa',
+    workerIds: [people[0].id],
+  });
+  const places = (await api.call('/travel/places')).places;
+  assert(places[0] === 'Porto', `Porto devia vir primeiro: ${JSON.stringify(places)}`);
+
+  const { page, consoleErrors } = await open();
+  const form = await openBoard(page, fair);
+  await form.getByRole('button', { name: '+ Voo de ida' }).click();
+  const c = card(form, 'out', 2);
+  const to = c.locator('[data-fc="destination"]');
+  await to.waitFor();
+  await to.focus();
+  assert((await to.inputValue()) === '', 'Focar não pode escrever no campo');
+  await to.pressSequentially('Po');
+  const list = page.locator('.place-suggest');
+  await list.waitFor();
+  assert((await list.getByRole('option').allInnerTexts()).includes('Porto'), 'Falta «Porto» nas sugestões');
+  assert((await to.inputValue()) === 'Po', 'Escrever não pode completar o texto sozinho');
+  // Teclado: ↓ + Enter escolhe; Esc fecha sem mudar o texto.
+  await to.press('ArrowDown');
+  await to.press('Enter');
+  assert((await to.inputValue()) === 'Porto', `Enter devia escolher «Porto»: ${await to.inputValue()}`);
+  await to.fill('Mil');
+  await list.waitFor();
+  await to.press('Escape');
+  await list.waitFor({ state: 'hidden' });
+  assert((await to.inputValue()) === 'Mil', 'Esc não pode mudar o texto');
+  // Clique escolhe.
+  await to.fill('Mil');
+  await list.getByRole('option', { name: 'Milão - Malpensa' }).click();
+  assert((await to.inputValue()) === 'Milão - Malpensa', 'Clique devia escolher a sugestão');
+  assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
+});

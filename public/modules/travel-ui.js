@@ -441,6 +441,18 @@ export function createTravelPage(ctx) {
         })
         .join('')}</div></label>
       <div class="modal-actions full"><button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Guardar</button></div></form>`);
+    // Origem/Destino sugerem sítios já usados (só mudam se a pessoa escolher uma sugestão).
+    let placesCache;
+    const getPlaces = () =>
+      (placesCache ||= Promise.resolve(api('/travel/places'))
+        .then((r) => r?.places || [])
+        .catch(() => []));
+    import('./place-suggest.js').then((m) => {
+      for (const sel of ['#tFrom', '#tTo']) {
+        const input = $(sel);
+        if (input) m.attachPlaceSuggest(input, getPlaces);
+      }
+    });
     const refillProjects = () => {
       $('#tProject').innerHTML = selectOptions(
         projects.filter((p) => String(p.fairId) === String($('#tFair').value)),
