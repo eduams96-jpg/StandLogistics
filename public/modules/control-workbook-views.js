@@ -186,14 +186,17 @@ export function renderPaymentsWallHtml(rows, today, { esc, euro, fmtDate, canEdi
   const overRows = rows.filter((r) => ctrlOverdue(r, today));
   const paidRows = rows.filter((r) => r.status === 'Pago');
   // Importância do vencimento (módulo do Hoje, carregado a pedido): só para o que ainda não foi pago.
+  // Só os pendentes contam (como o cartão «Vencido»); sem data fica à parte.
+  const isPending = (r) => r.status === 'Pendente';
   const impOf = (r) =>
-    importanceOf && r.status !== 'Pago' && ctrlDateOf(r)
+    importanceOf && isPending(r) && ctrlDateOf(r)
       ? importanceOf({ date: ctrlDateOf(r), state: '' }, today)
       : 'normal';
-  const bucket = (imp) => rows.filter((r) => r.status !== 'Pago' && impOf(r) === imp);
+  const bucket = (imp) => rows.filter((r) => isPending(r) && ctrlDateOf(r) && impOf(r) === imp);
   const lateRows = bucket('late');
   const soonRows = bucket('soon');
   const laterRows = bucket('normal');
+  const undatedRows = rows.filter((r) => isPending(r) && !ctrlDateOf(r));
 
   const body = rows
     .map((row) => {
@@ -234,8 +237,9 @@ export function renderPaymentsWallHtml(rows, today, { esc, euro, fmtDate, canEdi
   const stateTotals = importanceOf
     ? `<div class="ctrl-pay-states" id="controlPayStates">` +
       `<span class="ctrl-state-late">Vencidos <b>${lateRows.length}</b> · ${euro(sum(lateRows))}</span>` +
-      `<span class="ctrl-state-soon">Esta semana <b>${soonRows.length}</b> · ${euro(sum(soonRows))}</span>` +
+      `<span class="ctrl-state-soon">Próximos 3 dias <b>${soonRows.length}</b> · ${euro(sum(soonRows))}</span>` +
       `<span class="ctrl-state-later">Mais tarde <b>${laterRows.length}</b> · ${euro(sum(laterRows))}</span>` +
+      `<span class="ctrl-state-undated">Sem data <b>${undatedRows.length}</b> · ${euro(sum(undatedRows))}</span>` +
       `</div>`
     : '';
   return (

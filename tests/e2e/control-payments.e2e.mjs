@@ -12,6 +12,34 @@ e2e('Controlo: Pagamentos Pendentes mais claros e mapa sem afixação', async ({
   await pay('Serviço Atrasado', 100, isoInDays(-5));
   await pay('Serviço Próximo', 200, isoInDays(2));
   await pay('Serviço Distante', 400, isoInDays(40));
+  await pay('Serviço Sem Data', 50, '');
+  await api.call('/control/payments', {
+    method: 'POST',
+    json: {
+      fairId: fair.id,
+      service: 'Serviço Cancelado',
+      amount: 900,
+      dueDate: isoInDays(-9),
+      status: 'Cancelado',
+    },
+  });
+  await api.call('/records/worker', {
+    method: 'POST',
+    json: { id: 'w-ctrl', name: 'Ana Montadora', role: 'Montadora' },
+  });
+  await api.call('/records/travel', {
+    method: 'POST',
+    json: {
+      fairId: fair.id,
+      type: 'Voo Ida',
+      date: isoInDays(10),
+      time: '09:00',
+      flightNumber: 'TP824',
+      origin: 'OPO',
+      destination: 'MXP',
+      workerIds: ['w-ctrl'],
+    },
+  });
 
   const { page, context, consoleErrors } = await open();
   await goPage(page, 'control');
@@ -33,8 +61,10 @@ e2e('Controlo: Pagamentos Pendentes mais claros e mapa sem afixação', async ({
   await states.waitFor();
   const st = await states.innerText();
   assert(/Vencidos\s*1/.test(st), `Vencidos: ${st}`);
-  assert(/Esta semana\s*1/.test(st), `Esta semana: ${st}`);
+  assert(/Próximos 3 dias\s*1/.test(st), `Próximos 3 dias: ${st}`);
   assert(/Mais tarde\s*1/.test(st), `Mais tarde: ${st}`);
+  assert(/Sem data\s*1/.test(st), `Sem data: ${st}`);
+  assert(/Vencidos\s*1 · 100,00/.test(st), `Cancelado contado como vencido: ${st}`);
   const cls = (name) =>
     page
       .locator('#controlTableHost tr', { hasText: name })
@@ -60,5 +90,12 @@ e2e('Controlo: Pagamentos Pendentes mais claros e mapa sem afixação', async ({
 
   // Agenda mantém o cabeçalho de afixação.
   await page.locator('[data-ctrl-tab="agenda"]').click();
+  await page.locator('#controlTableHost').getByText('Ana Montadora').first().waitFor();
+  const popup2Promise = context.waitForEvent('page');
+  await page.locator('#controlPrintBtn').click();
+  const popup2 = await popup2Promise;
+  await popup2.locator('.wall-head').waitFor();
+  assert((await popup2.content()).includes('MAPA PARA AFIXAÇÃO'), 'Agenda sem cabeçalho de afixação');
+  await popup2.close();
   assert(consoleErrors.length === 0, `Erros na consola: ${consoleErrors.join(' | ')}`);
 });

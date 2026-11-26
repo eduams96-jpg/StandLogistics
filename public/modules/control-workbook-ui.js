@@ -247,7 +247,7 @@ export function createControlWorkbookPage(ctx) {
         ? `<label class="ctrl-check"><input type="checkbox" id="controlOnlyPending" ${
             state.onlyPending ? 'checked' : ''
           }> Só pendentes</label>` +
-          `<label class="ctrl-check" ><input type="checkbox" id="controlAppPayments" aria-describedby="controlAppPaymentsHelp" ${
+          `<label class="ctrl-check" title="Faturas e adjudicações registadas nas Feiras"><input type="checkbox" id="controlAppPayments" aria-describedby="controlAppPaymentsHelp" ${
             state.appPayments ? 'checked' : ''
           }> Mostrar também faturas e adjudicações da app</label>`
         : '';
