@@ -4,6 +4,7 @@ const { spawn, execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
+const { renderHtmlToPdf } = require('./pdf-export.cjs');
 const net = require('node:net');
 
 const PRODUCT = 'Stand Logistics';
@@ -499,37 +500,20 @@ ipcMain.handle('desktop:save-pdf', async (_e, html, suggestedName) => {
       .replace(/\.pdf$/i, '')
       .replace(/[<>:"/\\|?*\x00-\x1f]/g, '_')
       .slice(0, 120) || 'Mapa';
-  const win = new BrowserWindow({
-    show: false,
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, javascript: false },
-  });
-  let tmpDir = '';
-  try {
-    const dir = fs.mkdtempSync(path.join(app.getPath('temp'), 'stand-logistics-pdf-'));
-    tmpDir = dir;
-    const file = path.join(dir, 'mapa.html');
-    fs.writeFileSync(file, html, 'utf8');
-    await win.loadFile(file);
-    const pdf = await win.webContents.printToPDF({
-      printBackground: true,
-      pageSize: 'A4',
-      landscape: true,
-      preferCSSPageSize: true,
-    });
-    const owner = mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined;
-    const target = await dialog.showSaveDialog(owner, {
-      title: 'Guardar PDF',
-      defaultPath: path.join(app.getPath('documents'), `${base}.pdf`),
-      filters: [{ name: 'PDF', extensions: ['pdf'] }],
-    });
-    if (target.canceled || !target.filePath) return { ok: false, canceled: true };
-    fs.writeFileSync(target.filePath, pdf);
-    shell.showItemInFolder(target.filePath);
-    return { ok: true, path: target.filePath };
-  } finally {
-    if (!win.isDestroyed()) win.destroy();
-    if (tmpDir) fs.rmSync(tmpDir, { recursive: true, force: true });
-  }
+  const pdf = await renderHtmlToPdf(html, { BrowserWindow, tempRoot: app.getPath('temp') });
+  const saveOpts = {
+    title: 'Guardar PDF',
+    defaultPath: path.join(app.getPath('documents'), `${base}.pdf`),
+    filters: [{ name: 'PDF', extensions: ['pdf'] }],
+  };
+  const target =
+    mainWindow && !mainWindow.isDestroyed()
+      ? await dialog.showSaveDialog(mainWindow, saveOpts)
+      : await dialog.showSaveDialog(saveOpts);
+  if (target.canceled || !target.filePath) return { ok: false, canceled: true };
+  fs.writeFileSync(target.filePath, pdf);
+  shell.showItemInFolder(target.filePath);
+  return { ok: true, path: target.filePath };
 });
 // Abre um anexo no programa predefinido do Windows (PDF, imagem, DWG…): só aceita URLs de download do próprio servidor local.
 ipcMain.handle(

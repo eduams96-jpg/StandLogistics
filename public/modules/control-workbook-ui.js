@@ -115,11 +115,20 @@ export function createControlWorkbookPage(ctx) {
   async function saveWallPdf(rows) {
     const opts = wallOpts(rows);
     const name = `${opts.tabLabel} ${opts.printedAt.replace(/\//g, '-')}.pdf`;
+    const btn = $('#controlSavePdfBtn');
+    if (btn) btn.disabled = true;
     try {
       const res = await window.standDesktop.savePdf(buildControlWallPage(opts), name);
       if (res?.ok) toast('PDF guardado.');
     } catch (err) {
-      toast(`Não foi possível guardar o PDF: ${err?.message || err}`);
+      const msg = String(err?.message || err).replace(
+        /^Error invoking remote method '[^']*': (Error: )?/,
+        '',
+      );
+      toast(`Não foi possível guardar o PDF: ${msg}`);
+    } finally {
+      const again = $('#controlSavePdfBtn');
+      if (again) again.disabled = !rows.length;
     }
   }
 
