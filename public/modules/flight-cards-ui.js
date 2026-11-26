@@ -443,7 +443,7 @@ export function renderFlightCards(
   host.addEventListener('click', (e) => onClick(host, e));
   host.addEventListener('focusin', (e) => {
     // Sugestões de «De»/«Para»: carregadas só quando alguém entra num destes campos.
-    const place = e.target.closest?.('[data-fc="origin"], [data-fc="destination"]');
+    const place = e.target.closest?.('[data-fc="origin"], [data-fc="destination"], [data-fc="via"]');
     if (place && state(host).getPlaces && !place.__placeSuggest)
       import('./place-suggest.js').then((m) => m.attachPlaceSuggest(place, state(host).getPlaces));
     const el = e.target.closest('.fc-card');

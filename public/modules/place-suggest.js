@@ -46,6 +46,7 @@ export function attachPlaceSuggest(input, getPlaces) {
   const close = () => {
     list.hidden = true;
     list.remove();
+    window.removeEventListener('resize', close);
     items = [];
     active = -1;
     input.setAttribute('aria-expanded', 'false');
@@ -84,6 +85,7 @@ export function attachPlaceSuggest(input, getPlaces) {
     active = -1;
     place();
     document.body.appendChild(list);
+    window.addEventListener('resize', close);
     list.hidden = false;
     input.setAttribute('aria-expanded', 'true');
     mark();
@@ -145,12 +147,10 @@ export function attachPlaceSuggest(input, getPlaces) {
     token++;
     close();
   });
-  window.addEventListener('resize', close);
   const api = {
     close,
     destroy() {
       close();
-      window.removeEventListener('resize', close);
       delete input.__placeSuggest;
     },
   };

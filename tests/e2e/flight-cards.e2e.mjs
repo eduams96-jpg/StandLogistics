@@ -452,6 +452,7 @@ await e2e('Cartões de voo: De/Para sugerem aeroportos já usados', async ({ api
   assert(places[0] === 'Porto', `Porto devia vir primeiro: ${JSON.stringify(places)}`);
 
   const { page, consoleErrors } = await open();
+  page.on('dialog', (d) => d.accept());
   const form = await openBoard(page, fair);
   await form.getByRole('button', { name: '+ Voo de ida' }).click();
   const c = card(form, 'out', 2);
@@ -477,5 +478,35 @@ await e2e('Cartões de voo: De/Para sugerem aeroportos já usados', async ({ api
   await to.fill('Mil');
   await list.getByRole('option', { name: 'Milão - Malpensa' }).click();
   assert((await to.inputValue()) === 'Milão - Malpensa', 'Clique devia escolher a sugestão');
+  // Aeroporto da escala também sugere.
+  await c.locator('[data-fc-stop-toggle]').click();
+  const via = c.locator('[data-fc="via"]');
+  await via.focus();
+  await via.evaluate(
+    (el) =>
+      new Promise((ok) => {
+        const t = () => (el.__placeSuggest ? ok() : setTimeout(t, 20));
+        t();
+      }),
+  );
+  await via.pressSequentially('Mil');
+  await list.getByRole('option', { name: 'Milão - Malpensa' }).waitFor();
+  await via.press('Escape');
+  assert((await via.inputValue()) === 'Mil', 'Esc na escala não pode mudar o texto');
+  await via.fill('');
+  // Formulário de uma viagem (Origem).
+  await page.locator('#modal [data-close]').first().click();
+  await page
+    .locator('#modal')
+    .waitFor({ state: 'detached' })
+    .catch(() => {});
+  await goPage(page, 'travel');
+  await page.locator('[data-travel-view="list"]').click();
+  await page.locator('[data-travel-edit]').first().click();
+  const from = page.locator('#tFrom');
+  await from.fill('');
+  await from.pressSequentially('Po');
+  await list.getByRole('option', { name: 'Porto' }).click();
+  assert((await from.inputValue()) === 'Porto', 'Origem devia aceitar a sugestão');
   assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
 });
