@@ -23,14 +23,20 @@ export function planForFair(fairId) {
   });
 }
 
-export async function deleteFairCascade(fairId, userId = null) {
+// `afterBackup` (opcional) corre entre o backup e a mutação; serve para testar a revalidação.
+export async function deleteFairCascade(fairId, userId = null, { afterBackup = null } = {}) {
   const plan = planForFair(fairId);
   if (!plan) return { ok: false, reason: 'not_found', invoiced: [] };
   if (plan.blocked) return { ok: false, reason: plan.reason, invoiced: plan.invoiced };
   await backupNow('before_fair_delete');
-  const deleted = atomicMutation(() => {
+  if (afterBackup) await afterBackup();
+  const result = atomicMutation(() => {
+    // Durante o backup podem ter entrado pedidos (fatura nova, feira reaberta): recalcula o plano.
+    const fresh = planForFair(fairId);
+    if (!fresh) return { ok: false, reason: 'not_found', invoiced: [] };
+    if (fresh.blocked) return { ok: false, reason: fresh.reason, invoiced: fresh.invoiced };
     let n = 0;
-    for (const d of plan.deletes) {
+    for (const d of fresh.deletes) {
       if (!getRecord(d.type, d.id)) continue; // já saiu com um custo ligado
       if (LINK_TYPES_BY_RECORD[d.type]) deleteWithLinkedCosts(d.type, d.id, userId);
       else deleteRecord(d.type, d.id, userId);
@@ -43,7 +49,7 @@ export async function deleteFairCascade(fairId, userId = null) {
       db.prepare('UPDATE attachments SET archived=1 WHERE id=?').run(a.id);
       audit(userId, 'attachment', a.id, 'archive', null, { reason: 'fair_deleted', id: String(fairId) });
     }
-    return n;
+    return { ok: true, deleted: n };
   }, 'delete_fair');
-  return { ok: true, deleted };
+  return result;
 }

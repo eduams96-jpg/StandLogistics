@@ -35,6 +35,33 @@ import { planFairDeletion } from '../public/modules/fair-delete-plan.js';
   assert.equal(inv.invoiced.length, 1);
 }
 
+// Parte 1b: a revalidação dentro da mutação recusa se entrar uma fatura durante o backup.
+{
+  const t = path.join(import.meta.dirname, '.tmp-v093-fair-delete-unit');
+  fs.rmSync(t, { recursive: true, force: true });
+  fs.mkdirSync(t, { recursive: true });
+  process.env.STAND_DATA_DIR = path.join(t, 'data');
+  process.env.STAND_BACKUP_DIR = path.join(t, 'backups');
+  process.env.STAND_DISABLE_EXTERNAL_BACKUP = '1';
+  const dbm = await import('../app/db.mjs');
+  const { deleteFairCascade } = await import('../app/fair-delete.mjs');
+  dbm.upsertRecord('fair', { id: 'u1', name: 'U', state: 'Concluída' });
+  dbm.upsertRecord('task', { id: 'ut', fairId: 'u1' });
+  const r = await deleteFairCascade('u1', null, {
+    afterBackup: () => dbm.upsertRecord('invoice', { id: 'ui', fairId: 'u1', number: 'FT 9' }),
+  });
+  assert.equal(r.ok, false);
+  assert.equal(r.reason, 'invoiced');
+  assert.ok(dbm.getRecord('task', 'ut'));
+  assert.ok(dbm.getRecord('fair', 'u1'));
+  const r2 = await deleteFairCascade('u1', null, {
+    afterBackup: () => dbm.upsertRecord('fair', { id: 'u1', name: 'U', state: 'Em curso' }),
+  });
+  assert.equal(r2.reason, 'invoiced');
+  dbm.db.close?.();
+  fs.rmSync(t, { recursive: true, force: true });
+}
+
 // Parte 2: servidor de teste.
 const root = path.resolve(import.meta.dirname, '..'),
   tmp = path.join(root, 'tests', '.tmp-v093-fair-delete'),

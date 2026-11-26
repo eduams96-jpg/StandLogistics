@@ -5,7 +5,7 @@ import { askText } from './ask-dialog.js';
 export async function deleteFairFlow(fair, { api, toast }) {
   const name = String(fair?.name || '').trim();
   const typed = await askText(
-    `Eliminar a feira «${name}» e todos os registos dela (viagens, tarefas, custos, anexos, arquivo)?\n` +
+    `Eliminar a feira «${name}» e todos os registos dela (viagens, tarefas, custos, arquivo)? Os anexos da feira também deixam de aparecer nas listas.\n` +
       'É feito um backup antes. Para confirmar, escreva o nome da feira.',
   );
   if (typed === null) return false;
