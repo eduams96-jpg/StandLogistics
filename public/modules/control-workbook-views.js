@@ -179,12 +179,21 @@ export function renderAgendaWallHtml(rows, { esc, fmtDate }) {
   return legendHtml + groupsHtml;
 }
 
-export function renderPaymentsWallHtml(rows, today, { esc, euro, fmtDate, canEdit }) {
+export function renderPaymentsWallHtml(rows, today, { esc, euro, fmtDate, canEdit, importanceOf }) {
   const sum = (list) => list.reduce((s, r) => s + (Number(r.amount) || 0), 0);
   const totAll = sum(rows);
   const pendRows = rows.filter((r) => r.status === 'Pendente' || !r.status || r.status === 'Por confirmar');
   const overRows = rows.filter((r) => ctrlOverdue(r, today));
   const paidRows = rows.filter((r) => r.status === 'Pago');
+  // Importância do vencimento (módulo do Hoje, carregado a pedido): só para o que ainda não foi pago.
+  const impOf = (r) =>
+    importanceOf && r.status !== 'Pago' && ctrlDateOf(r)
+      ? importanceOf({ date: ctrlDateOf(r), state: '' }, today)
+      : 'normal';
+  const bucket = (imp) => rows.filter((r) => r.status !== 'Pago' && impOf(r) === imp);
+  const lateRows = bucket('late');
+  const soonRows = bucket('soon');
+  const laterRows = bucket('normal');
 
   const body = rows
     .map((row) => {
@@ -214,7 +223,7 @@ export function renderPaymentsWallHtml(rows, today, { esc, euro, fmtDate, canEdi
         `<td><b>🌍 ${esc(row.fairName || '—')}</b></td>` +
         `<td><b class="ctrl-subject-name">${esc(ctrlSummary(row))}</b></td>` +
         `<td class="ctrl-amount-col"><b>${esc(String(ctrlMoney(row, euro)))}</b></td>` +
-        `<td class="ctrl-date-col"><b>${fmtDate(ctrlDateOf(row)) || '—'}</b></td>` +
+        `<td class="ctrl-date-col"><b class="ctrl-due imp-${impOf(row)}">${fmtDate(ctrlDateOf(row)) || '—'}</b></td>` +
         `<td class="ctrl-pay-text">${esc(row.paymentDetails || '')}</td>` +
         `<td class="ctrl-pay-text">${esc(row.notes || '')}</td>` +
         `<td><div class="ctrl-pay-cell">${statusEl}${badge}</div></td>${actions}</tr>`
@@ -222,7 +231,15 @@ export function renderPaymentsWallHtml(rows, today, { esc, euro, fmtDate, canEdi
     })
     .join('');
 
+  const stateTotals = importanceOf
+    ? `<div class="ctrl-pay-states" id="controlPayStates">` +
+      `<span class="ctrl-state-late">Vencidos <b>${lateRows.length}</b> · ${euro(sum(lateRows))}</span>` +
+      `<span class="ctrl-state-soon">Esta semana <b>${soonRows.length}</b> · ${euro(sum(soonRows))}</span>` +
+      `<span class="ctrl-state-later">Mais tarde <b>${laterRows.length}</b> · ${euro(sum(laterRows))}</span>` +
+      `</div>`
+    : '';
   return (
+    stateTotals +
     `<div class="ctrl-pay-summary">` +
     `<div><span>Total em Mapa</span><b>${euro(totAll)}</b></div>` +
     `<div class="warn"><span>Por liquidar (${pendRows.length})</span><b>${euro(sum(pendRows))}</b></div>` +
@@ -241,10 +258,11 @@ export function renderPaymentsWallHtml(rows, today, { esc, euro, fmtDate, canEdi
 }
 
 export function renderMainTableHtml(state, rows, today, { esc, euro, fmtDate, canEdit }) {
+  const importanceOf = state.importanceOf || null;
   if (!rows.length) return '';
   if (state.active === 'quotes') return renderQuotesHtml(rows, { esc, euro });
   if (state.active === 'payments')
-    return renderPaymentsWallHtml(rows, today, { esc, euro, fmtDate, canEdit });
+    return renderPaymentsWallHtml(rows, today, { esc, euro, fmtDate, canEdit, importanceOf });
   return renderAgendaWallHtml(rows, { esc, fmtDate });
 }
 
@@ -270,6 +288,17 @@ export function openControlWallPrint({
   // Texto para content: do CSS (rodapé de página): sem aspas, barras nem '<' que fechem o <style>.
   const cssText = (v) => String(v ?? '').replace(/[\\"<>\n\r]/g, ' ');
   const fairSub = state.fair ? ` · Feira: ${esc(state.fair)}` : ' · Todas as Feiras';
+  // Pagamentos Pendentes não é para afixação: cabeçalho compacto, sem «Stand Logistics · Todas as Feiras».
+  const isPayments = state.active === 'payments';
+  const count = __pl(rows.length, 'registo', 'registos');
+  const headHtml = isPayments
+    ? `<div class="wall-head wall-head-compact"><div><h1>💳 Pagamentos pendentes · ${printedAt}</h1>` +
+      `<p>${state.fair ? `Feira: ${esc(state.fair)} · ` : ''}${count}</p></div></div>`
+    : `<div class="wall-head">
+      <div><h1>📋 ${esc(tabLabel || 'Controlo Operacional')}</h1><p>Stand Logistics${fairSub} · ${count}</p></div>
+      <div class="wall-meta"><b>MAPA PARA AFIXAÇÃO</b><br>Impresso em <b>${printedAt}</b></div>
+    </div>`;
+  const barTitle = isPayments ? esc(tabLabel) : `Mapa de Afixação · ${esc(tabLabel)}`;
   w.document.open();
   w.document.write(`<!doctype html><html lang="pt"><head><meta charset="utf-8">
     <title>Mapa de Controlo · ${esc(tabLabel)}</title>
@@ -312,6 +341,11 @@ export function openControlWallPrint({
       .ctrl-pay-summary>div{border:1px solid #cbd5e1;border-radius:8px;padding:8px 12px;background:#f8fafc}
       .ctrl-pay-summary span{display:block;font-size:10px;text-transform:uppercase;color:#64748b;font-weight:700}
       .ctrl-pay-summary b{font-size:15px}
+      .wall-head-compact{padding-bottom:6px;margin-bottom:10px;border-bottom-width:2px}
+      .wall-head-compact h1{font-size:18px}
+      .ctrl-pay-states{display:flex;gap:16px;margin:0 0 10px;font-size:12px;font-weight:700}
+      .ctrl-pay-states b{font-size:13px}
+      .ctrl-due.imp-late{color:#be123c}.ctrl-due.imp-soon{color:#b45309}
       .ctrl-overdue{background:#ffe4e6;color:#be123c;padding:2px 6px;border-radius:999px;font-size:10px;font-weight:800;margin-left:6px}
       .wall-footer{
         position:fixed;left:26px;right:26px;bottom:10px;padding-top:6px;border-top:1px solid #94a3b8;
@@ -325,11 +359,8 @@ export function openControlWallPrint({
           @bottom-right{content:"Página " counter(page) " de " counter(pages);font:700 9px 'Segoe UI',Arial,sans-serif;color:#334155}}
       }
     </style></head><body>
-    <div class="no-print"><b>🗺️ Mapa de Afixação · ${esc(tabLabel)}</b><button type="button" id="pBtn">🖨️ Imprimir / Guardar PDF</button></div>
-    <div class="wall-head">
-      <div><h1>📋 ${esc(tabLabel || 'Controlo Operacional')}</h1><p>Stand Logistics${fairSub} · ${__pl(rows.length, 'registo', 'registos')}</p></div>
-      <div class="wall-meta"><b>MAPA PARA AFIXAÇÃO</b><br>Impresso em <b>${printedAt}</b></div>
-    </div>
+    <div class="no-print"><b>🗺️ ${barTitle}</b><button type="button" id="pBtn">🖨️ Imprimir / Guardar PDF</button></div>
+    ${headHtml}
     ${contentHtml}
     <footer class="wall-footer">
       <span>Stand Logistics · Mapa Operacional (${esc(tabLabel)})</span>

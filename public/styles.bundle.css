@@ -6856,6 +6856,37 @@ header h2 {
   flex: 0 0 auto;
 }
 
+.ctrl-help {
+  margin: 4px 2px 10px;
+  font-size: 12px;
+  color: #475569;
+}
+.ctrl-pay-states {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.ctrl-pay-states > span {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #334155;
+}
+.ctrl-pay-states .ctrl-state-late { background: #ffe4e6; color: #be123c; }
+.ctrl-pay-states .ctrl-state-soon { background: #fef3c7; color: #b45309; }
+.ctrl-due.imp-late { color: #be123c; }
+.ctrl-due.imp-soon { color: #b45309; }
+body.theme-dark .ctrl-help { color: #94a3b8; }
+body.theme-dark .ctrl-pay-states > span { background: #1e293b; color: #cbd5e1; }
+body.theme-dark .ctrl-pay-states .ctrl-state-late { background: #4c0519; color: #fda4af; }
+body.theme-dark .ctrl-pay-states .ctrl-state-soon { background: #451a03; color: #fcd34d; }
+body.theme-dark .ctrl-due.imp-late { color: #fda4af; }
+body.theme-dark .ctrl-due.imp-soon { color: #fcd34d; }
+
 /* source: /styles/theme-dark.css */
 /* Modo escuro da aplicação (body.theme-dark) */
 body.theme-dark {

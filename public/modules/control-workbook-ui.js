@@ -52,7 +52,15 @@ export function createControlWorkbookPage(ctx) {
     fair: '',
     onlyPending: false,
     kind: '',
+    importanceOf: null,
   };
+  // Cores e totais de vencimento (módulo do Hoje) carregam a pedido, fora do arranque.
+  import('./today-importance.js')
+    .then((m) => {
+      state.importanceOf = m.importanceOf;
+      if (state.data && state.active === 'payments' && $('#controlTableHost')) paintTableOnly();
+    })
+    .catch(() => {});
 
   function fairNames() {
     const list = state.data?.[state.active] || [];
@@ -239,9 +247,9 @@ export function createControlWorkbookPage(ctx) {
         ? `<label class="ctrl-check"><input type="checkbox" id="controlOnlyPending" ${
             state.onlyPending ? 'checked' : ''
           }> Só pendentes</label>` +
-          `<label class="ctrl-check" title="Faturas e adjudicações registadas nas Feiras"><input type="checkbox" id="controlAppPayments" ${
+          `<label class="ctrl-check" ><input type="checkbox" id="controlAppPayments" aria-describedby="controlAppPaymentsHelp" ${
             state.appPayments ? 'checked' : ''
-          }> Incluir faturas/adjudicações da app</label>`
+          }> Mostrar também faturas e adjudicações da app</label>`
         : '';
 
     const emptyHtml =
@@ -283,6 +291,9 @@ export function createControlWorkbookPage(ctx) {
       `<span class="ctrl-count">${__pl(rows.length, 'registo', 'registos')}</span>` +
       `${state.active === 'payments' && overdueCount ? `<strong class="ctrl-overdue-count">${__pl(overdueCount, 'vencido', 'vencidos')}</strong>` : ''}` +
       `</div></div>` +
+      (state.active === 'payments'
+        ? `<p class="ctrl-help" id="controlAppPaymentsHelp">Junta à lista os pagamentos que a app já conhece (faturas por pagar e adjudicações sem fatura), além dos que escreves à mão.</p>`
+        : '') +
       `<div id="controlTableHost">${renderMainTableHtml(state, rows, today, { esc, euro, fmtDate, canEdit })}${emptyHtml}</div>` +
       `<footer class="ctrl-print-footer"><span>📋 Stand Logistics · Mapa de Controlo (${esc(
         TABS[state.active]?.label || '',
