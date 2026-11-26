@@ -1,18 +1,14 @@
-// Bloco "Por feira" no topo das Viagens: pessoas e faltas de viagem/alojamento por feira ativa.
-import { renderAreaBlock, countCell, dayMonth } from './block.js';
+// Avisos de viagem/alojamento por feira (GET /api/areas/overview), mostrados no cabeçalho de cada grupo das Viagens.
+import { dayMonth } from './block.js';
 
-const COLS = [
-  ['pessoas', 'Pessoas'],
-  ['semIda', 'Sem ida'],
-  ['semVolta', 'Sem volta'],
-  ['semAlojamento', 'Sem alojamento'],
-  ['semQuarto', 'Sem quarto'],
+const WARNINGS = [
+  ['semIda', 'sem ida', 'bad'],
+  ['semVolta', 'sem volta', 'bad'],
+  ['semAlojamento', 'sem alojamento', 'warn'],
+  ['semQuarto', 'sem quarto', 'warn'],
 ];
 
-const TARGETS = {
-  fair: { fase: 'preparar' },
-  team: { fase: 'preparar', seccao: 'fairSecTeam' },
-};
+const TEAM_TARGET = { fase: 'preparar', seccao: 'fairSecTeam' };
 
 // 10–20/03 no mesmo mês; 28/02–03/03 entre meses.
 export function datesText(start, end) {
@@ -22,31 +18,12 @@ export function datesText(start, end) {
   return `${dayMonth(start)}–${dayMonth(end)}`;
 }
 
-function row(f, esc) {
-  const p = f.people || {};
-  return (
-    `<tr data-area-fair="${esc(f.id)}">` +
-    `<td data-col="fair"><button type="button" class="area-overview-link" data-area-go="fair">${esc(f.name)}</button></td>` +
-    `<td data-col="datas">${esc(datesText(f.start, f.end))}</td>` +
-    COLS.map(([k]) => countCell(k, p[k], 'team')).join('') +
-    '</tr>'
-  );
+// Linha de /api/areas/overview → avisos do cabeçalho do grupo (só os que têm pessoas em falta).
+export function fairGroupBadges(fairOverviewRow) {
+  const p = fairOverviewRow?.people || {};
+  return WARNINGS.filter(([k]) => Number(p[k]) > 0).map(([k, text, tone]) => ({
+    label: `${Number(p[k])} ${text}`,
+    tone,
+    target: TEAM_TARGET,
+  }));
 }
-
-export function renderTravelOverview(host, ctx, { selectedFairId } = {}) {
-  const head = `<th>Feira</th><th>Datas</th>${COLS.map(([, label]) => `<th class="num">${label}</th>`).join('')}`;
-  return renderAreaBlock(host, ctx, {
-    area: 'travel',
-    selectId: 'travelFair',
-    selectedFairId,
-    head,
-    row,
-    targets: TARGETS,
-  });
-}
-
-// Topo da página Viagens (movido do travel-ui.js), com o lugar do bloco "Por feira".
-export const travelHead = (canEdit) =>
-  '<div class="page-head"><div><h3>Viagens</h3><p>Voos, rent-a-car e estado individual por trabalhador.</p></div>' +
-  `${canEdit ? '<button class="btn primary" id="newTravel">+ Viagem</button>' : ''}</div>` +
-  '<div id="areaOverviewHost"></div>';

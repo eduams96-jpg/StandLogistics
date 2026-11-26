@@ -4,7 +4,8 @@ import { normalizeSearch, withSearch } from './search-index.js';
 import { syncEntityAdjudicationCost } from './money/adjudication.js';
 import { BAGGAGE_OPTIONS } from './travel-leg-groups.js';
 import { confirmDelete } from './delete-confirm.js';
-import { renderTravelOverview, travelHead } from './area-overview/travel-block.js';
+import { fairGroupBadges, datesText } from './area-overview/travel-block.js';
+import { groupHeadHtml, handleGroupClick } from './area-overview/group-head.js';
 import { __pl } from './fair-page/pl.js';
 export function createTravelPage(ctx) {
   const {
@@ -30,6 +31,7 @@ export function createTravelPage(ctx) {
     getUser,
     getCurrent,
   } = ctx;
+  let closeMoreMenu = null;
   async function renderTravel(scope = null) {
     const opt = scope?.signal ? { signal: scope.signal } : {},
       [
@@ -37,11 +39,14 @@ export function createTravelPage(ctx) {
         { loadTableState, tableToolsHtml, bindTableTools, sortRows },
         { TRAVEL_COLUMNS, travelTable },
         workspace,
+        overview,
       ] = await Promise.all([
         loadUiModule('bulkTable'),
         loadUiModule('tableTools'),
         loadUiModule('logisticsTables'),
         api('/ui/workspace/travel', opt),
+        // Avisos por feira dos cabeçalhos de grupo; sem eles a lista continua a funcionar.
+        Promise.resolve(api('/areas/overview', opt)).catch(() => ({ fairs: [] })),
       ]);
     if (scope && !scope.active()) return;
     const { travel: ts = [], fairs: fs = [], workers: ws = [], projects: ps = [] } = workspace,
@@ -70,50 +75,38 @@ export function createTravelPage(ctx) {
     const carCount = ts.filter((t) =>
       /carro|rent|carrinha|viatura|aluguer/i.test(String(t.type || '')),
     ).length;
-    const fairsCount = new Set(ts.map((t) => String(t.fairId || '')).filter(Boolean)).size;
-    $('#view').innerHTML = `${travelHead(canEdit)}
-      <div class="kpis kpis4 fairs-kpis travel-kpis" id="travelKpis">
-        <button type="button" class="kpi fairs-kpi-btn travel-kpi-all" data-travel-kpi="">
-          <span>Total de viagens</span><b>${ts.length}</b>
-          <small>✈️ ${idaCount} ida · 🛬 ${voltaCount} volta · 🚗 ${carCount} viatura</small>
-        </button>
-        <button type="button" class="kpi fairs-kpi-btn travel-kpi-pending" data-travel-kpi="Por tratar">
-          <span>Por tratar</span><b class="${pendingCount ? 'bad' : ''}">${pendingCount}</b>
-          <small>Reservas / emissões em aberto</small>
-        </button>
-        <button type="button" class="kpi fairs-kpi-btn travel-kpi-done" data-travel-kpi="__done__">
-          <span>Confirmadas / Emitidas</span><b class="good">${doneCount}</b>
-          <small>Prontas para operação</small>
-        </button>
-        <div class="kpi fairs-kpi-btn travel-kpi-fairs">
-          <span>Feiras abrangidas</span><b>${fairsCount}</b><small>Operações com deslocações</small>
-        </div>
-      </div>
-      <div class="travel-type-legend">
-        <button type="button" class="travel-chip-filter tone-all" data-travel-type-chip="">Todas</button>
-        <button type="button" class="travel-chip-filter tone-ida" data-travel-type-chip="ida">✈️ Voo Ida (${idaCount})</button>
-        <button type="button" class="travel-chip-filter tone-volta" data-travel-type-chip="volta">🛬 Voo Volta (${voltaCount})</button>
-        <button type="button" class="travel-chip-filter tone-car" data-travel-type-chip="car">🚗 Aluguer de Carro (${carCount})</button>
-        <span class="travel-view-switch" role="group" aria-label="Vista"><button type="button" data-travel-view="list">📋 Lista</button><button
-          type="button" data-travel-view="people" title="Por feira: Ida, Volta e Hotel de cada pessoa">👥 Por pessoa</button></span>
-      </div>
+    const overviewFairs = (overview?.fairs || []).map((f) => ({ ...f, id: String(f.id) })),
+      overviewById = new Map(overviewFairs.map((f) => [f.id, f])),
+      overviewOrder = new Map(overviewFairs.map((f, i) => [f.id, i]));
+    $('#view').innerHTML = `<div class="page-head travel-head"><div><h3>Viagens</h3>
+        <p class="travel-summary" id="travelSummary">${__pl(ts.length, 'viagem', 'viagens')} · <button
+          type="button" class="travel-summary-btn" data-travel-kpi="Por tratar">${pendingCount} por tratar</button> · <button
+          type="button" class="travel-summary-btn" data-travel-kpi="__done__">${__pl(doneCount, 'confirmada', 'confirmadas')}</button></p></div>
+        <div class="actions">${canEdit ? '<button class="btn primary" id="newTravel">+ Viagem</button>' : ''}<details
+          class="travel-more" id="travelMore"><summary class="btn" aria-label="Mais ações" title="Mais ações">⋯</summary><div
+          class="travel-more-pop" id="travelTableTools"></div></details></div></div>
       <div class="toolbar travel-toolbar"><input id="travelQ"
-        placeholder="Pesquisar Feira, pessoa, companhia, rota..."><select id="travelFair"><option
+        placeholder="Pesquisar feira, pessoa, companhia, rota..."><select id="travelFair"><option
         value="">Todas as Feiras</option>${fs
           .map(
             (f) => `<option
         value="${esc(f.id)}">${esc(f.name)}</option>`,
           )
-          .join('')}</select><select id="travelType"><option value="">Todos os tipos</option><option
-        value="ida">✈️ Voo Ida</option><option value="volta">🛬 Voo Volta</option><option
-        value="car">🚗 Aluguer de Carro</option></select><select id="travelStatus"><option
+          .join('')}</select><select id="travelStatus"><option
         value="">Todos os estados</option><option value="__done__">Confirmadas / Emitidas</option>${TRAVEL_STATUSES.map((x) => `<option>${x}</option>`).join('')}</select>
+        <span class="travel-type-legend" role="group" aria-label="Tipo">
+        <button type="button" class="travel-chip-filter tone-all" data-travel-type-chip="">Todos</button>
+        <button type="button" class="travel-chip-filter tone-ida" data-travel-type-chip="ida">✈️ Ida (${idaCount})</button>
+        <button type="button" class="travel-chip-filter tone-volta" data-travel-type-chip="volta">🛬 Volta (${voltaCount})</button>
+        <button type="button" class="travel-chip-filter tone-car" data-travel-type-chip="car">🚗 Carro (${carCount})</button></span>
+        <span class="travel-view-switch" role="group" aria-label="Vista"><button type="button" data-travel-view="list">📋 Lista</button><button
+          type="button" data-travel-view="people" title="Por feira: Ida, Volta e Hotel de cada pessoa">👥 Por pessoa</button></span>
         <button type="button" class="btn" id="travelClear">Limpar</button>
-        </div><div id="travelTableTools"></div>${canEdit ? '<div id="travelBulkHost"></div>' : ''}<div
+        </div>${canEdit ? '<div id="travelBulkHost"></div>' : ''}<div
         class="table travel-color-table" id="travelTable"></div><div id="travelWindow"></div>`;
+    let typeKey = uiFilter('travelType', '');
     $('#travelQ').value = uiFilter('travelQ', '');
     $('#travelFair').value = uiFilter('travelFair', '');
-    $('#travelType').value = uiFilter('travelType', '');
     $('#travelStatus').value = uiFilter('travelStatus', '');
     const matchTypeKey = (t, tk) => {
       if (!tk) return true;
@@ -126,16 +119,69 @@ export function createTravelPage(ctx) {
     const filters = () => ({
         q: $('#travelQ').value,
         fair: $('#travelFair').value,
-        type: $('#travelType').value,
+        type: typeKey,
         status: $('#travelStatus').value,
       }),
       setFilters = (f) => {
         $('#travelQ').value = f.q || '';
         $('#travelFair').value = f.fair || '';
-        $('#travelType').value = f.type || '';
+        typeKey = f.type || '';
         $('#travelStatus').value = f.status || '';
       };
     let paint = () => {};
+    // Lista agrupada por feira: cabeçalho com avisos + a tabela das viagens da feira (sem a coluna Feira no ecrã;
+    // as exportações usam o estado completo e mantêm-na).
+    const screenState = () => {
+      const visible = (tableState.visible || []).filter((id) => id !== 'fair');
+      return {
+        ...tableState,
+        visible: visible.some((id) => id !== 'actions') ? visible : [...visible, 'date'],
+      };
+    };
+    const groupedTravelHtml = (rows) => {
+      const tableOpts = {
+        esc,
+        fmtDate,
+        fairMap: fm,
+        workerMap: wm,
+        projectMap: pm,
+        statusNormalized: travelStatusNormalized,
+        statusClass: travelStatusClass,
+        state: screenState(),
+        canEdit,
+        selected,
+      };
+      if (!rows.length) return travelTable([], tableOpts);
+      const groups = new Map();
+      for (const t of rows) {
+        const key = String(t.fairId || '');
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(t);
+      }
+      const name = (key) => fm.get(key)?.name || 'Sem feira';
+      const keys = [...groups.keys()].sort(
+        (a, b) =>
+          (overviewOrder.get(a) ?? 1e6) - (overviewOrder.get(b) ?? 1e6) ||
+          name(a).localeCompare(name(b), 'pt'),
+      );
+      return keys
+        .map((key) => {
+          const ov = overviewById.get(key),
+            list = groups.get(key);
+          const head = key
+            ? groupHeadHtml({
+                id: key,
+                name: name(key),
+                dates: ov ? datesText(ov.start, ov.end) : '',
+                meta: __pl(list.length, 'viagem', 'viagens'),
+                badges: ov ? fairGroupBadges(ov) : [],
+                esc,
+              })
+            : '<div class="fair-group-head"><b class="fair-group-name">Sem feira</b></div>';
+          return `<section class="travel-group" data-travel-group="${esc(key)}">${head}${travelTable(list, tableOpts)}</section>`;
+        })
+        .join('');
+    };
     const refreshTools = () => {
       const host = $('#travelTableTools');
       if (!host) return;
@@ -251,18 +297,12 @@ export function createTravelPage(ctx) {
     paint = () => {
       const q = normalizeSearch($('#travelQ').value),
         fid = $('#travelFair').value,
-        tp = $('#travelType').value,
+        tp = typeKey,
         st = $('#travelStatus').value;
       $$('[data-travel-view]').forEach((b) =>
         b.classList.toggle('active', b.dataset.travelView === viewMode),
       );
-      for (const sel of [
-        '#travelTableTools',
-        '#travelWindow',
-        '#travelBulkHost',
-        '#travelType',
-        '#travelStatus',
-      ])
+      for (const sel of ['#travelMore', '#travelWindow', '#travelBulkHost', '#travelStatus'])
         $(sel)?.classList.toggle('hidden', viewMode === 'people');
       if (viewMode === 'people') {
         setUiFilter('travelFair', fid);
@@ -273,8 +313,8 @@ export function createTravelPage(ctx) {
       setUiFilter('travelFair', fid);
       setUiFilter('travelType', tp);
       setUiFilter('travelStatus', st);
-      $$('#travelKpis [data-travel-kpi]').forEach((b) =>
-        b.classList.toggle('active', (b.dataset.travelKpi || '') === st),
+      $$('#travelSummary [data-travel-kpi]').forEach((b) =>
+        b.classList.toggle('active', b.dataset.travelKpi === st),
       );
       $$('[data-travel-type-chip]').forEach((b) =>
         b.classList.toggle('active', (b.dataset.travelTypeChip || '') === tp),
@@ -311,23 +351,10 @@ export function createTravelPage(ctx) {
           (tableState.visible || []).join(','),
         ]),
         shown = renderWindow.slice(xs, windowKey);
-      $('#travelTable').innerHTML = measureUi(
-        'travel:table',
-        () =>
-          travelTable(shown, {
-            esc,
-            fmtDate,
-            fairMap: fm,
-            workerMap: wm,
-            projectMap: pm,
-            statusNormalized: travelStatusNormalized,
-            statusClass: travelStatusClass,
-            state: tableState,
-            canEdit,
-            selected,
-          }),
-        { rows: shown.length, total: xs.length },
-      );
+      $('#travelTable').innerHTML = measureUi('travel:table', () => groupedTravelHtml(shown), {
+        rows: shown.length,
+        total: xs.length,
+      });
       const windowHost = $('#travelWindow');
       if (windowHost) {
         windowHost.innerHTML = renderWindow.controlsHtml(xs.length, { label: 'viagens' });
@@ -337,6 +364,7 @@ export function createTravelPage(ctx) {
       refreshBulk();
       const table = $('#travelTable');
       table.onclick = async (e) => {
+        if (handleGroupClick(e, ctx)) return;
         const edit = e.target.closest('[data-travel-edit]'),
           del = e.target.closest('[data-travel-del]');
         if (edit) return editTravel(edit.dataset.travelEdit, fs, ws, ps);
@@ -348,12 +376,11 @@ export function createTravelPage(ctx) {
     };
     paintOnInput($('#travelQ'), paint);
     $('#travelFair').onchange = paint;
-    $('#travelType').onchange = paint;
     $('#travelStatus').onchange = paint;
     $$('[data-travel-type-chip]').forEach((b) => {
       b.onclick = () => {
         const k = b.dataset.travelTypeChip || '';
-        $('#travelType').value = $('#travelType').value === k && k ? '' : k;
+        typeKey = typeKey === k && k ? '' : k;
         viewMode = 'list';
         setUiFilter('travelView', 'list');
         paint();
@@ -371,7 +398,7 @@ export function createTravelPage(ctx) {
         setFilters({ q: '', fair: '', type: '', status: '' });
         paint();
       };
-    $$('#travelKpis [data-travel-kpi]').forEach((b) => {
+    $$('#travelSummary [data-travel-kpi]').forEach((b) => {
       b.onclick = () => {
         const k = b.dataset.travelKpi || '';
         $('#travelStatus').value = $('#travelStatus').value === k ? '' : k;
@@ -379,9 +406,16 @@ export function createTravelPage(ctx) {
       };
     });
     if ($('#newTravel')) $('#newTravel').onclick = () => editTravel('', fs, ws, ps);
+    // O menu «⋯» fecha ao clicar fora dele.
+    if (closeMoreMenu) document.removeEventListener('click', closeMoreMenu);
+    closeMoreMenu = (e) => {
+      const m = $('#travelMore');
+      if (!m) return document.removeEventListener('click', closeMoreMenu);
+      if (m.open && !m.contains(e.target)) m.open = false;
+    };
+    document.addEventListener('click', closeMoreMenu);
     refreshTools();
     paint();
-    renderTravelOverview($('#areaOverviewHost'), ctx, { selectedFairId: $('#travelFair').value });
   }
   async function editTravel(id = '', fairs = [], workers = [], projects = []) {
     if (!fairs.length)

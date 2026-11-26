@@ -89,14 +89,12 @@ async function seed(api) {
 await e2e('Blocos Por feira nas Viagens e nos Transportes', async ({ server, api, open }) => {
   const { page, consoleErrors } = await open();
 
-  // Base sem feiras ativas: o host fica vazio, sem erros.
-  for (const name of ['travel', 'fleet']) {
-    await goPage(page, name);
-    await page.locator('#areaOverviewHost').waitFor({ state: 'attached' });
-    await page.waitForTimeout(300);
-    const html = await page.locator('#areaOverviewHost').innerHTML();
-    assert(html === '', `${name}: host não está vazio: ${html}`);
-  }
+  // Base sem feiras ativas: o host dos Transportes fica vazio, sem erros (Viagens já não tem bloco «Por feira»).
+  await goPage(page, 'fleet');
+  await page.locator('#areaOverviewHost').waitFor({ state: 'attached' });
+  await page.waitForTimeout(300);
+  const emptyHtml = await page.locator('#areaOverviewHost').innerHTML();
+  assert(emptyHtml === '', `fleet: host não está vazio: ${emptyHtml}`);
   assert(consoleErrors.length === 0, `Erros de consola (base vazia): ${consoleErrors.join(' | ')}`);
 
   const { fairA } = await seed(api);
@@ -104,28 +102,81 @@ await e2e('Blocos Por feira nas Viagens e nos Transportes', async ({ server, api
   await page.reload();
   await page.locator('#nav').waitFor({ state: 'visible' });
 
-  // Viagens: 2 linhas, "Sem volta" 1 na feira A; zeros como "·".
-  await openArea(page, 'travel');
-  assert((await page.locator('.area-overview [data-area-fair]').count()) === 2, 'Viagens: não há 2 linhas');
-  assert(norm(await cell(page, fairA.id, 'semVolta').innerText()) === '1', 'Feira A: Sem volta ≠ 1');
-  assert(norm(await cell(page, fairA.id, 'semIda').innerText()) === '·', 'Feira A: Sem ida devia ser "·"');
-  assert(norm(await cell(page, 'ao_ex', 'pessoas').innerText()) === '·', 'Exporiva: Pessoas devia ser "·"');
+  // Viagens (v0.93): lista agrupada por feira; sem tabela «Por feira» nem cartões de números.
+  await goPage(page, 'travel');
+  await page.locator('body[data-page="travel"] [data-travel-group]').first().waitFor({ state: 'attached' });
+  assert((await page.locator('#travelKpis').count()) === 0, 'Viagens: ainda há cartões #travelKpis');
+  assert((await page.locator('.area-overview').count()) === 0, 'Viagens: ainda há a tabela «Por feira»');
+  const summary = norm(await page.locator('#travelSummary').innerText());
+  assert(summary === '1 viagem · 0 por tratar · 1 confirmada', `Viagens: resumo: ${summary}`);
+  // Uma só barra com pesquisa, feira, estado e chips Todos/Ida/Volta/Carro.
+  assert((await page.locator('.travel-toolbar').count()) === 1, 'Viagens: não há exatamente uma barra');
+  for (const sel of ['#travelQ', '#travelFair', '#travelStatus', '[data-travel-type-chip]'])
+    assert(await page.locator(`.travel-toolbar ${sel}`).count(), `Viagens: barra sem ${sel}`);
+  const chips = (await page.locator('.travel-toolbar [data-travel-type-chip]').allInnerTexts()).map(norm);
+  assert(
+    ['Todos', 'Ida', 'Volta', 'Carro'].every((w, i) => chips[i]?.includes(w)),
+    `Viagens: chips: ${chips.join('|')}`,
+  );
+  // Grupo da feira com nome e aviso; a feira sem viagens não aparece.
+  assert((await page.locator('[data-travel-group]').count()) === 1, 'Viagens: devia haver 1 grupo');
+  const group = page.locator(`[data-travel-group="${fairA.id}"]`);
+  assert(
+    norm(await group.locator('.fair-group-head').innerText()).includes('Feira Árvore'),
+    'Grupo sem nome',
+  );
+  assert(
+    (await group.locator('.fair-group-badge', { hasText: '1 sem volta' }).count()) === 1,
+    'Grupo sem «1 sem volta»',
+  );
+  assert(
+    (await group.locator('.fair-group-badge', { hasText: 'sem ida' }).count()) === 0,
+    'Aviso «sem ida» a mais',
+  );
+  // Dentro do grupo a coluna Feira não se repete.
+  assert(
+    (await group.locator('.travel-row:not(.head) [data-col="fair"]').count()) === 0,
+    'Coluna Feira visível dentro do grupo',
+  );
 
-  // Filtro da tabela destaca a linha, sem novo pedido.
+  // Menu «⋯»: Colunas, CSV, Excel, vistas; o CSV mantém a coluna da feira.
+  await page.locator('#travelMore > summary').click();
+  for (const t of ['Colunas', 'CSV', 'Excel', 'Vista'])
+    assert(await page.locator('#travelMore', { hasText: t }).count(), `Menu «⋯» sem ${t}`);
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('#travelMore [data-table-export="csv"]').click(),
+  ]);
+  const csv = (await import('node:fs')).readFileSync(await download.path(), 'utf8');
+  const csvHead = csv.replace(/^﻿/, '').split(/\r?\n/)[0].split(';');
+  assert(csvHead.includes('Feira / Projeto'), `CSV sem coluna da feira: ${csvHead.join('|')}`);
+  assert(csv.includes('Feira Árvore'), 'CSV sem o nome da feira');
+  await page.locator('#travelMore > summary').click();
+
+  // Filtros e chips não fazem pedidos novos de resumo.
   let overviewRequests = 0;
   page.on('request', (r) => r.url().includes('/api/areas/overview') && overviewRequests++);
   await page.locator('#travelFair').selectOption(fairA.id);
+  await page.locator('[data-travel-type-chip="volta"]').click();
   assert(
-    await until(page, () =>
-      page.locator(`.area-overview tr.is-selected[data-area-fair="${fairA.id}"]`).count(),
-    ),
-    'Viagens: filtro não destaca a linha',
+    await until(page, async () => (await page.locator('[data-travel-group]').count()) === 0),
+    'Chip Volta devia esvaziar a lista',
   );
-  assert(overviewRequests === 0, `Filtro fez ${overviewRequests} pedido(s) novo(s)`);
+  await page.locator('[data-travel-type-chip=""]').click();
   await page.locator('#travelFair').selectOption('');
+  assert(overviewRequests === 0, `Filtro fez ${overviewRequests} pedido(s) novo(s)`);
 
-  // Clicar na célula → ficha da feira A no separador Preparar com o Quadro da equipa à vista.
-  await cell(page, fairA.id, 'semVolta').locator('button').click();
+  // «Por pessoa» continua disponível.
+  await page.locator('[data-travel-view="people"]').click();
+  assert(
+    await until(page, () => page.locator('#travelTable [data-pm-open-fair]').count()),
+    'Vista Por pessoa não abriu',
+  );
+  await page.locator('[data-travel-view="list"]').click();
+  await page.locator('[data-travel-group]').first().waitFor({ state: 'attached' });
+
+  // Clicar no aviso → ficha da feira A no separador Preparar com o Quadro da equipa à vista.
+  await page.locator(`[data-travel-group="${fairA.id}"] .fair-group-badge`).first().click();
   await page.locator('.fair-page[data-tab="preparar"]').waitFor({ state: 'attached' });
   assert(await inViewport(page, '#fairSecTeam'), '#fairSecTeam não está à vista');
   const panelText = norm(await page.locator('#fairStatusPanel').textContent());
@@ -152,14 +203,14 @@ await e2e('Blocos Por feira nas Viagens e nos Transportes', async ({ server, api
   assert(await inViewport(page, '#fairSecTransport'), '#fairSecTransport não está à vista');
 
   // Recolher, recarregar → continua recolhido.
-  await openArea(page, 'travel');
+  await openArea(page, 'fleet');
   const toggle = page.locator('#areaOverviewHost [data-area-toggle]');
   assert((await toggle.getAttribute('aria-expanded')) === 'true', 'Bloco devia começar aberto');
   await toggle.click();
   assert((await toggle.getAttribute('aria-expanded')) === 'false', 'Recolher não mudou aria-expanded');
   await page.reload();
   await page.locator('#nav').waitFor({ state: 'visible' });
-  await openArea(page, 'travel');
+  await openArea(page, 'fleet');
   assert(
     (await page.locator('#areaOverviewHost [data-area-toggle]').getAttribute('aria-expanded')) === 'false',
     'Depois de recarregar, o bloco não está recolhido',
@@ -184,15 +235,18 @@ await e2e('Blocos Por feira nas Viagens e nos Transportes', async ({ server, api
   const { token } = await r.json();
   assert(token, 'Sem token do viewer');
   const viewer = await open({ token });
-  for (const name of ['travel', 'fleet']) {
-    await openArea(viewer.page, name);
-    assert(
-      await until(
-        viewer.page,
-        async () => (await viewer.page.locator('.area-overview [data-area-fair]').count()) === 2,
-      ),
-      `Viewer ${name}: sem 2 linhas`,
-    );
-  }
+  await openArea(viewer.page, 'fleet');
+  assert(
+    await until(
+      viewer.page,
+      async () => (await viewer.page.locator('.area-overview [data-area-fair]').count()) === 2,
+    ),
+    'Viewer fleet: sem 2 linhas',
+  );
+  await goPage(viewer.page, 'travel');
+  assert(
+    await until(viewer.page, async () => (await viewer.page.locator('[data-travel-group]').count()) === 1),
+    'Viewer travel: sem grupo',
+  );
   assert(viewer.consoleErrors.length === 0, `Erros de consola (viewer): ${viewer.consoleErrors.join(' | ')}`);
 });

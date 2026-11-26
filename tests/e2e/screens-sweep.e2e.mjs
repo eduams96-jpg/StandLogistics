@@ -190,11 +190,12 @@ await e2e('Varrimento dos ecrãs', async ({ api, open }) => {
       await page.waitForLoadState('networkidle');
       await check(`página money › separador ${tab}`);
     }
-    for (const name of ['travel', 'fleet']) {
-      await goPage(page, name);
-      await page.locator('#areaOverviewHost table.area-overview').waitFor();
-      await check(`página ${name} › bloco Por feira`);
-    }
+    await goPage(page, 'travel');
+    await page.locator('[data-travel-group] .fair-group-head').first().waitFor();
+    await check('página travel › lista agrupada por feira');
+    await goPage(page, 'fleet');
+    await page.locator('#areaOverviewHost table.area-overview').waitFor();
+    await check('página fleet › bloco Por feira');
 
     // Fecha janelas abertas como o utilizador: botão Fechar/Cancelar; Escape como último recurso.
     const closeModals = async () => {
