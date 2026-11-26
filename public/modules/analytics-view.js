@@ -148,7 +148,7 @@ export function renderAnalyticsDashboardHtml(current, { esc = safe, euro, fmtDat
             `</div>`,
         )
         .join('')
-    : '<div class="empty good">✓ Sem alertas operacionais críticos detetados nas próximas operações.</div>';
+    : '<div class="empty good">✓ Sem avisos</div>';
 
   const forecastsHtml = (current.forecasts || []).length
     ? `<div class="an-table-wrap"><table class="an-table">` +
@@ -244,10 +244,10 @@ export function renderAnalyticsDashboardHtml(current, { esc = safe, euro, fmtDat
     `<div class="an-rank-stack">${clientsHtml}</div>${countriesHtml}` +
     `</section>` +
     `<section class="card an-card an-span-3">` +
-    `<div class="an-card-head"><div><h4>🧠 Sinais de Inteligência Operacional</h4>` +
-    `<small>Radar proativo de pontos financeiros, logísticos e documentais nas próximas Feiras.</small></div>` +
-    `<span class="tag">${__pl(current.insights?.length || 0, 'sinal', 'sinais')}</span></div>` +
-    `<div class="an-insights-grid">${insightsHtml}</div>` +
+    `<div class="an-card-head"><div><h4>⚠️ Avisos para as próximas feiras</h4>` +
+    `<small>Riscos das próximas feiras: orçamento ultrapassado, documentos a caducar, pessoas sem voo ou quarto.</small></div>` +
+    `${current.insights?.length ? `<span class="tag">${__pl(current.insights.length, 'aviso', 'avisos')}</span>` : ''}</div>` +
+    `${current.insights?.length ? `<div class="an-insights-grid">${insightsHtml}</div>` : insightsHtml}` +
     `</section>` +
     `<section class="card an-card an-span-3">` +
     `<div class="an-card-head"><div><h4>🔮 Previsões Indicativas de Feiras Ativas</h4>` +
