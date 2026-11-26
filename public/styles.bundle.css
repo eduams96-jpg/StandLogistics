@@ -4626,13 +4626,15 @@ pre.weekly-preview.alr-weekly-preview{
 .ops-event.imp-late,.today-alert.imp-late,.active-fairs>div.imp-late{border-left:3px solid #dc2626;background:#fef2f2}
 .ops-event.imp-soon,.today-alert.imp-soon,.active-fairs>div.imp-soon{border-left:3px solid #f59e0b;background:#fffbeb}
 .ops-event.imp-over,.today-alert.imp-over,.active-fairs>div.imp-over{border-left:3px solid #7c3aed;background:#f5f3ff}
-.imp-late time,.imp-late small{color:#b91c1c}
-.imp-soon time,.imp-soon small{color:#b45309}
+.today-table-card .imp-late time,.today-table-card .imp-late small{color:#b91c1c}
+.today-table-card .imp-soon time,.today-table-card .imp-soon small{color:#b45309}
+.today-table-card .imp-over small{color:#6d28d9}
 body.theme-dark .ops-event.imp-late,body.theme-dark .today-alert.imp-late,body.theme-dark .active-fairs>div.imp-late{background:#3b1415;border-left-color:#f87171}
 body.theme-dark .ops-event.imp-soon,body.theme-dark .today-alert.imp-soon,body.theme-dark .active-fairs>div.imp-soon{background:#3a2a0b;border-left-color:#fbbf24}
 body.theme-dark .ops-event.imp-over,body.theme-dark .today-alert.imp-over,body.theme-dark .active-fairs>div.imp-over{background:#2a1f4a;border-left-color:#a78bfa}
-body.theme-dark .imp-late time,body.theme-dark .imp-late small{color:#fca5a5}
-body.theme-dark .imp-soon time,body.theme-dark .imp-soon small{color:#fcd34d}
+body.theme-dark .today-table-card .imp-late time,body.theme-dark .today-table-card .imp-late small{color:#fca5a5}
+body.theme-dark .today-table-card .imp-soon time,body.theme-dark .today-table-card .imp-soon small{color:#fcd34d}
+body.theme-dark .today-table-card .imp-over small{color:#c4b5fd}
 
 /* source: /styles/screens-settings.css */
 /* Dados e definições: estilos que estavam em linha. */

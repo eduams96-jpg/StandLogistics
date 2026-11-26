@@ -26,9 +26,8 @@ export function createTodayPage(ctx) {
     `<span class="today-chip ${Number(n) ? tone : 'zero'}">${__pl(Number(n) || 0, one, many)}</span>`;
   const readHorizon = () => {
     try {
-      return [1, 3, 7, 30].includes(Number(localStorage.getItem('slTodayHorizon')))
-        ? Number(localStorage.getItem('slTodayHorizon'))
-        : 7;
+      const v = Number(localStorage.getItem('slTodayHorizon'));
+      return [1, 3, 7, 30].includes(v) ? v : 7;
     } catch {
       return 7;
     }
@@ -126,9 +125,9 @@ export function createTodayPage(ctx) {
     const viewer = getUser()?.role === 'viewer';
     const { importanceOf } = await import('./today-importance.js');
     const todayIso = new Date().toLocaleDateString('sv-SE');
-    const impClass = (x, state) => {
+    const impClass = (x, state, overBudget = false) => {
       const k = importanceOf(
-        { date: String(x.date || x.dueDate || x.end || '').slice(0, 10), state },
+        { date: String(x.date || x.dueDate || x.end || '').slice(0, 10), state, overBudget },
         todayIso,
       );
       return k === 'normal' ? '' : ` imp-${k}`;
@@ -218,7 +217,7 @@ export function createTodayPage(ctx) {
             .map(
               (
                 a,
-              ) => `<div class="today-alert ${a.severity}${impClass(a, a.severity === 'critical' && a.dueDate ? 'critical' : '')}">
+              ) => `<div class="today-alert ${a.severity}${impClass(a, a.severity === 'critical' && a.dueDate ? 'critical' : '', a.type === 'budget' && !/próximo do limite/.test(a.title || ''))}">
           <span>${alertLabel(a.severity || 'medium')}</span><div>
           <b>${esc(a.title || 'Alerta')}</b><small>${esc(a.meta || '')}${a.dueDate ? ` · ${fmtDate(a.dueDate)}` : ''}</small>
           </div><div class="actions compact">${
