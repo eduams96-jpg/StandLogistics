@@ -284,6 +284,11 @@ func downloadElectron(dest string) error {
 	}
 	return errors.New("não foi possível transferir o runtime Electron: " + strings.Join(errs, " | "))
 }
+// Compress-Archive (Windows PowerShell 5.1) writes directory entries as "a\b\"
+// without the directory attribute, so a trailing backslash must count as a directory.
+func zipEntryIsDir(f *zip.File) bool {
+	return f.FileInfo().IsDir() || strings.HasSuffix(f.Name, "/") || strings.HasSuffix(f.Name, "\\")
+}
 func unzipFile(file, dest string) error {
 	r, e := zip.OpenReader(file)
 	if e != nil {
@@ -296,7 +301,7 @@ func unzipFile(file, dest string) error {
 			return errors.New("ZIP inseguro")
 		}
 		target := filepath.Join(dest, name)
-		if f.FileInfo().IsDir() {
+		if zipEntryIsDir(f) {
 			if e = os.MkdirAll(target, 0755); e != nil {
 				return e
 			}
@@ -337,7 +342,7 @@ func unzipBytes(data []byte, dest string) error {
 			return errors.New("payload inseguro")
 		}
 		target := filepath.Join(dest, name)
-		if f.FileInfo().IsDir() {
+		if zipEntryIsDir(f) {
 			if e = os.MkdirAll(target, 0755); e != nil {
 				return e
 			}
