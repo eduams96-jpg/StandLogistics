@@ -21,8 +21,8 @@
   justify-content: center;
   font-size: 11px;
   font-weight: 800;
-  background: #e2e8f0;
-  color: #1e293b;
+  background: var(--dk-bg-e2e8f0, #e2e8f0);
+  color: var(--dk-fg-1e293b, #1e293b);
 }
 .fs-overview-strip {
   display: grid;
@@ -47,12 +47,12 @@ progress.fs-progress {
   height: 6px;
   border-radius: 999px;
   border: 0;
-  background: #e2e8f0;
+  background: var(--dk-bg-e2e8f0, #e2e8f0);
   overflow: hidden;
   appearance: none;
 }
 progress.fs-progress::-webkit-progress-bar {
-  background: #e2e8f0;
+  background: var(--dk-bg-e2e8f0, #e2e8f0);
   border-radius: 999px;
 }
 progress.fs-progress::-webkit-progress-value {
@@ -93,35 +93,35 @@ progress.fs-progress::-webkit-progress-value {
   padding: 1px 7px;
   border-radius: 999px;
   font-size: 10.5px;
-  background: #f1f5f9;
-  color: #334155;
+  background: var(--dk-bg-f1f5f9, #f1f5f9);
+  color: var(--dk-fg-334155, #334155);
 }
 .fs-dot {
   width: 8px;
   height: 8px;
   border-radius: 999px;
-  background: #94a3b8;
+  background: var(--dk-bg-94a3b8, #94a3b8);
   flex-shrink: 0;
 }
 .fs-group-head.critico {
-  color: #b91c1c;
+  color: var(--dk-fg-b91c1c, #b91c1c);
 }
 .fs-group-head.critico .fs-dot {
   background: #ef4444;
 }
 .fs-group-head.critico .fs-group-count {
-  background: #fee2e2;
-  color: #991b1b;
+  background: var(--dk-bg-fee2e2, #fee2e2);
+  color: var(--dk-fg-991b1b, #991b1b);
 }
 .fs-group-head.atencao {
-  color: #b45309;
+  color: var(--dk-fg-b45309, #b45309);
 }
 .fs-group-head.atencao .fs-dot {
   background: #f59e0b;
 }
 .fs-group-head.atencao .fs-group-count {
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--dk-bg-fef3c7, #fef3c7);
+  color: var(--dk-fg-92400e, #92400e);
 }
 .fs-list {
   list-style: none;
@@ -138,7 +138,7 @@ progress.fs-progress::-webkit-progress-value {
   padding: 8px 10px;
   border-radius: 8px;
   border: 1px solid var(--sl-border-subtle, #e2e8f0);
-  border-left: 3px solid #94a3b8;
+  border-left: 3px solid var(--dk-bd-94a3b8, #94a3b8);
   background: var(--sl-surface, #fff);
 }
 .fs-item.atencao {
@@ -146,7 +146,7 @@ progress.fs-progress::-webkit-progress-value {
 }
 .fs-item.critico {
   border-left-color: #ef4444;
-  background: #fffafa;
+  background: var(--dk-bg-fffafa, #fffafa);
 }
 .fs-item-main {
   display: grid;
@@ -179,12 +179,12 @@ progress.fs-progress::-webkit-progress-value {
   white-space: nowrap;
 }
 .fs-when.late {
-  color: #b91c1c;
+  color: var(--dk-fg-b91c1c, #b91c1c);
   font-weight: 700;
 }
 .fs-empty {
   margin: 8px 0 0;
-  color: #15803d;
+  color: var(--dk-fg-15803d, #15803d);
   font-weight: 700;
 }
 .fs-all {
@@ -202,31 +202,31 @@ progress.fs-progress::-webkit-progress-value {
   margin: 14px 0 6px;
 }
 .fs-group-head.phase-orcamentar {
-  color: #4338ca;
+  color: var(--dk-fg-4338ca, #4338ca);
 }
 .fs-group-head.phase-orcamentar .fs-dot {
   background: #6366f1;
 }
 .fs-group-head.phase-preparar {
-  color: #0f766e;
+  color: var(--dk-fg-0f766e, #0f766e);
 }
 .fs-group-head.phase-preparar .fs-dot {
   background: #14b8a6;
 }
 .fs-group-head.phase-montar {
-  color: #b45309;
+  color: var(--dk-fg-b45309, #b45309);
 }
 .fs-group-head.phase-montar .fs-dot {
   background: #f59e0b;
 }
 .fs-group-head.phase-feira {
-  color: #1d4ed8;
+  color: var(--dk-fg-1d4ed8, #1d4ed8);
 }
 .fs-group-head.phase-feira .fs-dot {
   background: #3b82f6;
 }
 .fs-group-head.phase-fechar {
-  color: #475569;
+  color: var(--dk-fg-475569, #475569);
 }
 .fs-group-head.phase-fechar .fs-dot {
   background: #64748b;

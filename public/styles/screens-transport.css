@@ -2,18 +2,18 @@
 .form.fqt-form{padding:16px}
 .form label.fqt-check-row{display:inline-flex;flex-direction:row;align-items:center;gap:8px;cursor:pointer;padding:4px 0}
 .form input.fqt-check{width:16px;height:16px;min-height:16px;max-width:16px;padding:0;margin:0;flex:0 0 16px;border-radius:4px}
-.fqt-check-hint{color:#64748b;font-weight:400}
-.fqt-intro{font-size:12px;color:#64748b;margin-top:0}
+.fqt-check-hint{color:var(--dk-fg-64748b, #64748b);font-weight:400}
+.fqt-intro{font-size:12px;color:var(--dk-fg-64748b, #64748b);margin-top:0}
 .tag.stv-state{font-size:10px}
 .modal-actions.ctv-actions{margin-top:14px}
 .ctv-tabs-bar{gap:8px;flex-wrap:wrap;margin-bottom:12px}
-.ctv-agency-panel{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px}
+.ctv-agency-panel{background:var(--dk-bg-f8fafc, #f8fafc);border:1px solid var(--dk-bd-e2e8f0, #e2e8f0);border-radius:8px;padding:12px}
 .ctv-agency-head{margin-bottom:8px;flex-wrap:wrap;gap:8px}
-.ctv-agency-hint{color:#475569}
-textarea.ctv-agency-text{width:100%;font:12px monospace;padding:10px;border:1px solid #cbd5e1;border-radius:6px;background:#fff}
-.ctv-table-scroll{max-height:400px;overflow-y:auto;border:1px solid #e2e8f0;border-radius:8px;background:#fff}
+.ctv-agency-hint{color:var(--dk-fg-475569, #475569)}
+textarea.ctv-agency-text{width:100%;font:12px monospace;padding:10px;border:1px solid var(--dk-bd-cbd5e1, #cbd5e1);border-radius:6px;background:var(--dk-bg-ffffff, #fff)}
+.ctv-table-scroll{max-height:400px;overflow-y:auto;border:1px solid var(--dk-bd-e2e8f0, #e2e8f0);border-radius:8px;background:var(--dk-bg-ffffff, #fff)}
 table.ctv-table{margin:0;width:100%;font-size:12px}
 td.ctv-send-cell{text-align:right;white-space:nowrap}
 .modal-box:has(#tiModalHost){width:min(1180px,96vw)}
-.ctv-preview-box{margin-top:10px;padding:12px;border:1px solid #bfdbfe;border-radius:8px;background:#f8fafc}
+.ctv-preview-box{margin-top:10px;padding:12px;border:1px solid var(--dk-bd-bfdbfe, #bfdbfe);border-radius:8px;background:var(--dk-bg-f8fafc, #f8fafc)}
 .ctv-preview-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}

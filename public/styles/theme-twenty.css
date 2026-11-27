@@ -105,13 +105,13 @@ aside {
 }
 
 .nav-collapse:hover {
-  background: #e4e4e7;
+  background: var(--dk-bg-e4e4e7, #e4e4e7);
   color: var(--sl-text);
 }
 
 .nav-label {
   background: transparent;
-  color: #71717a;
+  color: var(--dk-fg-71717a, #71717a);
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -143,7 +143,7 @@ nav button:hover {
 }
 
 nav button.active {
-  background: #e4e4e7;
+  background: var(--dk-bg-e4e4e7, #e4e4e7);
   color: var(--sl-text);
   font-weight: 600;
   box-shadow: none;
@@ -166,7 +166,7 @@ nav button:hover svg.nav-ico {
   gap: 8px;
   font-size: 12px;
   font-weight: 500;
-  background: #fff;
+  background: var(--dk-bg-ffffff, #fff);
   color: var(--sl-text-muted);
   border: 1px solid var(--sl-border);
   border-radius: var(--sl-radius-sm);
@@ -819,12 +819,12 @@ header h2 {
 }
 
 .today-stat-link.bad {
-  border-color: #fecaca;
-  background: #fef2f2;
+  border-color: var(--dk-bd-fecaca, #fecaca);
+  background: var(--dk-bg-fef2f2, #fef2f2);
 }
 
 .today-stat-link.bad b {
-  color: #b91c1c;
+  color: var(--dk-fg-b91c1c, #b91c1c);
 }
 
 @media (max-width: 900px) {
@@ -906,7 +906,7 @@ header h2 {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #94a3b8;
+  background: var(--dk-bg-94a3b8, #94a3b8);
 }
 
 .today-fair-dot.ready {
@@ -1034,7 +1034,7 @@ header h2 {
   bottom: 2px;
   left: var(--tl-left, 0%);
   width: var(--tl-width, 10%);
-  background: #171717;
+  background: var(--dk-bg-171717, #171717);
   border-radius: 99px;
 }
 
@@ -1057,8 +1057,8 @@ header h2 {
 }
 
 .tl-tag-warn {
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--dk-bg-fef3c7, #fef3c7);
+  color: var(--dk-fg-92400e, #92400e);
 }
 
 /* Etapa 4: Dinheiro, Viagens, Transportes em estilo Twenty CRM */
@@ -1126,14 +1126,14 @@ header h2 {
 
 /* v0.92 — Hoje: feiras ativas juntas (foco + restantes) e cores por importância */
 .today-stat-link.warn {
-  border-color: #fde68a;
-  background: #fffbeb;
+  border-color: var(--dk-bd-fde68a, #fde68a);
+  background: var(--dk-bg-fffbeb, #fffbeb);
 }
 .today-stat-link.warn b {
-  color: #b45309;
+  color: var(--dk-fg-b45309, #b45309);
 }
 .today-stat-link.info b {
-  color: #1d4ed8;
+  color: var(--dk-fg-1d4ed8, #1d4ed8);
 }
 .today-fairs-card .today-focus-card.embedded {
   margin: 0 0 10px;
@@ -1150,39 +1150,39 @@ header h2 {
   border-radius: 999px;
   font-size: 11px;
   font-weight: 700;
-  background: #f1f5f9;
-  color: #64748b;
+  background: var(--dk-bg-f1f5f9, #f1f5f9);
+  color: var(--dk-fg-64748b, #64748b);
 }
 .today-chip.bad {
-  background: #fee2e2;
-  color: #b91c1c;
+  background: var(--dk-bg-fee2e2, #fee2e2);
+  color: var(--dk-fg-b91c1c, #b91c1c);
 }
 .today-chip.warn {
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--dk-bg-fef3c7, #fef3c7);
+  color: var(--dk-fg-92400e, #92400e);
 }
 .today-chip.info {
-  background: #dbeafe;
-  color: #1e40af;
+  background: var(--dk-bg-dbeafe, #dbeafe);
+  color: var(--dk-fg-1e40af, #1e40af);
 }
 .today-chip.zero {
   opacity: 0.6;
   font-weight: 600;
 }
 .today-fair-name small.tone-bad {
-  color: #b91c1c;
+  color: var(--dk-fg-b91c1c, #b91c1c);
   font-weight: 700;
 }
 .today-fair-name small.tone-warn {
-  color: #b45309;
+  color: var(--dk-fg-b45309, #b45309);
   font-weight: 700;
 }
 .today-fair-pct.ready {
-  color: #15803d;
+  color: var(--dk-fg-15803d, #15803d);
 }
 .today-fair-pct.attention {
-  color: #b45309;
+  color: var(--dk-fg-b45309, #b45309);
 }
 .today-fair-pct.critical {
-  color: #b91c1c;
+  color: var(--dk-fg-b91c1c, #b91c1c);
 }

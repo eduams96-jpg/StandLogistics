@@ -2,7 +2,7 @@
 .people-summary {
   margin: 0 0 8px;
   font-size: 12px;
-  color: #475569;
+  color: var(--dk-fg-475569, #475569);
 }
 .people-board {
   width: 100%;
@@ -25,7 +25,7 @@
 }
 .people-table td {
   padding: 6px 8px;
-  border-top: 1px solid #eef2f6;
+  border-top: 1px solid var(--dk-bd-eef2f6, #eef2f6);
   vertical-align: middle;
   overflow-wrap: anywhere;
 }
@@ -77,9 +77,9 @@
   align-items: center;
   margin-top: 10px;
   padding-top: 8px;
-  border-top: 1px dashed #cbd5e1;
+  border-top: 1px dashed var(--dk-bd-cbd5e1, #cbd5e1);
   font-size: 12px;
-  color: #475569;
+  color: var(--dk-fg-475569, #475569);
 }
 .people-outside ul {
   display: flex;
@@ -112,7 +112,7 @@
   margin-top: 4px;
   padding: 8px 10px;
   background: var(--surface);
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--dk-bd-cbd5e1, #cbd5e1);
   border-radius: 8px;
   box-shadow: 0 6px 18px rgba(15, 23, 42, 0.15);
   white-space: nowrap;

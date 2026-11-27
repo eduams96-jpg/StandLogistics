@@ -14,7 +14,7 @@
 .money-section .money-summary > div {
   padding: 10px 12px;
   border: 1px solid var(--sl-border, #e2e8f0);
-  border-top: 3px solid #94a3b8;
+  border-top: 3px solid var(--dk-bd-94a3b8, #94a3b8);
   border-radius: 10px;
   background: var(--sl-surface-soft, #f8fafc);
   font-variant-numeric: tabular-nums;
@@ -200,16 +200,16 @@
   padding: 3px 8px;
   font-size: 10px;
   font-weight: 700;
-  color: #334155;
+  color: var(--dk-fg-334155, #334155);
   cursor: pointer;
 }
 .money-inv.good {
   color: var(--good, #15803d);
-  border-color: #bbf7d0;
+  border-color: var(--dk-bd-bbf7d0, #bbf7d0);
 }
 .money-inv.bad {
   color: var(--bad, #b91c1c);
-  border-color: #fecaca;
+  border-color: var(--dk-bd-fecaca, #fecaca);
 }
 .money-inv-none,
 .money-inv-note {
@@ -248,7 +248,7 @@
     grid-template-columns: minmax(140px, 1fr) minmax(96px, 1fr) auto;
   }
 }
-.rubrics-mgr-note{padding:10px 12px;border-radius:8px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;font-size:12px;margin-bottom:10px}
+.rubrics-mgr-note{padding:10px 12px;border-radius:8px;background:var(--dk-bg-eff6ff, #eff6ff);border:1px solid var(--dk-bd-bfdbfe, #bfdbfe);color:var(--dk-fg-1e3a8a, #1e3a8a);font-size:12px;margin-bottom:10px}
 body.theme-dark .rubrics-mgr-note{background:rgba(37,99,235,0.16);border-color:#1d4ed8;color:#bfdbfe}
 .rubrics-mgr-list{display:grid;gap:8px;max-height:52vh;overflow-y:auto;margin-bottom:10px}
 .rubrics-mgr-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}

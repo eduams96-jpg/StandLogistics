@@ -119,8 +119,8 @@ nav.tp-nav button.tp-nav-btn {
   transform: none;
 }
 nav.tp-nav button.tp-nav-btn:hover {
-  background: #e2e8f0;
-  color: #0f172a;
+  background: var(--dk-bg-e2e8f0, #e2e8f0);
+  color: var(--dk-fg-0f172a, #0f172a);
   transform: none;
 }
 .tp-quotes .tag.tp-status-adjudicada {
@@ -130,21 +130,21 @@ nav.tp-nav button.tp-nav-btn:hover {
   font-weight: 700;
 }
 .tp-quotes .tag.tp-status-recebida {
-  background: #dbeafe;
-  color: #1d4ed8;
-  border: 1px solid #93c5fd;
+  background: var(--dk-bg-dbeafe, #dbeafe);
+  color: var(--dk-fg-1d4ed8, #1d4ed8);
+  border: 1px solid var(--dk-bd-93c5fd, #93c5fd);
   font-weight: 700;
 }
 .tp-quotes .tag.tp-status-recusada {
-  background: #fee2e2;
-  color: #b91c1c;
-  border: 1px solid #fca5a5;
+  background: var(--dk-bg-fee2e2, #fee2e2);
+  color: var(--dk-fg-b91c1c, #b91c1c);
+  border: 1px solid var(--dk-bd-fca5a5, #fca5a5);
   font-weight: 600;
 }
 .tp-quotes .tag.tp-status-expirada {
-  background: #e2e8f0;
-  color: #475569;
-  border: 1px solid #cbd5e1;
+  background: var(--dk-bg-e2e8f0, #e2e8f0);
+  color: var(--dk-fg-475569, #475569);
+  border: 1px solid var(--dk-bd-cbd5e1, #cbd5e1);
 }
 .adj-tpl-box {
   border-top: 1px dashed var(--line, #cbd5e1);
@@ -155,7 +155,7 @@ nav.tp-nav button.tp-nav-btn:hover {
   cursor: pointer;
   font-size: 12px;
   font-weight: 600;
-  color: #475569;
+  color: var(--dk-fg-475569, #475569);
 }
 .adj-tpl-grid {
   display: grid;
@@ -167,12 +167,12 @@ nav.tp-nav button.tp-nav-btn:hover {
   gap: 4px;
   font-size: 11px;
   font-weight: 700;
-  color: #475569;
+  color: var(--dk-fg-475569, #475569);
 }
 .adj-tpl-grid textarea {
   width: 100%;
   padding: 7px 9px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--dk-bd-cbd5e1, #cbd5e1);
   border-radius: 6px;
   font: inherit;
   font-size: 12px;
