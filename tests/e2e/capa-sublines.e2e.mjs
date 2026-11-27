@@ -40,14 +40,41 @@ e2e('Capa: sublinhas recuadas e link na linha', async ({ api, open }) => {
   assert(motherFields.includes('label') && motherFields.includes('due'), 'Mãe sem campos');
   const pad = (row) =>
     row.locator('.qcp-label-cell').evaluate((e) => parseFloat(getComputedStyle(e).paddingLeft));
-  const dueX = (row) =>
-    row.locator('[data-capa-field="due"]').evaluate((e) => e.getBoundingClientRect().left);
   const pm = await pad(mother);
-  const xm = await dueX(mother);
+  // Espera que o painel (animado) estabilize: duas leituras consecutivas por frame iguais.
+  await item.evaluate(
+    (el) =>
+      new Promise((resolve) => {
+        const read = () => {
+          const d = el.querySelector(':scope > .qi-capa-row [data-capa-field="due"]');
+          return `${el.getBoundingClientRect().left}|${d.getBoundingClientRect().left}`;
+        };
+        let prev = read();
+        let same = 0;
+        const tick = () => {
+          const cur = read();
+          same = cur === prev ? same + 1 : 0;
+          prev = cur;
+          if (same >= 5) resolve();
+          else requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }),
+  );
+  // Mãe e sublinhas medidas no mesmo instante, relativas ao contentor do item.
+  const dueOffsets = await item.evaluate((el) => {
+    const base = el.getBoundingClientRect().left;
+    const x = (row) => row.querySelector('[data-capa-field="due"]').getBoundingClientRect().left - base;
+    return {
+      mother: x(el.querySelector(':scope > .qi-capa-row')),
+      subs: [...el.querySelectorAll('.qi-capa-row.is-sub')].map(x),
+    };
+  });
   for (let i = 0; i < 2; i++) {
     const ps = await pad(subs.nth(i));
     assert(ps >= pm + 20, `Recuo da descrição da sublinha ${i}: ${ps} vs ${pm}`);
-    const xs = await dueX(subs.nth(i));
+    const xs = dueOffsets.subs[i];
+    const xm = dueOffsets.mother;
     assert(Math.abs(xs - xm) <= 2, `Data limite da sublinha ${i} desalinhada: ${xs} vs ${xm}`);
   }
   // Valores: antiga abre com campos vazios e estado derivado de done; nova mantém os seus.
