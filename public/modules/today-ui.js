@@ -37,7 +37,6 @@ export function createTodayPage(ctx) {
   const severityRank = (s) =>
     ({ critical: 0, high: 1, medium: 2, low: 3 })[String(s || '').toLowerCase()] ?? 9;
   const alertLabel = (s) => ({ critical: 'Crítico', high: 'Alto', medium: 'Médio', low: 'Baixo' })[s] || s;
-  const pageActive = () => !activeScope || activeScope.active();
   function automationSnoozed(x) {
     return x?.status === 'snoozed' && x.snoozedUntil && new Date(x.snoozedUntil) > new Date();
   }
@@ -73,10 +72,14 @@ export function createTodayPage(ctx) {
         if (activeScope === scope) activeScope = null;
       });
     }
-    const opt = activeScope?.signal ? { signal: activeScope.signal } : {},
-      [workspace, notesRes] = await Promise.all([
+    // Âmbito desta renderização: o `activeScope` do módulo é anulado na limpeza e não serve de guarda.
+    const myScope = scope || activeScope,
+      pageActive = () => !myScope || myScope.active();
+    const opt = myScope?.signal ? { signal: myScope.signal } : {},
+      [workspace, notesRes, { importanceOf }] = await Promise.all([
         api(`/operations/today?limit=50&days=${todayHorizon}`, opt),
         api('/records/note', opt).catch(() => ({ items: [] })),
+        import('./today-importance.js'),
       ]);
     if (!pageActive()) return;
     const todayNotes = (notesRes?.items || [])
@@ -123,7 +126,6 @@ export function createTodayPage(ctx) {
       visibleFairIds = new Set(todayFairCards.selected.map((x) => String(x.fairId))),
       unmappedActiveToday = activeToday.filter((x) => !visibleFairIds.has(String(x.fairId)));
     const viewer = getUser()?.role === 'viewer';
-    const { importanceOf } = await import('./today-importance.js');
     const todayIso = new Date().toLocaleDateString('sv-SE');
     const impClass = (x, state, overBudget = false) => {
       const k = importanceOf(
