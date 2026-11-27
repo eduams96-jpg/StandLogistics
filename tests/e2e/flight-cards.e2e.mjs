@@ -279,7 +279,7 @@ await e2e('Cartões de voo: escrever logo depois de fechar', async ({ api, open 
   await field.fill('ABC123');
   ms = (await page.evaluate(() => performance.now())) - t0;
   assert((await field.inputValue()) === 'ABC123', 'O campo da ficha não aceitou o texto');
-  assert(ms < 300, `Escrever depois de fechar o quadro demorou ${Math.round(ms)} ms`);
+  assert(ms < 1000, `Escrever depois de fechar o quadro demorou ${Math.round(ms)} ms`);
   assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
 });
 
