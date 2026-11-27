@@ -1,18 +1,12 @@
-STAND LOGISTICS v0.41.2 DESKTOP — CANDIDATO RC1
+STAND LOGISTICS — GUIA RÁPIDO
 
-Usa o Setup para instalar por cima mantendo utilizador Windows e pastas existentes.
-0.41.0/0.41.1: Definições → Atualizar aplicação, pacote .slupdate.
-0.40.2 original: Setup ou transição launcher/Atualizar-v0402.bat com Transicao-v0402.ps1 e .slupdate juntos, aplicação aberta.
-O .slupdate não substitui o uninstaller nativo existente; correções nativas chegam pelo Setup.
-O Setup descarrega Electron (~118 MB), validado por SHA-256. Os dados ficam separados do programa.
+Instalar: executa StandLogistics_vX.Y.Z_Setup.exe (pede permissão de administrador). Os dados ficam em %LOCALAPPDATA%\Stand Logistics\data, separados do programa.
+Atualizar: Definições -> Atualizar aplicação -> escolhe o ficheiro StandLogistics_vX.Y.Z.slupdate. É feita uma cópia de segurança antes.
 
-1. Abre pelo atalho instalado. O modo Desktop continua sem login.
-2. Usa Hoje e Planeamento para ver a operação e as prioridades.
-3. Em Feiras, abre o dossier e verifica preparação e bloqueios críticos.
-4. Define datas/horas das fases, equipa, documentos e ficheiros.
-5. Liga custos às categorias e acompanha Compras & Faturas.
-6. Usa Ctrl+K para pesquisar; em Definições configura backups, email e automações.
+Uso diário:
+1. Abre pelo atalho instalado. O modo Desktop não pede login.
+2. Hoje mostra o que falta e as prioridades; Feiras abre cada feira por fases.
+3. Equipa, Deslocações, Transporte, Dinheiro e Comunicação estão dentro de cada feira.
+4. Ctrl+K pesquisa em tudo; em Definições configuras backups, e-mail e automações.
 
-Schema 3 e interface preservados. Pacotes finais aguardam QA; teste real do utilizador pendente.
-0.40.0 retirada da matriz por indisponibilidade da original, sem update aprovado.
-Instruções: docs/ATUALIZACOES-E-INSTALACAO.md. Correções: docs/CHANGELOG-v0.41.2-Desktop.md.
+Mais detalhe: docs/ATUALIZACOES-E-INSTALACAO.md, docs/RECUPERACAO-E-DIAGNOSTICO.md, docs/EMAIL-SMTP.md.

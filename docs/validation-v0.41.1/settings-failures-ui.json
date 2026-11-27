@@ -1,9 +1,0 @@
-{
-  "passed": true,
-  "smtpSaveFailureRetry": true,
-  "smtpSecretProtected": true,
-  "userSaveFailureRetry": true,
-  "noDuplicateWrites": true,
-  "externalEmailSent": false,
-  "errors": []
-}
