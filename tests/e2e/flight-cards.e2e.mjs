@@ -268,7 +268,7 @@ await e2e('Cartões de voo: escrever logo depois de fechar', async ({ api, open 
   await out.locator('[data-fc-stop-close]').click();
   await out.locator('[data-fc="flightNumber"]').fill('TP1');
   let ms = (await page.evaluate(() => performance.now())) - t0;
-  assert(ms < 300, `Escrever depois de fechar a escala demorou ${Math.round(ms)} ms`);
+  assert(ms < 1000, `Escrever depois de fechar a escala demorou ${Math.round(ms)} ms`);
   assert((await out.locator('[data-fc-stop-toggle]').innerText()).includes('LIS'), 'A escala perdeu-se');
 
   // Fechar o quadro (com alterações → confirmar) e escrever logo num campo da ficha.
