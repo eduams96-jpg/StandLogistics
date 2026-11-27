@@ -288,11 +288,14 @@ export async function persistRoundTripBoard({
       });
     }
   }
+  let staysRemoved = 0;
   for (const oldSt of activeStays.filter((x) => !usedStayIds.has(String(x.id)))) {
     await api('/records/accommodation/' + encodeURIComponent(oldSt.id), { method: 'DELETE' });
+    staysRemoved++;
   }
   const hotelsWritten = written - flightsWritten;
   if (hotelsWritten) done.push(hotelsWritten > 1 ? `${hotelsWritten} hotéis` : 'hotel');
+  if (staysRemoved) done.push(staysRemoved === 1 ? '1 hotel eliminado' : `${staysRemoved} hotéis eliminados`);
 
   let carsWritten = 0;
   const usedCarIds = new Set();
@@ -353,10 +356,13 @@ export async function persistRoundTripBoard({
       });
     }
   }
+  let carsRemoved = 0;
   for (const oldCar of activeCars.filter((x) => !usedCarIds.has(String(x.id)))) {
     await api('/records/fair_transport_doc/' + encodeURIComponent(oldCar.id), { method: 'DELETE' });
+    carsRemoved++;
   }
   if (carsWritten) done.push(carsWritten > 1 ? `${carsWritten} carros` : 'rent-a-car');
+  if (carsRemoved) done.push(carsRemoved === 1 ? '1 carro eliminado' : `${carsRemoved} carros eliminados`);
 
   return done;
 }

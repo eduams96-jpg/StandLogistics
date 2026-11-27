@@ -342,3 +342,29 @@ for (const v of ['25:00', '12:60', '24:00', '8:35', '12:00:60'])
   assert.equal(validDateTime('time', v), false, v);
 for (const v of ['00:00', '23:59', '10:30:15']) assert.equal(validDateTime('time', v), true, v);
 console.log('v093-flight-cards-smoke round4 OK');
+
+// Revisão final: eliminar hotel, carro ou voo aparece na mensagem (não «Nada para gravar»).
+{
+  const calls = [];
+  const api = async (path, opt = {}) => (calls.push([path, opt.method || 'GET']), { item: opt.json });
+  const done = await persistRoundTripBoard({
+    fid: 'f',
+    api,
+    costs: [],
+    legs: legsFromCards([]),
+    rawRows: [],
+    activeTravels: [{ id: 't1', fairId: 'f', type: 'Voo Ida', workerIds: ['a'] }],
+    activeStays: [{ id: 'h1', fairId: 'f', hotel: 'Ibis' }],
+    activeCars: [
+      { id: 'c1', fairId: 'f', docType: 'support_van', rentalCompany: 'Europcar' },
+      { id: 'c2', fairId: 'f', docType: 'support_van', rentalCompany: 'Sixt' },
+    ],
+    hotelSup: [],
+    hotelPayloads: [],
+    desiredCars: [],
+    fields: { costAmount: 0 },
+  });
+  assert.deepEqual(done, ['1 voo eliminado', '1 hotel eliminado', '2 carros eliminados']);
+  assert.equal(calls.filter((c) => c[1] === 'DELETE').length, 4);
+}
+console.log('v093-flight-cards-smoke deletions OK');

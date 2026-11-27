@@ -1,5 +1,6 @@
 // Plano (puro) para apagar uma feira concluída/arquivada com os registos dela.
 import { isActiveFair } from './fair-status/active.js';
+import { costHasInvoice } from './money/adjudication-plan.js';
 
 // records: { tipo: [registo] } com os registos da feira; invoices: todas as faturas (para apanhar as
 // ligadas à feira por custo).
@@ -17,8 +18,20 @@ export function planFairDeletion({ fairId, fair, records = {}, invoices = [] } =
     seen.add(String(inv.id));
     invoiced.push({
       id: inv.id,
+      costId: String(inv.costId || ''),
       number: inv.number || '',
       amount: Number(inv.amount ?? inv.total ?? 0) || 0,
+    });
+  }
+  // Custos com o número/ligação da fatura gravados no próprio custo (sem registo de fatura) também contam.
+  for (const c of records.cost || []) {
+    if (!costHasInvoice(c, invoices) || invoiced.some((x) => String(x.costId || '') === String(c.id)))
+      continue;
+    invoiced.push({
+      id: c.invoiceId || c.id,
+      costId: String(c.id),
+      number: c.invoiceNumber || '',
+      amount: Number(c.amount ?? c.total ?? 0) || 0,
     });
   }
   if (invoiced.length) return { ...none, blocked: true, reason: 'invoiced', invoiced };

@@ -104,6 +104,8 @@ function stopHtml(c) {
   );
 }
 
+const LOCKED_DEL = 'Voo faturado — não pode ser eliminado aqui';
+
 function cardHtml(c, s) {
   const leg = LEG[c.leg];
   const locked = c.recordId && s.locked.has(String(c.recordId));
@@ -122,7 +124,9 @@ function cardHtml(c, s) {
       ? '<span class="tag ok fc-invoiced" title="O custo deste voo já tem fatura">🧾 Faturado</span>'
       : '') +
     `<span class="fc-head-actions"><button type="button" class="btn compact" data-fc-dup>Duplicar voo</button>` +
-    `<button type="button" class="icon-btn danger" data-fc-del title="Eliminar este voo" aria-label="Eliminar este voo">×</button>` +
+    (locked
+      ? `<button type="button" class="icon-btn danger" data-fc-del disabled title="${LOCKED_DEL}" aria-label="${LOCKED_DEL}">×</button>`
+      : `<button type="button" class="icon-btn danger" data-fc-del title="Eliminar este voo" aria-label="Eliminar este voo">×</button>`) +
     `</span></div>` +
     `<div class="fc-grid">` +
     field('N.º voo', 'flightNumber', c.flightNumber, 'placeholder="ex.: TP432"') +
@@ -364,7 +368,12 @@ function onClick(host, e) {
     return focusFlightCard(host, copy.id);
   }
   if (ds.fcDel !== undefined) {
-    const cards = readFlightCards(host).filter((c) => c.id !== el.dataset.fcCard);
+    // O voo faturado não se elimina daqui (o botão está desativado); o já gravado pede confirmação.
+    if (t.disabled || el.classList.contains('is-locked')) return s.notify(LOCKED_DEL);
+    const all = readFlightCards(host);
+    const me = all.find((c) => c.id === el.dataset.fcCard);
+    if (me?.recordId && !confirm('Eliminar este voo?')) return;
+    const cards = all.filter((c) => c.id !== el.dataset.fcCard);
     paint(host, cards);
     return changed(host);
   }

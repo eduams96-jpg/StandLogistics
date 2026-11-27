@@ -33,6 +33,32 @@ import { planFairDeletion } from '../public/modules/fair-delete-plan.js';
   assert.equal(inv.blocked, true);
   assert.equal(inv.reason, 'invoiced');
   assert.equal(inv.invoiced.length, 1);
+  // Custo com o número da fatura gravado nele (sem registo de fatura): também bloqueia.
+  for (const cost of [
+    { id: 'c9', fairId: 'f1', invoiceNumber: 'FT 1/2026', amount: 120 },
+    { id: 'c9', fairId: 'f1', invoiceId: 'inv-x' },
+  ]) {
+    const arch = { id: 'f1', name: 'Feira', state: 'Concluída', archived: true };
+    const p = planFairDeletion({
+      fairId: 'f1',
+      fair: arch,
+      records: { ...recs, cost: [cost] },
+      invoices: [],
+    });
+    assert.equal(p.blocked, true);
+    assert.equal(p.reason, 'invoiced');
+    assert.deepEqual(p.deletes, []);
+    assert.equal(p.invoiced.length, 1);
+    assert.equal(p.invoiced[0].costId, 'c9');
+  }
+  // Custo ligado por fatura e com o número gravado: aparece uma só vez.
+  const both = planFairDeletion({
+    fairId: 'f1',
+    fair: done,
+    records: { cost: [{ id: 'c8', invoiceNumber: 'FT 2' }] },
+    invoices: [{ id: 'i8', costId: 'c8', number: 'FT 2' }],
+  });
+  assert.equal(both.invoiced.length, 1);
 }
 
 // Parte 1b: a revalidação dentro da mutação recusa se entrar uma fatura durante o backup.
@@ -131,6 +157,8 @@ try {
   await post('task', { id: 'k2', fairId: 'fd2', title: 'Outra' });
   await post('cost', { id: 'c3', fairId: 'fd3', name: 'Custo' });
   await post('invoice', { id: 'i3', fairId: 'fd3', costId: 'c3', number: 'FT 3', amount: 50 });
+  await post('fair', { id: 'fd4', name: 'Feira Custo Faturado', state: 'Concluída' });
+  await post('cost', { id: 'c4', fairId: 'fd4', name: 'Custo', invoiceNumber: 'FT 1/2026', amount: 80 });
   const att = await call('/attachments', {
     method: 'POST',
     json: {
@@ -151,6 +179,12 @@ try {
   assert.equal(r2.body.error, 'fair_has_invoices');
   assert.equal(r2.body.invoiced.length, 1);
   assert.equal((await call('/records/cost/c3')).status, 200);
+  const r4 = await call('/fairs/fd4', { method: 'DELETE' });
+  assert.equal(r4.status, 409);
+  assert.equal(r4.body.error, 'fair_has_invoices');
+  assert.match(r4.body.message, /FT 1\/2026/);
+  assert.equal((await call('/records/cost/c4')).status, 200);
+  assert.equal((await call('/records/fair/fd4')).status, 200);
 
   const r3 = await call('/fairs/fd1', { method: 'DELETE' });
   assert.equal(r3.status, 200);

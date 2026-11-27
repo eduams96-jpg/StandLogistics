@@ -13,8 +13,13 @@ const ERRORS = {
   worker_not_in_fair: 'Esta pessoa já não está nesta feira.',
   smtp_timeout: 'O servidor de email não respondeu dentro do prazo. Tenta novamente mais tarde.',
   smtp_delivery_uncertain: 'O envio ficou por confirmar. Verifica se foi recebido antes de repetir.',
+  bad_request: 'Pedido inválido. Atualiza a página e tenta de novo.',
+  channel_invalid: 'Forma de envio desconhecida. Atualiza a página e tenta de novo.',
+  fair_not_found: 'A feira já não existe.',
+  worker_not_found: 'Esta pessoa já não existe na lista de pessoas.',
 };
-const errText = (e) => ERRORS[e?.message] || `Não foi possível preparar o pacote: ${e?.message || e}`;
+const errText = (e, prefix = 'Não foi possível preparar o pacote') =>
+  e?.userText ? e.message : ERRORS[e?.message] || `${prefix}: ${e?.message || e}`;
 
 async function postPack(fairId, workerId, body) {
   let token = '';
@@ -152,7 +157,7 @@ export function mountCommPacks(host, ctx) {
     } catch (e) {
       if (want !== fairId) return;
       data = { people: [] };
-      toast(`Não foi possível ler os documentos da feira: ${e.message}`);
+      toast(errText(e, 'Não foi possível ler os documentos da feira'));
     }
     paint();
   };
@@ -240,7 +245,13 @@ export function mountCommPacks(host, ctx) {
     return run(p, async () => {
       if (ctx.smtp) {
         const b = body(p, 'email');
-        const { json } = await postPack(fairId, p.workerId, b);
+        let json;
+        try {
+          ({ json } = await postPack(fairId, p.workerId, b));
+        } catch (e) {
+          // Falhas do SMTP chegam com o texto técnico do servidor: fica depois da frase em português.
+          throw Object.assign(new Error(errText(e, 'Não foi possível enviar o e-mail')), { userText: true });
+        }
         logged(p, b, json, 'smtp', p.email);
         return toast(`E-mail enviado para ${p.email}, com o PDF.`);
       }

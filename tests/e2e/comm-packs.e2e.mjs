@@ -207,6 +207,37 @@ await e2e('Pacotes por pessoa: chips, filtro, Preparar e Histórico', async ({ s
   assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
 });
 
+await e2e('Pacotes por pessoa: erros do servidor aparecem em português', async ({ server, api, open }) => {
+  const { fair, ana } = await setup(server, api);
+  const { page, consoleErrors } = await open();
+  // SMTP «configurado» só para este ecrã (o servidor de teste não tem SMTP).
+  await page.route('**/api/ui/workspace/communications**', async (route) => {
+    const res = await route.fetch();
+    const body = await res.json();
+    await route.fulfill({ response: res, json: { ...body, smtp: { configured: true } } });
+  });
+  let reply = { error: 'worker_not_found' };
+  await page.route('**/api/comm/packs/*/*', (route) =>
+    route.fulfill({ status: 400, contentType: 'application/json', json: { ok: false, ...reply } }),
+  );
+  await goPage(page, 'communications');
+  await page.getByRole('tab', { name: 'Pacotes por pessoa' }).click();
+  await page.locator('#cpFair').selectOption(fair.id);
+  await row(page, ana).waitFor();
+  const toast = page.locator('#toast');
+  await row(page, ana).locator('[data-cp-email]').click();
+  await toast.getByText('Esta pessoa já não existe na lista de pessoas.').waitFor();
+  assert(!/worker_not_found/.test(await toast.innerText()), `Código em inglês: ${await toast.innerText()}`);
+  reply = { error: 'Invalid login: 535 5.7.8 Authentication failed' };
+  await row(page, ana).locator('[data-cp-email]').click();
+  await toast
+    .getByText('Não foi possível enviar o e-mail: Invalid login: 535 5.7.8 Authentication failed')
+    .waitFor();
+  // Os 400 forçados acima aparecem na consola do browser; qualquer outro erro conta.
+  const other = consoleErrors.filter((m) => !/status of 400/.test(m));
+  assert(other.length === 0, `Erros de consola: ${other.join(' | ')}`);
+});
+
 await e2e('Carregar anexo num voo pergunta Tipo e Pessoa', async ({ server, api, open }) => {
   const { fair, ana, travel } = await setup(server, api);
   const { page, consoleErrors } = await open();

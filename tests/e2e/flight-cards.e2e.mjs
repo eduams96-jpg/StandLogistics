@@ -166,6 +166,13 @@ await e2e('Cartões de voo: voo faturado não muda de pessoas', async ({ api, op
   const form = await openBoard(page, fair);
   const out = card(form, 'out');
   await out.waitFor();
+  // O voo faturado não tem × ativo: não se elimina daqui.
+  const del = out.locator('[data-fc-del]');
+  assert(await del.isDisabled(), 'O × do voo faturado devia estar desativado');
+  assert(
+    (await del.getAttribute('title')) === 'Voo faturado — não pode ser eliminado aqui',
+    `Título do ×: ${await del.getAttribute('title')}`,
+  );
   await out.locator(`[data-fc-on="${ids[1]}"]`).uncheck();
   await out
     .locator('[data-fc-warn]')
@@ -184,6 +191,67 @@ await e2e('Cartões de voo: voo faturado não muda de pessoas', async ({ api, op
   assert(Number(costAfter.amount) === 300, `Custo faturado mudou: ${costAfter.amount}`);
   assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
 });
+
+await e2e(
+  'Cartões de voo: × num voo gravado pergunta antes e a mensagem conta o eliminado',
+  async ({ api, open }) => {
+    const { fair, people } = await setup(api, ['Ana Simões']);
+    const id = people[0].id;
+    const post = async (type, json) => (await api.call(`/records/${type}`, { method: 'POST', json })).item;
+    const ida = await post('travel', {
+      fairId: fair.id,
+      type: 'Voo Ida',
+      date: OUT_DATE,
+      flightNumber: 'TP432',
+      origin: 'Porto',
+      destination: 'Paris Orly',
+      workerIds: [id],
+      status: 'Em Cotação',
+    });
+    const volta = await post('travel', {
+      fairId: fair.id,
+      type: 'Voo Volta',
+      date: `${year}-01-09`,
+      flightNumber: 'TP433',
+      origin: 'Paris Orly',
+      destination: 'Porto',
+      workerIds: [id],
+      status: 'Em Cotação',
+    });
+    const { page, consoleErrors } = await open();
+    const asked = [];
+    let accept = false;
+    page.on('dialog', (d) => (asked.push(d.message()), accept ? d.accept() : d.dismiss()));
+    const form = await openBoard(page, fair);
+    const ret = card(form, 'ret');
+    await ret.waitFor();
+    await ret.locator('[data-fc-del]').click();
+    assert(asked.includes('Eliminar este voo?'), `Perguntas: ${JSON.stringify(asked)}`);
+    assert((await form.locator('.fc-card[data-fc-leg="ret"]').count()) === 1, 'Cancelar eliminou o voo');
+    accept = true;
+    await ret.locator('[data-fc-del]').click();
+    await form.locator('.fc-card[data-fc-leg="ret"]').waitFor({ state: 'detached' });
+    // Um cartão novo (ainda não gravado) sai sem perguntar.
+    const before = asked.length;
+    await form.getByRole('button', { name: '+ Voo de ida' }).click();
+    await card(form, 'out', 1).waitFor();
+    await card(form, 'out', 1).locator('[data-fc-del]').click();
+    await card(form, 'out', 1).waitFor({ state: 'detached' });
+    assert(asked.length === before, `Cartão novo perguntou: ${JSON.stringify(asked.slice(before))}`);
+    await form.getByRole('button', { name: 'Guardar deslocação' }).click();
+    await form.waitFor({ state: 'detached' });
+    await page
+      .getByText(/1 voo eliminado/)
+      .first()
+      .waitFor();
+    assert(
+      (await api.call(`/records/travel/${volta.id}`).catch((e) => ({ gone: e }))).item == null,
+      'A volta não foi eliminada',
+    );
+    assert((await api.call(`/records/travel/${ida.id}`)).item?.id === ida.id, 'A ida desapareceu');
+    assert(consoleErrors.length === 0, `Erros de consola: ${consoleErrors.join(' | ')}`);
+  },
+);
 
 await e2e('Cartões de voo: escrever logo depois de fechar', async ({ api, open }) => {
   const { fair } = await setup(api, ['Ana Simões']);
