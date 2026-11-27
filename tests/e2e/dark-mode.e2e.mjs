@@ -10,8 +10,7 @@ const SKIP = /delete|remove|close|encerr|reopen|clone|bulk|archive|save|template
 const MONEY_TABS = ['fairs', 'budget', 'cost', 'rfq', 'inv', 'history'];
 const FAIR_TABS = ['orcamentar', 'preparar', 'montar', 'feira', 'fechar', 'tudo'];
 // Exceções explícitas: impressões/pré-visualizações em papel (mapa de rooming, e-mail de adjudicação) e o logótipo.
-const EXCEPTIONS =
-  'img, canvas, iframe, .aside-brand-logo, .brand-logo, .print-preview, .print-sheet, .paper-preview, [data-print-preview], [data-paper], #adjEmailPreview, #rlModalHost';
+const EXCEPTIONS = '.aside-brand-logo, .brand-logo, #adjEmailPreview, #rlModalHost';
 
 // Corre no browser: devolve a lista de problemas de cor do ecrã atual.
 function inspectDark(exceptions) {
@@ -196,6 +195,31 @@ await e2e('Modo escuro', async ({ api, open }) => {
     if (await page.locator('#modal').count()) await check('janela #' + id);
     await closeModals();
   }
+
+  // Imprimir a página viva em modo escuro dá a mesma página clara do modo claro (@media print repõe o tema claro).
+  await goPage(page, 'control');
+  await page.locator('#view .card').first().waitFor();
+  await page.emulateMedia({ media: 'print' });
+  const printed = await page.evaluate(() => {
+    const el = document.querySelector('#view .card');
+    const cx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    const rgb = (c) => {
+      cx.clearRect(0, 0, 1, 1);
+      cx.fillStyle = c;
+      cx.fillRect(0, 0, 1, 1);
+      return [...cx.getImageData(0, 0, 1, 1).data].slice(0, 3);
+    };
+    const lum = ([r, g, b]) => (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+    const s = getComputedStyle(el);
+    return {
+      bg: lum(rgb(s.backgroundColor)),
+      fg: lum(rgb(s.color)),
+      body: lum(rgb(getComputedStyle(document.body).backgroundColor)),
+    };
+  });
+  await page.emulateMedia({ media: 'screen' });
+  if (printed.bg < 0.85 || printed.body < 0.85 || printed.fg > 0.4)
+    failures.push('impressão em modo escuro não é clara: ' + JSON.stringify(printed));
 
   console.log(`Verificados ${checked} ecrãs em tema escuro.`);
   if (checked < 25) throw Error(`Varrimento incompleto: só ${checked} verificações`);
