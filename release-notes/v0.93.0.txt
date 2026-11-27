@@ -1,0 +1,47 @@
+Stand Logistics v0.93.0 Desktop — Notas da Versão (segunda ronda de feedback de utilização)
+
+1. Deslocações da Equipa (Quadro de Deslocações):
+   • Cada voo escreve-se uma vez: cartão com nº de voo, data, De → Para, escala, horas, preço por pessoa, companhia, agência e referência; por baixo marcas quem vai nesse voo.
+   • «+ Voo de ida», «+ Voo de volta», «Volta = inverso da ida» e «Duplicar voo». Preço próprio por pessoa quando um bilhete custa diferente.
+   • Separadores Voos · Hotel · Carro · Quadro final, e uma barra de resumo no topo (pessoas, com ida, sem ida, sem volta, quartos, total €).
+   • «Quadro final» junta tudo por pessoa (todos os voos de ida e volta, hotel e carro).
+   • «Juntar voos iguais» para voos antigos registados pessoa a pessoa (nunca junta voos adjudicados).
+   • Abrir e gravar sem mexer em nada não altera nenhum voo nem custo («Nada para gravar»).
+   • Voo já faturado: mudar pessoas ou preço fica bloqueado com aviso.
+   • «De», «Para» e «Escala» sugerem os aeroportos que já usaste.
+   • Hotel: preço editável noite a noite (com «Repor») e taxa turística só nas primeiras N noites; aviso para recalcular os quartos depois de mudar uma noite.
+   • Caixas de texto mais largas; tabela de quartos em português.
+   • No Desktop, depois de uma pergunta ou aviso, já se pode escrever logo (antes era preciso clicar fora).
+
+2. Viagens e Transportes:
+   • Uma só lista agrupada por feira, com os avisos no cabeçalho de cada feira («1 sem ida», «2 sem alojamento», «1 sem matrícula»…); feiras com avisos aparecem mesmo sem viagens/camiões.
+   • Números numa linha fina no topo; uma só barra de filtros; Colunas, CSV, Excel e vistas no menu «⋯».
+   • Transportes: «Plano de Carga», «Cotações de Fretes», «Danos CMR» e «Cronograma de Frotas» no cabeçalho; sai a barra «Contexto & Ferramentas». A contagem de «Danos CMR» passou a contar os danos registados (estava sempre a 0).
+
+3. Comunicação — Pacotes por pessoa:
+   • Escolhes a feira e vês cada pessoa da equipa com os seus documentos (verde) e o que falta (laranja): cartão de embarque, voucher do hotel, passe de feira, info da feira, planta do stand, outros.
+   • «Incluir para todos» liga/desliga tipos de documento; em cada pessoa podes tirar ou pôr documentos.
+   • «Preparar» junta tudo num PDF por pessoa (gravado em Ambiente de trabalho › Envios › Feira) e abre o WhatsApp da pessoa com a mensagem escrita — só tens de arrastar o PDF.
+   • «E-mail» envia o PDF em anexo por SMTP (ou abre um rascunho com o anexo).
+   • Faturas, contratos e orçamentos nunca vão para a equipa.
+   • Ao anexar num voo, hotel ou feira escolhes o «Tipo» e a «Pessoa».
+
+4. Capa da Feira:
+   • Sublinhas iguais à linha mãe (estado, quem trata, data limite, notas), só recuadas.
+   • Link num botão pequeno 🔗 junto à data limite.
+
+5. Hoje:
+   • Agenda com «30 dias» (já mostra tarefas como a de 07/12 que antes ficavam de fora).
+   • Cores por importância: atrasado a vermelho, próximos 3 dias a laranja, orçamento ultrapassado a roxo.
+
+6. Controlo — Pagamentos Pendentes e mapa:
+   • Totais «Vencidos», «Próximos 3 dias», «Mais tarde» e «Sem data»; datas coloridas.
+   • «Mostrar também faturas e adjudicações da app» com explicação do que faz.
+   • Mapa impresso de Pagamentos sem «Stand Logistics · Todas as Feiras» nem «MAPA PARA AFIXAÇÃO»; título «Pagamentos pendentes · data».
+   • PDF nítido (texto escuro e maior); novo botão «Guardar PDF» no Desktop.
+
+7. Outros:
+   • Arquivo e Feiras concluídas: «Eliminar» feira (pede o nome; bloqueado se a feira tiver faturas; faz cópia de segurança antes).
+   • Análises: «Avisos para as próximas feiras» (antes «Sinais de Inteligência Operacional»), com explicação.
+   • Dados: «Base de dados» — escolher a pasta da base de dados (Desktop); se a pasta deixar de existir, a app pergunta antes de abrir.
+   • Modo escuro revisto em todas as páginas; imprimir em modo escuro sai em branco como no modo claro.
